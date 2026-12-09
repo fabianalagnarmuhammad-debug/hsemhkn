@@ -2,15 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
   Moon,
-  ShieldCheck,
   ShieldPlus,
   Sun,
-  UserCheck,
 } from 'lucide-react';
 import type { SessionUser } from '../types/hse';
 import type { ThemeMode } from '../utils/theme';
@@ -44,8 +38,6 @@ function formatLiveIndonesianClock(now: Date): { dayDate: string; timeStr: strin
 }
 
 export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScreenProps) {
-  const [statusLoading, setStatusLoading] = useState(true);
-  const [adminInitialized, setAdminInitialized] = useState(true);
   const [showcase, setShowcase] = useState<PortalShowcasePayload>(() =>
     buildDynamicPortalShowcase(MODULE_CATALOG, FLOWCHART_BRANCHES)
   );
@@ -56,18 +48,6 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
     refreshing: weatherRefreshing,
     refresh: refreshWeather,
   } = useLiveWeather();
-
-  // Login form state
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-
-  // First-run Admin setup state
-  const [setupName, setSetupName] = useState('Muhammad Fabian Alagnar');
-  const [setupEmail, setSetupEmail] = useState('fabianalagnarmuhammad@gmail.com');
-  const [setupCode, setSetupCode] = useState('MHKN-HSE-001');
-  const [setupPassword, setSetupPassword] = useState('');
-  const [setupConfirm, setSetupConfirm] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,79 +61,30 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
   useEffect(() => {
     fetch('/api/auth/status')
       .then((r) => r.json())
-      .then((data: { adminInitialized?: boolean; portalShowcase?: PortalShowcasePayload }) => {
-        setAdminInitialized(Boolean(data.adminInitialized));
+      .then((data: { portalShowcase?: PortalShowcasePayload }) => {
         if (data.portalShowcase?.pillars?.length) {
           setShowcase(data.portalShowcase);
         }
       })
       .catch(() => {
-        setAdminInitialized(true);
-      })
-      .finally(() => {
-        setStatusLoading(false);
+        // Fallback to local catalog showcase
       });
   }, []);
 
   const { dayDate, timeStr } = formatLiveIndonesianClock(now);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleDirectEnter = async () => {
+    if (submitting) return;
     setError(null);
-    if (!email.trim() || !password) {
-      setError('Username dan kata sandi wajib diisi.');
-      return;
-    }
     setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch('/api/auth/enter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Email atau kata sandi tidak sesuai.');
-      }
-      onAuthenticated(data.token, data.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Terjadi kesalahan koneksi server.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleSetupAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (!setupName.trim() || !setupEmail.trim()) {
-      setError('Nama lengkap dan email Admin wajib diisi.');
-      return;
-    }
-    if (setupPassword.length < 8) {
-      setError('Kata sandi Admin utama minimal 8 karakter.');
-      return;
-    }
-    if (setupPassword !== setupConfirm) {
-      setError('Konfirmasi kata sandi tidak cocok.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/auth/setup-admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: setupName.trim(),
-          email: setupEmail.trim(),
-          employeeCode: setupCode.trim() || 'MHKN-HSE-001',
-          password: setupPassword,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal mengaktifkan akun Admin.');
+      if (!res.ok || !data.token || !data.user) {
+        throw new Error(data.error || 'Gagal membuka ruang kerja HSE.');
       }
       onAuthenticated(data.token, data.user);
     } catch (err) {
@@ -281,11 +212,11 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
         </div>
       </section>
 
-      {/* Right Atmospheric iOS Glassmorphism Auth Panel */}
+      {/* Right Atmospheric iOS Glassmorphism Direct Entry Panel */}
       <section className="relative flex-1 md:h-full md:overflow-hidden flex flex-col justify-between px-5 py-4 sm:px-7 sm:py-5 lg:px-10 lg:py-6 ios-mesh-bg">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Portal Internal · Unit Health Safety Environment
+            Unit Health Safety Environment · MHKN
           </span>
           <div className="inline-flex items-center gap-2 shrink-0">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -314,248 +245,52 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
           </div>
         </div>
 
-        <div className="w-full max-w-md mx-auto my-auto py-3 md:py-0">
-          {statusLoading ? (
-            <div className="space-y-3">
-              <div className="h-7 w-44 bg-white/60 dark:bg-slate-800/60 rounded-xl animate-pulse" />
-              <div className="h-56 ios-glass-modal animate-pulse" />
+        <div className="w-full max-w-md mx-auto my-auto py-6 md:py-0">
+          <div className="ios-glass-modal overflow-hidden">
+            <div className="h-1 w-full bg-gradient-to-r from-[#0054A6] via-[#0078C8] to-[#00A651]" />
+            <div className="p-6 sm:p-8 space-y-5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#00A651] dark:text-emerald-400">
+                    Health Safety Environment
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                    MHKN
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+                  Selamat Datang
+                </h2>
+                <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Akses langsung dashboard analitik, pemantauan K3, dan pengelolaan lingkungan Mayapada Hospital Kuningan.
+                </p>
+              </div>
+
+              {error && (
+                <p className="text-xs font-medium text-[#003B73] dark:text-sky-200 bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 rounded-xl px-3 py-2">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="button"
+                data-specular="true"
+                disabled={submitting}
+                onClick={handleDirectEnter}
+                className="w-full h-12 rounded-[12px] neu-btn-primary disabled:opacity-60 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>{submitting ? 'Membuka Dashboard...' : 'Masuk'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <span>Mode Akses</span>
+                <span className="text-[#0054A6] dark:text-sky-400">
+                  Masuk Langsung (Admin HSE)
+                </span>
+              </div>
             </div>
-          ) : !adminInitialized ? (
-            <form
-              onSubmit={handleSetupAdmin}
-              className="ios-glass-modal overflow-hidden"
-            >
-              <div className="h-1 w-full bg-gradient-to-r from-[#0054A6] via-[#0078C8] to-[#00A651]" />
-              <div className="p-6 sm:p-7 space-y-4">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00A651] dark:text-emerald-400 mb-1">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Konfigurasi Awal Portal</span>
-                  </div>
-                  <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white leading-snug">
-                    Aktivasi Akun Admin Health Safety Environment
-                  </h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-snug">
-                    Buat akun Admin utama pertama kali untuk mengelola akses portal Health Safety Environment.
-                  </p>
-                </div>
-
-                {error && (
-                  <p className="text-xs font-medium text-[#003B73] dark:text-sky-200 bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 rounded-xl px-3 py-2">
-                    {error}
-                  </p>
-                )}
-
-                <div className="space-y-2.5">
-                  <div>
-                    <label
-                      htmlFor="setup-name"
-                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                    >
-                      Nama Lengkap Admin *
-                    </label>
-                    <input
-                      id="setup-name"
-                      type="text"
-                      required
-                      value={setupName}
-                      onChange={(e) => setSetupName(e.target.value)}
-                      className="w-full h-10 px-3.5 ios-glass-input text-sm text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="setup-email"
-                        className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                      >
-                        Email Admin *
-                      </label>
-                      <input
-                        id="setup-email"
-                        type="email"
-                        required
-                        value={setupEmail}
-                        onChange={(e) => setSetupEmail(e.target.value)}
-                        className="w-full h-10 px-3.5 ios-glass-input text-sm text-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="setup-code"
-                        className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                      >
-                        Kode Staf
-                      </label>
-                      <input
-                        id="setup-code"
-                        type="text"
-                        value={setupCode}
-                        onChange={(e) => setSetupCode(e.target.value)}
-                        className="w-full h-10 px-2.5 ios-glass-input text-sm font-mono text-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label
-                        htmlFor="setup-pass"
-                        className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                      >
-                        Kata Sandi (min. 8) *
-                      </label>
-                      <input
-                        id="setup-pass"
-                        type="password"
-                        required
-                        minLength={8}
-                        value={setupPassword}
-                        onChange={(e) => setSetupPassword(e.target.value)}
-                        placeholder="Kata sandi aman"
-                        className="w-full h-10 px-3.5 ios-glass-input text-sm text-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="setup-confirm"
-                        className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                      >
-                        Konfirmasi Sandi *
-                      </label>
-                      <input
-                        id="setup-confirm"
-                        type="password"
-                        required
-                        minLength={8}
-                        value={setupConfirm}
-                        onChange={(e) => setSetupConfirm(e.target.value)}
-                        placeholder="Ulangi sandi"
-                        className="w-full h-10 px-3.5 ios-glass-input text-sm text-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  data-specular="true"
-                  disabled={submitting}
-                  className="w-full h-11 rounded-[12px] ios-spring bg-gradient-to-r from-[#0054A6] to-[#006BC2] hover:from-[#004489] hover:to-[#0054A6] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#0054A6]/25 cursor-pointer"
-                >
-                  <UserCheck className="w-4 h-4" />
-                  <span>
-                    {submitting
-                      ? 'Mengaktifkan Akun Admin...'
-                      : 'Aktifkan & Masuk sebagai Admin'}
-                  </span>
-                </button>
-              </div>
-            </form>
-          ) : (
-            <form
-              onSubmit={handleLogin}
-              className="ios-glass-modal overflow-hidden"
-            >
-              <div className="h-1 w-full bg-gradient-to-r from-[#0054A6] via-[#0078C8] to-[#00A651]" />
-              <div className="p-6 sm:p-7 space-y-4">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#00A651] dark:text-emerald-400">
-                      Portal Internal HSE
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-                      MHKN
-                    </span>
-                  </div>
-                  <h2 className="font-display text-xl sm:text-[22px] font-bold text-slate-900 dark:text-white leading-snug">
-                    Masuk Akun
-                  </h2>
-                </div>
-
-                {error && (
-                  <p className="text-xs font-medium text-[#003B73] dark:text-sky-200 bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 rounded-xl px-3 py-2">
-                    {error}
-                  </p>
-                )}
-
-                <div className="space-y-3">
-                  <div>
-                    <label
-                      htmlFor="login-email"
-                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                    >
-                      Username
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="login-email"
-                        type="text"
-                        required
-                        autoComplete="username"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Muhammad Fabian Alagnar"
-                        className="w-full h-11 pl-10 pr-3.5 ios-glass-input text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="login-password"
-                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                    >
-                      Kata Sandi
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="login-password"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        autoComplete="current-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full h-11 pl-10 pr-10 ios-glass-input text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  data-specular="true"
-                  disabled={submitting}
-                  className="w-full h-11 rounded-[12px] neu-btn-primary disabled:opacity-60 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>
-                    {submitting ? 'Memverifikasi...' : 'Masuk'}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                  <span>Akses Aktif</span>
-                  <span className="text-[#0054A6] dark:text-sky-400">
-                    Admin HSE (Akun Tunggal)
-                  </span>
-                </div>
-              </div>
-            </form>
-          )}
+          </div>
         </div>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center shrink-0">

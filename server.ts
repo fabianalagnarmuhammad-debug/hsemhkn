@@ -926,15 +926,14 @@ function sanitizeIsoDateOnly(raw: unknown): string | undefined {
   return undefined;
 }
 
-// If server-side ADMIN_INITIAL_PASSWORD is configured in process.env, ensure primary admin exists & stays synced
-function ensureEnvAdmin(): void {
+// Ensure primary Admin account exists and syncs with ADMIN_INITIAL_PASSWORD when configured in process.env
+function ensurePrimaryAdminAccount(): StoredAccount {
   const envPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
-  if (!envPass) return;
-  const existingAdmin = accounts.find((a) => a.role === 'ADMIN');
+  let existingAdmin = accounts.find((a) => a.role === 'ADMIN' && a.active) ?? accounts.find((a) => a.role === 'ADMIN');
   if (!existingAdmin) {
-    accounts.unshift({
+    existingAdmin = {
       id: 'admin-01',
-      name: 'Muhammad Fabian Alagnar',
+      name: 'Fabian',
       email: 'fabianalagnarmuhammad@gmail.com',
       role: 'ADMIN',
       department: 'Unit Health Safety Environment (HSE) Mayapada Hospital Kuningan (MHKN)',
@@ -942,13 +941,32 @@ function ensureEnvAdmin(): void {
       avatarUrl: DEFAULT_ADMIN_AVATAR,
       active: true,
       createdAt: new Date().toISOString(),
-      passwordHash: hashPassword(envPass),
-    });
+      passwordHash: envPass ? hashPassword(envPass) : '',
+    };
+    accounts.unshift(existingAdmin);
     saveAccounts(accounts);
+  } else {
+    let changed = false;
+    if (existingAdmin.name === 'Muhammad Fabian Alagnar') {
+      existingAdmin.name = 'Fabian';
+      changed = true;
+    }
+    if (!existingAdmin.active) {
+      existingAdmin.active = true;
+      changed = true;
+    }
+    if (envPass && !verifyPasswordHash(envPass, existingAdmin.passwordHash)) {
+      existingAdmin.passwordHash = hashPassword(envPass);
+      changed = true;
+    }
+    if (changed) {
+      saveAccounts(accounts);
+    }
   }
+  return existingAdmin;
 }
 
-ensureEnvAdmin();
+ensurePrimaryAdminAccount();
 
 function hasInitializedAdmin(): boolean {
   return Boolean(process.env.ADMIN_INITIAL_PASSWORD?.trim()) || accounts.some((a) => a.role === 'ADMIN');
@@ -1617,6 +1635,17 @@ async function startServer() {
       return;
     }
 
+    account.lastLoginAt = new Date().toISOString();
+    saveAccounts(accounts);
+
+    const pubUser = toPublicUser(account);
+    const token = signToken(pubUser);
+    res.json({ token, user: pubUser });
+  });
+
+  // Temporary direct-entry endpoint (no username/password form required while in open review mode)
+  app.post('/api/auth/enter', (_req, res) => {
+    const account = ensurePrimaryAdminAccount();
     account.lastLoginAt = new Date().toISOString();
     saveAccounts(accounts);
 
