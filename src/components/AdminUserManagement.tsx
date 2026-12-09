@@ -18,6 +18,7 @@ import { MayapadaLogo } from './MayapadaLogo';
 import { TableShimmerSkeleton } from './SkeletonLoader';
 import { UserAvatar } from './UserAvatar';
 import { removeLogoBackground } from '../utils/logoBackgroundRemoval';
+import { apiFetch } from '../utils/toastBus';
 
 interface AdminUserManagementProps {
   token: string;
@@ -63,7 +64,7 @@ export function AdminUserManagement({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/users', {
+      const res = await apiFetch('/api/admin/users', {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -155,7 +156,7 @@ export function AdminUserManagement({
 
     try {
       if (editingUser) {
-        const res = await fetch(`/api/admin/users/${encodeURIComponent(editingUser.id)}`, {
+        const res = await apiFetch(`/api/admin/users/${encodeURIComponent(editingUser.id)}`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -176,7 +177,7 @@ export function AdminUserManagement({
         setUsers((prev) => prev.map((u) => (u.id === data.user.id ? data.user : u)));
         setFeedback(`Akun ${data.user.name} berhasil diperbarui.`);
       } else {
-        const res = await fetch('/api/admin/users', {
+        const res = await apiFetch('/api/admin/users', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -210,7 +211,7 @@ export function AdminUserManagement({
     setFeedback(null);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(target.id)}`, {
+      const res = await apiFetch(`/api/admin/users/${encodeURIComponent(target.id)}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -231,7 +232,7 @@ export function AdminUserManagement({
     setFeedback(null);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(target.id)}`, {
+      const res = await apiFetch(`/api/admin/users/${encodeURIComponent(target.id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -261,7 +262,7 @@ export function AdminUserManagement({
       setError(null);
       try {
         const cleanedLogoUrl = await removeLogoBackground(reader.result);
-        const res = await fetch('/api/settings/logo', {
+        const res = await apiFetch('/api/settings/logo', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -286,7 +287,7 @@ export function AdminUserManagement({
     setLogoSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/settings/logo', {
+      const res = await apiFetch('/api/settings/logo', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

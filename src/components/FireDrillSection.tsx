@@ -35,6 +35,7 @@ import type {
 } from '../types/hse';
 import { compressEvidencePhoto } from '../utils/aparBarcode';
 import { buildFireDrillReportsExport, type PrintableReportData } from '../utils/exportHelpers';
+import { apiFetch } from '../utils/toastBus';
 
 export interface FireDrillUploadPayload {
   fileName: string;
@@ -421,7 +422,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
       }
       setPreviewState({ report, blobUrl: null, loading: true, error: null });
       try {
-        const res = await fetch(`/api/fire-drill/${encodeURIComponent(report.id)}/document`, {
+        const res = await apiFetch(`/api/fire-drill/${encodeURIComponent(report.id)}/document`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) {
@@ -443,7 +444,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
     const handleDownloadDocument = async (report: FireDrillReport) => {
       if (!report.document) return;
       try {
-        const res = await fetch(
+        const res = await apiFetch(
           `/api/fire-drill/${encodeURIComponent(report.id)}/document?download=1`,
           { headers: { Authorization: `Bearer ${token}` } }
         );

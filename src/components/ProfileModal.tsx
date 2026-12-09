@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, ImagePlus, Save, X } from 'lucide-react';
 import type { SessionUser } from '../types/hse';
+import { apiFetch } from '../utils/toastBus';
 import { UserAvatar } from './UserAvatar';
 
 interface ProfileModalProps {
@@ -49,7 +50,7 @@ export function ProfileModal({ open, token, user, onClose, onUpdated }: ProfileM
     setSavedMsg(null);
     setSaving(true);
     try {
-      const res = await fetch('/api/profile', {
+      const res = await apiFetch('/api/profile', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

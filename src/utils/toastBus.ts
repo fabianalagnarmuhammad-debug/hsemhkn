@@ -1,4 +1,5 @@
 import type { ModuleId } from '../types/hse';
+import { handleLocalApiRequest } from './localHseApi';
 
 export type ToastTone = 'success' | 'warning' | 'error' | 'info';
 
@@ -238,7 +239,12 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   const meta = isMutation ? describeApiMutation(url, method) : null;
 
   try {
-    const response = await window.fetch(input, init);
+    const isLocalApiPath =
+      url.startsWith('/api/') ||
+      (typeof window !== 'undefined' && url.startsWith(`${window.location.origin}/api/`));
+    const response = isLocalApiPath
+      ? await handleLocalApiRequest(url, init)
+      : await window.fetch(input, init);
     if (meta) {
       if (response.ok) {
         window.setTimeout(() => {

@@ -13,6 +13,7 @@ import {
   buildDynamicPortalShowcase,
   type PortalShowcasePayload,
 } from '../utils/portalShowcase';
+import { enterLocalSession, getLocalStoreSnapshot } from '../utils/localHseApi';
 import { LiveWeatherCard, useLiveWeather } from './LiveWeatherCard';
 import { MayapadaLogo } from './MayapadaLogo';
 
@@ -38,8 +39,8 @@ function formatLiveIndonesianClock(now: Date): { dayDate: string; timeStr: strin
 }
 
 export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScreenProps) {
-  const [showcase, setShowcase] = useState<PortalShowcasePayload>(() =>
-    buildDynamicPortalShowcase(MODULE_CATALOG, FLOWCHART_BRANCHES)
+  const [showcase] = useState<PortalShowcasePayload>(() =>
+    buildDynamicPortalShowcase(MODULE_CATALOG, FLOWCHART_BRANCHES, getLocalStoreSnapshot())
   );
   const [now, setNow] = useState(() => new Date());
   const {
@@ -58,37 +59,17 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
     return () => window.clearInterval(clockTimer);
   }, []);
 
-  useEffect(() => {
-    fetch('/api/auth/status')
-      .then((r) => r.json())
-      .then((data: { portalShowcase?: PortalShowcasePayload }) => {
-        if (data.portalShowcase?.pillars?.length) {
-          setShowcase(data.portalShowcase);
-        }
-      })
-      .catch(() => {
-        // Fallback to local catalog showcase
-      });
-  }, []);
-
   const { dayDate, timeStr } = formatLiveIndonesianClock(now);
 
-  const handleDirectEnter = async () => {
+  const handleDirectEnter = () => {
     if (submitting) return;
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/enter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const data = await res.json();
-      if (!res.ok || !data.token || !data.user) {
-        throw new Error(data.error || 'Gagal membuka ruang kerja HSE.');
-      }
-      onAuthenticated(data.token, data.user);
+      const { token, user } = enterLocalSession();
+      onAuthenticated(token, user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Terjadi kesalahan koneksi server.');
+      setError(err instanceof Error ? err.message : 'Gagal membuka ruang kerja HSE.');
     } finally {
       setSubmitting(false);
     }

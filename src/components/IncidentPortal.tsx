@@ -42,6 +42,7 @@ import {
   buildWorkAccidentVictimListReport,
   type PrintableReportData,
 } from '../utils/exportHelpers';
+import { apiFetch } from '../utils/toastBus';
 import {
   INCIDENT_TYPES_ORDER,
   INCIDENT_TYPE_CATALOG,
@@ -359,7 +360,7 @@ export function IncidentPortal({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const res = await fetch('/api/ai/generate-pdca', {
+      const res = await apiFetch('/api/ai/generate-pdca', {
         method: 'POST',
         headers,
         body: JSON.stringify({

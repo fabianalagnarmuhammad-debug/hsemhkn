@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { apiFetch } from '../utils/toastBus';
 import {
   ArrowUpDown,
   Biohazard,
@@ -876,7 +877,7 @@ export function DocumentsArchiveWorkspace({
       setPreviewLoading(true);
       setPreviewError(null);
       setPreviewBlobUrl(null);
-      fetch(previewDoc.serverDownloadPath, {
+      apiFetch(previewDoc.serverDownloadPath, {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then(async (res) => {
@@ -949,7 +950,7 @@ export function DocumentsArchiveWorkspace({
     if (doc.serverDownloadPath) {
       setDownloadingId(doc.id);
       try {
-        const res = await fetch(`${doc.serverDownloadPath}?download=1`, {
+        const res = await apiFetch(`${doc.serverDownloadPath}?download=1`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error('Gagal mengunduh dokumen.');

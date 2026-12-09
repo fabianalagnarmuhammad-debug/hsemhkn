@@ -1,0 +1,2245 @@
+import { createInitialApdInventorySeed } from '../data/apdInventorySeed';
+import { createInitialAparSeed } from '../data/aparSeed';
+import { createInitialAparSpareSeed } from '../data/aparSpareSeed';
+import {
+  createInitialDomesticWasteSeed,
+  derivePeriodLabelFromIso,
+  formatIsoToExcelDate,
+} from '../data/domesticWasteSeed';
+import { createInitialEvacuationEquipmentSeed } from '../data/evacuationEquipmentSeed';
+import { createInitialEyeWashSeed } from '../data/eyeWashSeed';
+import { MODULE_MAP } from '../data/flowchartCatalog';
+import { createInitialHydrantSeed, HYDRANT_DEFAULT_DEPARTMENT, HYDRANT_DOCUMENT_CODE } from '../data/hydrantConfig';
+import { createInitialKotakK3Seed, createStandardKotakK3Items } from '../data/kotakK3Seed';
+import { createInitialKotakP3kSeed } from '../data/kotakP3kSeed';
+import { createInitialSeedPayload } from '../data/seedData';
+import {
+  createInitialSumatoSeed,
+  SUMATO_DEFAULT_CAPACITY_KG,
+  SUMATO_DEFAULT_EXP_DATE,
+  SUMATO_DEFAULT_MODEL,
+  SUMATO_DEFAULT_TYPE,
+} from '../data/sumatoSeed';
+import { createInitialTenantProfilesSeed } from '../data/tenantAuditConfig';
+import { evaluateEnvReportReminder, resolveEnvReportData } from '../data/envReportConfig';
+import type {
+  ApdInventoryItem,
+  ApdUsageRecord,
+  AparFloorGroup,
+  AparMediaType,
+  AparMonthKey,
+  AparSpareEntry,
+  AparUnit,
+  ArchiveDocument,
+  ArchiveFolder,
+  ArchiveFolderColor,
+  BootstrapPayload,
+  DomesticWasteEntry,
+  EvacuationEquipmentItem,
+  EyeWashUnit,
+  FireDrillReport,
+  HseRecord,
+  HydrantUnit,
+  IncidentRecipientUnit,
+  IncidentReport,
+  IncidentReportType,
+  InvestigationEvidenceAttachment,
+  InvestigationUnitFinding,
+  InvestigationUnitName,
+  KotakK3Unit,
+  KotakP3kUnit,
+  ModuleId,
+  NeedlestickBloodCheckData,
+  RealtimeNotification,
+  RecordStatus,
+  RiskLevel,
+  SessionUser,
+  SumatoUnit,
+  TenantProfile,
+  UnitVerificationStatus,
+  UserRole,
+  VerifikatorUnit,
+} from '../types/hse';
+import { syncAparExpiryNotificationList } from './aparExpiry';
+import { allocateNextDocumentCode } from './docSequence';
+import {
+  createDefaultBloodCheckData,
+  normalizeBloodCheckRounds,
+  resolveIncidentType,
+} from './incidentWorkflow';
+
+type PersistedHseStore = BootstrapPayload & {
+  docSequenceCounters?: Record<string, number>;
+};
+
+interface StoredBinaryFile {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  base64Data: string;
+}
+
+const STORE_STORAGE_KEY = 'mhkn_hse_portal_store_v1';
+const USERS_STORAGE_KEY = 'mhkn_hse_portal_users_v1';
+const FILES_STORAGE_KEY = 'mhkn_hse_portal_files_v1';
+const MAX_PERSISTED_FILES_BYTES = 2_200_000; // Keep localStorage resilient under browser 5MB quota
+
+const DEFAULT_USERS: SessionUser[] = [
+  {
+    id: 'admin-01',
+    name: 'Fabian',
+    email: 'fabianalagnarmuhammad@gmail.com',
+    role: 'ADMIN',
+    department: 'Unit Health Safety Environment (HSE) Mayapada Hospital Kuningan (MHKN)',
+    employeeCode: 'MHKN-HSE-001',
+    avatarUrl: '/assets/logo-k3-transparent.png',
+    active: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    lastLoginAt: new Date().toISOString(),
+  },
+  {
+    id: 'verif-hc-01',
+    name: 'dr. Rina Kusuma',
+    email: 'hc.verifikator@mhkn.local',
+    role: 'VERIFIKATOR',
+    unit: 'Human Capital',
+    department: 'Human Capital Mayapada Hospital Kuningan',
+    employeeCode: 'MHKN-HC-014',
+    active: true,
+    createdAt: '2026-01-05T00:00:00.000Z',
+  },
+  {
+    id: 'verif-ppi-01',
+    name: 'Ns. Maya Lestari',
+    email: 'ppi.verifikator@mhkn.local',
+    role: 'VERIFIKATOR',
+    unit: 'PPI',
+    department: 'Komite Pencegahan & Pengendalian Infeksi (PPI)',
+    employeeCode: 'MHKN-PPI-008',
+    active: true,
+    createdAt: '2026-01-05T00:00:00.000Z',
+  },
+  {
+    id: 'verif-qr-01',
+    name: 'Budi Santoso, S.KM',
+    email: 'qrm.verifikator@mhkn.local',
+    role: 'VERIFIKATOR',
+    unit: 'QR',
+    department: 'Quality & Risk Management (QRM)',
+    employeeCode: 'MHKN-QRM-004',
+    active: true,
+    createdAt: '2026-01-05T00:00:00.000Z',
+  },
+  {
+    id: 'verif-fmsga-01',
+    name: 'Dedi Handoko',
+    email: 'fmsga.verifikator@mhkn.local',
+    role: 'VERIFIKATOR',
+    unit: 'FMSGA',
+    department: 'Facility Management Services & General Affairs',
+    employeeCode: 'MHKN-FMS-002',
+    active: true,
+    createdAt: '2026-01-05T00:00:00.000Z',
+  },
+];
+
+let cachedStore: PersistedHseStore | null = null;
+let cachedUsers: SessionUser[] | null = null;
+const memoryBinaryFiles = new Map<string, StoredBinaryFile>();
+let binaryFilesLoaded = false;
+
+function generateId(prefix: string): string {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `${prefix}-${Date.now()}-${rand}`;
+}
+
+function createFreshStore(): PersistedHseStore {
+  const baseSeed = createInitialSeedPayload();
+  const aparUnits = createInitialAparSeed();
+  const expirySync = syncAparExpiryNotificationList(aparUnits, baseSeed.notifications);
+  return {
+    records: baseSeed.records,
+    incidents: baseSeed.incidents,
+    notifications: expirySync.notifications,
+    aparUnits,
+    aparSpareUnits: createInitialAparSpareSeed(),
+    hydrantUnits: createInitialHydrantSeed(),
+    sumatoUnits: createInitialSumatoSeed(),
+    kotakK3Units: createInitialKotakK3Seed(),
+    kotakP3kUnits: createInitialKotakP3kSeed(),
+    eyeWashUnits: createInitialEyeWashSeed(),
+    fireDrillReports: [],
+    evacuationEquipment: createInitialEvacuationEquipmentSeed(),
+    apdInventory: createInitialApdInventorySeed(),
+    apdUsages: [],
+    domesticWaste: createInitialDomesticWasteSeed(),
+    tenants: createInitialTenantProfilesSeed(),
+    archiveFolders: [],
+    archiveDocuments: [],
+    archiveFolderAssignments: {},
+    docSequenceCounters: {},
+    customLogoUrl: null,
+  };
+}
+
+function loadStore(): PersistedHseStore {
+  if (cachedStore) return cachedStore;
+  try {
+    const raw = window.localStorage.getItem(STORE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedHseStore>;
+      if (Array.isArray(parsed.records) && Array.isArray(parsed.incidents)) {
+        const fresh = createFreshStore();
+        const hydrated: PersistedHseStore = {
+          ...fresh,
+          ...parsed,
+          records: parsed.records,
+          incidents: parsed.incidents,
+          notifications: Array.isArray(parsed.notifications) ? parsed.notifications : fresh.notifications,
+          aparUnits: Array.isArray(parsed.aparUnits) && parsed.aparUnits.length > 0 ? parsed.aparUnits : fresh.aparUnits,
+          aparSpareUnits:
+            Array.isArray(parsed.aparSpareUnits) && parsed.aparSpareUnits.length > 0
+              ? parsed.aparSpareUnits
+              : fresh.aparSpareUnits,
+          hydrantUnits:
+            Array.isArray(parsed.hydrantUnits) && parsed.hydrantUnits.length > 0
+              ? parsed.hydrantUnits
+              : fresh.hydrantUnits,
+          sumatoUnits:
+            Array.isArray(parsed.sumatoUnits) && parsed.sumatoUnits.length > 0
+              ? parsed.sumatoUnits
+              : fresh.sumatoUnits,
+          kotakK3Units:
+            Array.isArray(parsed.kotakK3Units) && parsed.kotakK3Units.length > 0
+              ? parsed.kotakK3Units
+              : fresh.kotakK3Units,
+          kotakP3kUnits:
+            Array.isArray(parsed.kotakP3kUnits) && parsed.kotakP3kUnits.length > 0
+              ? parsed.kotakP3kUnits
+              : fresh.kotakP3kUnits,
+          eyeWashUnits:
+            Array.isArray(parsed.eyeWashUnits) && parsed.eyeWashUnits.length > 0
+              ? parsed.eyeWashUnits
+              : fresh.eyeWashUnits,
+          evacuationEquipment:
+            Array.isArray(parsed.evacuationEquipment) && parsed.evacuationEquipment.length > 0
+              ? parsed.evacuationEquipment
+              : fresh.evacuationEquipment,
+          apdInventory:
+            Array.isArray(parsed.apdInventory) && parsed.apdInventory.length > 0
+              ? parsed.apdInventory
+              : fresh.apdInventory,
+          apdUsages: Array.isArray(parsed.apdUsages) ? parsed.apdUsages : [],
+          fireDrillReports: Array.isArray(parsed.fireDrillReports) ? parsed.fireDrillReports : [],
+          domesticWaste:
+            Array.isArray(parsed.domesticWaste) && parsed.domesticWaste.length > 0
+              ? parsed.domesticWaste
+              : fresh.domesticWaste,
+          tenants: Array.isArray(parsed.tenants) && parsed.tenants.length > 0 ? parsed.tenants : fresh.tenants,
+          archiveFolders: Array.isArray(parsed.archiveFolders) ? parsed.archiveFolders : [],
+          archiveDocuments: Array.isArray(parsed.archiveDocuments) ? parsed.archiveDocuments : [],
+          archiveFolderAssignments:
+            parsed.archiveFolderAssignments && typeof parsed.archiveFolderAssignments === 'object'
+              ? parsed.archiveFolderAssignments
+              : {},
+          docSequenceCounters:
+            parsed.docSequenceCounters && typeof parsed.docSequenceCounters === 'object'
+              ? parsed.docSequenceCounters
+              : {},
+          customLogoUrl: parsed.customLogoUrl ?? null,
+        };
+        const expirySync = syncAparExpiryNotificationList(
+          hydrated.aparUnits ?? [],
+          hydrated.notifications
+        );
+        hydrated.notifications = expirySync.notifications;
+        cachedStore = hydrated;
+        return cachedStore;
+      }
+    }
+  } catch {
+    // Corrupted or unavailable localStorage falls back cleanly to fresh seed data
+  }
+  cachedStore = createFreshStore();
+  persistStore(cachedStore);
+  return cachedStore;
+}
+
+function persistStore(store: PersistedHseStore): void {
+  cachedStore = store;
+  try {
+    window.localStorage.setItem(STORE_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Gracefully stay in-memory if browser storage quota is full (e.g. large photo uploads)
+  }
+}
+
+function loadUsers(): SessionUser[] {
+  if (cachedUsers) return cachedUsers;
+  try {
+    const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as SessionUser[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        cachedUsers = parsed;
+        return cachedUsers;
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  cachedUsers = DEFAULT_USERS.map((u) => ({ ...u }));
+  persistUsers(cachedUsers);
+  return cachedUsers;
+}
+
+function persistUsers(users: SessionUser[]): void {
+  cachedUsers = users;
+  try {
+    window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function ensureBinaryFilesLoaded(): void {
+  if (binaryFilesLoaded) return;
+  binaryFilesLoaded = true;
+  try {
+    const raw = window.localStorage.getItem(FILES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, StoredBinaryFile>;
+      if (parsed && typeof parsed === 'object') {
+        for (const [key, val] of Object.entries(parsed)) {
+          if (val && typeof val.base64Data === 'string') {
+            memoryBinaryFiles.set(key, val);
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+}
+
+function saveBinaryFile(key: string, file: StoredBinaryFile): void {
+  ensureBinaryFilesLoaded();
+  memoryBinaryFiles.set(key, file);
+  try {
+    const record: Record<string, StoredBinaryFile> = {};
+    let totalBytes = 0;
+    for (const [k, v] of memoryBinaryFiles.entries()) {
+      const approxLen = v.base64Data.length;
+      if (totalBytes + approxLen <= MAX_PERSISTED_FILES_BYTES) {
+        record[k] = v;
+        totalBytes += approxLen;
+      }
+    }
+    window.localStorage.setItem(FILES_STORAGE_KEY, JSON.stringify(record));
+  } catch {
+    // Always retained in memoryBinaryFiles for current session even if localStorage is full
+  }
+}
+
+function getBinaryFile(key: string): StoredBinaryFile | undefined {
+  ensureBinaryFilesLoaded();
+  return memoryBinaryFiles.get(key);
+}
+
+function deleteBinaryFile(key: string): void {
+  ensureBinaryFilesLoaded();
+  memoryBinaryFiles.delete(key);
+  try {
+    const record: Record<string, StoredBinaryFile> = {};
+    for (const [k, v] of memoryBinaryFiles.entries()) {
+      record[k] = v;
+    }
+    window.localStorage.setItem(FILES_STORAGE_KEY, JSON.stringify(record));
+  } catch {
+    // Ignore
+  }
+}
+
+function decodeBase64ToBytes(base64Input: string): Uint8Array {
+  const cleaned = base64Input.includes(',') ? base64Input.split(',')[1] || '' : base64Input;
+  const binaryString = window.atob(cleaned.replace(/\s+/g, ''));
+  const len = binaryString.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function getPrimaryAdminUser(): SessionUser {
+  const users = loadUsers();
+  return users.find((u) => u.id === 'admin-01') || users.find((u) => u.role === 'ADMIN') || users[0];
+}
+
+export function enterLocalSession(): { token: string; user: SessionUser } {
+  const users = loadUsers();
+  const primary = getPrimaryAdminUser();
+  const now = new Date().toISOString();
+  const updatedUser: SessionUser = { ...primary, lastLoginAt: now };
+  const nextUsers = users.map((u) => (u.id === updatedUser.id ? updatedUser : u));
+  persistUsers(nextUsers);
+  return {
+    token: `local-mhkn-session-${updatedUser.id}`,
+    user: updatedUser,
+  };
+}
+
+export function getLocalStoreSnapshot(): BootstrapPayload {
+  const store = loadStore();
+  return {
+    records: store.records,
+    incidents: store.incidents,
+    notifications: store.notifications,
+    aparUnits: store.aparUnits,
+    aparSpareUnits: store.aparSpareUnits,
+    hydrantUnits: store.hydrantUnits,
+    sumatoUnits: store.sumatoUnits,
+    kotakK3Units: store.kotakK3Units,
+    kotakP3kUnits: store.kotakP3kUnits,
+    eyeWashUnits: store.eyeWashUnits,
+    fireDrillReports: store.fireDrillReports,
+    evacuationEquipment: store.evacuationEquipment,
+    apdInventory: store.apdInventory,
+    apdUsages: store.apdUsages,
+    domesticWaste: store.domesticWaste,
+    tenants: store.tenants,
+    archiveFolders: store.archiveFolders,
+    archiveDocuments: store.archiveDocuments,
+    archiveFolderAssignments: store.archiveFolderAssignments,
+    customLogoUrl: store.customLogoUrl ?? null,
+  };
+}
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function parseBody(init?: RequestInit): Record<string, unknown> {
+  if (!init?.body) return {};
+  if (typeof init.body === 'string') {
+    try {
+      const parsed = JSON.parse(init.body);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
+function getNextCode(
+  store: PersistedHseStore,
+  counterKey: string,
+  prefix: string,
+  existingCodes: string[],
+  padLength = 3
+): string {
+  const counters = store.docSequenceCounters ?? (store.docSequenceCounters = {});
+  return allocateNextDocumentCode(counters, counterKey, prefix, existingCodes, padLength);
+}
+
+function buildLocalPdcaDraft(
+  incident: IncidentReport,
+  evidenceImages: Array<{ caption?: string; fileName?: string }>
+): { plan: string; doAction: string; checkEvaluation: string; actionFollowUp: string } {
+  const type = resolveIncidentType(incident);
+  const typeLabel =
+    type === 'tertusuk_jarum'
+      ? 'Insiden Tertusuk Jarum / Benda Tajam (Needlestick Injury)'
+      : type === 'tumpahan_b3'
+        ? 'Insiden Tumpahan / Paparan Bahan Berbahaya & Beracun (B3)'
+        : 'Insiden Keselamatan & Kesehatan Kerja (K3)';
+  const evidenceCaptions = evidenceImages
+    .map((e) => (e.caption || e.fileName || '').trim())
+    .filter(Boolean);
+  const evidenceSentence =
+    evidenceCaptions.length > 0
+      ? ` Hasil penelaahan ${evidenceCaptions.length} dokumentasi bukti (${evidenceCaptions.join(', ')}) menunjukkan perlunya penegakan kontrol keselamatan langsung di area kejadian.`
+      : '';
+
+  const plan =
+    `Analisis Akar Masalah & Rencana Perbaikan (${typeLabel} - ${incident.code}):\n` +
+    `• Lokasi & Unit: ${incident.location} (${incident.unitPelapor}), tingkat keparahan ${incident.severity}.\n` +
+    `• Ringkasan temuan: ${incident.description || incident.title}.${evidenceSentence}\n` +
+    `• Rencana korektif: Menyusun ulang langkah kerja aman (SOP), memastikan ketersediaan APD & sarana pengaman standar, serta menetapkan target evaluasi bersama K3, PPI, dan QRM.`;
+
+  const doAction =
+    `Tindakan Korektif & Implementasi Lapangan:\n` +
+    `• Penanganan awal yang telah dilakukan: ${incident.immediateAction || 'Pengamanan area kejadian dan pemeriksaan kondisi staf terdampak'}.\n` +
+    (type === 'tertusuk_jarum'
+      ? '• Melakukan re-edukasi larangan recapping jarum, penempatan safety box < 3/4 penuh pada titik tindakan, serta pemantauan pemeriksaan darah berkala staf terdampak sesuai protokol PPI.\n'
+      : type === 'tumpahan_b3'
+        ? '• Melakukan dekontaminasi area dengan Spill Kit B3 standar, pengecekan kelengkapan SDS/MSDS serta wadah sekunder (secondary containment), dan briefing penggunaan APD kimia.\n'
+        : '• Melakukan pengendalian bahaya fisik/ergonomi di lokasi kejadian, penandaan rambu peringatan bahaya, serta safety briefing kepada seluruh shift unit terkait.\n') +
+    `• Koordinasi lintas unit antara HSE/K3, kepala ruangan ${incident.unitPelapor}, dan FMSGA untuk perbaikan kondisi tidak aman.`;
+
+  const checkEvaluation =
+    `Evaluasi & Verifikasi Efektivitas (Check):\n` +
+    `• Melakukan inspeksi ulang (post-incident spot check) di ${incident.location} dalam 7 dan 30 hari pascakejadian untuk memastikan kepatuhan SOP & ketersediaan APD/sarana pengaman.\n` +
+    `• Memantau indikator nihil kejadian berulang (zero recurrence) pada shift kerja berikutnya serta memverifikasi kelengkapan dokumentasi tindak lanjut bersama PPI & QRM.`;
+
+  const actionFollowUp =
+    `Standardisasi & Tindak Lanjut Berkelanjutan (Action):\n` +
+    `• Membakukan hasil perbaikan ke dalam checklist inspeksi rutin unit ${incident.unitPelapor} dan materi sosialisasi safety moment bulanan MHKN.\n` +
+    `• Melaporkan penutupan investigasi kepada Human Capital untuk arsip kepegawaian, pemantauan kesehatan kerja lanjutan, dan tinjauan Komite P2K3.`;
+
+  return { plan, doAction, checkEvaluation, actionFollowUp };
+}
+
+function syncIncidentOverallStatus(incident: IncidentReport): IncidentReport {
+  const stage = incident.workflowStage;
+  let overallStatus = incident.overallStatus;
+  if (stage === 'selesai_verifikasi_hc') {
+    overallStatus = 'Terverifikasi Lengkap';
+  } else if (stage === 'sedang_investigasi' || stage === 'laporan_investigasi_dibuat') {
+    overallStatus = 'Dalam Investigasi';
+  } else {
+    const allVerified =
+      incident.verifications.length > 0 &&
+      incident.verifications.every((v) => v.status === 'Terverifikasi');
+    overallStatus = allVerified ? 'Terverifikasi Lengkap' : incident.overallStatus;
+  }
+  return { ...incident, overallStatus };
+}
+
+export async function handleLocalApiRequest(
+  inputUrl: string,
+  init?: RequestInit
+): Promise<Response> {
+  const urlObj = new URL(inputUrl, window.location.origin);
+  const pathname = urlObj.pathname;
+  const method = (init?.method || 'GET').toUpperCase();
+  const body = parseBody(init);
+  const store = loadStore();
+  const actor = getPrimaryAdminUser();
+  const now = new Date().toISOString();
+
+  // 1. BOOTSTRAP
+  if (pathname === '/api/bootstrap' && method === 'GET') {
+    return jsonResponse(getLocalStoreSnapshot());
+  }
+
+  // 2. AUTH STATUS / ENTER (defensive fallback if anything ever invokes them)
+  if (pathname === '/api/auth/enter' && method === 'POST') {
+    return jsonResponse(enterLocalSession());
+  }
+  if (pathname === '/api/auth/status' && method === 'GET') {
+    return jsonResponse({ authenticated: true, user: actor });
+  }
+
+  // 3. PROFILE UPDATE
+  if (pathname === '/api/profile' && method === 'PATCH') {
+    const users = loadUsers();
+    const target = users.find((u) => u.id === actor.id) || users[0];
+    const updated: SessionUser = {
+      ...target,
+      name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : target.name,
+      department:
+        typeof body.department === 'string' && body.department.trim()
+          ? body.department.trim()
+          : target.department,
+      employeeCode:
+        typeof body.employeeCode === 'string' && body.employeeCode.trim()
+          ? body.employeeCode.trim()
+          : target.employeeCode,
+      avatarUrl:
+        body.avatarUrl === null
+          ? undefined
+          : typeof body.avatarUrl === 'string'
+            ? body.avatarUrl
+            : target.avatarUrl,
+    };
+    persistUsers(users.map((u) => (u.id === updated.id ? updated : u)));
+    return jsonResponse({ user: updated });
+  }
+
+  // 4. SETTINGS LOGO
+  if (pathname === '/api/settings/logo' && method === 'POST') {
+    const nextLogo =
+      body.logoUrl === null || body.logoUrl === ''
+        ? null
+        : typeof body.logoUrl === 'string'
+          ? body.logoUrl
+          : store.customLogoUrl ?? null;
+    store.customLogoUrl = nextLogo;
+    persistStore(store);
+    return jsonResponse({ customLogoUrl: store.customLogoUrl });
+  }
+
+  // 5. ADMIN USERS CRUD
+  if (pathname === '/api/admin/users' && method === 'GET') {
+    return jsonResponse({ users: loadUsers() });
+  }
+  if (pathname === '/api/admin/users' && method === 'POST') {
+    const users = loadUsers();
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!name || !email) {
+      return jsonResponse({ error: 'Nama dan email wajib diisi.' }, 400);
+    }
+    if (users.some((u) => u.email.toLowerCase() === email)) {
+      return jsonResponse({ error: 'Email akun sudah terdaftar.' }, 409);
+    }
+    const role = (['ADMIN', 'VERIFIKATOR', 'USER'].includes(String(body.role))
+      ? String(body.role)
+      : 'USER') as UserRole;
+    const newUser: SessionUser = {
+      id: generateId('usr'),
+      name,
+      email,
+      role,
+      unit: role === 'VERIFIKATOR' ? ((body.unit as VerifikatorUnit) || 'Human Capital') : undefined,
+      department: String(body.department || 'Unit Rumah Sakit MHKN').trim(),
+      employeeCode: String(body.employeeCode || `MHKN-${users.length + 1}`).trim(),
+      active: body.active !== false,
+      createdAt: now,
+    };
+    persistUsers([...users, newUser]);
+    return jsonResponse({ user: newUser }, 201);
+  }
+  const adminUserMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
+  if (adminUserMatch) {
+    const targetId = decodeURIComponent(adminUserMatch[1]);
+    const users = loadUsers();
+    const existing = users.find((u) => u.id === targetId);
+    if (!existing) return jsonResponse({ error: 'Akun tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: SessionUser = {
+        ...existing,
+        name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : existing.name,
+        email: typeof body.email === 'string' && body.email.trim() ? body.email.trim().toLowerCase() : existing.email,
+        role: (['ADMIN', 'VERIFIKATOR', 'USER'].includes(String(body.role))
+          ? String(body.role)
+          : existing.role) as UserRole,
+        unit:
+          body.role === 'VERIFIKATOR'
+            ? ((body.unit as VerifikatorUnit) || existing.unit || 'Human Capital')
+            : body.role
+              ? undefined
+              : existing.unit,
+        department:
+          typeof body.department === 'string' && body.department.trim()
+            ? body.department.trim()
+            : existing.department,
+        employeeCode:
+          typeof body.employeeCode === 'string' && body.employeeCode.trim()
+            ? body.employeeCode.trim()
+            : existing.employeeCode,
+        active: typeof body.active === 'boolean' ? body.active : existing.active,
+      };
+      persistUsers(users.map((u) => (u.id === targetId ? updated : u)));
+      return jsonResponse({ user: updated });
+    }
+    if (method === 'DELETE') {
+      if (targetId === actor.id) {
+        return jsonResponse({ error: 'Akun aktif tidak dapat dihapus.' }, 400);
+      }
+      persistUsers(users.filter((u) => u.id !== targetId));
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 6. AI PDCA GENERATOR (LOCAL CLIENT-SIDE ENGINE)
+  if (pathname === '/api/ai/generate-pdca' && method === 'POST') {
+    const incidentId = String(body.incidentId || '');
+    const incident = store.incidents.find((i) => i.id === incidentId);
+    if (!incident) return jsonResponse({ error: 'Laporan insiden tidak ditemukan.' }, 404);
+    const evidenceImages = Array.isArray(body.evidenceImages)
+      ? (body.evidenceImages as Array<{ caption?: string; fileName?: string }>)
+      : [];
+    const pdca = buildLocalPdcaDraft(incident, evidenceImages);
+    return jsonResponse({ pdca, analyzedImagesCount: evidenceImages.length });
+  }
+
+  // 7. INCIDENTS ROUTES
+  if (pathname === '/api/incidents' && method === 'POST') {
+    const incidentType = (body.incidentType as IncidentReportType) || 'umum';
+    const year = new Date().getFullYear();
+    const prefix =
+      incidentType === 'tertusuk_jarum'
+        ? `NSI-MHKN-${year}-`
+        : incidentType === 'tumpahan_b3'
+          ? `B3-MHKN-${year}-`
+          : `INC-MHKN-${year}-`;
+    const code = getNextCode(
+      store,
+      `incident:${incidentType}:${year}`,
+      prefix,
+      store.incidents.map((i) => i.code)
+    );
+    const occurredAt = String(body.occurredAt || now);
+    const defaultVerifications: UnitVerificationStatus[] = [
+      { unit: 'Human Capital', status: 'Menunggu' },
+      { unit: 'PPI', status: 'Menunggu' },
+      { unit: 'QR', status: 'Menunggu' },
+      { unit: 'Admin', status: 'Menunggu' },
+    ];
+    const newIncident: IncidentReport = {
+      id: generateId('inc'),
+      code,
+      incidentType,
+      workflowStage: 'belum_investigasi',
+      title: String(body.title || 'Laporan Insiden K3').trim(),
+      reportTitle: typeof body.reportTitle === 'string' ? body.reportTitle : undefined,
+      category: (body.category as IncidentReport['category']) || 'Kecelakaan Kerja',
+      severity: (body.severity as RiskLevel) || 'Sedang',
+      location: String(body.location || 'Area MHKN').trim(),
+      unitPelapor: String(body.unitPelapor || actor.department).trim(),
+      reporterName: String(body.reporterName || actor.name).trim(),
+      reporterRole: String(body.reporterRole || actor.role).trim(),
+      occurredAt,
+      description: String(body.description || '').trim(),
+      immediateAction: String(body.immediateAction || '').trim(),
+      affectedPerson: typeof body.affectedPerson === 'string' ? body.affectedPerson : undefined,
+      formData: body.formData as IncidentReport['formData'],
+      b3FormData: body.b3FormData as IncidentReport['b3FormData'],
+      bloodCheck:
+        incidentType === 'tertusuk_jarum'
+          ? (body.bloodCheck as NeedlestickBloodCheckData) || createDefaultBloodCheckData(occurredAt.slice(0, 10))
+          : undefined,
+      checklist: Array.isArray(body.checklist) ? (body.checklist as IncidentReport['checklist']) : [],
+      verifications: defaultVerifications,
+      overallStatus: 'Baru Masuk',
+      sourceChannel:
+        body.sourceChannel === 'Mobile Lapangan' ? 'Mobile Lapangan' : 'Web Portal',
+      attachment: body.attachment as IncidentReport['attachment'],
+      createdAt: now,
+    };
+    const notification: RealtimeNotification = {
+      id: generateId('notif'),
+      type: 'incident:created',
+      title: `Laporan Insiden Baru (${code})`,
+      message: `${newIncident.title} di ${newIncident.location} (${newIncident.severity}).`,
+      severity: newIncident.severity,
+      incidentId: newIncident.id,
+      moduleId: 'k3_pelaporan_insiden',
+      recipients: ['ADMIN', 'Human Capital', 'PPI', 'QR'],
+      createdAt: now,
+      readBy: [],
+    };
+    store.incidents = [newIncident, ...store.incidents];
+    store.notifications = [notification, ...store.notifications];
+    persistStore(store);
+    return jsonResponse({ incident: newIncident, notification }, 201);
+  }
+
+  const incidentActionMatch = pathname.match(
+    /^\/api\/incidents\/([^/]+)\/(verify|k3-start-investigation|investigation-deadline|investigation-finding|blood-check|investigation-report|hc-verify|signatures)$/
+  );
+  if (incidentActionMatch) {
+    const incidentId = decodeURIComponent(incidentActionMatch[1]);
+    const action = incidentActionMatch[2];
+    const idx = store.incidents.findIndex((i) => i.id === incidentId);
+    if (idx === -1) return jsonResponse({ error: 'Laporan insiden tidak ditemukan.' }, 404);
+    let current = { ...store.incidents[idx] };
+
+    if (action === 'verify' && method === 'PATCH') {
+      const unit = body.unit as IncidentRecipientUnit;
+      const status = body.status as 'Terverifikasi' | 'Perlu Revisi';
+      const note = String(body.note || '').trim();
+      const updatedVerifications = current.verifications.map((v) =>
+        v.unit === unit
+          ? { ...v, status, note, verifiedBy: actor.name, verifiedAt: now }
+          : v
+      );
+      if (!updatedVerifications.some((v) => v.unit === unit)) {
+        updatedVerifications.push({ unit, status, note, verifiedBy: actor.name, verifiedAt: now });
+      }
+      current = syncIncidentOverallStatus({ ...current, verifications: updatedVerifications });
+      store.incidents[idx] = current;
+      persistStore(store);
+      return jsonResponse({ incident: current });
+    }
+
+    if (action === 'k3-start-investigation' && method === 'PATCH') {
+      const note = String(body.note || '').trim();
+      const deadline =
+        typeof body.investigationDeadline === 'string' && body.investigationDeadline.trim()
+          ? body.investigationDeadline.trim()
+          : current.investigationDeadline;
+      const updatedVerifications = current.verifications.map((v) =>
+        v.unit === 'Admin'
+          ? { ...v, status: 'Terverifikasi' as const, note: note || v.note, verifiedBy: actor.name, verifiedAt: now }
+          : v
+      );
+      current = syncIncidentOverallStatus({
+        ...current,
+        workflowStage: 'sedang_investigasi',
+        k3VerifiedAt: now,
+        k3VerifiedBy: actor.name,
+        investigationDeadline: deadline,
+        investigationDeadlineSetBy: deadline ? actor.name : current.investigationDeadlineSetBy,
+        investigationDeadlineSetAt: deadline ? now : current.investigationDeadlineSetAt,
+        verifications: updatedVerifications,
+      });
+      const notification: RealtimeNotification = {
+        id: generateId('notif'),
+        type: 'incident:verified',
+        title: `Investigasi K3 Dimulai (${current.code})`,
+        message: `${actor.name} memulai tahap investigasi insiden ${current.title}.`,
+        severity: current.severity,
+        incidentId: current.id,
+        moduleId: 'k3_pelaporan_insiden',
+        recipients: ['ADMIN', 'PPI', 'QR', 'Human Capital'],
+        createdAt: now,
+        readBy: [actor.id],
+      };
+      store.incidents[idx] = current;
+      store.notifications = [notification, ...store.notifications];
+      persistStore(store);
+      return jsonResponse({ incident: current, notification });
+    }
+
+    if (action === 'investigation-deadline' && method === 'PATCH') {
+      const nextDeadline =
+        typeof body.investigationDeadline === 'string' && body.investigationDeadline.trim()
+          ? body.investigationDeadline.trim()
+          : undefined;
+      current = {
+        ...current,
+        investigationDeadline: nextDeadline,
+        investigationDeadlineSetBy: nextDeadline ? actor.name : undefined,
+        investigationDeadlineSetAt: nextDeadline ? now : undefined,
+      };
+      store.incidents[idx] = current;
+      persistStore(store);
+      return jsonResponse({ incident: current });
+    }
+
+    if (action === 'investigation-finding' && method === 'PATCH') {
+      const unit = (body.unit as InvestigationUnitName) || 'K3';
+      const findings = String(body.findings || '').trim();
+      const recommendation = String(body.recommendation || '').trim();
+      const existingReport = current.investigationReport || {
+        reportNumber: `INV-${current.code}`,
+        createdAt: now,
+        createdBy: actor.name,
+        investigatingUnits: ['K3', 'PPI', 'QRM'] as InvestigationUnitName[],
+        unitFindings: [],
+        rootCause: '',
+        correctiveAction: '',
+        conclusion: '',
+        hcVerificationStatus: 'Menunggu' as const,
+      };
+      const nextFinding: InvestigationUnitFinding = {
+        unit,
+        investigatorName: actor.name,
+        submittedAt: now,
+        findings,
+        recommendation,
+      };
+      const otherFindings = existingReport.unitFindings.filter((f) => f.unit !== unit);
+      current = {
+        ...current,
+        workflowStage: current.workflowStage === 'belum_investigasi' ? 'sedang_investigasi' : current.workflowStage,
+        investigationReport: {
+          ...existingReport,
+          unitFindings: [...otherFindings, nextFinding],
+        },
+      };
+      store.incidents[idx] = syncIncidentOverallStatus(current);
+      persistStore(store);
+      return jsonResponse({ incident: store.incidents[idx] });
+    }
+
+    if (action === 'blood-check' && method === 'PATCH') {
+      const incoming = body as unknown as NeedlestickBloodCheckData;
+      const baseDate = incoming.initialCheckDate || current.occurredAt.slice(0, 10);
+      const normalizedRounds = normalizeBloodCheckRounds({
+        ...incoming,
+        initialCheckDate: baseDate,
+      });
+      current = {
+        ...current,
+        bloodCheck: {
+          ...incoming,
+          initialCheckDate: baseDate,
+          rounds: normalizedRounds,
+        },
+      };
+      store.incidents[idx] = current;
+      persistStore(store);
+      return jsonResponse({ incident: current, notifications: store.notifications });
+    }
+
+    if (action === 'investigation-report' && method === 'POST') {
+      const plan = String(body.plan || '').trim();
+      const doAction = String(body.doAction || '').trim();
+      const checkEvaluation = String(body.checkEvaluation || '').trim();
+      const actionFollowUp = String(body.actionFollowUp || '').trim();
+      const prevReport = current.investigationReport;
+      const unitFindings = [...(prevReport?.unitFindings || [])];
+      if (typeof body.k3Findings === 'string' && body.k3Findings.trim()) {
+        const filtered = unitFindings.filter((f) => f.unit !== 'K3');
+        filtered.push({
+          unit: 'K3',
+          investigatorName: actor.name,
+          submittedAt: now,
+          findings: body.k3Findings.trim(),
+          recommendation: String(body.k3Recommendation || '').trim(),
+        });
+        unitFindings.length = 0;
+        unitFindings.push(...filtered);
+      }
+      current = syncIncidentOverallStatus({
+        ...current,
+        workflowStage: 'laporan_investigasi_dibuat',
+        investigationReport: {
+          reportNumber: prevReport?.reportNumber || `INV-${current.code}`,
+          createdAt: prevReport?.createdAt || now,
+          createdBy: prevReport?.createdBy || actor.name,
+          investigatingUnits: prevReport?.investigatingUnits || ['K3', 'PPI', 'QRM'],
+          unitFindings,
+          plan,
+          doAction,
+          checkEvaluation,
+          actionFollowUp,
+          rootCause: String(body.rootCause || plan).trim(),
+          correctiveAction: String(body.correctiveAction || doAction).trim(),
+          conclusion: String(body.conclusion || actionFollowUp).trim(),
+          evidenceAttachments: Array.isArray(body.evidenceAttachments)
+            ? (body.evidenceAttachments as InvestigationEvidenceAttachment[])
+            : prevReport?.evidenceAttachments,
+          k3SignatureDataUrl:
+            typeof body.k3SignatureDataUrl === 'string'
+              ? body.k3SignatureDataUrl
+              : prevReport?.k3SignatureDataUrl,
+          ppiSignatureDataUrl:
+            typeof body.ppiSignatureDataUrl === 'string'
+              ? body.ppiSignatureDataUrl
+              : prevReport?.ppiSignatureDataUrl,
+          ppiSignedBy:
+            typeof body.ppiSignedBy === 'string' ? body.ppiSignedBy : prevReport?.ppiSignedBy,
+          ppiSignedAt: body.ppiSignatureDataUrl ? now : prevReport?.ppiSignedAt,
+          qrmSignatureDataUrl:
+            typeof body.qrmSignatureDataUrl === 'string'
+              ? body.qrmSignatureDataUrl
+              : prevReport?.qrmSignatureDataUrl,
+          qrmSignedBy:
+            typeof body.qrmSignedBy === 'string' ? body.qrmSignedBy : prevReport?.qrmSignedBy,
+          qrmSignedAt: body.qrmSignatureDataUrl ? now : prevReport?.qrmSignedAt,
+          hcSignatureDataUrl: prevReport?.hcSignatureDataUrl,
+          hcVerificationStatus: 'Menunggu',
+        },
+      });
+      const notification: RealtimeNotification = {
+        id: generateId('notif'),
+        type: 'incident:verified',
+        title: `Laporan Investigasi Diterbitkan (${current.code})`,
+        message: `Laporan investigasi PDCA untuk ${current.title} menunggu verifikasi Human Capital.`,
+        severity: current.severity,
+        incidentId: current.id,
+        moduleId: 'k3_pelaporan_insiden',
+        recipients: ['ADMIN', 'Human Capital', 'PPI', 'QR'],
+        createdAt: now,
+        readBy: [actor.id],
+      };
+      store.incidents[idx] = current;
+      store.notifications = [notification, ...store.notifications];
+      persistStore(store);
+      return jsonResponse({ incident: current, notification });
+    }
+
+    if (action === 'hc-verify' && method === 'PATCH') {
+      const status = (body.status as 'Terverifikasi' | 'Perlu Revisi') || 'Terverifikasi';
+      const note = String(body.note || '').trim();
+      const hcSignatureDataUrl =
+        typeof body.hcSignatureDataUrl === 'string' ? body.hcSignatureDataUrl : undefined;
+      const updatedVerifications = current.verifications.map((v) =>
+        v.unit === 'Human Capital'
+          ? { ...v, status, note, verifiedBy: actor.name, verifiedAt: now }
+          : v
+      );
+      current = syncIncidentOverallStatus({
+        ...current,
+        workflowStage: status === 'Terverifikasi' ? 'selesai_verifikasi_hc' : 'sedang_investigasi',
+        verifications: updatedVerifications,
+        investigationReport: current.investigationReport
+          ? {
+              ...current.investigationReport,
+              hcVerificationStatus: status,
+              hcVerifiedBy: actor.name,
+              hcVerifiedAt: now,
+              hcNote: note,
+              hcSignatureDataUrl: hcSignatureDataUrl || current.investigationReport.hcSignatureDataUrl,
+            }
+          : undefined,
+      });
+      const notification: RealtimeNotification = {
+        id: generateId('notif'),
+        type: 'incident:verified',
+        title: `Verifikasi HC ${status} (${current.code})`,
+        message: `Human Capital menetapkan status ${status} untuk laporan investigasi ${current.code}.`,
+        severity: 'Rendah',
+        incidentId: current.id,
+        moduleId: 'k3_pelaporan_insiden',
+        recipients: ['ADMIN', 'Human Capital', 'PPI', 'QR'],
+        createdAt: now,
+        readBy: [actor.id],
+      };
+      store.incidents[idx] = current;
+      store.notifications = [notification, ...store.notifications];
+      persistStore(store);
+      return jsonResponse({ incident: current, notification });
+    }
+
+    if (action === 'signatures' && method === 'PATCH') {
+      const target = String(body.target || '');
+      const sig = String(body.signatureDataUrl || '');
+      if (target === 'k3_investigation' && current.investigationReport) {
+        current = {
+          ...current,
+          investigationReport: { ...current.investigationReport, k3SignatureDataUrl: sig },
+        };
+      } else if (target === 'ppi_investigation' && current.investigationReport) {
+        current = {
+          ...current,
+          investigationReport: {
+            ...current.investigationReport,
+            ppiSignatureDataUrl: sig,
+            ppiSignedBy: actor.name,
+            ppiSignedAt: now,
+          },
+        };
+      } else if (target === 'qrm_investigation' && current.investigationReport) {
+        current = {
+          ...current,
+          investigationReport: {
+            ...current.investigationReport,
+            qrmSignatureDataUrl: sig,
+            qrmSignedBy: actor.name,
+            qrmSignedAt: now,
+          },
+        };
+      } else if (target === 'hc_investigation' && current.investigationReport) {
+        current = {
+          ...current,
+          investigationReport: { ...current.investigationReport, hcSignatureDataUrl: sig },
+        };
+      } else if (current.formData) {
+        const fd = { ...current.formData };
+        if (target === 'pembuat') fd.pembuatLaporanTtd = sig;
+        else if (target === 'penerima') fd.penerimaLaporanTtd = sig;
+        else if (target === 'diketahui') {
+          fd.diketahuiOlehTtd = sig;
+          fd.diketahuiOlehNama = fd.diketahuiOlehNama || actor.name;
+        } else if (target === 'ppi') {
+          fd.ppiTtd = sig;
+          fd.ppiNama = fd.ppiNama || actor.name;
+        } else if (target === 'qrm') {
+          fd.qrmTtd = sig;
+          fd.qrmNama = fd.qrmNama || actor.name;
+        }
+        current = { ...current, formData: fd };
+      } else if (current.b3FormData) {
+        const b3 = { ...current.b3FormData };
+        if (target === 'pembuat') b3.pembuatTtd = sig;
+        else if (target === 'atasan') b3.atasanTtd = sig;
+        else if (target === 'penerima') b3.penerimaTtd = sig;
+        else if (target === 'ppi') {
+          b3.ppiTtd = sig;
+          b3.ppiNama = b3.ppiNama || actor.name;
+        } else if (target === 'qrm') {
+          b3.qrmTtd = sig;
+          b3.qrmNama = b3.qrmNama || actor.name;
+        }
+        current = { ...current, b3FormData: b3 };
+      }
+      store.incidents[idx] = current;
+      persistStore(store);
+      return jsonResponse({ incident: current });
+    }
+  }
+
+  // 8. HSE RECORDS
+  if (pathname === '/api/records' && method === 'POST') {
+    const moduleId = (body.moduleId as ModuleId) || 'k3_keselamatan_kerja';
+    const moduleMeta = MODULE_MAP[moduleId];
+    const year = new Date().getFullYear();
+    const prefix = `${moduleId.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${year}-`;
+    const code =
+      typeof body.code === 'string' && body.code.trim()
+        ? body.code.trim()
+        : getNextCode(
+            store,
+            `record:${moduleId}:${year}`,
+            prefix,
+            store.records.map((r) => r.code)
+          );
+    const newRecord: HseRecord = {
+      ...(body as Partial<HseRecord>),
+      id: generateId('rec'),
+      code,
+      moduleId,
+      branch: (body.branch as HseRecord['branch']) || moduleMeta?.branch || 'K3',
+      subCategory: String(body.subCategory || moduleMeta?.subFlows?.[0]?.label || 'Umum').trim(),
+      title: String(body.title || 'Catatan HSE Baru').trim(),
+      location: String(body.location || 'Mayapada Hospital Kuningan').trim(),
+      date: String(body.date || now.slice(0, 10)),
+      status: (body.status as RecordStatus) || 'Sesuai',
+      riskLevel: (body.riskLevel as RiskLevel) || 'Rendah',
+      pic: String(body.pic || actor.name).trim(),
+      assigneeUnit: (body.assigneeUnit as VerifikatorUnit) || moduleMeta?.defaultVerifierUnit || 'FMSGA',
+      notes: String(body.notes || ''),
+      createdAt: now,
+      createdBy: actor.name,
+    };
+    store.records = [newRecord, ...store.records];
+    const notification: RealtimeNotification = {
+      id: generateId('notif'),
+      type: 'record:created',
+      title: `Data Baru: ${moduleMeta?.shortTitle || moduleId}`,
+      message: `${newRecord.title} (${newRecord.code}) berhasil dicatat oleh ${actor.name}.`,
+      severity: newRecord.riskLevel || 'Rendah',
+      moduleId,
+      recipients: ['ADMIN', newRecord.assigneeUnit || 'FMSGA'],
+      createdAt: now,
+      readBy: [actor.id],
+    };
+    store.notifications = [notification, ...store.notifications];
+    persistStore(store);
+    return jsonResponse({ record: newRecord, notification }, 201);
+  }
+
+  const recordVerifyMatch = pathname.match(/^\/api\/records\/([^/]+)\/verify$/);
+  if (recordVerifyMatch && method === 'PATCH') {
+    const recordId = decodeURIComponent(recordVerifyMatch[1]);
+    const idx = store.records.findIndex((r) => r.id === recordId);
+    if (idx === -1) return jsonResponse({ error: 'Catatan HSE tidak ditemukan.' }, 404);
+    const updated: HseRecord = {
+      ...store.records[idx],
+      status: (body.status as RecordStatus) || store.records[idx].status,
+      verificationNote:
+        typeof body.verificationNote === 'string'
+          ? body.verificationNote
+          : store.records[idx].verificationNote,
+      verifiedBy: actor.name,
+      verifiedAt: now,
+    };
+    store.records[idx] = updated;
+    persistStore(store);
+    return jsonResponse({ record: updated });
+  }
+
+  // 9. ENV REPORT REMINDER & NOTIFICATIONS
+  if (pathname === '/api/env-reports/remind' && method === 'POST') {
+    const recordId = String(body.recordId || '');
+    const record = store.records.find((r) => r.id === recordId);
+    if (!record) return jsonResponse({ error: 'Dokumen pelaporan lingkungan tidak ditemukan.' }, 404);
+    const envData = resolveEnvReportData(record);
+    const reminder = evaluateEnvReportReminder(record);
+    const notification: RealtimeNotification = {
+      id: generateId('notif'),
+      type: 'record:created',
+      title: `Pengingat Pelaporan ${envData.platform}: ${record.code}`,
+      message: `${record.title} — ${reminder.reminderState}. Mohon segera lengkapi unggahan bukti lapor.`,
+      severity: reminder.reminderState === 'Terlambat Submit' ? 'Tinggi' : 'Sedang',
+      moduleId: 'ling_laporan_lingkungan',
+      recipients: ['ADMIN', 'FMSGA'],
+      createdAt: now,
+      readBy: [],
+    };
+    store.notifications = [notification, ...store.notifications];
+    persistStore(store);
+    return jsonResponse({ notification });
+  }
+
+  if (pathname === '/api/notifications/read' && method === 'PATCH') {
+    store.notifications = store.notifications.map((n) =>
+      n.readBy.includes(actor.id) ? n : { ...n, readBy: [...n.readBy, actor.id] }
+    );
+    persistStore(store);
+    return jsonResponse({ ok: true });
+  }
+
+  // 10. APAR UNITS
+  if (pathname === '/api/apar' && method === 'POST') {
+    const units = store.aparUnits ?? [];
+    const nextNo = units.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const newUnit: AparUnit = {
+      id: generateId('apar'),
+      no: Number(body.no) || nextNo,
+      nomor: String(body.nomor || `APAR-${String(nextNo).padStart(3, '0')}`).trim(),
+      lantai: (body.lantai as AparFloorGroup) || 'LANTAI 1',
+      posisi: String(body.posisi || 'Area Umum').trim(),
+      jenis: (body.jenis as AparMediaType) || 'POWDER',
+      kapasitasKg: Number(body.kapasitasKg) || 3,
+      refillDate: String(body.refillDate || now.slice(0, 10)).trim(),
+      expDate: String(body.expDate || 'Des 2027').trim(),
+      pic: String(body.pic || actor.name).trim(),
+      keterangan: typeof body.keterangan === 'string' ? body.keterangan : undefined,
+      year: Number(body.year) || 2026,
+      inspections: (body.inspections as AparUnit['inspections']) || {},
+      updatedAt: now,
+    };
+    store.aparUnits = [...units, newUnit];
+    const synced = syncAparExpiryNotificationList(store.aparUnits, store.notifications);
+    store.notifications = synced.notifications;
+    persistStore(store);
+    return jsonResponse({ unit: newUnit, notifications: store.notifications }, 201);
+  }
+  if (pathname === '/api/apar/import' && method === 'POST') {
+    const incoming = Array.isArray(body.units) ? (body.units as Partial<AparUnit>[]) : [];
+    const existing = store.aparUnits ?? [];
+    let nextNo = existing.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const created: AparUnit[] = incoming.map((item) => ({
+      id: generateId('apar'),
+      no: Number(item.no) || nextNo++,
+      nomor: String(item.nomor || `APAR-${nextNo}`).trim(),
+      lantai: (item.lantai as AparFloorGroup) || 'LANTAI 1',
+      posisi: String(item.posisi || 'Area Umum').trim(),
+      jenis: (item.jenis as AparMediaType) || 'POWDER',
+      kapasitasKg: Number(item.kapasitasKg) || 3,
+      refillDate: String(item.refillDate || now.slice(0, 10)).trim(),
+      expDate: String(item.expDate || 'Des 2027').trim(),
+      pic: String(item.pic || actor.name).trim(),
+      keterangan: typeof item.keterangan === 'string' ? item.keterangan : undefined,
+      year: Number(item.year) || 2026,
+      inspections: item.inspections || {},
+      updatedAt: now,
+    }));
+    store.aparUnits = [...existing, ...created];
+    const synced = syncAparExpiryNotificationList(store.aparUnits, store.notifications);
+    store.notifications = synced.notifications;
+    persistStore(store);
+    return jsonResponse({ units: created, importedCount: created.length, notifications: store.notifications });
+  }
+  const aparInspMatch = pathname.match(/^\/api\/apar\/([^/]+)\/inspection$/);
+  if (aparInspMatch && method === 'PATCH') {
+    const id = decodeURIComponent(aparInspMatch[1]);
+    const units = store.aparUnits ?? [];
+    const idx = units.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit APAR tidak ditemukan.' }, 404);
+    const month = String(body.month || 'Jan') as AparMonthKey;
+    const { month: _m, ...inspectionFields } = body;
+    void _m;
+    const updated: AparUnit = {
+      ...units[idx],
+      inspections: {
+        ...units[idx].inspections,
+        [month]: {
+          ...(inspectionFields as unknown as NonNullable<AparUnit['inspections'][AparMonthKey]>),
+          inspectorName: String(body.inspectorName || actor.name),
+          updatedAt: now,
+        },
+      },
+      updatedAt: now,
+    };
+    units[idx] = updated;
+    store.aparUnits = units;
+    persistStore(store);
+    return jsonResponse({ unit: updated });
+  }
+  const aparMatch = pathname.match(/^\/api\/apar\/([^/]+)$/);
+  if (aparMatch) {
+    const id = decodeURIComponent(aparMatch[1]);
+    const units = store.aparUnits ?? [];
+    const idx = units.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit APAR tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: AparUnit = { ...units[idx], ...(body as Partial<AparUnit>), id, updatedAt: now };
+      units[idx] = updated;
+      store.aparUnits = units;
+      const synced = syncAparExpiryNotificationList(store.aparUnits, store.notifications);
+      store.notifications = synced.notifications;
+      persistStore(store);
+      return jsonResponse({ unit: updated, notifications: store.notifications });
+    }
+    if (method === 'DELETE') {
+      store.aparUnits = units.filter((u) => u.id !== id);
+      const synced = syncAparExpiryNotificationList(store.aparUnits, store.notifications);
+      store.notifications = synced.notifications;
+      persistStore(store);
+      return jsonResponse({ ok: true, notifications: store.notifications });
+    }
+  }
+
+  // 11. APAR SPARE
+  if (pathname === '/api/apar-spare' && method === 'POST') {
+    const list = store.aparSpareUnits ?? [];
+    const nextNo = list.reduce((max, e) => Math.max(max, e.no || 0), 0) + 1;
+    const entry: AparSpareEntry = {
+      id: generateId('apar-spare'),
+      no: Number(body.no) || nextNo,
+      posisi: String(body.posisi || 'Gudang HSE / B1').trim(),
+      jenis: (body.jenis as AparMediaType) || 'POWDER',
+      kapasitasKg: Number(body.kapasitasKg) || 3,
+      expDate: String(body.expDate || 'Des 2027').trim(),
+      jumlah: Number(body.jumlah) || 1,
+      keterangan: body.keterangan === 'RUSAK' ? 'RUSAK' : 'ISI',
+      updatedAt: now,
+    };
+    store.aparSpareUnits = [...list, entry];
+    persistStore(store);
+    return jsonResponse({ entry }, 201);
+  }
+  const aparSpareMatch = pathname.match(/^\/api\/apar-spare\/([^/]+)$/);
+  if (aparSpareMatch) {
+    const id = decodeURIComponent(aparSpareMatch[1]);
+    const list = store.aparSpareUnits ?? [];
+    const idx = list.findIndex((e) => e.id === id);
+    if (idx === -1) return jsonResponse({ error: 'APAR cadangan tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: AparSpareEntry = { ...list[idx], ...(body as Partial<AparSpareEntry>), id, updatedAt: now };
+      list[idx] = updated;
+      store.aparSpareUnits = list;
+      persistStore(store);
+      return jsonResponse({ entry: updated });
+    }
+    if (method === 'DELETE') {
+      store.aparSpareUnits = list.filter((e) => e.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 12. HYDRANT
+  if (pathname === '/api/hydrant' && method === 'POST') {
+    const list = store.hydrantUnits ?? [];
+    const nextNo = list.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const unit: HydrantUnit = {
+      id: generateId('hydrant'),
+      no: Number(body.no) || nextNo,
+      nomor: String(body.nomor || `HB-${String(nextNo).padStart(2, '0')}`).trim(),
+      lantai: (body.lantai as HydrantUnit['lantai']) || 'LANTAI 1',
+      lokasi: String(body.lokasi || 'Koridor Utama').trim(),
+      departemen: String(body.departemen || HYDRANT_DEFAULT_DEPARTMENT),
+      tipeBox: body.tipeBox === 'HYDRANT OUTDOOR' ? 'HYDRANT OUTDOOR' : 'HYDRANT INDOOR',
+      pic: String(body.pic || actor.name).trim(),
+      documentCode: String(body.documentCode || HYDRANT_DOCUMENT_CODE),
+      keterangan: typeof body.keterangan === 'string' ? body.keterangan : undefined,
+      year: Number(body.year) || 2026,
+      inspections: (body.inspections as HydrantUnit['inspections']) || {},
+      updatedAt: now,
+    };
+    store.hydrantUnits = [...list, unit];
+    persistStore(store);
+    return jsonResponse({ unit }, 201);
+  }
+  if (pathname === '/api/hydrant/import' && method === 'POST') {
+    const incoming = Array.isArray(body.units) ? (body.units as Partial<HydrantUnit>[]) : [];
+    const existing = store.hydrantUnits ?? [];
+    let nextNo = existing.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const created: HydrantUnit[] = incoming.map((item) => ({
+      id: generateId('hydrant'),
+      no: Number(item.no) || nextNo++,
+      nomor: String(item.nomor || `HB-${nextNo}`).trim(),
+      lantai: (item.lantai as HydrantUnit['lantai']) || 'LANTAI 1',
+      lokasi: String(item.lokasi || 'Koridor Utama').trim(),
+      departemen: String(item.departemen || HYDRANT_DEFAULT_DEPARTMENT),
+      tipeBox: item.tipeBox === 'HYDRANT OUTDOOR' ? 'HYDRANT OUTDOOR' : 'HYDRANT INDOOR',
+      pic: String(item.pic || actor.name).trim(),
+      documentCode: String(item.documentCode || HYDRANT_DOCUMENT_CODE),
+      keterangan: typeof item.keterangan === 'string' ? item.keterangan : undefined,
+      year: Number(item.year) || 2026,
+      inspections: item.inspections || {},
+      updatedAt: now,
+    }));
+    store.hydrantUnits = [...existing, ...created];
+    persistStore(store);
+    return jsonResponse({ units: created, importedCount: created.length });
+  }
+  const hydrantInspMatch = pathname.match(/^\/api\/hydrant\/([^/]+)\/inspection$/);
+  if (hydrantInspMatch && method === 'PATCH') {
+    const id = decodeURIComponent(hydrantInspMatch[1]);
+    const list = store.hydrantUnits ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Hydrant tidak ditemukan.' }, 404);
+    const month = String(body.month || 'Jan') as AparMonthKey;
+    const { month: _m, ...inspectionFields } = body;
+    void _m;
+    const updated: HydrantUnit = {
+      ...list[idx],
+      inspections: {
+        ...list[idx].inspections,
+        [month]: {
+          ...(inspectionFields as unknown as NonNullable<HydrantUnit['inspections'][AparMonthKey]>),
+          inspectorName: String(body.inspectorName || actor.name),
+          updatedAt: now,
+        },
+      },
+      updatedAt: now,
+    };
+    list[idx] = updated;
+    store.hydrantUnits = list;
+    persistStore(store);
+    return jsonResponse({ unit: updated });
+  }
+  const hydrantMatch = pathname.match(/^\/api\/hydrant\/([^/]+)$/);
+  if (hydrantMatch) {
+    const id = decodeURIComponent(hydrantMatch[1]);
+    const list = store.hydrantUnits ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Hydrant tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: HydrantUnit = { ...list[idx], ...(body as Partial<HydrantUnit>), id, updatedAt: now };
+      list[idx] = updated;
+      store.hydrantUnits = list;
+      persistStore(store);
+      return jsonResponse({ unit: updated });
+    }
+    if (method === 'DELETE') {
+      store.hydrantUnits = list.filter((u) => u.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 13. SUMATO
+  if (pathname === '/api/sumato' && method === 'POST') {
+    const list = store.sumatoUnits ?? [];
+    const nextNo = list.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const unit: SumatoUnit = {
+      id: generateId('sumato'),
+      no: Number(body.no) || nextNo,
+      nomor: String(body.nomor || `SMT-${String(nextNo).padStart(2, '0')}`).trim(),
+      lantai: (body.lantai as SumatoUnit['lantai']) || 'BASEMENT',
+      posisi: String(body.posisi || 'Panel Listrik').trim(),
+      namaApar: String(body.namaApar || SUMATO_DEFAULT_MODEL).trim(),
+      jenis: String(body.jenis || SUMATO_DEFAULT_TYPE),
+      kapasitasKg: Number(body.kapasitasKg) || SUMATO_DEFAULT_CAPACITY_KG,
+      expDate: String(body.expDate || SUMATO_DEFAULT_EXP_DATE),
+      pic: typeof body.pic === 'string' ? body.pic : actor.name,
+      keterangan: typeof body.keterangan === 'string' ? body.keterangan : '',
+      updatedAt: now,
+    };
+    store.sumatoUnits = [...list, unit];
+    persistStore(store);
+    return jsonResponse({ unit }, 201);
+  }
+  if (pathname === '/api/sumato/import' && method === 'POST') {
+    const incoming = Array.isArray(body.units) ? (body.units as Partial<SumatoUnit>[]) : [];
+    const existing = store.sumatoUnits ?? [];
+    let nextNo = existing.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const created: SumatoUnit[] = incoming.map((item) => ({
+      id: generateId('sumato'),
+      no: Number(item.no) || nextNo++,
+      nomor: String(item.nomor || `SMT-${nextNo}`).trim(),
+      lantai: (item.lantai as SumatoUnit['lantai']) || 'BASEMENT',
+      posisi: String(item.posisi || 'Panel Listrik').trim(),
+      namaApar: String(item.namaApar || SUMATO_DEFAULT_MODEL).trim(),
+      jenis: String(item.jenis || SUMATO_DEFAULT_TYPE),
+      kapasitasKg: Number(item.kapasitasKg) || SUMATO_DEFAULT_CAPACITY_KG,
+      expDate: String(item.expDate || SUMATO_DEFAULT_EXP_DATE),
+      pic: typeof item.pic === 'string' ? item.pic : actor.name,
+      keterangan: typeof item.keterangan === 'string' ? item.keterangan : '',
+      updatedAt: now,
+    }));
+    store.sumatoUnits = [...existing, ...created];
+    persistStore(store);
+    return jsonResponse({ units: created, importedCount: created.length });
+  }
+  const sumatoMatch = pathname.match(/^\/api\/sumato\/([^/]+)$/);
+  if (sumatoMatch) {
+    const id = decodeURIComponent(sumatoMatch[1]);
+    const list = store.sumatoUnits ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Sumato tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: SumatoUnit = { ...list[idx], ...(body as Partial<SumatoUnit>), id, updatedAt: now };
+      list[idx] = updated;
+      store.sumatoUnits = list;
+      persistStore(store);
+      return jsonResponse({ unit: updated });
+    }
+    if (method === 'DELETE') {
+      store.sumatoUnits = list.filter((u) => u.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 14. KOTAK K3
+  if (pathname === '/api/kotak-k3' && method === 'POST') {
+    const list = store.kotakK3Units ?? [];
+    const nextNo = list.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const id = generateId('kotak-k3');
+    const unit: KotakK3Unit = {
+      id,
+      no: Number(body.no) || nextNo,
+      nomor: String(body.nomor || `BOX-K3-${String(nextNo).padStart(2, '0')}`).trim(),
+      lantai: (body.lantai as KotakK3Unit['lantai']) || 'LANTAI 1',
+      posisi: String(body.posisi || 'Area Umum').trim(),
+      jenisBox: body.jenisBox === 'BOX K3 CENTRAL' ? 'BOX K3 CENTRAL' : 'BOX K3',
+      items: Array.isArray(body.items) ? (body.items as KotakK3Unit['items']) : createStandardKotakK3Items(id),
+      pic: typeof body.pic === 'string' ? body.pic : actor.name,
+      keterangan: typeof body.keterangan === 'string' ? body.keterangan : undefined,
+      year: Number(body.year) || 2026,
+      inspections: (body.inspections as KotakK3Unit['inspections']) || {},
+      updatedAt: now,
+    };
+    store.kotakK3Units = [...list, unit];
+    persistStore(store);
+    return jsonResponse({ unit }, 201);
+  }
+  const kotakK3InspMatch = pathname.match(/^\/api\/kotak-k3\/([^/]+)\/inspection$/);
+  if (kotakK3InspMatch && method === 'PATCH') {
+    const id = decodeURIComponent(kotakK3InspMatch[1]);
+    const list = store.kotakK3Units ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Kotak K3 tidak ditemukan.' }, 404);
+    const month = String(body.month || 'Jan') as AparMonthKey;
+    const { month: _m, ...inspectionFields } = body;
+    void _m;
+    const updated: KotakK3Unit = {
+      ...list[idx],
+      year: Number(body.year) || list[idx].year || 2026,
+      inspections: {
+        ...(list[idx].inspections || {}),
+        [month]: {
+          ...(inspectionFields as unknown as NonNullable<NonNullable<KotakK3Unit['inspections']>[AparMonthKey]>),
+          inspectorName: String(body.inspectorName || actor.name),
+          updatedAt: now,
+        },
+      },
+      updatedAt: now,
+    };
+    list[idx] = updated;
+    store.kotakK3Units = list;
+    persistStore(store);
+    return jsonResponse({ unit: updated });
+  }
+  const kotakK3Match = pathname.match(/^\/api\/kotak-k3\/([^/]+)$/);
+  if (kotakK3Match) {
+    const id = decodeURIComponent(kotakK3Match[1]);
+    const list = store.kotakK3Units ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Kotak K3 tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: KotakK3Unit = { ...list[idx], ...(body as Partial<KotakK3Unit>), id, updatedAt: now };
+      list[idx] = updated;
+      store.kotakK3Units = list;
+      persistStore(store);
+      return jsonResponse({ unit: updated });
+    }
+    if (method === 'DELETE') {
+      store.kotakK3Units = list.filter((u) => u.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 15. KOTAK P3K
+  if (pathname === '/api/kotak-p3k' && method === 'POST') {
+    const list = store.kotakP3kUnits ?? [];
+    const nextNo = list.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const unit: KotakP3kUnit = {
+      id: generateId('kotak-p3k'),
+      no: Number(body.no) || nextNo,
+      nomor: String(body.nomor || `P3K-A-${String(nextNo).padStart(2, '0')}`).trim(),
+      tipeKotak: 'TYPE A',
+      lantai: String(body.lantai || 'LANTAI 1').trim(),
+      lokasi: String(body.lokasi || 'Pos Perawat / Area Kerja').trim(),
+      unitRuangan: String(body.unitRuangan || 'Unit Kerja MHKN').trim(),
+      pic: String(body.pic || actor.name).trim(),
+      keterangan: typeof body.keterangan === 'string' ? body.keterangan : undefined,
+      year: Number(body.year) || 2026,
+      inspections: (body.inspections as KotakP3kUnit['inspections']) || {},
+      updatedAt: now,
+    };
+    store.kotakP3kUnits = [...list, unit];
+    persistStore(store);
+    return jsonResponse({ unit }, 201);
+  }
+  const kotakP3kInspMatch = pathname.match(/^\/api\/kotak-p3k\/([^/]+)\/inspection$/);
+  if (kotakP3kInspMatch && method === 'PATCH') {
+    const id = decodeURIComponent(kotakP3kInspMatch[1]);
+    const list = store.kotakP3kUnits ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Kotak P3K tidak ditemukan.' }, 404);
+    const month = String(body.month || 'Jan') as AparMonthKey;
+    const { month: _m, ...inspectionFields } = body;
+    void _m;
+    const updated: KotakP3kUnit = {
+      ...list[idx],
+      year: Number(body.year) || list[idx].year || 2026,
+      inspections: {
+        ...(list[idx].inspections || {}),
+        [month]: {
+          ...(inspectionFields as unknown as NonNullable<KotakP3kUnit['inspections'][AparMonthKey]>),
+          pemeriksaName: String(body.pemeriksaName || actor.name),
+          updatedAt: now,
+        },
+      },
+      updatedAt: now,
+    };
+    list[idx] = updated;
+    store.kotakP3kUnits = list;
+    persistStore(store);
+    return jsonResponse({ unit: updated });
+  }
+  const kotakP3kMatch = pathname.match(/^\/api\/kotak-p3k\/([^/]+)$/);
+  if (kotakP3kMatch) {
+    const id = decodeURIComponent(kotakP3kMatch[1]);
+    const list = store.kotakP3kUnits ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Kotak P3K tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: KotakP3kUnit = { ...list[idx], ...(body as Partial<KotakP3kUnit>), id, updatedAt: now };
+      list[idx] = updated;
+      store.kotakP3kUnits = list;
+      persistStore(store);
+      return jsonResponse({ unit: updated });
+    }
+    if (method === 'DELETE') {
+      store.kotakP3kUnits = list.filter((u) => u.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 16. EYE WASH
+  if (pathname === '/api/eye-wash' && method === 'POST') {
+    const list = store.eyeWashUnits ?? [];
+    const nextNo = list.reduce((max, u) => Math.max(max, u.no || 0), 0) + 1;
+    const unit: EyeWashUnit = {
+      id: generateId('eye-wash'),
+      no: Number(body.no) || nextNo,
+      nomor: String(body.nomor || `EW-${String(nextNo).padStart(2, '0')}`).trim(),
+      equipmentType: body.equipmentType === 'Body Washer' ? 'Body Washer' : 'Eye Wash',
+      lantai: String(body.lantai || 'LANTAI 2').trim(),
+      unitArea: String(body.unitArea || 'Laboratorium').trim(),
+      lokasiDetail: String(body.lokasiDetail || 'Area Laboratorium / TPS B3').trim(),
+      pic: String(body.pic || actor.name).trim(),
+      keterangan: typeof body.keterangan === 'string' ? body.keterangan : undefined,
+      year: Number(body.year) || 2026,
+      inspections: (body.inspections as EyeWashUnit['inspections']) || {},
+      updatedAt: now,
+    };
+    store.eyeWashUnits = [...list, unit];
+    persistStore(store);
+    return jsonResponse({ unit }, 201);
+  }
+  const eyeWashInspMatch = pathname.match(/^\/api\/eye-wash\/([^/]+)\/inspection$/);
+  if (eyeWashInspMatch && method === 'PATCH') {
+    const id = decodeURIComponent(eyeWashInspMatch[1]);
+    const list = store.eyeWashUnits ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Eye Wash tidak ditemukan.' }, 404);
+    const month = String(body.month || 'Jan') as AparMonthKey;
+    const { month: _m, ...inspectionFields } = body;
+    void _m;
+    const updated: EyeWashUnit = {
+      ...list[idx],
+      year: Number(body.year) || list[idx].year || 2026,
+      inspections: {
+        ...(list[idx].inspections || {}),
+        [month]: {
+          ...(inspectionFields as unknown as NonNullable<EyeWashUnit['inspections'][AparMonthKey]>),
+          updatedAt: now,
+        },
+      },
+      updatedAt: now,
+    };
+    list[idx] = updated;
+    store.eyeWashUnits = list;
+    persistStore(store);
+    return jsonResponse({ unit: updated });
+  }
+  const eyeWashMatch = pathname.match(/^\/api\/eye-wash\/([^/]+)$/);
+  if (eyeWashMatch) {
+    const id = decodeURIComponent(eyeWashMatch[1]);
+    const list = store.eyeWashUnits ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Unit Eye Wash tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: EyeWashUnit = { ...list[idx], ...(body as Partial<EyeWashUnit>), id, updatedAt: now };
+      list[idx] = updated;
+      store.eyeWashUnits = list;
+      persistStore(store);
+      return jsonResponse({ unit: updated });
+    }
+    if (method === 'DELETE') {
+      store.eyeWashUnits = list.filter((u) => u.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 17. EVACUATION EQUIPMENT
+  if (pathname === '/api/evacuation-equipment' && method === 'POST') {
+    const list = store.evacuationEquipment ?? [];
+    const nextNo = list.reduce((max, i) => Math.max(max, i.no || 0), 0) + 1;
+    const item: EvacuationEquipmentItem = {
+      id: generateId('evac'),
+      no: Number(body.no) || nextNo,
+      category:
+        body.category === 'BABEVAC' || body.category === 'SKI_SHEET' ? body.category : 'TANDU',
+      lantai: (body.lantai as EvacuationEquipmentItem['lantai']) || 'LANTAI 1',
+      posisi: String(body.posisi || 'Area Evakuasi').trim(),
+      jenis: String(body.jenis || 'Tandu Evakuasi').trim(),
+      jumlah: Number(body.jumlah) || 1,
+      keterangan: (body.keterangan as EvacuationEquipmentItem['keterangan']) || 'LAYAK PAKAI',
+      pic: typeof body.pic === 'string' ? body.pic : actor.name,
+      catatan: typeof body.catatan === 'string' ? body.catatan : '',
+      updatedAt: now,
+    };
+    store.evacuationEquipment = [...list, item];
+    persistStore(store);
+    return jsonResponse({ item }, 201);
+  }
+  const evacMatch = pathname.match(/^\/api\/evacuation-equipment\/([^/]+)$/);
+  if (evacMatch) {
+    const id = decodeURIComponent(evacMatch[1]);
+    const list = store.evacuationEquipment ?? [];
+    const idx = list.findIndex((i) => i.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Alat evakuasi tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: EvacuationEquipmentItem = {
+        ...list[idx],
+        ...(body as Partial<EvacuationEquipmentItem>),
+        id,
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.evacuationEquipment = list;
+      persistStore(store);
+      return jsonResponse({ item: updated });
+    }
+    if (method === 'DELETE') {
+      store.evacuationEquipment = list.filter((i) => i.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 18. FIRE DRILL REPORTS & DOCUMENT DOWNLOAD
+  if (pathname === '/api/fire-drill' && method === 'POST') {
+    const list = store.fireDrillReports ?? [];
+    const year = new Date().getFullYear();
+    const code =
+      typeof body.code === 'string' && body.code.trim()
+        ? body.code.trim()
+        : getNextCode(
+            store,
+            `fire-drill:${year}`,
+            `FD-MHKN-${year}-`,
+            list.map((r) => r.code)
+          );
+    const id = generateId('fd');
+    let documentMeta: FireDrillReport['document'];
+    const upload = body.documentUpload as
+      | { fileName: string; mimeType: string; base64Data: string }
+      | undefined;
+    if (upload && upload.base64Data) {
+      const storedFileName = `${id}-${upload.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const sizeBytes = Math.floor((upload.base64Data.length * 3) / 4);
+      saveBinaryFile(`firedrill:${id}`, {
+        fileName: upload.fileName,
+        mimeType: upload.mimeType || 'application/octet-stream',
+        sizeBytes,
+        base64Data: upload.base64Data,
+      });
+      documentMeta = {
+        fileName: upload.fileName,
+        mimeType: upload.mimeType || 'application/octet-stream',
+        sizeBytes,
+        uploadedAt: now,
+        storedFileName,
+      };
+    }
+    const report: FireDrillReport = {
+      id,
+      code,
+      judulKegiatan: String(body.judulKegiatan || 'Laporan Fire Drill').trim(),
+      tanggal: String(body.tanggal || now.slice(0, 10)),
+      waktu: typeof body.waktu === 'string' ? body.waktu : undefined,
+      lokasi: String(body.lokasi || 'Area MHKN').trim(),
+      skenario: (body.skenario as FireDrillReport['skenario']) || 'Laporan Fire Drill',
+      jumlahPeserta: Number(body.jumlahPeserta) || 0,
+      unitPeserta: String(body.unitPeserta || 'Seluruh Unit').trim(),
+      waktuEvakuasi: typeof body.waktuEvakuasi === 'string' ? body.waktuEvakuasi : undefined,
+      koordinator: String(body.koordinator || actor.name).trim(),
+      ringkasan: String(body.ringkasan || '').trim(),
+      evaluasi: typeof body.evaluasi === 'string' ? body.evaluasi : undefined,
+      rekomendasi: typeof body.rekomendasi === 'string' ? body.rekomendasi : undefined,
+      status: (body.status as FireDrillReport['status']) || 'Terverifikasi',
+      verifiedBy: body.status === 'Terverifikasi' ? actor.name : undefined,
+      verifiedAt: body.status === 'Terverifikasi' ? now : undefined,
+      document: documentMeta,
+      photoDataUrl: typeof body.photoDataUrl === 'string' ? body.photoDataUrl : undefined,
+      photoName: typeof body.photoName === 'string' ? body.photoName : undefined,
+      createdBy: actor.name,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.fireDrillReports = [report, ...list];
+    persistStore(store);
+    return jsonResponse({ report }, 201);
+  }
+  const fireDrillDocMatch = pathname.match(/^\/api\/fire-drill\/([^/]+)\/document$/);
+  if (fireDrillDocMatch && method === 'GET') {
+    const id = decodeURIComponent(fireDrillDocMatch[1]);
+    const stored = getBinaryFile(`firedrill:${id}`);
+    if (!stored) {
+      return jsonResponse({ error: 'Berkas laporan Fire Drill tidak ditemukan di penyimpanan browser.' }, 404);
+    }
+    const bytes = decodeBase64ToBytes(stored.base64Data);
+    return new Response(bytes.buffer as ArrayBuffer, {
+      status: 200,
+      headers: {
+        'Content-Type': stored.mimeType || 'application/octet-stream',
+        'Content-Disposition': `inline; filename="${stored.fileName}"`,
+      },
+    });
+  }
+  const fireDrillMatch = pathname.match(/^\/api\/fire-drill\/([^/]+)$/);
+  if (fireDrillMatch) {
+    const id = decodeURIComponent(fireDrillMatch[1]);
+    const list = store.fireDrillReports ?? [];
+    const idx = list.findIndex((r) => r.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Laporan Fire Drill tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      let nextDoc = list[idx].document;
+      if (body.removeDocument) {
+        deleteBinaryFile(`firedrill:${id}`);
+        nextDoc = undefined;
+      }
+      const upload = body.documentUpload as
+        | { fileName: string; mimeType: string; base64Data: string }
+        | undefined;
+      if (upload && upload.base64Data) {
+        const storedFileName = `${id}-${upload.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        const sizeBytes = Math.floor((upload.base64Data.length * 3) / 4);
+        saveBinaryFile(`firedrill:${id}`, {
+          fileName: upload.fileName,
+          mimeType: upload.mimeType || 'application/octet-stream',
+          sizeBytes,
+          base64Data: upload.base64Data,
+        });
+        nextDoc = {
+          fileName: upload.fileName,
+          mimeType: upload.mimeType || 'application/octet-stream',
+          sizeBytes,
+          uploadedAt: now,
+          storedFileName,
+        };
+      }
+      const { documentUpload: _du, removeDocument: _rd, ...rest } = body;
+      void _du;
+      void _rd;
+      const updated: FireDrillReport = {
+        ...list[idx],
+        ...(rest as Partial<FireDrillReport>),
+        id,
+        document: nextDoc,
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.fireDrillReports = list;
+      persistStore(store);
+      return jsonResponse({ report: updated });
+    }
+    if (method === 'DELETE') {
+      deleteBinaryFile(`firedrill:${id}`);
+      store.fireDrillReports = list.filter((r) => r.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 19. APD INVENTORY & APD USAGE
+  if (pathname === '/api/apd-inventory' && method === 'POST') {
+    const list = store.apdInventory ?? [];
+    const nextNo = list.reduce((max, i) => Math.max(max, i.no || 0), 0) + 1;
+    const item: ApdInventoryItem = {
+      id: generateId('apd'),
+      no: Number(body.no) || nextNo,
+      displayNo: String(body.displayNo || nextNo),
+      posisi: String(body.posisi || 'Ruang HSE').trim(),
+      jenis: String(body.jenis || 'Helm / Sarung Tangan').trim(),
+      jumlah: Number(body.jumlah) || 1,
+      satuan: (body.satuan as ApdInventoryItem['satuan']) || 'PCS',
+      kondisi: (body.kondisi as ApdInventoryItem['kondisi']) || 'LAYAK PAKAI',
+      keterangan: String(body.keterangan || 'LAYAK PAKAI').trim(),
+      pic: typeof body.pic === 'string' ? body.pic : actor.name,
+      updatedAt: now,
+    };
+    store.apdInventory = [...list, item];
+    persistStore(store);
+    return jsonResponse({ item }, 201);
+  }
+  const apdInvMatch = pathname.match(/^\/api\/apd-inventory\/([^/]+)$/);
+  if (apdInvMatch) {
+    const id = decodeURIComponent(apdInvMatch[1]);
+    const list = store.apdInventory ?? [];
+    const idx = list.findIndex((i) => i.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Item APD tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: ApdInventoryItem = { ...list[idx], ...(body as Partial<ApdInventoryItem>), id, updatedAt: now };
+      list[idx] = updated;
+      store.apdInventory = list;
+      persistStore(store);
+      return jsonResponse({ item: updated });
+    }
+    if (method === 'DELETE') {
+      store.apdInventory = list.filter((i) => i.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  if (pathname === '/api/apd-usage' && method === 'POST') {
+    const list = store.apdUsages ?? [];
+    const year = new Date().getFullYear();
+    const code = getNextCode(
+      store,
+      `apd-usage:${year}`,
+      `APD-USE-${year}-`,
+      list.map((u) => u.code)
+    );
+    const usage: ApdUsageRecord = {
+      id: generateId('apd-use'),
+      code,
+      apdItemId: String(body.apdItemId || ''),
+      apdJenis: String(body.apdJenis || 'APD').trim(),
+      apdPosisi: String(body.apdPosisi || 'Ruang HSE').trim(),
+      jumlah: Number(body.jumlah) || 1,
+      satuan: (body.satuan as ApdUsageRecord['satuan']) || 'PCS',
+      usageType: (body.usageType as ApdUsageRecord['usageType']) || 'Dipinjam / Pakai Ulang',
+      pemakaiNama: String(body.pemakaiNama || actor.name).trim(),
+      pemakaiUnit: String(body.pemakaiUnit || 'Unit Kerja').trim(),
+      tanggalPakai: String(body.tanggalPakai || now.slice(0, 10)),
+      waktuPakai: typeof body.waktuPakai === 'string' ? body.waktuPakai : undefined,
+      lokasiPekerjaan: String(body.lokasiPekerjaan || 'Area MHKN').trim(),
+      keperluan: String(body.keperluan || '').trim(),
+      kondisiAwal: (body.kondisiAwal as ApdUsageRecord['kondisiAwal']) || 'Baik & Layak Pakai',
+      status:
+        (body.status as ApdUsageRecord['status']) ||
+        (body.usageType === 'Habis Pakai' ? 'Habis Pakai' : 'Sedang Dipakai'),
+      catatan: typeof body.catatan === 'string' ? body.catatan : undefined,
+      createdBy: actor.name,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.apdUsages = [usage, ...list];
+    persistStore(store);
+    return jsonResponse({ usage }, 201);
+  }
+  const apdUsageMatch = pathname.match(/^\/api\/apd-usage\/([^/]+)$/);
+  if (apdUsageMatch) {
+    const id = decodeURIComponent(apdUsageMatch[1]);
+    const list = store.apdUsages ?? [];
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Catatan pemakaian APD tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: ApdUsageRecord = { ...list[idx], ...(body as Partial<ApdUsageRecord>), id, updatedAt: now };
+      list[idx] = updated;
+      store.apdUsages = list;
+      persistStore(store);
+      return jsonResponse({ usage: updated });
+    }
+    if (method === 'DELETE') {
+      store.apdUsages = list.filter((u) => u.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 20. TENANTS
+  if (pathname === '/api/tenants' && method === 'POST') {
+    const list = store.tenants ?? [];
+    const tenant: TenantProfile = {
+      id: generateId('tenant'),
+      name: String(body.name || 'Tenant Baru').trim(),
+      location: String(body.location || 'Lantai 1').trim(),
+      picName: String(body.picName || '-').trim(),
+      category: String(body.category || 'Food & Beverage').trim(),
+      status: body.status === 'Nonaktif' ? 'Nonaktif' : 'Aktif',
+      createdAt: now,
+      createdBy: actor.name,
+    };
+    store.tenants = [...list, tenant];
+    persistStore(store);
+    return jsonResponse({ tenant }, 201);
+  }
+  const tenantMatch = pathname.match(/^\/api\/tenants\/([^/]+)$/);
+  if (tenantMatch) {
+    const id = decodeURIComponent(tenantMatch[1]);
+    const list = store.tenants ?? [];
+    const idx = list.findIndex((t) => t.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Tenant tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: TenantProfile = { ...list[idx], ...(body as Partial<TenantProfile>), id };
+      list[idx] = updated;
+      store.tenants = list;
+      persistStore(store);
+      return jsonResponse({ tenant: updated });
+    }
+    if (method === 'DELETE') {
+      store.tenants = list.filter((t) => t.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 21. DOMESTIC WASTE
+  if (pathname === '/api/domestic-waste' && method === 'POST') {
+    const list = store.domesticWaste ?? [];
+    const nextNo = list.reduce((max, w) => Math.max(max, w.no || 0), 0) + 1;
+    const dateIso = String(body.date || now.slice(0, 10));
+    const toNullableNum = (v: unknown): number | null =>
+      v === null || v === undefined || v === '' ? null : Number(v);
+    const entry: DomesticWasteEntry = {
+      id: generateId('waste'),
+      no: Number(body.no) || nextNo,
+      date: dateIso,
+      dateLabel: String(body.dateLabel || formatIsoToExcelDate(dateIso)),
+      periodLabel: String(body.periodLabel || derivePeriodLabelFromIso(dateIso)),
+      sumberSampah: String(body.sumberSampah || 'All Area').trim(),
+      kardusKg: toNullableNum(body.kardusKg),
+      botolKg: toNullableNum(body.botolKg),
+      kertasKg: toNullableNum(body.kertasKg),
+      daurUlangLainnyaKg: toNullableNum(body.daurUlangLainnyaKg),
+      residuKg: toNullableNum(body.residuKg),
+      mudahTeruraiKg: toNullableNum(body.mudahTeruraiKg),
+      petugas: String(body.petugas || actor.name).trim(),
+      olahDaurUlangKg: toNullableNum(body.olahDaurUlangKg),
+      olahResiduKg: toNullableNum(body.olahResiduKg),
+      olahMudahTeruraiKg: toNullableNum(body.olahMudahTeruraiKg),
+      namaPerusahaan:
+        typeof body.namaPerusahaan === 'string' ? body.namaPerusahaan : undefined,
+      penanggungJawabTps:
+        typeof body.penanggungJawabTps === 'string' ? body.penanggungJawabTps : undefined,
+      updatedAt: now,
+    };
+    store.domesticWaste = [...list, entry];
+    persistStore(store);
+    return jsonResponse({ entry }, 201);
+  }
+  if (pathname === '/api/domestic-waste/import' && method === 'POST') {
+    const incoming = Array.isArray(body.entries) ? (body.entries as Partial<DomesticWasteEntry>[]) : [];
+    const existing = store.domesticWaste ?? [];
+    let nextNo = existing.reduce((max, w) => Math.max(max, w.no || 0), 0) + 1;
+    const toNullableNum = (v: unknown): number | null =>
+      v === null || v === undefined || v === '' ? null : Number(v);
+    const created: DomesticWasteEntry[] = incoming.map((item) => {
+      const dateIso = String(item.date || now.slice(0, 10));
+      return {
+        id: generateId('waste'),
+        no: Number(item.no) || nextNo++,
+        date: dateIso,
+        dateLabel: String(item.dateLabel || formatIsoToExcelDate(dateIso)),
+        periodLabel: String(item.periodLabel || derivePeriodLabelFromIso(dateIso)),
+        sumberSampah: String(item.sumberSampah || 'All Area').trim(),
+        kardusKg: toNullableNum(item.kardusKg),
+        botolKg: toNullableNum(item.botolKg),
+        kertasKg: toNullableNum(item.kertasKg),
+        daurUlangLainnyaKg: toNullableNum(item.daurUlangLainnyaKg),
+        residuKg: toNullableNum(item.residuKg),
+        mudahTeruraiKg: toNullableNum(item.mudahTeruraiKg),
+        petugas: String(item.petugas || actor.name).trim(),
+        olahDaurUlangKg: toNullableNum(item.olahDaurUlangKg),
+        olahResiduKg: toNullableNum(item.olahResiduKg),
+        olahMudahTeruraiKg: toNullableNum(item.olahMudahTeruraiKg),
+        namaPerusahaan:
+          typeof item.namaPerusahaan === 'string' ? item.namaPerusahaan : undefined,
+        penanggungJawabTps:
+          typeof item.penanggungJawabTps === 'string' ? item.penanggungJawabTps : undefined,
+        updatedAt: now,
+      };
+    });
+    store.domesticWaste = [...existing, ...created];
+    persistStore(store);
+    return jsonResponse({ entries: created, importedCount: created.length });
+  }
+  const wasteMatch = pathname.match(/^\/api\/domestic-waste\/([^/]+)$/);
+  if (wasteMatch) {
+    const id = decodeURIComponent(wasteMatch[1]);
+    const list = store.domesticWaste ?? [];
+    const idx = list.findIndex((w) => w.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Data sampah domestik tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const dateIso = String(body.date || list[idx].date);
+      const updated: DomesticWasteEntry = {
+        ...list[idx],
+        ...(body as Partial<DomesticWasteEntry>),
+        id,
+        date: dateIso,
+        dateLabel: String(body.dateLabel || formatIsoToExcelDate(dateIso)),
+        periodLabel: String(body.periodLabel || derivePeriodLabelFromIso(dateIso)),
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.domesticWaste = list;
+      persistStore(store);
+      return jsonResponse({ entry: updated });
+    }
+    if (method === 'DELETE') {
+      store.domesticWaste = list.filter((w) => w.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 22. ARCHIVE FOLDERS, DOCUMENTS & ASSIGNMENTS
+  if (pathname === '/api/archive/folders' && method === 'POST') {
+    const list = store.archiveFolders ?? [];
+    const name = String(body.name || '').trim();
+    if (!name) return jsonResponse({ error: 'Nama folder wajib diisi.' }, 400);
+    const folder: ArchiveFolder = {
+      id: generateId('fld'),
+      name,
+      description: typeof body.description === 'string' ? body.description.trim() : undefined,
+      color: (body.color as ArchiveFolderColor) || 'blue',
+      parentId: typeof body.parentId === 'string' ? body.parentId : null,
+      createdBy: actor.name,
+      createdById: actor.id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.archiveFolders = [...list, folder];
+    persistStore(store);
+    return jsonResponse({ folder }, 201);
+  }
+  const archiveFolderMatch = pathname.match(/^\/api\/archive\/folders\/([^/]+)$/);
+  if (archiveFolderMatch) {
+    const id = decodeURIComponent(archiveFolderMatch[1]);
+    const list = store.archiveFolders ?? [];
+    const idx = list.findIndex((f) => f.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Folder tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: ArchiveFolder = {
+        ...list[idx],
+        ...(body as Partial<ArchiveFolder>),
+        id,
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.archiveFolders = list;
+      persistStore(store);
+      return jsonResponse({ folder: updated });
+    }
+    if (method === 'DELETE') {
+      const fallbackParentId = list[idx].parentId ?? null;
+      store.archiveFolders = list
+        .filter((f) => f.id !== id)
+        .map((f) => (f.parentId === id ? { ...f, parentId: fallbackParentId } : f));
+      store.archiveDocuments = (store.archiveDocuments ?? []).map((d) =>
+        d.folderId === id ? { ...d, folderId: fallbackParentId } : d
+      );
+      const nextAssignments = { ...(store.archiveFolderAssignments ?? {}) };
+      for (const k of Object.keys(nextAssignments)) {
+        if (nextAssignments[k] === id) {
+          if (fallbackParentId) nextAssignments[k] = fallbackParentId;
+          else delete nextAssignments[k];
+        }
+      }
+      store.archiveFolderAssignments = nextAssignments;
+      persistStore(store);
+      return jsonResponse({ ok: true, fallbackParentId });
+    }
+  }
+
+  if (pathname === '/api/archive/documents' && method === 'POST') {
+    const list = store.archiveDocuments ?? [];
+    const file = body.file as { fileName?: string; mimeType?: string; base64Data?: string } | undefined;
+    if (!file || !file.fileName || !file.base64Data) {
+      return jsonResponse({ error: 'Berkas dokumen wajib dilampirkan.' }, 400);
+    }
+    const id = generateId('doc');
+    const year = new Date().getFullYear();
+    const docNumber = getNextCode(
+      store,
+      `archive-doc:${year}`,
+      `ARS-MHKN-${year}-`,
+      list.map((d) => d.docNumber || '')
+    );
+    const sizeBytes = Math.floor((file.base64Data.length * 3) / 4);
+    const storedFileName = `${id}-${file.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    saveBinaryFile(`archive:${id}`, {
+      fileName: file.fileName,
+      mimeType: file.mimeType || 'application/octet-stream',
+      sizeBytes,
+      base64Data: file.base64Data,
+    });
+    const document: ArchiveDocument = {
+      id,
+      docNumber,
+      folderId: typeof body.folderId === 'string' ? body.folderId : null,
+      title: String(body.title || file.fileName).trim(),
+      description: typeof body.description === 'string' ? body.description.trim() : undefined,
+      category: typeof body.category === 'string' ? body.category.trim() : 'Dokumen Umum',
+      fileName: file.fileName,
+      mimeType: file.mimeType || 'application/octet-stream',
+      sizeBytes,
+      storedFileName,
+      uploadedBy: actor.name,
+      uploadedById: actor.id,
+      uploadedAt: now,
+      updatedAt: now,
+    };
+    store.archiveDocuments = [document, ...list];
+    persistStore(store);
+    return jsonResponse({ document }, 201);
+  }
+  const archiveDocFileMatch = pathname.match(/^\/api\/archive\/documents\/([^/]+)\/file$/);
+  if (archiveDocFileMatch && method === 'GET') {
+    const id = decodeURIComponent(archiveDocFileMatch[1]);
+    const stored = getBinaryFile(`archive:${id}`);
+    if (!stored) {
+      return jsonResponse(
+        { error: 'Berkas dokumen tidak ditemukan di penyimpanan browser. Silakan unggah ulang jika diperlukan.' },
+        404
+      );
+    }
+    const bytes = decodeBase64ToBytes(stored.base64Data);
+    return new Response(bytes.buffer as ArrayBuffer, {
+      status: 200,
+      headers: {
+        'Content-Type': stored.mimeType || 'application/octet-stream',
+        'Content-Disposition': `inline; filename="${stored.fileName}"`,
+      },
+    });
+  }
+  const archiveDocMatch = pathname.match(/^\/api\/archive\/documents\/([^/]+)$/);
+  if (archiveDocMatch) {
+    const id = decodeURIComponent(archiveDocMatch[1]);
+    const list = store.archiveDocuments ?? [];
+    const idx = list.findIndex((d) => d.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Dokumen arsip tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const updated: ArchiveDocument = {
+        ...list[idx],
+        ...(body as Partial<ArchiveDocument>),
+        id,
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.archiveDocuments = list;
+      persistStore(store);
+      return jsonResponse({ document: updated });
+    }
+    if (method === 'DELETE') {
+      deleteBinaryFile(`archive:${id}`);
+      store.archiveDocuments = list.filter((d) => d.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  if (pathname === '/api/archive/assignments' && method === 'PATCH') {
+    const docKey = String(body.docKey || '');
+    const folderId = typeof body.folderId === 'string' ? body.folderId : null;
+    if (!docKey) return jsonResponse({ error: 'docKey tidak valid.' }, 400);
+    const next = { ...(store.archiveFolderAssignments ?? {}) };
+    if (folderId) next[docKey] = folderId;
+    else delete next[docKey];
+    store.archiveFolderAssignments = next;
+    persistStore(store);
+    return jsonResponse({ ok: true, archiveFolderAssignments: next });
+  }
+
+  return jsonResponse({ error: `Endpoint lokal tidak ditemukan: ${method} ${pathname}` }, 404);
+}

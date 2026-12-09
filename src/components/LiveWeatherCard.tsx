@@ -47,6 +47,22 @@ export interface LiveWeatherInfo {
 let cachedClientWeather: { fetchedAt: number; data: LiveWeatherInfo } | null = null;
 const CLIENT_CACHE_TTL_MS = 2 * 60 * 1000;
 
+const OPEN_METEO_MHKN_URL =
+  'https://api.open-meteo.com/v1/forecast?latitude=-6.2244&longitude=106.8327&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJakarta&forecast_days=1';
+
+function mapWmoWeatherCode(code: number, isDay: boolean): { condition: string; icon: WeatherIconKey } {
+  if (code === 0) return { condition: isDay ? 'Cerah' : 'Cerah Malam', icon: isDay ? 'clear_day' : 'clear_night' };
+  if (code === 1) return { condition: 'Cerah Berawan', icon: isDay ? 'partly_cloudy' : 'clear_night' };
+  if (code === 2) return { condition: 'Berawan Sebagian', icon: 'partly_cloudy' };
+  if (code === 3) return { condition: 'Berawan', icon: 'cloudy' };
+  if (code === 45 || code === 48) return { condition: 'Berkabut', icon: 'fog' };
+  if (code >= 51 && code <= 57) return { condition: 'Gerimis', icon: 'drizzle' };
+  if (code >= 61 && code <= 67) return { condition: code >= 65 ? 'Hujan Lebat' : 'Hujan', icon: 'rain' };
+  if (code >= 80 && code <= 82) return { condition: code === 82 ? 'Hujan Deras' : 'Hujan Ringan', icon: 'rain' };
+  if (code >= 95 && code <= 99) return { condition: 'Badai Petir', icon: 'thunderstorm' };
+  return { condition: 'Berawan', icon: 'cloudy' };
+}
+
 export function useLiveWeather(): {
   weather: LiveWeatherInfo | null;
   loading: boolean;
@@ -72,10 +88,61 @@ export function useLiveWeather(): {
 
     if (force) setRefreshing(true);
     try {
-      const endpoint = force ? '/api/weather?refresh=1' : '/api/weather';
-      const res = await fetch(endpoint, { cache: 'no-store' });
-      const data = (res.ok ? await res.json() : null) as LiveWeatherInfo | null;
-      if (data?.available && typeof data.temperatureC === 'number') {
+      const res = await fetch(OPEN_METEO_MHKN_URL, { cache: 'no-store' });
+      if (!res.ok) return;
+      const raw = (await res.json()) as {
+        current?: {
+          temperature_2m?: number;
+          apparent_temperature?: number;
+          relative_humidity_2m?: number;
+          weather_code?: number;
+          wind_speed_10m?: number;
+          is_day?: number;
+        };
+        daily?: {
+          temperature_2m_max?: number[];
+          temperature_2m_min?: number[];
+          precipitation_probability_max?: number[];
+        };
+      };
+      const cur = raw.current;
+      if (cur && typeof cur.temperature_2m === 'number') {
+        const isDay = cur.is_day !== 0;
+        const code = typeof cur.weather_code === 'number' ? cur.weather_code : 2;
+        const mapped = mapWmoWeatherCode(code, isDay);
+        const data: LiveWeatherInfo = {
+          available: true,
+          location: 'Kuningan, Jakarta Selatan',
+          source: 'Open-Meteo',
+          temperatureC: Math.round(cur.temperature_2m),
+          feelsLikeC:
+            typeof cur.apparent_temperature === 'number'
+              ? Math.round(cur.apparent_temperature)
+              : null,
+          humidity:
+            typeof cur.relative_humidity_2m === 'number'
+              ? Math.round(cur.relative_humidity_2m)
+              : null,
+          windKmh:
+            typeof cur.wind_speed_10m === 'number' ? Math.round(cur.wind_speed_10m) : null,
+          tempMaxC:
+            typeof raw.daily?.temperature_2m_max?.[0] === 'number'
+              ? Math.round(raw.daily.temperature_2m_max[0])
+              : null,
+          tempMinC:
+            typeof raw.daily?.temperature_2m_min?.[0] === 'number'
+              ? Math.round(raw.daily.temperature_2m_min[0])
+              : null,
+          rainChancePct:
+            typeof raw.daily?.precipitation_probability_max?.[0] === 'number'
+              ? Math.round(raw.daily.precipitation_probability_max[0])
+              : null,
+          weatherCode: code,
+          condition: mapped.condition,
+          icon: mapped.icon,
+          isDay,
+          updatedAt: new Date().toISOString(),
+        };
         cachedClientWeather = { fetchedAt: Date.now(), data };
         setWeather(data);
       }
