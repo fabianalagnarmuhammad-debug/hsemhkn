@@ -875,8 +875,8 @@ export function EyeWashSection({
             Inventaris &amp; Ceklis Mingguan Eye Wash / Body Washer
           </h3>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center gap-2 max-w-full">
+            <div className="inline-flex flex-wrap max-w-full rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-900">
               {(['ALL', 'Eye Wash', 'Body Washer'] as const).map((t) => (
                 <button
                   key={t}
@@ -892,7 +892,7 @@ export function EyeWashSection({
                 </button>
               ))}
             </div>
-            <div className="relative w-56">
+            <div className="relative w-full sm:w-56">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"

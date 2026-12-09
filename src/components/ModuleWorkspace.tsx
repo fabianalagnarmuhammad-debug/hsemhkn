@@ -314,7 +314,7 @@ export function ModuleWorkspace({
 
       {moduleId === 'ling_pest_control' && pestTrend.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <div className="lg:col-span-7 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-1">
               Grafik Pemantauan Pest Control
             </h3>
@@ -339,7 +339,7 @@ export function ModuleWorkspace({
               </ResponsiveContainer>
             </div>
           </div>
-          <div className="lg:col-span-5 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <div className="lg:col-span-5 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-1">
               Analisis RCA Terbaru
             </h3>

@@ -291,7 +291,7 @@ export const WaterMonitoringSection = forwardRef<
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* IPAL Trend */}
-        <div className={`lg:col-span-7 rounded-2xl border p-5 ${cardSurface}`}>
+        <div className={`lg:col-span-7 min-w-0 overflow-hidden rounded-2xl border p-5 ${cardSurface}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="text-base font-bold">
@@ -373,7 +373,7 @@ export const WaterMonitoringSection = forwardRef<
         </div>
 
         {/* Clean Water & RO Volume Breakdown */}
-        <div className={`lg:col-span-5 rounded-2xl border p-5 ${cardSurface}`}>
+        <div className={`lg:col-span-5 min-w-0 overflow-hidden rounded-2xl border p-5 ${cardSurface}`}>
           <div className="mb-4">
             <h3 className="text-base font-bold">
               Distribusi Volume Air Bersih &amp; RO

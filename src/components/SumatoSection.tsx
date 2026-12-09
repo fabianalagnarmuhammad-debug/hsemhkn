@@ -659,7 +659,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
 
         {/* Sub-Tabs: Data Inventaris & Rekapitulasi (No Inspection Card / Checklist per user request) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg self-start">
+          <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg self-start">
             <button
               type="button"
               onClick={() => setActiveTab('inventory')}
@@ -838,7 +838,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
         ) : (
           /* REKAPITULASI TAB */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-6 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+            <div className="lg:col-span-6 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
               <div className="mb-4">
                 <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                   Distribusi APAR Sumato Per Lantai
@@ -877,7 +877,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
               </div>
             </div>
 
-            <div className="lg:col-span-6 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col">
+            <div className="lg:col-span-6 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
                 <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                   Tabel Rekapitulasi APAR Sumato

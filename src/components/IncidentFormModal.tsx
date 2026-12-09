@@ -1767,7 +1767,7 @@ export function IncidentFormModal({
                             type="text"
                             value={form.tindakanOleh}
                             onChange={(e) => updateField('tindakanOleh', e.target.value)}
-                            placeholder="Contoh: Dokter Jaga IGD / Kepala Ruangan / Tim K3"
+                            placeholder="Contoh: Dokter Jaga IGD / Kepala Ruangan / Unit Head HSE"
                             className={inputLineClass}
                           />
                         </div>

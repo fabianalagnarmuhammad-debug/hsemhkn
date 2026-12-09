@@ -565,7 +565,7 @@ export const PestMonitoringChartsSection = forwardRef<
       {/* Chart 2 & Chart 3: Unit Breakdown + Pest Type Composition */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Per Unit Horizontal Bar Chart */}
-        <div className={`lg:col-span-7 rounded-2xl border p-5 ${cardSurface}`}>
+        <div className={`lg:col-span-7 min-w-0 overflow-hidden rounded-2xl border p-5 ${cardSurface}`}>
           <div className="mb-4">
             <h3 className="text-base font-bold">
               Distribusi Kejadian per Unit / Area (Top 8)
@@ -625,7 +625,7 @@ export const PestMonitoringChartsSection = forwardRef<
         </div>
 
         {/* Per Pest Type Donut Chart + Breakdown */}
-        <div className={`lg:col-span-5 rounded-2xl border p-5 ${cardSurface}`}>
+        <div className={`lg:col-span-5 min-w-0 overflow-hidden rounded-2xl border p-5 ${cardSurface}`}>
           <div className="mb-4">
             <h3 className="text-base font-bold">
               Komposisi Jenis Hama / Vektor

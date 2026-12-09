@@ -665,7 +665,7 @@ export const LimbahB3MonitoringSection = forwardRef<
 
       {/* 2-Column Visual Panel: Volume Chart + TPS Storage Limit & Transporter Recap */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className={`rounded-2xl border p-5 lg:col-span-7 ${cardSurface}`}>
+        <div className={`rounded-2xl border p-5 lg:col-span-7 min-w-0 overflow-hidden ${cardSurface}`}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold">
@@ -744,7 +744,7 @@ export const LimbahB3MonitoringSection = forwardRef<
           )}
         </div>
 
-        <div className={`rounded-2xl border p-5 lg:col-span-5 space-y-4 ${cardSurface}`}>
+        <div className={`rounded-2xl border p-5 lg:col-span-5 min-w-0 overflow-hidden space-y-4 ${cardSurface}`}>
           {/* Active TPS Storage Countdown */}
           <div>
             <div className="flex items-center justify-between gap-2">

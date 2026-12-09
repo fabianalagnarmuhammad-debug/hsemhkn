@@ -111,7 +111,7 @@ export function DomesticWasteDashboardSection({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Summary Comparison Card: Bulan Ini vs Bulan Lalu */}
-      <div className="lg:col-span-4 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+      <div className="lg:col-span-4 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
         <div>
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -223,9 +223,9 @@ export function DomesticWasteDashboardSection({
       </div>
 
       {/* Recharts Monthly Domestic Waste Volume Trend Visualization */}
-      <div className="lg:col-span-8 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
+      <div className="lg:col-span-8 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div className="min-w-0 flex-1">
             <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
               Tren Volume Sampah Domestik Bulanan MHKN (Kg)
             </h3>
@@ -237,7 +237,7 @@ export function DomesticWasteDashboardSection({
           <div
             role="tablist"
             aria-label="Mode grafik sampah domestik"
-            className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 self-start sm:self-auto shrink-0"
+            className="inline-flex flex-wrap max-w-full items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 shrink-0"
           >
             <button
               type="button"

@@ -918,7 +918,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       type="text"
                       value={verifyNote}
                       onChange={(e) => setVerifyNote(e.target.value)}
-                      placeholder="Catatan verifikasi QR / K3RS..."
+                      placeholder="Catatan verifikasi QR / Unit Head HSE..."
                       className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">

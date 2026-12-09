@@ -423,7 +423,7 @@ export const KdmMonitoringSection = forwardRef<
 
       {/* Executive Monitoring Panel: Chart + Latest Findings/Signage Feed */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className={`rounded-2xl border p-5 lg:col-span-7 ${cardSurface}`}>
+        <div className={`rounded-2xl border p-5 lg:col-span-7 min-w-0 overflow-hidden ${cardSurface}`}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold">
@@ -510,7 +510,7 @@ export const KdmMonitoringSection = forwardRef<
           )}
         </div>
 
-        <div className={`rounded-2xl border p-5 lg:col-span-5 ${cardSurface}`}>
+        <div className={`rounded-2xl border p-5 lg:col-span-5 min-w-0 overflow-hidden ${cardSurface}`}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold">

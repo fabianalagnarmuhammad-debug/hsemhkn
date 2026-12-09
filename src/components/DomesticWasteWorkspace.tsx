@@ -1475,7 +1475,7 @@ export function DomesticWasteWorkspace({
         <div className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Stacked Bar Chart per Sumber Sampah */}
-            <div className="lg:col-span-7 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+            <div className="lg:col-span-7 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white mb-4">
                 Sebaran Timbulan Sampah Domestik per Sumber / Lantai (Kg)
               </h3>
@@ -1524,7 +1524,7 @@ export function DomesticWasteWorkspace({
             </div>
 
             {/* Composition Bar Chart */}
-            <div className="lg:col-span-5 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
+            <div className="lg:col-span-5 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white mb-4">
                 Komposisi Jenis Sampah Masuk (Kg)
               </h3>

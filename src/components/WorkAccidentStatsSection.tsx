@@ -584,9 +584,9 @@ export function WorkAccidentStatsSection({
         {/* Main Visual Analytics Grid: Monthly Trend Chart (7 cols) + Tabbed Risk Breakdown (5 cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Interactive Monthly Trend Chart */}
-          <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-              <div className="min-w-0">
+          <div className="lg:col-span-7 min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+              <div className="min-w-0 flex-1">
                 <h4 className="font-display font-semibold text-sm sm:text-base text-slate-900 dark:text-white">
                   {trendMode === 'monthly_cases'
                     ? `Tren Bulanan & Kumulatif (${stats.year})`
@@ -599,7 +599,7 @@ export function WorkAccidentStatsSection({
                 </p>
               </div>
 
-              <div className="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 self-start sm:self-auto shrink-0">
+              <div className="inline-flex flex-wrap max-w-full items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 shrink-0">
                 <button
                   type="button"
                   onClick={() => setTrendMode('monthly_cases')}
@@ -771,12 +771,12 @@ export function WorkAccidentStatsSection({
           </div>
 
           {/* Right Panel: Tabbed Risk & Handling Breakdown (Full readable labels on mobile & desktop) */}
-          <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
+          <div className="lg:col-span-5 min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
+            <div className="flex flex-col gap-3 mb-4 min-w-0">
               <h4 className="font-display font-semibold text-sm sm:text-base text-slate-900 dark:text-white">
                 Analisis Risiko &amp; Penanganan
               </h4>
-              <div className="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 self-start sm:self-auto">
+              <div className="grid grid-cols-3 w-full max-w-full items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 gap-0.5">
                 {(
                   [
                     { id: 'event', label: 'Jenis Kejadian' },
@@ -788,7 +788,7 @@ export function WorkAccidentStatsSection({
                     key={tab.id}
                     type="button"
                     onClick={() => setBreakdownTab(tab.id)}
-                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`w-full min-w-0 px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium text-center truncate cursor-pointer transition-colors ${
                       breakdownTab === tab.id
                         ? 'bg-white dark:bg-slate-800 text-[#0054A6] dark:text-sky-300 shadow-xs font-semibold'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -801,14 +801,14 @@ export function WorkAccidentStatsSection({
             </div>
 
             {breakdownTab === 'event' && (
-              <div className="flex-1 flex flex-col justify-between gap-4">
+              <div className="flex-1 flex flex-col justify-between gap-4 min-w-0">
                 {stats.eventTypeSummary.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400 py-10 text-center">
                     Belum ada kejadian kecelakaan kerja tercatat tahun {stats.year}.
                   </p>
                 ) : (
                   <>
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                    <div className="flex flex-col xl:flex-row items-center gap-4 min-w-0">
                       <div className="w-[144px] h-[144px] relative shrink-0">
                         <ResponsiveContainer width="100%" height="100%">
                           <PieChart>
@@ -848,9 +848,9 @@ export function WorkAccidentStatsSection({
                         </div>
                       </div>
 
-                      <div className="w-full flex-1 space-y-3">
+                      <div className="w-full min-w-0 flex-1 space-y-3">
                         {stats.eventTypeSummary.map((item, idx) => (
-                          <div key={item.label} className="space-y-1.5">
+                          <div key={item.label} className="space-y-1.5 min-w-0">
                             <div className="flex items-start justify-between gap-2 text-xs">
                               <span className="flex items-start gap-2 min-w-0 text-slate-700 dark:text-slate-200 font-medium leading-snug">
                                 <span
@@ -930,23 +930,23 @@ export function WorkAccidentStatsSection({
             {breakdownTab === 'status' && (
               <div className="flex-1 flex flex-col justify-between gap-3">
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/60 p-2.5">
+                  <div className="min-w-0 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/60 p-2 sm:p-2.5">
                     <p className="font-mono text-lg font-bold text-[#008742] dark:text-emerald-400 tabular-nums">
                       {safetyAnalytics.closedCases}
                     </p>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Terverifikasi</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 truncate">Terverifikasi</p>
                   </div>
-                  <div className="rounded-xl bg-[#EFF6FC] dark:bg-sky-950/40 border border-[#B8D4EE] dark:border-sky-900/60 p-2.5">
+                  <div className="min-w-0 rounded-xl bg-[#EFF6FC] dark:bg-sky-950/40 border border-[#B8D4EE] dark:border-sky-900/60 p-2 sm:p-2.5">
                     <p className="font-mono text-lg font-bold text-[#0054A6] dark:text-sky-400 tabular-nums">
                       {safetyAnalytics.withPdcaReport}
                     </p>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Laporan PDCA</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 truncate">Laporan PDCA</p>
                   </div>
-                  <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/60 p-2.5">
+                  <div className="min-w-0 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/60 p-2 sm:p-2.5">
                     <p className="font-mono text-lg font-bold text-amber-700 dark:text-amber-400 tabular-nums">
                       {safetyAnalytics.needlestickBloodCheckActive}
                     </p>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Lab 3×3 Aktif</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 truncate">Lab 3×3 Aktif</p>
                   </div>
                 </div>
 

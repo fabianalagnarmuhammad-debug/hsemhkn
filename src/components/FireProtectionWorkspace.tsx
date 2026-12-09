@@ -2433,7 +2433,7 @@ export function FireProtectionWorkspace({
 
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 {/* Left 7 Columns: Official Kartu Pemeriksaan APAR 2026 Sheet */}
-                <div className="xl:col-span-7 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+                <div className="xl:col-span-7 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
                   {/* Brand Mayapada Blue Header Bar (Zero Red!) */}
                   <div className="bg-gradient-to-r from-[#003B73] via-[#0054A6] to-[#007D57] px-5 py-3 flex items-center justify-between gap-3">
                     <h3 className="font-display font-bold text-base text-white tracking-wide">
@@ -2779,7 +2779,7 @@ export function FireProtectionWorkspace({
                 {/* Right 5 Columns: Interactive Monthly Inspection Entry Form */}
                 <form
                   onSubmit={handleSaveMonthlyInspection}
-                  className="xl:col-span-5 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 self-start"
+                  className="xl:col-span-5 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 self-start"
                 >
                   <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div>

@@ -4501,7 +4501,7 @@ export function buildSingleHvaReport(
     headers: ['NO', 'PARAMETER SKORING HVA', 'SKOR (0–3)', 'INTERPRETASI / CATATAN'],
     rows,
     signatories: [
-      { heading: 'Penyusun HVA,', name: record.pic, role: 'Tim HSE / K3RS' },
+      { heading: 'Penyusun HVA,', name: record.pic, role: 'Unit Head HSE' },
       { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
     ],
   };
@@ -4730,7 +4730,7 @@ export function buildSinglePcraRiskAssessmentReport(
     headers: ['NO', 'PARAMETER PCRA', 'TINGKAT DAMPAK', 'POTENSI BAHAYA / DAMPAK', 'RENCANA MITIGASI & PENGENDALIAN'],
     rows,
     signatories: [
-      { heading: 'Penyusun PCRA,', name: record.pic, role: 'Unit HSE / K3RS' },
+      { heading: 'Penyusun PCRA,', name: record.pic, role: 'Unit Head HSE' },
       { heading: 'Kontraktor Pelaksana,', name: p?.contractorPic || '....................................', role: p?.contractorName || 'Pihak Ketiga' },
       { heading: 'Mengetahui,', name: 'Suwari', role: 'Kadep FMSGA' },
     ],
@@ -4839,7 +4839,7 @@ export function buildSinglePcraEvaluationReport(
     headers: ['NO', 'PARAMETER', 'KRITERIA PENILAIAN RISIKO PCRA', 'BOBOT', 'JAWABAN', 'CATATAN / MITIGASI'],
     rows,
     signatories: [
-      { heading: 'Penilai PCRA,', name: record.pic, role: 'Unit HSE / K3RS' },
+      { heading: 'Penilai PCRA,', name: record.pic, role: 'Unit Head HSE' },
       { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
     ],
   };
@@ -5015,7 +5015,7 @@ export function buildSingleContractorAuditReport(
     headers: ['NO', 'KATEGORI', 'ITEM AUDIT', 'KRITERIA KEPATUHAN', 'HASIL', 'TEMUAN LAPANGAN', 'RENCANA TINDAK LANJUT'],
     rows,
     signatories: [
-      { heading: 'Auditor HSE,', name: record.pic, role: 'Unit HSE / K3RS' },
+      { heading: 'Auditor HSE,', name: record.pic, role: 'Unit Head HSE' },
       { heading: 'Pengawas Kontraktor,', name: record.pcraData?.contractorPic || '....................................', role: record.pcraData?.contractorName || 'Kontraktor' },
       { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
     ],
@@ -5130,7 +5130,7 @@ export function buildSingleConstructionDrillReport(
     headers: ['NO', 'INDIKATOR EVALUASI SIMULASI KONSTRUKSI', 'HASIL', 'TEMUAN / REKOMENDASI'],
     rows,
     signatories: [
-      { heading: 'Koordinator Simulasi,', name: record.pic, role: 'Unit HSE / K3RS' },
+      { heading: 'Koordinator Simulasi,', name: record.pic, role: 'Unit Head HSE' },
       { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
     ],
   };

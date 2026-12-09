@@ -43,7 +43,7 @@ const STEP_GUIDES: Record<FlowStepId, FlowStepGuide> = {
     headline: 'Laporkan kejadian sesegera mungkin agar penanganan medis & administrasi tidak tertunda.',
     checklist: [
       'Segera informasikan kejadian kecelakaan kerja, tertusuk jarum, atau gejala PAK ke Kepala Unit (Kanit).',
-      'Sampaikan kronologi singkat, lokasi kejadian, dan kondisi cedera kepada Unit K3RS.',
+      'Sampaikan kronologi singkat, lokasi kejadian, dan kondisi cedera kepada Unit Head HSE.',
       'Amankan lokasi atau bukti awal apabila aman dilakukan.',
     ],
     drawerClass:
@@ -54,8 +54,8 @@ const STEP_GUIDES: Record<FlowStepId, FlowStepGuide> = {
   },
   2: {
     id: 2,
-    actor: 'Kanit & Unit K3RS',
-    headline: 'Dokumentasi resmi dan investigasi PDCA dilakukan bersama oleh Kepala Unit dan Tim K3RS.',
+    actor: 'Kanit & Unit Head HSE',
+    headline: 'Dokumentasi resmi dan investigasi PDCA dilakukan bersama oleh Kepala Unit dan Unit Head HSE.',
     checklist: [
       'Input formulir laporan insiden di Portal HSE lengkap dengan foto atau dokumentasi kejadian.',
       'Tetapkan tenggat waktu dan susun analisis Plan-Do-Check-Action (PDCA) bersama unit terkait.',
@@ -209,7 +209,7 @@ export function IncidentReportingFlowchart() {
                     Karyawan
                   </h4>
                   <p className="text-xs text-slate-700 dark:text-slate-300 mt-1.5 leading-relaxed">
-                    Mengalami kecelakaan kerja / PAK dan segera melapor ke Kepala Unit serta Unit K3RS.
+                    Mengalami kecelakaan kerja / PAK dan segera melapor ke Kepala Unit serta Unit Head HSE.
                   </p>
                 </div>
               </div>
@@ -223,12 +223,12 @@ export function IncidentReportingFlowchart() {
               </span>
             </div>
 
-            {/* STAGE 2: KANIT & K3RS — WARM AMBER / TANGERINE */}
+            {/* STAGE 2: KANIT & UNIT HEAD HSE — WARM AMBER / TANGERINE */}
             <button
               type="button"
               onClick={() => toggleStep(2)}
               aria-pressed={activeStep === 2}
-              className={`group text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
+              className={`group min-w-0 text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
                 activeStep === 2
                   ? 'border-amber-500 bg-gradient-to-b from-amber-100/90 via-amber-50/75 to-white dark:from-amber-900/50 dark:via-amber-950/45 dark:to-[#111C2E] ring-2 ring-amber-500/30 shadow-md'
                   : 'border-amber-200/90 dark:border-amber-800/65 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/35 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E] hover:border-amber-500 hover:shadow-md'
@@ -250,7 +250,7 @@ export function IncidentReportingFlowchart() {
 
                 <div>
                   <h4 className="font-display font-bold text-sm text-amber-950 dark:text-white">
-                    Kanit &amp; Unit K3RS
+                    Kanit &amp; Unit Head HSE
                   </h4>
                   <p className="text-xs text-slate-700 dark:text-slate-300 mt-1.5 leading-relaxed">
                     Mengisi formulir insiden, melampirkan dokumentasi bukti, serta melakukan investigasi PDCA.

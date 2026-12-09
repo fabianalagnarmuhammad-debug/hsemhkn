@@ -374,7 +374,7 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
       checklist: encodeHvaScoresToChecklist(sGempa),
       notes:
         'Mitigasi: penguatan anchoring alat medis kritis, kesiapan 100% Tandu/Babevac/Ski Sheet, serta simulasi Code Green berkala.',
-      verifiedBy: 'Tim QR & K3RS MHKN',
+      verifiedBy: 'Tim QR & Unit Head HSE MHKN',
       verifiedAt: '2026-11-11T10:00:00.000Z',
       createdAt: '2026-11-10T09:00:00.000Z',
       createdBy: 'Dedi Handoko',

@@ -457,7 +457,7 @@ export const WorkEnvErgonomicsSection = forwardRef<
 
       {/* Analytics Row: Metode Breakdown Chart + Keluhan MSDs (Nordic Body Map) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className={`lg:col-span-7 rounded-2xl border p-4 ${cardSurface}`}>
+        <div className={`lg:col-span-7 min-w-0 overflow-hidden rounded-2xl border p-4 ${cardSurface}`}>
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -515,7 +515,7 @@ export const WorkEnvErgonomicsSection = forwardRef<
           )}
         </div>
 
-        <div className={`lg:col-span-5 rounded-2xl border p-4 ${cardSurface}`}>
+        <div className={`lg:col-span-5 min-w-0 overflow-hidden rounded-2xl border p-4 ${cardSurface}`}>
           <div className="mb-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Keluhan Muskuloskeletal (MSDs) Terbanyak

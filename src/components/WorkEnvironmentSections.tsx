@@ -551,7 +551,7 @@ export const WorkEnvPlanSection = forwardRef<
 
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className={`inline-flex rounded-lg border p-0.5 text-xs ${
+            className={`inline-flex flex-wrap max-w-full rounded-lg border p-0.5 text-xs ${
               isDark
                 ? 'border-slate-700 bg-slate-800/80'
                 : 'border-slate-200 bg-slate-100'
@@ -1709,7 +1709,7 @@ export const WorkEnvRealizationSection = forwardRef<
 
       {/* Plan vs Realization Comparison Visual by Factor */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className={`lg:col-span-7 rounded-2xl border p-5 ${cardSurface}`}>
+        <div className={`lg:col-span-7 min-w-0 overflow-hidden rounded-2xl border p-5 ${cardSurface}`}>
           <div className="mb-4">
             <h3 className="text-base font-bold">
               Perbandingan Rencana vs Realisasi per Faktor Lingkungan Kerja
@@ -1748,7 +1748,7 @@ export const WorkEnvRealizationSection = forwardRef<
           </div>
         </div>
 
-        <div className={`lg:col-span-5 rounded-2xl border p-5 ${cardSurface}`}>
+        <div className={`lg:col-span-5 min-w-0 overflow-hidden rounded-2xl border p-5 ${cardSurface}`}>
           <div className="mb-3">
             <h3 className="text-base font-bold">
               Indikator Kesesuaian per Faktor

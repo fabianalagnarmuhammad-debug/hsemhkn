@@ -1143,8 +1143,8 @@ export function AnalyticsDashboard({
       {/* K3 Charts Row: Compliance Pillar Bars + Incident Donut & Recent Cases */}
       {showK3 && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="mhkn-stagger-card lg:col-span-7 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-            <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="mhkn-stagger-card min-w-0 lg:col-span-7 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
                 Kepatuhan Operasional K3 per Pilar (%)
               </h3>
@@ -1276,7 +1276,7 @@ export function AnalyticsDashboard({
 
           <div
             data-dashboard-tooltip-zone="true"
-            className="mhkn-stagger-card relative lg:col-span-5 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col"
+            className="mhkn-stagger-card relative min-w-0 lg:col-span-5 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col"
           >
             {pinnedChartTip?.chartId === 'incident_pie' && (
               <FloatingGlassBreakdownTooltip
@@ -1288,7 +1288,7 @@ export function AnalyticsDashboard({
                 onClose={() => setPinnedChartTip(null)}
               />
             )}
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
                 Distribusi Insiden KAK &amp; PAK
               </h3>
@@ -1848,7 +1848,7 @@ export function AnalyticsDashboard({
       {/* Lingkungan Analytics Row */}
       {showLingkungan && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-5 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <div className="lg:col-span-5 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
                 <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
@@ -1929,7 +1929,7 @@ export function AnalyticsDashboard({
             </div>
           </div>
 
-          <div className="lg:col-span-4 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <div className="lg:col-span-4 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
                 <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
@@ -2019,7 +2019,7 @@ export function AnalyticsDashboard({
             </div>
           </div>
 
-          <div className="lg:col-span-3 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+          <div className="lg:col-span-3 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
