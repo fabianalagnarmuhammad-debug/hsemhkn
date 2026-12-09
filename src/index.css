@@ -1,0 +1,2222 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Display', system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Text', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --mayapada-blue: #0054A6;
+    --mayapada-blue-dark: #003B73;
+    --mayapada-green: #00A651;
+    --mayapada-green-dark: #008742;
+
+    /* iOS Glassmorphism Tokens — Light Mode */
+    --glass-bg: rgba(255, 255, 255, 0.75);
+    --glass-bg-strong: rgba(255, 255, 255, 0.84);
+    --glass-bg-subtle: rgba(255, 255, 255, 0.56);
+    --glass-border: rgba(255, 255, 255, 0.55);
+    --glass-border-subtle: rgba(203, 213, 225, 0.45);
+    --glass-shadow:
+      0 10px 32px -12px rgba(15, 23, 42, 0.09),
+      0 2px 8px -2px rgba(15, 23, 42, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    --glass-shadow-modal:
+      0 24px 64px -16px rgba(15, 23, 42, 0.22),
+      0 4px 16px -4px rgba(15, 23, 42, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.82);
+    --glass-input-bg: rgba(255, 255, 255, 0.72);
+    --glass-input-border: rgba(148, 163, 184, 0.34);
+    --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Subtle Soft UI (Neumorphism) Tokens — Light Mode */
+    --neu-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(235, 242, 250, 0.86));
+    --neu-surface-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.99), rgba(242, 247, 253, 0.94));
+    --neu-border: rgba(255, 255, 255, 0.82);
+    --neu-shadow-raised:
+      4px 4px 10px rgba(148, 163, 184, 0.24),
+      -3px -3px 8px rgba(255, 255, 255, 0.92),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --neu-shadow-hover:
+      6px 6px 14px rgba(148, 163, 184, 0.28),
+      -4px -4px 10px rgba(255, 255, 255, 0.98),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    --neu-shadow-pressed:
+      inset 3px 3px 6px rgba(148, 163, 184, 0.32),
+      inset -2px -2px 5px rgba(255, 255, 255, 0.88);
+    --neu-shadow-blue:
+      4px 5px 12px rgba(0, 84, 166, 0.26),
+      -2px -2px 7px rgba(255, 255, 255, 0.78),
+      inset 0 1px 1px rgba(255, 255, 255, 0.34);
+    --neu-shadow-blue-hover:
+      6px 7px 16px rgba(0, 84, 166, 0.32),
+      -3px -3px 8px rgba(255, 255, 255, 0.85),
+      inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    --neu-shadow-blue-pressed:
+      inset 3px 3px 7px rgba(0, 38, 77, 0.42),
+      inset -2px -2px 5px rgba(96, 165, 250, 0.24);
+    --neu-shadow-green:
+      4px 5px 12px rgba(0, 166, 81, 0.25),
+      -2px -2px 7px rgba(255, 255, 255, 0.78),
+      inset 0 1px 1px rgba(255, 255, 255, 0.34);
+    --neu-shadow-green-hover:
+      6px 7px 16px rgba(0, 166, 81, 0.31),
+      -3px -3px 8px rgba(255, 255, 255, 0.85),
+      inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    --neu-shadow-green-pressed:
+      inset 3px 3px 7px rgba(0, 82, 40, 0.4),
+      inset -2px -2px 5px rgba(52, 211, 153, 0.24);
+    --neu-track-bg: rgba(226, 236, 247, 0.78);
+    --neu-track-shadow:
+      inset 2px 2px 5px rgba(148, 163, 184, 0.34),
+      inset -2px -2px 5px rgba(255, 255, 255, 0.88);
+    --neu-well-bg: linear-gradient(145deg, rgba(232, 240, 249, 0.88), rgba(248, 251, 255, 0.94));
+    --neu-well-shadow:
+      inset 2px 2px 5px rgba(148, 163, 184, 0.26),
+      inset -2px -2px 5px rgba(255, 255, 255, 0.92);
+
+    color-scheme: light;
+  }
+
+  .dark {
+    /* iOS Glassmorphism Tokens — Dark Mode */
+    --glass-bg: rgba(15, 28, 48, 0.74);
+    --glass-bg-strong: rgba(15, 28, 48, 0.86);
+    --glass-bg-subtle: rgba(15, 28, 48, 0.54);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-border-subtle: rgba(148, 163, 184, 0.16);
+    --glass-shadow:
+      0 14px 36px -14px rgba(0, 0, 0, 0.52),
+      0 2px 10px -2px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --glass-shadow-modal:
+      0 28px 72px -16px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --glass-input-bg: rgba(10, 20, 36, 0.65);
+    --glass-input-border: rgba(148, 163, 184, 0.24);
+
+    /* Subtle Soft UI (Neumorphism) Tokens — Dark Mode */
+    --neu-surface: linear-gradient(145deg, rgba(25, 43, 72, 0.9), rgba(14, 26, 46, 0.9));
+    --neu-surface-hover: linear-gradient(145deg, rgba(31, 52, 86, 0.95), rgba(18, 33, 58, 0.94));
+    --neu-border: rgba(255, 255, 255, 0.12);
+    --neu-shadow-raised:
+      4px 4px 10px rgba(2, 6, 15, 0.62),
+      -3px -3px 8px rgba(56, 89, 138, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    --neu-shadow-hover:
+      6px 6px 14px rgba(2, 6, 15, 0.72),
+      -4px -4px 10px rgba(56, 89, 138, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.13);
+    --neu-shadow-pressed:
+      inset 3px 3px 7px rgba(2, 6, 15, 0.72),
+      inset -2px -2px 5px rgba(56, 89, 138, 0.16);
+    --neu-shadow-blue:
+      4px 5px 14px rgba(0, 28, 64, 0.66),
+      -2px -2px 6px rgba(56, 152, 255, 0.14),
+      inset 0 1px 1px rgba(255, 255, 255, 0.24);
+    --neu-shadow-blue-hover:
+      6px 7px 18px rgba(0, 28, 64, 0.74),
+      -3px -3px 8px rgba(56, 152, 255, 0.2),
+      inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    --neu-shadow-blue-pressed:
+      inset 3px 3px 7px rgba(0, 18, 42, 0.68),
+      inset -2px -2px 5px rgba(56, 152, 255, 0.18);
+    --neu-shadow-green:
+      4px 5px 14px rgba(0, 52, 26, 0.64),
+      -2px -2px 6px rgba(52, 211, 153, 0.14),
+      inset 0 1px 1px rgba(255, 255, 255, 0.24);
+    --neu-shadow-green-hover:
+      6px 7px 18px rgba(0, 52, 26, 0.72),
+      -3px -3px 8px rgba(52, 211, 153, 0.2),
+      inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    --neu-shadow-green-pressed:
+      inset 3px 3px 7px rgba(0, 38, 18, 0.65),
+      inset -2px -2px 5px rgba(52, 211, 153, 0.18);
+    --neu-track-bg: rgba(9, 18, 33, 0.78);
+    --neu-track-shadow:
+      inset 2px 2px 6px rgba(2, 6, 15, 0.72),
+      inset -2px -2px 5px rgba(56, 89, 138, 0.14);
+    --neu-well-bg: linear-gradient(145deg, rgba(10, 20, 37, 0.84), rgba(20, 36, 62, 0.86));
+    --neu-well-shadow:
+      inset 2px 2px 5px rgba(2, 6, 15, 0.65),
+      inset -2px -2px 5px rgba(56, 89, 138, 0.14);
+
+    color-scheme: dark;
+  }
+
+  html {
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-body);
+    color: #0F172A;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: #EAF1F8;
+    background-image:
+      radial-gradient(at 8% 12%, rgba(147, 197, 253, 0.42) 0px, transparent 48%),
+      radial-gradient(at 88% 8%, rgba(167, 243, 208, 0.34) 0px, transparent 44%),
+      radial-gradient(at 52% 48%, rgba(224, 242, 254, 0.65) 0px, transparent 58%),
+      radial-gradient(at 92% 86%, rgba(186, 230, 253, 0.44) 0px, transparent 50%),
+      radial-gradient(at 12% 90%, rgba(209, 250, 229, 0.35) 0px, transparent 46%),
+      linear-gradient(135deg, #EFF4FA 0%, #E7F0F9 48%, #ECF5F2 100%);
+    background-attachment: fixed;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  .dark body {
+    color: #E2E8F0;
+    background-color: #07101E;
+    background-image:
+      radial-gradient(at 10% 10%, rgba(0, 84, 166, 0.32) 0px, transparent 50%),
+      radial-gradient(at 88% 14%, rgba(0, 166, 81, 0.18) 0px, transparent 45%),
+      radial-gradient(at 50% 55%, rgba(15, 38, 68, 0.42) 0px, transparent 58%),
+      radial-gradient(at 86% 88%, rgba(2, 132, 199, 0.18) 0px, transparent 48%),
+      radial-gradient(at 14% 88%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
+      linear-gradient(145deg, #07101E 0%, #0A172B 52%, #071620 100%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.018em;
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* ============================================================================
+   iOS GLASSMORPHISM CORE SURFACES & UTILITIES
+   ============================================================================ */
+
+.ios-mesh-bg {
+  background-color: #EAF1F8;
+  background-image:
+    radial-gradient(at 12% 14%, rgba(147, 197, 253, 0.44) 0px, transparent 50%),
+    radial-gradient(at 86% 10%, rgba(167, 243, 208, 0.36) 0px, transparent 46%),
+    radial-gradient(at 82% 88%, rgba(186, 230, 253, 0.42) 0px, transparent 52%),
+    radial-gradient(at 18% 85%, rgba(209, 250, 229, 0.32) 0px, transparent 46%),
+    linear-gradient(135deg, #F0F5FA 0%, #E8F1FA 52%, #EBF5F1 100%);
+}
+
+.dark .ios-mesh-bg {
+  background-color: #07101E;
+  background-image:
+    radial-gradient(at 12% 14%, rgba(0, 84, 166, 0.34) 0px, transparent 52%),
+    radial-gradient(at 86% 12%, rgba(0, 166, 81, 0.2) 0px, transparent 46%),
+    radial-gradient(at 82% 88%, rgba(2, 132, 199, 0.2) 0px, transparent 50%),
+    linear-gradient(145deg, #07101E 0%, #0B192E 52%, #071722 100%);
+}
+
+.ios-glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+}
+
+.ios-glass-modal {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-modal);
+  border-radius: 20px;
+}
+
+.ios-glass-sidebar {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border-right: 1px solid var(--glass-border);
+  box-shadow: 4px 0 28px -12px rgba(15, 23, 42, 0.08);
+}
+
+.dark .ios-glass-sidebar {
+  box-shadow: 4px 0 32px -12px rgba(0, 0, 0, 0.5);
+}
+
+.ios-glass-topbar {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 4px 20px -10px rgba(15, 23, 42, 0.07);
+}
+
+.dark .ios-glass-topbar {
+  box-shadow: 0 4px 24px -10px rgba(0, 0, 0, 0.42);
+}
+
+/* iOS Settings–style Grouped List Container */
+.ios-grouped-list {
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow:
+    0 2px 10px -4px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+}
+
+.dark .ios-grouped-list {
+  box-shadow:
+    0 4px 14px -6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.ios-glass-input {
+  background: var(--glass-input-bg);
+  border: 1px solid var(--glass-input-border);
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition:
+    border-color 180ms var(--spring-ease),
+    box-shadow 180ms var(--spring-ease),
+    background-color 180ms ease;
+}
+
+.ios-glass-input:focus {
+  outline: none;
+  border-color: rgba(0, 84, 166, 0.65);
+  box-shadow:
+    0 0 0 3.5px rgba(0, 84, 166, 0.14),
+    inset 0 1px 2px rgba(15, 23, 42, 0.02);
+}
+
+.dark .ios-glass-input:focus {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 0 3.5px rgba(56, 189, 248, 0.18);
+}
+
+/* Spring-like Micro-Interactions — Unified cubic-bezier(0.4, 0, 0.2, 1) */
+.ios-spring {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.ios-spring:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+.ios-spring:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* ============================================================================
+   SUBTLE SOFT UI (NEUMORPHISM) — BUTTONS, TOGGLE SWITCHES & QUICK-ACTION TILES
+   Keeps text areas, tables, and inputs crisp and high-contrast.
+   ============================================================================ */
+
+.neu-btn {
+  background: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-raised);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.neu-btn:hover:not(:disabled) {
+  background: var(--neu-surface-hover);
+  border-color: rgba(0, 84, 166, 0.34);
+  box-shadow:
+    var(--neu-shadow-hover),
+    0 0 0 1px rgba(255, 255, 255, 0.72) inset;
+  transform: translateY(-1.5px);
+}
+
+.dark .neu-btn:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.42);
+  box-shadow:
+    var(--neu-shadow-hover),
+    0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+}
+
+.neu-btn:active:not(:disabled) {
+  box-shadow: var(--neu-shadow-pressed);
+  transform: scale(0.97);
+}
+
+.neu-btn-primary {
+  background: linear-gradient(145deg, #0B66C2 0%, #004C97 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: var(--neu-shadow-blue);
+  color: #FFFFFF;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.neu-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 10px 24px -6px rgba(0, 84, 166, 0.48),
+    0 4px 12px -2px rgba(14, 165, 233, 0.26),
+    inset 0 1px 1px rgba(255, 255, 255, 0.44);
+  transform: translateY(-2px);
+}
+
+.neu-btn-primary:active:not(:disabled) {
+  filter: brightness(0.96);
+  box-shadow: var(--neu-shadow-blue-pressed);
+  transform: scale(0.97);
+}
+
+.neu-btn-emerald {
+  background: linear-gradient(145deg, #0AB85F 0%, #008F45 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: var(--neu-shadow-green);
+  color: #FFFFFF;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.neu-btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 10px 24px -6px rgba(0, 166, 81, 0.46),
+    0 4px 12px -2px rgba(16, 185, 129, 0.26),
+    inset 0 1px 1px rgba(255, 255, 255, 0.44);
+  transform: translateY(-2px);
+}
+
+.neu-btn-emerald:active:not(:disabled) {
+  filter: brightness(0.96);
+  box-shadow: var(--neu-shadow-green-pressed);
+  transform: scale(0.97);
+}
+
+/* Tactile Quick-Action Tile */
+.neu-tile {
+  background: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-raised);
+  border-radius: 16px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.neu-tile:hover:not(:disabled) {
+  background: var(--neu-surface-hover);
+  border-color: rgba(0, 84, 166, 0.36);
+  box-shadow:
+    var(--neu-shadow-hover),
+    0 10px 26px -12px rgba(0, 84, 166, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transform: translateY(-2px);
+}
+
+.dark .neu-tile:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.42);
+  box-shadow:
+    var(--neu-shadow-hover),
+    0 12px 28px -12px rgba(14, 165, 233, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.neu-tile:active:not(:disabled) {
+  box-shadow: var(--neu-shadow-pressed);
+  transform: scale(0.97);
+}
+
+/* Soft Recessed Icon Well inside Quick-Action Tiles */
+.neu-icon-well {
+  background: var(--neu-well-bg);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-well-shadow);
+}
+
+/* Tactile Soft UI Toggle Switch */
+.neu-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 56px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--neu-track-bg);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-track-shadow);
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+
+.neu-switch-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow:
+    2px 2px 5px rgba(15, 23, 42, 0.18),
+    -1px -1px 4px rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 240ms var(--spring-ease),
+    box-shadow 200ms ease;
+}
+
+.dark .neu-switch-thumb {
+  box-shadow:
+    2px 2px 6px rgba(0, 0, 0, 0.65),
+    -1px -1px 4px rgba(71, 108, 162, 0.25);
+}
+
+/* Recessed Soft UI Segmented Switcher Track */
+.neu-segment-track {
+  background: var(--neu-track-bg);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-track-shadow);
+  border-radius: 14px;
+}
+
+.neu-segment-active {
+  background: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-raised);
+}
+
+/* Focus-visible keyboard accessibility ring across all Soft UI controls */
+.neu-btn:focus-visible,
+.neu-btn-primary:focus-visible,
+.neu-btn-emerald:focus-visible,
+.neu-tile:focus-visible,
+.neu-switch:focus-visible {
+  outline: 2px solid #0054A6;
+  outline-offset: 2px;
+}
+
+.dark .neu-btn:focus-visible,
+.dark .neu-btn-primary:focus-visible,
+.dark .neu-btn-emerald:focus-visible,
+.dark .neu-tile:focus-visible,
+.dark .neu-switch:focus-visible {
+  outline-color: #38BDF8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-spring,
+  .neu-btn,
+  .neu-btn-primary,
+  .neu-btn-emerald,
+  .neu-tile,
+  .neu-switch,
+  .neu-switch-thumb,
+  button,
+  a[href],
+  [role="button"],
+  button svg.lucide,
+  a[href] svg.lucide {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   PORTAL-WIDE GLASSMORPHISM ELEVATION (ALL WORKSPACES, CARDS, MODALS & INPUTS)
+   Preserves all element IDs, JS handlers, Recharts SVGs, and Print Reports.
+   ============================================================================ */
+
+/* Frosted Glass Elevation for all main content cards & containers */
+.ios-glass-portal main :is(div, section, article, form):not(.print-only-sheet):not(.print-only-sheet *):not(.ios-no-glass):not(:has(.fixed.inset-0)):is(.bg-white, .bg-white\/95, .bg-white\/90):is(.rounded-xl, .rounded-2xl, .rounded-\[20px\]) {
+  background-color: rgba(255, 255, 255, 0.75) !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+}
+
+.dark .ios-glass-portal main :is(div, section, article, form):not(.print-only-sheet):not(.print-only-sheet *):not(.ios-no-glass):not(:has(.fixed.inset-0)):is(.dark\:bg-slate-900, .dark\:bg-\[\#111C2E\], .dark\:bg-\[\#0F1E34\], .bg-slate-900, .bg-\[\#111C2E\], .bg-\[\#0F1E34\]):is(.rounded-xl, .rounded-2xl, .rounded-\[20px\]) {
+  background-color: rgba(15, 28, 48, 0.74) !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+}
+
+/* Interactive switcher cards (buttons with rounded-2xl & bg-white / dark:bg-slate-900) */
+.ios-glass-portal main button:not(.ios-no-glass):is(.bg-white, .bg-slate-900):is(.rounded-xl, .rounded-2xl) {
+  background-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+}
+
+.dark .ios-glass-portal main button:not(.ios-no-glass):is(.dark\:bg-slate-900, .bg-slate-900, .dark\:bg-\[\#111C2E\]):is(.rounded-xl, .rounded-2xl) {
+  background-color: rgba(15, 28, 48, 0.72);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+}
+
+/* Modal dialogs & overlays across all modules */
+.ios-glass-portal div.fixed.inset-0[class*="bg-slate-950"] {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.ios-glass-portal div.fixed.inset-0 > :is(div, form):not(.print-only-sheet):is(.bg-white, .bg-slate-900, .dark\:bg-\[\#111C2E\], .dark\:bg-slate-900):is(.rounded-xl, .rounded-2xl) {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  box-shadow: var(--glass-shadow-modal);
+  border-radius: 20px;
+}
+
+.dark .ios-glass-portal div.fixed.inset-0 > :is(div, form):not(.print-only-sheet):is(.bg-slate-900, .dark\:bg-\[\#111C2E\], .dark\:bg-slate-900, .dark\:bg-\[\#0F1E34\]):is(.rounded-xl, .rounded-2xl) {
+  background-color: rgba(15, 28, 48, 0.84) !important;
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--glass-shadow-modal);
+  border-radius: 20px;
+}
+
+/* Sticky modal headers stay crisp & readable over scrolled content */
+.ios-glass-portal div.fixed.inset-0 .sticky.top-0 {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.dark .ios-glass-portal div.fixed.inset-0 .sticky.top-0 {
+  background-color: rgba(15, 28, 48, 0.88) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* iOS Rounded Form Controls (10px–12px) with Subtle Translucent Fill */
+.ios-glass-portal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):not(.print-only-sheet *) {
+  border-radius: 11px;
+  transition:
+    border-color 180ms var(--spring-ease),
+    box-shadow 180ms var(--spring-ease),
+    background-color 180ms ease;
+}
+
+.ios-glass-portal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):not(.print-only-sheet *):focus {
+  box-shadow: 0 0 0 3px rgba(0, 84, 166, 0.14);
+}
+
+.dark .ios-glass-portal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):not(.print-only-sheet *):focus {
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+/* ============================================================================
+   PORTAL-WIDE SMOOTH MICRO-INTERACTIONS (BUTTONS, CARDS, NAV LINKS, ICONS & ROWS)
+   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1)
+   ============================================================================ */
+
+/* 4. Universal Pointer Cursor on All Interactive Elements */
+button:not(:disabled),
+a[href],
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="switch"]:not(:disabled),
+[role="menuitem"]:not([aria-disabled="true"]),
+summary,
+label[for],
+select:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+nav button:not(:disabled),
+nav a,
+aside button:not(:disabled),
+.ios-glass-portal table tbody tr {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: not-allowed;
+}
+
+/* Unified 0.25s cubic-bezier(0.4, 0, 0.2, 1) Transitions */
+button:not(:disabled),
+a[href],
+[role="button"]:not([aria-disabled="true"]),
+nav button:not(:disabled),
+nav a,
+.ios-glass-card,
+.ios-glass-portal table tbody tr {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Tactile Click (:active) Press Effect Across All Buttons & Clickable Controls */
+button:not(:disabled):not(.neu-switch):active,
+a[href]:active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+
+/* 1. Primary Action Buttons (Portal-Wide: Mayapada Blue, Emerald, Semantic CTAs) */
+button:not(:disabled):not(.neu-switch):is(
+  [class*="bg-[#0054A6]"],
+  [class*="bg-sky-600"],
+  [class*="bg-blue-600"],
+  [class*="from-[#0054A6]"]
+):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 10px 24px -6px rgba(0, 84, 166, 0.46),
+    0 4px 12px -2px rgba(14, 165, 233, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.38);
+}
+
+button:not(:disabled):not(.neu-switch):is(
+  [class*="bg-[#00A651]"],
+  [class*="bg-emerald-600"],
+  [class*="bg-green-600"]
+):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 10px 24px -6px rgba(0, 166, 81, 0.44),
+    0 4px 12px -2px rgba(16, 185, 129, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.38);
+}
+
+button:not(:disabled):not(.neu-switch):is(
+  [class*="bg-rose-600"],
+  [class*="bg-red-600"]
+):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 10px 22px -6px rgba(225, 29, 72, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.34);
+}
+
+button:not(:disabled):not(.neu-switch):is(
+  [class*="bg-amber-600"],
+  [class*="bg-amber-500"]
+):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 10px 22px -6px rgba(217, 119, 6, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.34);
+}
+
+button:not(:disabled):not(.neu-switch):is(
+  [class*="bg-[#0054A6]"],
+  [class*="bg-[#00A651]"],
+  [class*="bg-emerald-600"],
+  [class*="bg-sky-600"],
+  [class*="bg-blue-600"],
+  [class*="bg-rose-600"],
+  [class*="bg-red-600"],
+  [class*="bg-amber-600"],
+  [class*="from-[#0054A6]"]
+):active {
+  transform: scale(0.97);
+  filter: brightness(0.96);
+}
+
+/* 2. Secondary / Glass Buttons & Clickable Cards — Border Illumination & Opacity Shift */
+.ios-glass-portal main button:not(:disabled):not(.neu-btn-primary):not(.neu-btn-emerald):not(.neu-switch):not([class*="bg-[#0054A6]"]):not([class*="bg-[#00A651]"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-red-600"]):is(.border, .bg-white, .bg-slate-100, .bg-slate-50, [class*="bg-white/"], .rounded-xl, .rounded-2xl):hover {
+  border-color: rgba(0, 84, 166, 0.38) !important;
+  background-color: rgba(255, 255, 255, 0.93) !important;
+  box-shadow:
+    0 10px 26px -10px rgba(0, 84, 166, 0.2),
+    0 2px 8px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transform: translateY(-1.5px);
+}
+
+.dark .ios-glass-portal main button:not(:disabled):not(.neu-btn-primary):not(.neu-btn-emerald):not(.neu-switch):not([class*="bg-[#0054A6]"]):not([class*="bg-[#00A651]"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-red-600"]):is(.border, .bg-white, .bg-slate-900, .dark\:bg-slate-800, .dark\:bg-slate-900, .dark\:bg-\[\#111C2E\], .rounded-xl, .rounded-2xl):hover {
+  border-color: rgba(56, 189, 248, 0.44) !important;
+  background-color: rgba(24, 44, 74, 0.88) !important;
+  box-shadow:
+    0 12px 28px -10px rgba(14, 165, 233, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transform: translateY(-1.5px);
+}
+
+/* Glass Cards & Clickable Card Containers — Crisp Hover Border Illumination */
+.ios-glass-portal main :is(div, section, article):not(.print-only-sheet):not(.print-only-sheet *):not(.ios-no-glass):is(.bg-white, .bg-white\/95, .bg-white\/90):is(.rounded-xl, .rounded-2xl, .rounded-\[20px\]):hover {
+  border-color: rgba(255, 255, 255, 0.88) !important;
+  background-color: rgba(255, 255, 255, 0.82) !important;
+}
+
+.dark .ios-glass-portal main :is(div, section, article):not(.print-only-sheet):not(.print-only-sheet *):not(.ios-no-glass):is(.dark\:bg-slate-900, .dark\:bg-\[\#111C2E\], .dark\:bg-\[\#0F1E34\], .bg-slate-900, .bg-\[\#111C2E\], .bg-\[\#0F1E34\]):is(.rounded-xl, .rounded-2xl, .rounded-\[20px\]):hover {
+  border-color: rgba(125, 211, 252, 0.24) !important;
+  background-color: rgba(18, 34, 58, 0.8) !important;
+}
+
+/* Clickable Div Cards (cursor-pointer / role=button) lift & illuminate smoothly */
+.ios-glass-portal main :is(div, article, section):is(.cursor-pointer, [role="button"]):is(.rounded-xl, .rounded-2xl):hover {
+  border-color: rgba(0, 84, 166, 0.36) !important;
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 28px -12px rgba(0, 84, 166, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .ios-glass-portal main :is(div, article, section):is(.cursor-pointer, [role="button"]):is(.rounded-xl, .rounded-2xl):hover {
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  box-shadow:
+    0 14px 30px -12px rgba(14, 165, 233, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Sidebar & Navigation Links Smooth Micro-Slide & Highlight */
+.ios-glass-portal aside nav .ios-grouped-list button:not(:disabled):not(.neu-btn-primary):hover {
+  transform: translateX(2px);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+/* Interactive Table Rows Smooth Hover Highlight */
+.ios-glass-portal main table tbody tr:hover {
+  background-color: rgba(0, 84, 166, 0.055);
+}
+
+.dark .ios-glass-portal main table tbody tr:hover {
+  background-color: rgba(56, 189, 248, 0.085);
+}
+
+/* 3. Button & Link Icon Micro-Animations (Slide for Arrows/Chevrons, Rotate-Scale for Plus, Crisp Scale for Action Icons) */
+button:not(:disabled):not(.neu-switch) svg.lucide,
+a[href] svg.lucide {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button:not(:disabled):not(.neu-switch):hover svg.lucide:not(.animate-spin),
+a[href]:hover svg.lucide:not(.animate-spin) {
+  transform: scale(1.1);
+}
+
+button:not(:disabled):hover :is(
+  svg.lucide-arrow-right,
+  svg.lucide-chevron-right,
+  svg.lucide-chevrons-right,
+  svg.lucide-send,
+  svg.lucide-log-out
+),
+a[href]:hover :is(
+  svg.lucide-arrow-right,
+  svg.lucide-chevron-right,
+  svg.lucide-chevrons-right
+) {
+  transform: translateX(3px);
+}
+
+button:not(:disabled):hover :is(
+  svg.lucide-arrow-left,
+  svg.lucide-chevron-left,
+  svg.lucide-chevrons-left
+),
+a[href]:hover :is(
+  svg.lucide-arrow-left,
+  svg.lucide-chevron-left
+) {
+  transform: translateX(-3px);
+}
+
+button:not(:disabled):hover :is(
+  svg.lucide-arrow-up-right,
+  svg.lucide-external-link
+),
+a[href]:hover :is(
+  svg.lucide-arrow-up-right,
+  svg.lucide-external-link
+) {
+  transform: translate(2px, -2px);
+}
+
+button:not(:disabled):hover :is(
+  svg.lucide-plus,
+  svg.lucide-circle-plus,
+  svg.lucide-plus-circle
+) {
+  transform: scale(1.15) rotate(90deg);
+}
+
+button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
+  transform: scale(0.94);
+}
+
+/* Generous 10px–12px corners + subtle Soft UI depth on portal action buttons */
+.ios-glass-portal button.rounded-lg {
+  border-radius: 11px;
+}
+
+.ios-glass-portal main button:not(:disabled):not(.neu-btn):not(.neu-btn-primary):not(.neu-btn-emerald):not(.neu-tile):not(.neu-switch):is(.border, [class*="bg-[#0054A6]"], [class*="bg-[#00A651]"]):is(.rounded-lg, .rounded-xl, .rounded-\[11px\], .rounded-\[12px\]) {
+  box-shadow:
+    3px 3px 8px rgba(148, 163, 184, 0.2),
+    -2px -2px 6px rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.dark .ios-glass-portal main button:not(:disabled):not(.neu-btn):not(.neu-btn-primary):not(.neu-btn-emerald):not(.neu-tile):not(.neu-switch):is(.border, [class*="bg-[#0054A6]"], [class*="bg-[#00A651]"]):is(.rounded-lg, .rounded-xl, .rounded-\[11px\], .rounded-\[12px\]) {
+  box-shadow:
+    3px 3px 9px rgba(2, 6, 15, 0.55),
+    -2px -2px 6px rgba(56, 89, 138, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.ios-glass-portal main button:not(:disabled):not(.neu-btn):not(.neu-btn-primary):not(.neu-btn-emerald):not(.neu-tile):not(.neu-switch):is(.border, [class*="bg-[#0054A6]"], [class*="bg-[#00A651]"]):is(.rounded-lg, .rounded-xl, .rounded-\[11px\], .rounded-\[12px\]):active {
+  box-shadow: var(--neu-shadow-pressed);
+}
+
+/* Keep form text areas & inputs crisp, bright, and high-contrast */
+.ios-glass-portal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):not(.print-only-sheet *) {
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #0F172A;
+}
+
+.dark .ios-glass-portal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):not(.print-only-sheet *) {
+  background-color: rgba(11, 22, 40, 0.88);
+  color: #F1F5F9;
+}
+
+/* ============================================================================
+   UNIVERSAL STICKY TABLE COLUMN HEADERS (ALL DATA TABLES ACROSS PORTAL & MODALS)
+   Keeps column titles pinned at the top while scrolling down, while preserving
+   synchronized horizontal scrolling and clean A4/PDF print layouts.
+   ============================================================================ */
+
+.ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table) {
+  max-height: min(68vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.ios-glass-portal main div.overflow-hidden:has(> table) {
+  max-height: min(68vh, 720px);
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.ios-glass-portal div.fixed.inset-0 :is(.overflow-x-auto, .overflow-auto):has(> table) {
+  max-height: min(56vh, 560px);
+}
+
+.ios-glass-portal table thead {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background-color: #eef4fb;
+  box-shadow:
+    inset 0 -1px 0 rgba(148, 163, 184, 0.34),
+    0 3px 10px -4px rgba(15, 23, 42, 0.12);
+}
+
+.dark .ios-glass-portal table thead {
+  background-color: #0e1c33;
+  box-shadow:
+    inset 0 -1px 0 rgba(71, 85, 105, 0.55),
+    0 4px 12px -4px rgba(0, 0, 0, 0.48);
+}
+
+.ios-glass-portal table thead th {
+  background-clip: padding-box;
+}
+
+/* Solid opaque default header row backing so scrolling body rows never bleed through (preserve explicitly colored headers) */
+.ios-glass-portal table thead tr:not(.text-white):not([class*="bg-[#"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-cyan"]):not([class*="bg-teal"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-orange"]):not([class*="bg-red"]) {
+  background-color: #eef4fb;
+}
+
+.dark .ios-glass-portal table thead tr:not(.text-white):not([class*="bg-[#"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-cyan"]):not([class*="bg-teal"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-orange"]):not([class*="bg-red"]) {
+  background-color: #0e1c33;
+}
+
+/* Never clip or pin tables inside A4 print preview sheets */
+.ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto, div.overflow-hidden):has(> table) {
+  max-height: none;
+  overflow-y: visible;
+  overscroll-behavior-y: auto;
+}
+
+.ios-glass-portal .print-only-sheet table thead,
+.dark .ios-glass-portal .print-only-sheet table thead {
+  position: static;
+  z-index: auto;
+  background-color: revert-layer;
+  box-shadow: none;
+}
+
+.ios-glass-portal .print-only-sheet table thead tr,
+.dark .ios-glass-portal .print-only-sheet table thead tr {
+  background-color: revert-layer;
+}
+
+/* Recharts tooltip glass styling */
+.ios-glass-portal .recharts-default-tooltip {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.16) !important;
+}
+
+.dark .ios-glass-portal .recharts-default-tooltip {
+  background-color: rgba(15, 28, 48, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Subtle iOS Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Official HSE Report Print Styling — always prints crisp white paper regardless of glassmorphism or dark mode */
+.print-only-sheet,
+.print-only-sheet * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media print {
+  html,
+  html.dark,
+  body,
+  .dark body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-sheet {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .ios-glass-portal :is(.overflow-x-auto, .overflow-auto, div.overflow-hidden):has(> table) {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  table {
+    border-collapse: collapse !important;
+  }
+  thead {
+    display: table-header-group !important;
+    position: static !important;
+    box-shadow: none !important;
+  }
+  tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .mhkn-view-spinner-overlay,
+  .mhkn-view-stage,
+  .mhkn-stagger-card,
+  .mhkn-circular-ring-svg,
+  .mhkn-circular-ring-progress,
+  .mhkn-bar-grow,
+  .mhkn-pie-spin {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   COORDINATED MULTI-STAGE VIEW TRANSITION & DATA ENTRANCE ANIMATIONS
+   ============================================================================ */
+
+/* 1. Continuous Rotating Circular Ring Spinner (450ms Fixed Viewport Glassmorphism Overlay) */
+@keyframes mhknSpinnerRotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mhknOverlayFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.mhkn-view-spinner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  background: rgba(248, 250, 252, 0.72);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  animation: mhknOverlayFadeIn 120ms ease-out forwards;
+}
+
+.dark .mhkn-view-spinner-overlay {
+  background: rgba(11, 20, 38, 0.76);
+}
+
+.mhkn-spinner-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.35rem 1.75rem;
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 84, 166, 0.14);
+  box-shadow: 0 18px 42px -12px rgba(0, 59, 115, 0.24);
+}
+
+.dark .mhkn-spinner-card {
+  background: rgba(15, 28, 48, 0.88);
+  border-color: rgba(56, 189, 248, 0.22);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.55);
+}
+
+.mhkn-ring-spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 4px solid rgba(0, 84, 166, 0.16);
+  border-top-color: #0054A6;
+  border-right-color: #00A651;
+  animation: mhknSpinnerRotate 0.68s linear infinite;
+  will-change: transform;
+}
+
+.dark .mhkn-ring-spinner {
+  border-color: rgba(56, 189, 248, 0.2);
+  border-top-color: #38BDF8;
+  border-right-color: #34D399;
+}
+
+/* View Content Fade-In Right After Spinner Finishes (opacity-only so position:fixed modals always anchor to the viewport) */
+@keyframes mhknViewContentFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.mhkn-view-stage-ready {
+  animation: mhknViewContentFadeIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.mhkn-view-stage-loading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Primed state for below-the-fold mobile elements waiting to scroll into view */
+.mhkn-anim-primed.mhkn-stagger-card {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+/* 2. Rotational 360-Degree Circular Chart & Progress Ring Spin + Fill (1.0s–1.15s ease-out) */
+@keyframes mhknCircularRingSpin {
+  0% {
+    transform: rotate(-360deg) scale(0.86);
+    opacity: 0.25;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes mhknCircularStrokeFill {
+  0% {
+    stroke-dashoffset: var(--ring-circumference, 260);
+  }
+  100% {
+    stroke-dashoffset: var(--ring-target-offset, 0);
+  }
+}
+
+@keyframes mhknDonutSpinEntrance {
+  0% {
+    opacity: 0;
+    transform: rotate(-360deg) scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.mhkn-view-stage-ready .mhkn-circular-gauge.mhkn-anim-active .mhkn-circular-ring-svg,
+.mhkn-view-stage-ready .mhkn-anim-active .mhkn-circular-ring-svg {
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: mhknCircularRingSpin 1.05s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-delay, 0ms) both;
+}
+
+.mhkn-view-stage-ready .mhkn-circular-gauge.mhkn-anim-active .mhkn-circular-ring-progress,
+.mhkn-view-stage-ready .mhkn-anim-active .mhkn-circular-ring-progress {
+  animation: mhknCircularStrokeFill 1.15s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-delay, 0ms) both;
+}
+
+.mhkn-view-stage-ready .mhkn-donut-spin.mhkn-anim-active,
+.mhkn-view-stage-ready .mhkn-anim-active .mhkn-donut-spin {
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: mhknDonutSpinEntrance 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-delay, 0ms) both;
+}
+
+.mhkn-view-stage-ready .mhkn-pie-spin.mhkn-anim-active {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: mhknDonutSpinEntrance 1.08s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-pie-delay, 0ms) both;
+}
+
+/* 3. Vertical Bar Chart Grow-Up Animation (scaleY 0 -> 1 from bottom, 0.9s ease-out) */
+@keyframes mhknBarGrowUp {
+  0% {
+    transform: scaleY(0);
+    opacity: 0.2;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.mhkn-view-stage-ready .mhkn-bar-grow.mhkn-anim-active:not(g),
+.mhkn-view-stage-ready g.mhkn-bar-grow.mhkn-anim-active path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: mhknBarGrowUp 0.92s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-bar-delay, 0ms) both;
+}
+
+/* Horizontal progress bars inside KPI cards smoothly grow left -> right */
+@keyframes mhknHBarGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.mhkn-view-stage-ready .mhkn-anim-active .mhkn-hbar-grow {
+  transform-origin: left center;
+  animation: mhknHBarGrow 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-delay, 0ms) both;
+}
+
+/* 4. Staggered KPI Cards & Chart Widgets Reveal (85ms stagger) */
+@keyframes mhknCardStaggerReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mhkn-view-stage-ready .mhkn-stagger-card.mhkn-anim-active {
+  animation: mhknCardStaggerReveal 0.56s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-delay, 0ms) both;
+}
+
+/* Once entrance animation finishes, release transform so 3px hover elevation works smoothly */
+.mhkn-view-stage-ready .mhkn-stagger-card.mhkn-entered {
+  animation: none !important;
+  opacity: 1;
+}
+
+/* ============================================================================
+   UI POLISH: HOVER ELEVATION, CHART MICRO-INTERACTIONS, BUTTON PRESS,
+   SHIMMER SKELETONS, GLASS TOASTS, 250ms MODALS & MODERN DATA TABLES
+   ============================================================================ */
+
+/* 1A. Gentle 3px Card & Widget Hover Elevation with Soft Ambient Shadow & Border Highlight */
+.ios-glass-portal main .mhkn-stagger-card,
+.ios-glass-portal main .mhkn-kpi-card,
+.ios-glass-portal main .grid > :is(div, button, a, article).rounded-xl.border:not(:has(table)):not(.no-card-hover) {
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+@media (hover: hover) {
+  .ios-glass-portal main .mhkn-stagger-card:not(:has(table)):not(:has(.fixed.inset-0)):hover,
+  .ios-glass-portal main .mhkn-kpi-card:not(:has(.fixed.inset-0)):hover,
+  .ios-glass-portal main .grid > :is(div, button, a, article).rounded-xl.border:not(:has(table)):not(.no-card-hover):not(:has(.fixed.inset-0)):hover {
+    transform: translateY(-3px);
+    border-color: rgba(0, 84, 166, 0.36);
+    box-shadow:
+      0 14px 28px -12px rgba(0, 59, 115, 0.18),
+      0 4px 10px -4px rgba(15, 23, 42, 0.06);
+  }
+
+  .dark .ios-glass-portal main .mhkn-stagger-card:not(:has(table)):not(:has(.fixed.inset-0)):hover,
+  .dark .ios-glass-portal main .mhkn-kpi-card:not(:has(.fixed.inset-0)):hover,
+  .dark .ios-glass-portal main .grid > :is(div, button, a, article).rounded-xl.border:not(:has(table)):not(.no-card-hover):not(:has(.fixed.inset-0)):hover {
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.34);
+    box-shadow:
+      0 16px 32px -12px rgba(0, 0, 0, 0.56),
+      0 0 0 1px rgba(56, 189, 248, 0.14);
+  }
+}
+
+/* 1B. Global iOS-Inspired Tactile Press Feedback (Buttons 0.96, Clickable Cards 0.985) */
+button:not(:disabled):not(.neu-switch),
+[role="button"]:not([aria-disabled="true"]),
+a[href],
+nav button:not(:disabled),
+header button:not(:disabled):not(.neu-switch),
+.ios-glass-card,
+.mhkn-tactile-card,
+.neu-tile {
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease,
+    filter 140ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+button:not(:disabled):not(.neu-switch):not(.mhkn-tactile-card):not(.mhkn-stagger-card):not(.ios-glass-card):not(.neu-tile):active,
+[role="button"]:not([aria-disabled="true"]):not(.mhkn-tactile-card):not(.mhkn-stagger-card):not(.ios-glass-card):active,
+nav button:not(:disabled):active,
+header button:not(:disabled):not(.neu-switch):active {
+  transform: scale(0.96) !important;
+  filter: brightness(0.96);
+  box-shadow:
+    0 2px 8px -3px rgba(0, 84, 166, 0.24),
+    0 0 0 1px rgba(0, 84, 166, 0.42),
+    inset 0 1px 2px rgba(15, 23, 42, 0.1) !important;
+}
+
+.dark button:not(:disabled):not(.neu-switch):not(.mhkn-tactile-card):not(.mhkn-stagger-card):not(.ios-glass-card):not(.neu-tile):active,
+.dark [role="button"]:not([aria-disabled="true"]):not(.mhkn-tactile-card):not(.mhkn-stagger-card):not(.ios-glass-card):active,
+.dark nav button:not(:disabled):active,
+.dark header button:not(:disabled):not(.neu-switch):active {
+  box-shadow:
+    0 2px 10px -3px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(125, 211, 252, 0.5),
+    inset 0 1px 2px rgba(0, 0, 0, 0.34) !important;
+}
+
+/* Clickable Cards (.ios-glass-card, portal K3/Lingkungan cards, .neu-tile, clickable rounded cards) */
+.ios-glass-card:is(button, a, .cursor-pointer, [role="button"]):active,
+.mhkn-tactile-card:not(:disabled):active,
+button.mhkn-stagger-card:not(:disabled):active,
+a.mhkn-stagger-card:active,
+.neu-tile:not(:disabled):active,
+.ios-glass-portal main :is(div, article, section):is(.cursor-pointer, [role="button"]):is(.rounded-xl, .rounded-2xl):active {
+  transform: scale(0.985) !important;
+  filter: brightness(0.985);
+  border-color: rgba(0, 84, 166, 0.55) !important;
+  box-shadow:
+    0 4px 12px -4px rgba(0, 84, 166, 0.22),
+    0 0 0 1px rgba(0, 84, 166, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+.dark .ios-glass-card:is(button, a, .cursor-pointer, [role="button"]):active,
+.dark .mhkn-tactile-card:not(:disabled):active,
+.dark button.mhkn-stagger-card:not(:disabled):active,
+.dark a.mhkn-stagger-card:active,
+.dark .neu-tile:not(:disabled):active,
+.dark .ios-glass-portal main :is(div, article, section):is(.cursor-pointer, [role="button"]):is(.rounded-xl, .rounded-2xl):active {
+  border-color: rgba(125, 211, 252, 0.56) !important;
+  box-shadow:
+    0 4px 14px -4px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(125, 211, 252, 0.46),
+    inset 0 1px 0 rgba(125, 211, 252, 0.22) !important;
+}
+
+/* 1C. Bar Chart Column & Donut/Pie Segment Hover/Tap Micro-Interactions + Glass Tooltip */
+.ios-glass-portal .recharts-bar-rectangle path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease,
+    opacity 180ms ease;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .ios-glass-portal .recharts-bar:hover .recharts-bar-rectangle:not(:hover) path {
+    opacity: 0.62;
+  }
+  .ios-glass-portal .recharts-bar-rectangle:hover path {
+    transform: translateY(-2px);
+    filter: brightness(1.09) saturate(1.14) drop-shadow(0 6px 12px rgba(0, 84, 166, 0.3));
+  }
+}
+
+.ios-glass-portal .recharts-pie-sector path {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease,
+    opacity 180ms ease;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .ios-glass-portal .recharts-pie:hover .recharts-pie-sector:not(:hover) path {
+    opacity: 0.65;
+  }
+  .ios-glass-portal .recharts-pie-sector:hover path {
+    transform: scale(1.05);
+    filter: brightness(1.07) drop-shadow(0 6px 14px rgba(0, 84, 166, 0.28));
+  }
+}
+
+/* Dashboard KPI & Stat Card Smooth Hover/Tap Elevation */
+.mhkn-kpi-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .mhkn-kpi-interactive:hover {
+    transform: translateY(-3px);
+    border-color: rgba(0, 84, 166, 0.44) !important;
+    box-shadow:
+      0 14px 28px -10px rgba(0, 84, 166, 0.2),
+      0 4px 12px -4px rgba(15, 23, 42, 0.08),
+      0 0 0 1px rgba(0, 84, 166, 0.16);
+  }
+  .dark .mhkn-kpi-interactive:hover {
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.44) !important;
+    box-shadow:
+      0 16px 32px -12px rgba(0, 0, 0, 0.56),
+      0 0 0 1px rgba(56, 189, 248, 0.22);
+  }
+}
+
+.mhkn-kpi-elevated {
+  transform: translateY(-3px) !important;
+  border-color: rgba(0, 84, 166, 0.54) !important;
+  box-shadow:
+    0 16px 30px -10px rgba(0, 84, 166, 0.26),
+    0 0 0 1.5px rgba(0, 84, 166, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+.dark .mhkn-kpi-elevated {
+  border-color: rgba(56, 189, 248, 0.56) !important;
+  box-shadow:
+    0 18px 34px -12px rgba(0, 0, 0, 0.65),
+    0 0 0 1.5px rgba(56, 189, 248, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+@keyframes mhknTooltipPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mhkn-glass-tooltip {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
+  border: 1px solid rgba(0, 84, 166, 0.32);
+  box-shadow:
+    0 16px 34px -10px rgba(0, 59, 115, 0.24),
+    0 4px 12px -4px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  animation: mhknTooltipPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dark .mhkn-glass-tooltip {
+  background: rgba(13, 24, 44, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  box-shadow:
+    0 18px 38px -10px rgba(0, 0, 0, 0.66),
+    0 0 0 1px rgba(0, 84, 166, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 2. Smooth Left-to-Right Shimmer Skeleton Loading Blocks */
+@keyframes mhknShimmerSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.mhkn-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #e6eef7;
+}
+
+.dark .mhkn-skeleton {
+  background-color: #18273f;
+}
+
+.mhkn-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.72) 48%,
+    transparent 100%
+  );
+  animation: mhknShimmerSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.dark .mhkn-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 197, 255, 0.14) 48%,
+    transparent 100%
+  );
+}
+
+/* 3. Modern Glassmorphism Toast Notification Stack (Top-Right, Slide-In, 3.5s Progress Bar) */
+@keyframes mhknToastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(108%) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes mhknToastSlideOut {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(108%) scale(0.96);
+  }
+}
+
+@keyframes mhknToastProgressShrink {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.mhkn-toast-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  box-shadow:
+    0 18px 40px -14px rgba(15, 23, 42, 0.24),
+    0 4px 12px -4px rgba(0, 84, 166, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark .mhkn-toast-card {
+  background: rgba(13, 25, 45, 0.88);
+  box-shadow:
+    0 20px 44px -14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.mhkn-toast-enter {
+  animation: mhknToastSlideIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mhkn-toast-exit {
+  animation: mhknToastSlideOut 220ms ease-in both;
+}
+
+.mhkn-toast-progress {
+  animation-name: mhknToastProgressShrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
+
+/* 4. Smooth Modal & Dialog Transitions (Backdrop-Blur Fade-In + 0.95->1.0 Scale, 250ms ease-out) */
+@keyframes mhknModalBackdropFade {
+  0% {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes mhknModalScaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mhknDrawerSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(24px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.ios-glass-portal div.fixed.inset-0:not(.mhkn-view-spinner-overlay):not(.print-only-sheet):not(.mhkn-mobile-drawer-root):not(.mhkn-mobile-drawer-backdrop) {
+  animation: mhknModalBackdropFade 250ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  overscroll-behavior: contain;
+}
+
+/* Viewport-safe centering & scrollability for all centered dialogs (prevents top clipping on short screens) */
+.ios-glass-portal div.fixed.inset-0.items-center:not(.mhkn-view-spinner-overlay):not(.justify-end):not(.print-only-sheet):not(.mhkn-mobile-drawer-root):not(.mhkn-mobile-drawer-backdrop) {
+  align-items: flex-start;
+  overflow-y: auto;
+  max-height: 100dvh;
+}
+
+.ios-glass-portal div.fixed.inset-0.items-center:not(.mhkn-view-spinner-overlay):not(.justify-end):not(.print-only-sheet):not(.mhkn-mobile-drawer-root):not(.mhkn-mobile-drawer-backdrop) > :is(div, form) {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.ios-glass-portal div.fixed.inset-0:not(.mhkn-view-spinner-overlay):not(.justify-end):not(.print-only-sheet):not(.mhkn-mobile-drawer-root):not(.mhkn-mobile-drawer-backdrop) > div {
+  animation: mhknModalScaleIn 250ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ios-glass-portal div.fixed.inset-0.justify-end:not(.mhkn-view-spinner-overlay):not(.print-only-sheet):not(.mhkn-mobile-drawer-root):not(.mhkn-mobile-drawer-backdrop) > div {
+  animation: mhknDrawerSlideIn 250ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* 5. Modern Data Tables, Standardized Pill Status Badges & Unified Filter Controls */
+@keyframes mhknTableRowFade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) tbody tr {
+  transition: background-color 150ms ease;
+  animation: mhknTableRowFade 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) tbody tr:hover {
+  background-color: rgba(0, 84, 166, 0.045);
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) tbody tr:hover {
+  background-color: rgba(56, 189, 248, 0.075);
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) th {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) td {
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+/* Unified Filter Toolbar & Crisp Focus Rings */
+.mhkn-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.85rem;
+  background: rgba(248, 250, 252, 0.82);
+  border: 1px solid rgba(203, 213, 225, 0.75);
+}
+
+.dark .mhkn-filter-toolbar {
+  background: rgba(15, 28, 48, 0.65);
+  border-color: rgba(51, 65, 85, 0.75);
+}
+
+.ios-glass-portal :is(input[type="search"], input[type="text"], select):not(.print-only-sheet *) {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.ios-glass-portal :is(input[type="search"], input[type="text"], select):not(.print-only-sheet *):focus {
+  border-color: #0054A6;
+  box-shadow: 0 0 0 3px rgba(0, 84, 166, 0.16);
+}
+
+.dark .ios-glass-portal :is(input[type="search"], input[type="text"], select):not(.print-only-sheet *):focus {
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+
+/* Standardized Sleek Pill-Shaped Status Badges with Soft Translucent Backing & Matching Dot */
+.mhkn-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  letter-spacing: 0.005em;
+}
+
+.mhkn-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.mhkn-status-emerald {
+  background-color: rgba(16, 185, 129, 0.13);
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #047857;
+}
+.mhkn-status-emerald .mhkn-status-dot {
+  background-color: #10B981;
+}
+.dark .mhkn-status-emerald {
+  background-color: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #6EE7B7;
+}
+.dark .mhkn-status-emerald .mhkn-status-dot {
+  background-color: #34D399;
+}
+
+.mhkn-status-amber {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #B45309;
+}
+.mhkn-status-amber .mhkn-status-dot {
+  background-color: #F59E0B;
+}
+.dark .mhkn-status-amber {
+  background-color: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #FCD34D;
+}
+.dark .mhkn-status-amber .mhkn-status-dot {
+  background-color: #FBBF24;
+}
+
+.mhkn-status-red {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.28);
+  color: #B91C1C;
+}
+.mhkn-status-red .mhkn-status-dot {
+  background-color: #EF4444;
+}
+.dark .mhkn-status-red {
+  background-color: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.32);
+  color: #FCA5A5;
+}
+.dark .mhkn-status-red .mhkn-status-dot {
+  background-color: #F87171;
+}
+
+.mhkn-status-blue {
+  background-color: rgba(0, 84, 166, 0.11);
+  border-color: rgba(0, 84, 166, 0.25);
+  color: #0054A6;
+}
+.mhkn-status-blue .mhkn-status-dot {
+  background-color: #0EA5E9;
+}
+.dark .mhkn-status-blue {
+  background-color: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.3);
+  color: #7DD3FC;
+}
+.dark .mhkn-status-blue .mhkn-status-dot {
+  background-color: #38BDF8;
+}
+
+.mhkn-status-slate {
+  background-color: rgba(100, 116, 139, 0.12);
+  border-color: rgba(100, 116, 139, 0.25);
+  color: #475569;
+}
+.mhkn-status-slate .mhkn-status-dot {
+  background-color: #64748B;
+}
+.dark .mhkn-status-slate {
+  background-color: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #CBD5E1;
+}
+.dark .mhkn-status-slate .mhkn-status-dot {
+  background-color: #94A3B8;
+}
+
+/* ============================================================================
+   iOS-INSPIRED TACTILE FEEDBACK: SPECULAR RIPPLE, SPRING CHECKBOXES/TOGGLES/TABS,
+   SIDEBAR SLIDING ACTIVE PILL & ANIMATED SVG SAVE CHECKMARKS
+   ============================================================================ */
+
+/* 2. Pointer-Origin Glass Specular Highlight Ripple */
+@keyframes mhknSpecularExpand {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.08);
+  }
+  45% {
+    opacity: 0.44;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.mhkn-specular-host {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mhkn-specular-ripple {
+  position: absolute;
+  left: var(--ripple-x, 50%);
+  top: var(--ripple-y, 50%);
+  width: var(--ripple-size, 180px);
+  height: var(--ripple-size, 180px);
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(186, 230, 253, 0.34) 38%,
+    rgba(255, 255, 255, 0.08) 66%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  animation: mhknSpecularExpand 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mhkn-specular-ripple-light {
+  background: radial-gradient(
+    circle,
+    rgba(0, 84, 166, 0.2) 0%,
+    rgba(56, 189, 248, 0.16) 40%,
+    rgba(255, 255, 255, 0.18) 65%,
+    transparent 78%
+  );
+  mix-blend-mode: normal;
+}
+
+/* 3. Spring Checkboxes, Theme Toggles & Segmented Tab Pills */
+@keyframes mhknSpringPop {
+  0% {
+    transform: scale(0.92);
+  }
+  52% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mhknSwitchThumbPop {
+  0% {
+    scale: 1;
+  }
+  48% {
+    scale: 1.08;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+.neu-switch {
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.neu-switch:active {
+  transform: scale(0.95);
+  border-color: rgba(0, 84, 166, 0.45);
+}
+
+.dark .neu-switch:active {
+  border-color: rgba(125, 211, 252, 0.5);
+}
+
+.neu-switch-thumb {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    scale 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.neu-switch-thumb.mhkn-switch-pop {
+  animation: mhknSwitchThumbPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled) {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+input[type="checkbox"]:not(:disabled):active,
+input[type="radio"]:not(:disabled):active {
+  transform: scale(0.9);
+}
+
+input[type="checkbox"].mhkn-spring-pop,
+input[type="radio"].mhkn-spring-pop,
+.mhkn-spring-pop {
+  animation: mhknSpringPop 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mhkn-tab-pop {
+  animation: mhknSpringPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Segmented Tab Bar Sliding Pill Indicator */
+.mhkn-segmented-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 84, 166, 0.14);
+  box-shadow:
+    0 4px 12px -4px rgba(0, 84, 166, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dark .mhkn-segmented-pill {
+  background: rgba(17, 28, 46, 0.94);
+  border-color: rgba(125, 211, 252, 0.24);
+  box-shadow:
+    0 6px 16px -4px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 4. Sidebar Smooth Hover/Press Nudge & Animated Sliding Active-Pill Indicator */
+.mhkn-sidebar-link {
+  position: relative;
+  z-index: 1;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+
+@media (hover: hover) {
+  .mhkn-sidebar-link:not(:disabled):hover {
+    transform: translateX(3px);
+  }
+}
+
+.mhkn-sidebar-link:not(:disabled):active {
+  transform: translateX(3px) scale(0.96) !important;
+}
+
+.mhkn-sidebar-active-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+  will-change: transform, height;
+}
+
+/* MobileBottomNav Sliding Active Pill */
+.mhkn-bottom-nav-pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(0, 84, 166, 0.12), rgba(14, 165, 233, 0.08));
+  border: 1px solid rgba(0, 84, 166, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 200ms ease,
+    border-color 200ms ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dark .mhkn-bottom-nav-pill {
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.16), rgba(0, 84, 166, 0.2));
+  border-color: rgba(125, 211, 252, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.mhkn-bottom-nav-pill-emerald {
+  background: linear-gradient(145deg, rgba(0, 166, 81, 0.14), rgba(16, 185, 129, 0.08));
+  border-color: rgba(0, 166, 81, 0.26);
+}
+
+.dark .mhkn-bottom-nav-pill-emerald {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.18), rgba(0, 166, 81, 0.14));
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+/* 5. Interactive Success Checkmark SVG Draw & Spring Pop-In (Toast & Submit Buttons) */
+@keyframes mhknCheckCirclePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mhknCheckStrokeDraw {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mhknCheckRingDraw {
+  0% {
+    stroke-dashoffset: 72;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.mhkn-check-svg {
+  animation: mhknCheckCirclePop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mhkn-check-ring {
+  stroke-dasharray: 72;
+  stroke-dashoffset: 72;
+  animation: mhknCheckRingDraw 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms forwards;
+}
+
+.mhkn-check-path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: mhknCheckStrokeDraw 320ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+@keyframes mhknBtnCheckOverlayIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mhknBtnCheckOverlayOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.mhkn-btn-save-check {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(0, 166, 81, 0.96) 0%, rgba(5, 150, 105, 0.96) 100%);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  animation: mhknBtnCheckOverlayIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mhkn-btn-save-check.mhkn-btn-save-check-exit {
+  animation: mhknBtnCheckOverlayOut 220ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mhkn-specular-ripple,
+  .mhkn-spring-pop,
+  .mhkn-tab-pop,
+  .mhkn-switch-pop,
+  .mhkn-check-svg,
+  .mhkn-check-ring,
+  .mhkn-check-path,
+  .mhkn-btn-save-check {
+    animation: none !important;
+  }
+  .mhkn-check-ring,
+  .mhkn-check-path {
+    stroke-dashoffset: 0 !important;
+  }
+  .mhkn-sidebar-active-pill,
+  .mhkn-bottom-nav-pill,
+  .mhkn-segmented-pill,
+  .mhkn-sidebar-link,
+  .mhkn-tactile-card,
+  .ios-glass-card {
+    transition: none !important;
+  }
+}
+
+
+
+

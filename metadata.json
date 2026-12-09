@@ -1,0 +1,6 @@
+{
+  "name": "Mayapada Hospital Kuningan — HSE Portal",
+  "description": "Portal Manajemen K3, Kesehatan Lingkungan, Analitik HSE, Notifikasi Insiden Real-Time, dan Pelaporan Lapangan Mobile untuk Mayapada Hospital Kuningan.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

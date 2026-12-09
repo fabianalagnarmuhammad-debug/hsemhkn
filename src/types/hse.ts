@@ -1,0 +1,1530 @@
+export type UserRole = 'ADMIN' | 'USER' | 'VERIFIKATOR';
+
+export type VerifikatorUnit = 'Human Capital' | 'PPI' | 'QR' | 'FMSGA';
+
+export type IncidentRecipientUnit = 'Human Capital' | 'PPI' | 'QR' | 'Admin';
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  unit?: VerifikatorUnit;
+  department: string;
+  employeeCode: string;
+  avatarUrl?: string;
+  active: boolean;
+  createdAt?: string;
+  lastLoginAt?: string;
+}
+
+export interface ReportAttachment {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  dataUrl?: string;
+}
+
+export type FlowchartBranchId = 'TATA_KELOLA' | 'K3' | 'LINGKUNGAN';
+
+export type ModuleId =
+  // Tata Kelola HSE (under Admin)
+  | 'sustainability_report'
+  | 'pelatihan'
+  // K3 Branch (exact order from flowchart)
+  | 'k3_keselamatan_kerja'
+  | 'k3_kesehatan_kerja'
+  | 'k3_proteksi_kebakaran'
+  | 'k3_kedaruratan_bencana'
+  | 'k3_konstruksi_renovasi'
+  | 'k3_pelaporan_insiden'
+  | 'k3_laporan_p2k3'
+  // Lingkungan Branch (exact order from flowchart)
+  | 'ling_sla'
+  | 'ling_inventaris'
+  | 'ling_pest_control'
+  | 'ling_air_limbah'
+  | 'ling_pengukuran_kerja'
+  | 'ling_kdm'
+  | 'ling_limbah_b3'
+  | 'ling_sampah_domestik'
+  | 'ling_laporan_lingkungan';
+
+export type WorkspaceView =
+  | { kind: 'dashboard' }
+  | { kind: 'documents' }
+  | { kind: 'module'; moduleId: ModuleId }
+  | { kind: 'verifikator' }
+  | { kind: 'mobile_ops' }
+  | { kind: 'admin_users' };
+
+export type RecordStatus =
+  | 'Sesuai'
+  | 'Perlu Tindak Lanjut'
+  | 'Dalam Proses'
+  | 'Menunggu Verifikasi'
+  | 'Terlambat'
+  | 'Selesai';
+
+export type RiskLevel = 'Rendah' | 'Sedang' | 'Tinggi' | 'Kritis';
+
+export type FacilityTourAnswer = 'Ya' | 'Tidak' | 'NA';
+
+export interface FacilityTourGeneralInfo {
+  namaSatkerRuangan: string;
+  jenisPelayanan: string;
+  jumlahPetugasMedis: string;
+  jumlahPetugasNonMedis: string;
+  kapasitasPasien: string;
+  tanggalInspeksi: string;
+  pelaksanaInspeksi: string;
+  perwakilanUnit: string;
+}
+
+export interface FacilityTourCheckEntry {
+  id: string;
+  section: 'A' | 'B' | 'C' | 'D';
+  answer: FacilityTourAnswer;
+  lokasiArea: string;
+  keterangan: string;
+}
+
+export interface FacilityTourPhoto {
+  id: string;
+  caption: string;
+  dataUrl: string;
+  fileName: string;
+}
+
+export interface FacilityTourAttendee {
+  id: string;
+  nik: string;
+  namaLengkap: string;
+  posisiJabatan: string;
+  divisiDepartemen: string;
+  jamHadir: string;
+}
+
+export interface FacilityTourAttendanceData {
+  docCode: string; // FRM/MHG/HCT/021-00
+  topik: string;
+  deptUnit: string;
+  pembicara: string;
+  tanggal: string;
+  tempat: string;
+  attendees: FacilityTourAttendee[];
+}
+
+export interface FacilityTourMinutesRow {
+  id: string;
+  no: number;
+  topikIssue: string;
+  keteranganActionPlan: string;
+  pic: string;
+  ket: string;
+}
+
+export interface FacilityTourMinutesData {
+  docCode: string; // FRM/MHG/QRM/003-00
+  hariTanggal: string;
+  jam: string;
+  tempat: string;
+  agenda: string;
+  pimpinan: string;
+  notulen: string;
+  rows: FacilityTourMinutesRow[];
+}
+
+export interface FacilityTourFormData {
+  docCode: string; // MHKN/K3/032/2025-00
+  gambaranUmum: FacilityTourGeneralInfo;
+  items: FacilityTourCheckEntry[];
+  temuanLainnya: string[];
+  documentationDate?: string;
+  documentationPhotos?: FacilityTourPhoto[];
+  daftarHadir?: FacilityTourAttendanceData;
+  notulen?: FacilityTourMinutesData;
+}
+
+export type TenantAuditMark = 'S' | 'TS' | 'NA' | '';
+export type TenantAuditWeekKey = 'w1' | 'w2' | 'w3' | 'w4';
+
+export type TenantAuditSectionId =
+  | 'fasilitas_gedung'
+  | 'utilitas'
+  | 'proteksi_kebakaran'
+  | 'keamanan'
+  | 'pengelolaan_b3'
+  | 'kedaruratan_bencana'
+  | 'pelatihan'
+  | 'lain_lain';
+
+export interface TenantAuditItemEntry {
+  id: string;
+  section: TenantAuditSectionId;
+  w1: TenantAuditMark;
+  w2: TenantAuditMark;
+  w3: TenantAuditMark;
+  w4: TenantAuditMark;
+  temuan: string;
+  dokumentasiTemuan?: string;
+  dokumentasiTemuanName?: string;
+  rencanaTindakLanjut: string;
+}
+
+export interface TenantAuditWeeklySignOff {
+  w1: string;
+  w2: string;
+  w3: string;
+  w4: string;
+}
+
+export interface TenantAuditFormData {
+  namaTenant: string;
+  periodeAudit: string;
+  namaPicTenant: string;
+  lokasiTenant: string;
+  weekDates: TenantAuditWeeklySignOff;
+  items: TenantAuditItemEntry[];
+  parafPjTenant: TenantAuditWeeklySignOff;
+  parafFms: TenantAuditWeeklySignOff;
+  parafGa: TenantAuditWeeklySignOff;
+  parafK3l: TenantAuditWeeklySignOff;
+  catatanTambahan: string;
+  pelaksanaFms: string;
+  pelaksanaGa: string;
+  pelaksanaK3l: string;
+  menyetujuiKadept: string;
+}
+
+export type PcraParameterKey =
+  | 'kualitas_udara'
+  | 'ppi'
+  | 'utilitas'
+  | 'kebisingan'
+  | 'getaran'
+  | 'b3'
+  | 'keselamatan_kebakaran'
+  | 'prosedur_darurat';
+
+export type PcraWorkType = 'Tipe A' | 'Tipe B' | 'Tipe C' | 'Tipe D';
+export type PcraPatientRiskGroup = 'Rendah' | 'Sedang' | 'Tinggi' | 'Sangat Tinggi';
+export type PcraRiskClass = 'Kelas I' | 'Kelas II' | 'Kelas III' | 'Kelas IV';
+export type PcraChecklistAnswer = 'YA' | 'TIDAK' | 'NA';
+export type ContractorAuditMark = 'S' | 'TS' | 'NA' | '';
+
+export interface PcraParameterAssessment {
+  key: PcraParameterKey;
+  label: string;
+  impactScore: 1 | 2 | 3; // 1 = Rendah, 2 = Sedang, 3 = Tinggi
+  potentialHazard: string;
+  mitigationPlan: string;
+}
+
+export interface PcraEvaluationItem {
+  id: string;
+  parameter: PcraParameterKey;
+  label: string;
+  answer: PcraChecklistAnswer;
+  weight: number;
+  note?: string;
+}
+
+export interface ContractorAuditItem {
+  id: string;
+  category: string;
+  item: string;
+  criteria: string;
+  mark: ContractorAuditMark;
+  finding?: string;
+  actionPlan?: string;
+}
+
+export interface PcraRecordPayload {
+  kind:
+    | 'pcra_assessment'
+    | 'pcra_evaluation'
+    | 'pcra_followup'
+    | 'contractor_audit'
+    | 'construction_drill';
+  projectName?: string;
+  contractorName?: string;
+  contractorPic?: string;
+  workType?: PcraWorkType;
+  patientRiskGroup?: PcraPatientRiskGroup;
+  riskClass?: PcraRiskClass;
+  startDate?: string;
+  endDate?: string;
+  impactedAreas?: string;
+  parameters?: PcraParameterAssessment[];
+  evaluationItems?: PcraEvaluationItem[];
+  linkedPcraCode?: string;
+  impactedParameters?: PcraParameterKey[];
+  mitigationSummary?: string;
+  followUpStage?: 'Belum Dimulai' | 'Dalam Proses' | 'Selesai' | 'Terverifikasi';
+  progressPct?: number;
+  workerCount?: number;
+  auditItems?: ContractorAuditItem[];
+  drillScenarioCategory?: string;
+}
+
+export type InventoryCategoryKind = 'B3' | 'SPILL_KIT';
+export type InventoryChecklistMark = 'S' | 'TS' | 'NA' | '';
+export type GhsPictogramKey =
+  | 'exclamation'
+  | 'flame'
+  | 'corrosion'
+  | 'environment'
+  | 'health'
+  | 'skull'
+  | 'gas_cylinder'
+  | 'oxidizer'
+  | 'none';
+
+export interface InventoryChecklistItem {
+  id: string;
+  aspect: 'Kelengkapan' | 'Penyimpanan' | 'Label & MSDS' | 'Kesiapan Darurat';
+  item: string;
+  criteria: string;
+  mark: InventoryChecklistMark;
+  finding?: string;
+  actionPlan?: string;
+}
+
+export interface SpillKitBoxContentItem {
+  no: number;
+  id: string;
+  name: string;
+  standardQty: string;
+  actualQty?: string;
+  available: boolean;
+}
+
+export type SpillKitWeekMark = 'ADA' | 'TIDAK' | '';
+
+export interface SpillKitWeeklyCardRow {
+  no: number;
+  id: string;
+  itemName: string;
+  standardQty: number;
+  week1: SpillKitWeekMark;
+  week2: SpillKitWeekMark;
+  week3: SpillKitWeekMark;
+  week4: SpillKitWeekMark;
+}
+
+export interface SpillKitWeeklyCardData {
+  documentCode: string; // 'FRM/MHG/FGA/014-00'
+  unitArea: string;
+  monthYear: string; // e.g., 'November 2026'
+  rows: SpillKitWeeklyCardRow[];
+  weekDates: { week1: string; week2: string; week3: string; week4: string };
+  weekInspectors: { week1: string; week2: string; week3: string; week4: string };
+  recommendation: string;
+}
+
+export interface InventoryRecordPayload {
+  kind: 'inventory_b3' | 'inventory_spill_kit' | 'inventory_checklist';
+  category: InventoryCategoryKind;
+  assetCode?: string;
+  itemName?: string;
+  unitLocation?: string;
+  // B3-specific metadata (aligned with official MHKN Daftar B3 2026)
+  b3Category?: string; // e.g., 'KIMIA (CHEMICAL)'
+  activeIngredient?: string; // KANDUNGAN AKTIF
+  usage?: string; // KEGUNAAN
+  ghsPictograms?: GhsPictogramKey[]; // KLASIFIKASI BAHAYA / LABEL (GHS)
+  hazardProperties?: string; // SIFAT BAHAYA (e.g. 'Iritasi, mudah terbakar')
+  ppeRequirements?: string; // ALAT PELINDUNG DIRI
+  firstAidMeasures?: string; // TINDAKAN P3K
+  hazardClass?: string; // Primary classification for filtering/analytics
+  physicalForm?: 'Cair' | 'Padat' | 'Gas';
+  stockQty?: number;
+  stockUnit?: string; // Deligen, Botol, Tabung, Pack, Pouch, Galon, Karton, Tube, Sachet, Kantong, Botol Spray
+  storageContainer?: string;
+  labelStatus?: 'Lengkap' | 'Perlu Penggantian' | 'Tidak Ada';
+  msdsStatus?: 'Tersedia & Mutakhir' | 'Perlu Pembaruan' | 'Belum Ada';
+  // Spill Kit-specific metadata (18-item box contents + Barcode system)
+  spillKitType?: string; // B3 Kimia, Infeksius / Cairan Tubuh, Sitotoksik / Kemoterapi, Merkuri
+  setCount?: number;
+  sealStatus?: 'Tersegel Utuh' | 'Segel Terbuka / Terpakai' | 'Rusak';
+  completenessStatus?: 'Lengkap' | 'Kurang Komponen';
+  sopStatus?: 'Terpasang' | 'Tidak Ada';
+  expiryDate?: string; // e.g. 'Feb 2027', 'Jan 2027', or YYYY-MM-DD
+  boxContents?: SpillKitBoxContentItem[]; // 18-item PERALATAN ISI SPILL KIT B3 DAN INFEKSIUS
+  // Checklist-specific metadata (linked to B3 or Spill Kit)
+  linkedInventoryId?: string;
+  linkedAssetCode?: string;
+  linkedItemName?: string;
+  inspectionPeriod?: string; // YYYY-MM
+  checklistItems?: InventoryChecklistItem[];
+  spillKitCard?: SpillKitWeeklyCardData; // Official FRM/MHG/FGA/014-00 4-week card
+  followUpAction?: string;
+}
+
+export type PestType =
+  | 'Semut'
+  | 'Kecoa'
+  | 'Tikus / Rodent'
+  | 'Lalat'
+  | 'Nyamuk'
+  | 'Kucing Liar'
+  | 'Rayap'
+  | 'Lainnya';
+
+export type PestInspectorSource = 'Petugas HSE / Lingkungan' | 'Vendor Pest Control';
+
+export type PestRcaFactorCategory =
+  | 'Lingkungan & Struktural'
+  | 'Sanitasi & Housekeeping'
+  | 'Perilaku & Kepatuhan Unit'
+  | 'Material & Logistik Masuk'
+  | 'Efektivitas Treatment / Vendor';
+
+export interface PestRcaFactorEntry {
+  category: PestRcaFactorCategory;
+  detail: string;
+}
+
+export interface PestRcaCorrectiveAction {
+  id: string;
+  action: string;
+  pic: string;
+  targetDate: string; // YYYY-MM-DD
+  status: 'Belum Dimulai' | 'Dalam Proses' | 'Selesai';
+}
+
+export interface PestControlRecordPayload {
+  kind: 'pest_complaint' | 'pest_finding' | 'pest_rca';
+  // Shared fields (Rekap Komplain Unit Harian & Temuan Petugas)
+  pestType?: PestType;
+  caseCount?: number; // Jumlah titik / kejadian pada laporan ini
+  specificSpot?: string; // Lokasi spesifik di dalam unit (mis. Pantry, Drainase, Plafon)
+  // Rekap Komplain Unit Harian fields
+  reportTime?: string; // HH:mm
+  reporterName?: string;
+  responseWithin24h?: boolean;
+  responseTimeHours?: number;
+  initialAction?: string;
+  // Temuan Petugas fields
+  inspectorSource?: PestInspectorSource;
+  vendorName?: string;
+  findingIndicator?: string; // Kotoran, Sarang, Perangkap terisi, Celah akses, dll.
+  treatmentMethod?: string; // Gel Baiting, Spraying, Bait Station, Fogging, Sealing, dll.
+  deviceStatus?: 'Normal / Berfungsi' | 'Perlu Penggantian / Refill' | 'Tidak Tersedia';
+  unitRecommendation?: string;
+  // Analisis RCA fields
+  evaluationPeriod?: string; // e.g., 'November 2026' or '2026-11'
+  targetUnit?: string;
+  dominantPest?: PestType;
+  relatedCasesCount?: number;
+  problemStatement?: string;
+  contributingFactors?: PestRcaFactorEntry[];
+  whyChain?: string[]; // 5-Why progression
+  rootCauseConclusion?: string;
+  correctiveActions?: PestRcaCorrectiveAction[];
+  effectivenessNote?: string;
+}
+
+export type WaterSystemType =
+  | 'Air Bersih PDAM / PAM Jaya'
+  | 'Air Bersih Deep Well / GWT'
+  | 'Instalasi RO Hemodialisa'
+  | 'Instalasi RO CSSD & Laboratorium'
+  | 'Instalasi RO Gizi / Kitchen & Umum';
+
+export type WaterEquipmentCondition =
+  | 'Normal / Optimal'
+  | 'Perlu Perhatian / Backwash'
+  | 'Gangguan / Perbaikan';
+
+export type WaterMeasurementShift =
+  | 'Pagi (08:00)'
+  | 'Sore (16:00)'
+  | 'Harian (24 Jam)'
+  | 'Berkala / Mingguan';
+
+export type WaterLabMeasurementCategory =
+  | 'Air Limbah Outlet IPAL (PermenLHK P.68/2016)'
+  | 'Air Bersih / Air Minum (Permenkes No. 2/2023)'
+  | 'Air RO Hemodialisa / Medis (Standar AAMI)';
+
+export interface WaterLabParameterResult {
+  key: string;
+  label: string;
+  unit: string;
+  standardLabel: string;
+  minAllowed?: number;
+  maxAllowed?: number;
+  measuredValue: number | null;
+  status: 'Memenuhi' | 'Melebihi Baku Mutu' | 'Belum Diuji';
+  note?: string;
+}
+
+export interface WaterOperationalRecordPayload {
+  kind: 'wastewater_debit' | 'clean_water_ro' | 'water_lab_measurement';
+  shiftLabel?: WaterMeasurementShift;
+  meterCode?: string;
+  // Rekap Debit Air Limbah (Inlet & Outlet IPAL)
+  inletStandAwal?: number; // m3
+  inletStandAkhir?: number; // m3
+  inletDebitM3?: number; // m3/hari
+  outletStandAwal?: number; // m3
+  outletStandAkhir?: number; // m3
+  outletDebitM3?: number; // m3/hari
+  maxPermitDebitM3?: number; // default 180 m3/hari
+  phInlet?: number;
+  phOutlet?: number;
+  tempOutletC?: number;
+  chlorineMgL?: number;
+  blowerCondition?: WaterEquipmentCondition;
+  pumpCondition?: WaterEquipmentCondition;
+  chlorinationCondition?: WaterEquipmentCondition;
+  // Air Bersih & RO (Reverse Osmosis)
+  waterSystemType?: WaterSystemType;
+  meterStandAwal?: number; // m3
+  meterStandAkhir?: number; // m3
+  usageVolumeM3?: number; // m3
+  roPermeateM3?: number; // m3 air produk RO
+  roRejectM3?: number; // m3 air buangan RO
+  roRecoveryPct?: number; // %
+  tdsPpm?: number; // ppm
+  conductivityUsCm?: number; // uS/cm
+  cleanWaterPh?: number;
+  freeChlorineMgL?: number;
+  pressureBar?: number;
+  systemCondition?: WaterEquipmentCondition;
+  maintenanceNote?: string;
+  // Pengukuran & Uji Laboratorium Kualitas Air
+  measurementCategory?: WaterLabMeasurementCategory;
+  labName?: string;
+  certificateNumber?: string;
+  samplingPoint?: string;
+  regulationRef?: string;
+  labParameters?: WaterLabParameterResult[];
+  evaluationConclusion?: string;
+  correctiveActionPlan?: string;
+}
+
+export type WorkEnvFactor = 'Fisik' | 'Kimia' | 'Biologi' | 'Ergonomi';
+
+export type WorkEnvNabStatus =
+  | 'Memenuhi NAB'
+  | 'Sebagian Melebihi NAB'
+  | 'Melebihi NAB';
+
+export type WorkEnvErgonomicsMethod =
+  | 'REBA'
+  | 'RULA'
+  | 'NIOSH Lifting'
+  | 'ROSA (Komputer/VDU)'
+  | 'Checklist Ergonomi RS';
+
+export type WorkEnvErgonomicsRisk =
+  | 'Rendah'
+  | 'Sedang'
+  | 'Tinggi'
+  | 'Sangat Tinggi';
+
+export interface WorkEnvMeasurementPayload {
+  kind: 'work_env_plan' | 'work_env_realization' | 'work_env_ergonomics';
+  factor: WorkEnvFactor;
+  parameters: string[];
+  targetYear: number;
+  targetMonth: number; // 1..12
+  targetDate?: string; // YYYY-MM-DD
+  plannedPoints: number;
+  executorLab: string; // Laboratorium penguji / pelaksana
+  executorType?: 'Lab Terakreditasi KAN' | 'Internal HSE / Lingkungan' | 'Vendor Spesialis';
+  // Realization-specific fields
+  linkedPlanId?: string;
+  linkedPlanCode?: string;
+  actualDate?: string; // YYYY-MM-DD
+  realizedPoints?: number;
+  reportNumber?: string;
+  nabStatus?: WorkEnvNabStatus;
+  measuredSummary?: string;
+  recommendation?: string;
+  // Ergonomics-specific assessment fields (REBA / RULA / ROSA / NIOSH / Checklist RS)
+  ergonomicsMethod?: WorkEnvErgonomicsMethod;
+  ergonomicsScore?: number;
+  ergonomicsRiskLevel?: WorkEnvErgonomicsRisk;
+  workActivity?: string;
+  evaluatedWorkers?: number;
+  msdComplaints?: string[];
+  postureFindings?: string;
+  controlRecommendations?: string;
+}
+
+export interface ChecklistItem {
+  id: string;
+  label: string;
+  checked: boolean;
+  note?: string;
+  answer?: FacilityTourAnswer;
+  locationArea?: string;
+}
+
+export type KdmSignageCondition =
+  | 'Terpasang & Baik'
+  | 'Perlu Perbaikan / Pudar'
+  | 'Tidak Ada / Hilang';
+
+export type KdmFollowUpStatus =
+  | 'Tidak Diperlukan'
+  | 'Menunggu Tindak Lanjut'
+  | 'Dalam Penanganan'
+  | 'Selesai Ditindaklanjuti';
+
+export interface KdmInspectionPayload {
+  floorZone: string;
+  signageStatus: KdmSignageCondition;
+  signageCount?: number;
+  violationCount: number;
+  cigaretteButtCount: number;
+  violationNotes?: string;
+  followUpAction?: string;
+  followUpPic?: string;
+  followUpTargetDate?: string;
+  followUpStatus: KdmFollowUpStatus;
+}
+
+export type LimbahB3WasteCategory =
+  | 'Infeksius (A337-1)'
+  | 'Benda Tajam / Safety Box (A337-1)'
+  | 'Farmasi Kadaluarsa (A337-2)'
+  | 'Bahan Kimia / Reagen Lab (A337-3)'
+  | 'Sitotoksik (A337-1)'
+  | 'Oli Bekas / Aki / Lampu TL (B105d / B107d)';
+
+export type LimbahB3StorageCondition =
+  | 'Cold Storage (≤ 0°C / 2–8°C)'
+  | 'Ruang TPS Suhu Ruang (< 25°C)'
+  | 'TPS B3 Non-Medis / Tertutup';
+
+export type LimbahB3ActivityStage =
+  | 'Tersimpan di TPS B3'
+  | 'Siap Diangkut'
+  | 'Sudah Diangkut Pihak Ketiga';
+
+export interface LimbahB3RecordPayload {
+  kind: 'lb3_monitoring' | 'lb3_checklist';
+  sourceUnit?: string;
+  wasteCategory?: LimbahB3WasteCategory;
+  wasteCode?: string;
+  generationKg?: number;
+  storedInTpsKg?: number;
+  storageDate?: string;
+  maxStorageDays?: number;
+  storageCondition?: LimbahB3StorageCondition;
+  tpsTempC?: number;
+  activityStage?: LimbahB3ActivityStage;
+  transportedKg?: number;
+  transportDate?: string;
+  transporterName?: string;
+  transporterPermitNo?: string;
+  manifestNumber?: string;
+  inspectionArea?: string;
+  checklistShift?: string;
+  followUpAction?: string;
+  followUpPic?: string;
+  followUpTargetDate?: string;
+}
+
+export type EnvReportPlatform = 'SKL' | 'SIMPEL';
+
+export type EnvReportPeriodType =
+  | 'Bulanan'
+  | 'Triwulan (3 Bulanan)'
+  | 'Semester (6 Bulanan)'
+  | 'Tahunan'
+  | 'Insidentil / Pembaruan Izin';
+
+export type EnvReportDocumentType =
+  | 'Dokumen SKL (Surat Kelayakan Lingkungan)'
+  | 'Tanda Terima Pelaporan SKL'
+  | 'Laporan Pemantauan & Rekomendasi SKL'
+  | 'Laporan RKL-RPL (SIMPEL KLHK)'
+  | 'Laporan UKL-UPL (SIMPEL KLHK)'
+  | 'Laporan SIRAJA / Limbah B3 (SIMPEL KLHK)'
+  | 'Swapantau Air Limbah / IPAL (SIMPEL KLHK)'
+  | 'Swapantau Emisi / Udara Ambien (SIMPEL KLHK)';
+
+export interface EnvReportRecordPayload {
+  platform: EnvReportPlatform;
+  documentType: EnvReportDocumentType;
+  reportingPeriod: string;
+  periodType: EnvReportPeriodType;
+  reportingYear: number;
+  agencyName: string;
+  receiptNumber?: string;
+  submittedDate?: string;
+  dueDate?: string;
+  portalAccountRef?: string;
+  complianceNotes?: string;
+  reminderEnabled: boolean;
+  reminderDaysBefore?: number;
+}
+
+export interface HseRecord {
+  id: string;
+  code: string;
+  moduleId: ModuleId;
+  branch: FlowchartBranchId;
+  subCategory: string;
+  flowDetail?: string;
+  title: string;
+  reportTitle?: string;
+  location: string;
+  date: string; // YYYY-MM-DD
+  dueDate?: string; // YYYY-MM-DD
+  status: RecordStatus;
+  riskLevel?: RiskLevel;
+  pic: string;
+  assigneeUnit?: VerifikatorUnit;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  verificationNote?: string;
+  numericValue?: number;
+  numericTarget?: number;
+  numericUnit?: string;
+  secondaryValue?: number;
+  secondaryLabel?: string;
+  rcaSummary?: string;
+  documentRef?: string;
+  checklist?: ChecklistItem[];
+  facilityTourData?: FacilityTourFormData;
+  tenantAuditData?: TenantAuditFormData;
+  pcraData?: PcraRecordPayload;
+  inventoryData?: InventoryRecordPayload;
+  pestData?: PestControlRecordPayload;
+  waterData?: WaterOperationalRecordPayload;
+  workEnvData?: WorkEnvMeasurementPayload;
+  kdmData?: KdmInspectionPayload;
+  b3WasteData?: LimbahB3RecordPayload;
+  envReportData?: EnvReportRecordPayload;
+  notes?: string;
+  attachment?: ReportAttachment;
+  createdAt: string;
+  createdBy: string;
+}
+
+export type IncidentCategory =
+  | 'Kecelakaan Kerja (KAK)'
+  | 'Penyakit Akibat Kerja (PAK)'
+  | 'Near Miss'
+  | 'Kondisi Tidak Aman';
+
+export interface UnitVerificationStatus {
+  unit: IncidentRecipientUnit;
+  status: 'Menunggu' | 'Terverifikasi' | 'Perlu Revisi';
+  verifiedBy?: string;
+  verifiedAt?: string;
+  note?: string;
+}
+
+export type VictimStatusGroup = 'karyawan_tetap' | 'karyawan_tidak_tetap';
+
+export type IncidentOfficerImpact =
+  | 'Tidak ada cedera'
+  | 'Cedera ringan'
+  | 'Cedera sedang'
+  | 'Cedera berat'
+  | 'Kematian';
+
+export type IncidentWorkScope =
+  | 'Di dalam (Lingkungan kerja & Waktu kerja)'
+  | 'Di Luar (Tugas Luar / Lalu Lintas)';
+
+export type IncidentFirstReporterType =
+  | 'Karyawan : Dokter/Perawat/Petugas lainnya'
+  | 'Pasien/Keluarga/pendamping pasien/Pengunjung'
+  | 'Lain-lain';
+
+export interface WorkAccidentFormData {
+  docCode: string;
+  // I. DATA UMUM
+  nama: string;
+  tempatTanggalLahir: string;
+  jenisKelamin: 'Laki-Laki' | 'Perempuan' | '';
+  umur: string;
+  lamaKerja: string;
+  unitKerjaBagian: string;
+  statusKorbanGroup: VictimStatusGroup | '';
+  statusKorbanDetail: string;
+  statusKorbanLainnya?: string;
+  pembiayaan: 'Asuransi' | 'Umum' | '';
+
+  // RINCIAN KEJADIAN KECELAKAAN (Halaman 1)
+  tanggalLapor: string;
+  jamLapor: string;
+  tanggalKejadian: string;
+  jamKejadian: string;
+  lokasiKejadian: string;
+  jenisInsidenLingkup: IncidentWorkScope | '';
+  jenisPekerjaanKecelakaan: string;
+  bahanPaparan: string;
+  sumberPaparanInfeksi: string;
+
+  // HALAMAN 2
+  kronologis: string;
+  pelaporPertamaKategori: IncidentFirstReporterType | '';
+  pelaporPertamaKeterangan?: string;
+  akibatPetugas: IncidentOfficerImpact | '';
+  kerusakanAsset: string;
+  kerusakanLingkungan: string;
+  pertolonganPertama: string;
+  tindakanOleh: string;
+  hasilTindakan: string;
+  seringTerjadiDiUnitLain: 'Ya' | 'Tidak' | '';
+  nextFollowUp: string;
+
+  // TANDA TANGAN & PENGESAHAN
+  pembuatLaporanNama: string;
+  pembuatLaporanTtd: string;
+  pembuatLaporanTanggal: string;
+  penerimaLaporanNama: string;
+  penerimaLaporanTtd: string;
+  penerimaLaporanTanggal: string;
+  kotaPengesahan: string;
+  tanggalPengesahan: string;
+  diketahuiOlehJabatan: string;
+  diketahuiOlehNama?: string;
+  diketahuiOlehTtd?: string;
+  ppiNama?: string;
+  ppiTtd?: string;
+  qrmNama?: string;
+  qrmTtd?: string;
+}
+
+export type IncidentReportType = 'umum' | 'tertusuk_jarum' | 'tumpahan_b3';
+
+export type IncidentWorkflowStage =
+  | 'belum_investigasi'
+  | 'sedang_investigasi'
+  | 'laporan_investigasi_dibuat'
+  | 'selesai_verifikasi_hc';
+
+export type B3MaterialForm = 'Padat' | 'Cair';
+
+export type B3EventKind =
+  | 'Tumpahan'
+  | 'Semburan'
+  | 'Paparan'
+  | 'Ceceran'
+  | 'Cipratan'
+  | 'Lain-Lain';
+
+export interface B3SpillFormData {
+  docCode: string; // 'MH/2470/05/2021-00'
+  nomorInsidenUmum: string;
+  // DATA PELAPOR
+  namaPelapor: string;
+  departemenUnit: string;
+  // RINCIAN KEJADIAN
+  tanggal: string;
+  jam: string;
+  lokasi: string;
+  namaB3Limbah: string;
+  jenisB3: B3MaterialForm[];
+  jenisKejadian: B3EventKind[];
+  jenisKejadianLainnya?: string;
+  mengenaiSeseorang: 'Ya' | 'Tidak' | '';
+  pernahTerjadiSebelumnya: 'Ya' | 'Tidak' | '';
+  // KRONOLOGIS & PENANGANAN
+  kronologis: string;
+  penangananKejadian: string;
+  // TANDA TANGAN (3 KOLOM)
+  pembuatTanggal: string;
+  pembuatNama: string;
+  pembuatTtd: string;
+  atasanTanggal: string;
+  atasanNama: string;
+  atasanTtd: string;
+  penerimaTanggal: string;
+  penerimaNama: string;
+  penerimaTtd: string;
+  ppiNama?: string;
+  ppiTtd?: string;
+  qrmNama?: string;
+  qrmTtd?: string;
+}
+
+export type NeedlestickBloodCheckResultStatus =
+  | 'Belum'
+  | 'Negatif'
+  | 'Positif'
+  | 'Reaktif'
+  | 'Tidak Diperlukan';
+
+export interface NeedlestickBloodCheckRound {
+  round: 1 | 2 | 3;
+  label: string;
+  monthsAfter: 3 | 6 | 9;
+  dueDate: string; // YYYY-MM-DD
+  done: boolean;
+  checkDate: string; // YYYY-MM-DD
+  resultStatus: NeedlestickBloodCheckResultStatus;
+  resultNote: string;
+  labAttachment?: ReportAttachment;
+}
+
+export interface NeedlestickBloodCheckData {
+  initialCheckDone: boolean;
+  initialCheckDate: string;
+  initialCheckResult: string;
+  initialLabAttachment?: ReportAttachment;
+  followUpDueDate: string; // +3 months from incident/initial check
+  followUpCheckDone: boolean;
+  followUpCheckDate: string;
+  followUpCheckResult: string;
+  followUpNotifiedAt?: string;
+  /** 3x periodic blood check protocol (every 3 months: Month 3, 6, 9) */
+  rounds?: NeedlestickBloodCheckRound[];
+  stoppedEarly?: boolean;
+  stoppedEarlyAtRound?: 1 | 2 | 3;
+  k3NegativeVerified?: boolean;
+  k3NegativeVerifiedBy?: string;
+  k3NegativeVerifiedAt?: string;
+  k3EvaluationNote?: string;
+}
+
+export type InvestigationUnitName = 'K3' | 'PPI' | 'QRM';
+
+export interface InvestigationUnitFinding {
+  unit: InvestigationUnitName;
+  investigatorName: string;
+  submittedAt: string;
+  findings: string;
+  recommendation: string;
+}
+
+export interface InvestigationEvidenceAttachment extends ReportAttachment {
+  id: string;
+  caption?: string;
+}
+
+export interface IncidentInvestigationReport {
+  reportNumber: string;
+  createdAt: string;
+  createdBy: string;
+  investigatingUnits: InvestigationUnitName[];
+  unitFindings: InvestigationUnitFinding[];
+  /** Legacy fields kept synchronized with PDCA for backward compatibility */
+  rootCause: string;
+  correctiveAction: string;
+  conclusion: string;
+  /** Plan-Do-Check-Action (PDCA) investigation framework */
+  plan?: string;
+  doAction?: string;
+  checkEvaluation?: string;
+  actionFollowUp?: string;
+  /** Photo / document evidence uploaded directly to the investigation report */
+  evidenceAttachments?: InvestigationEvidenceAttachment[];
+  /** Transparent PNG digital signatures */
+  k3SignatureDataUrl?: string;
+  ppiSignatureDataUrl?: string;
+  ppiSignedBy?: string;
+  ppiSignedAt?: string;
+  qrmSignatureDataUrl?: string;
+  qrmSignedBy?: string;
+  qrmSignedAt?: string;
+  hcSignatureDataUrl?: string;
+  hcVerificationStatus: 'Menunggu' | 'Terverifikasi' | 'Perlu Revisi';
+  hcVerifiedBy?: string;
+  hcVerifiedAt?: string;
+  hcNote?: string;
+}
+
+export type WorkAccidentSeverityCode = 'LR' | 'LB' | 'M';
+
+export interface IncidentReport {
+  id: string;
+  code: string;
+  incidentType?: IncidentReportType;
+  workflowStage?: IncidentWorkflowStage;
+  k3VerifiedAt?: string;
+  k3VerifiedBy?: string;
+  investigationDeadline?: string; // YYYY-MM-DD set by Unit HSE
+  investigationDeadlineSetBy?: string;
+  investigationDeadlineSetAt?: string;
+  title: string;
+  reportTitle?: string;
+  category: IncidentCategory;
+  severity: RiskLevel;
+  accidentSeverityCode?: WorkAccidentSeverityCode;
+  workerAge?: number | null;
+  injuredBodyPart?: string;
+  treatmentFacility?: string;
+  lostTimeLabel?: string;
+  lostTimeHours?: number;
+  eventCategoryLabel?: string;
+  location: string;
+  unitPelapor: string;
+  reporterName: string;
+  reporterRole: string;
+  occurredAt: string; // ISO string
+  description: string;
+  immediateAction: string;
+  affectedPerson?: string;
+  formData?: WorkAccidentFormData;
+  b3FormData?: B3SpillFormData;
+  bloodCheck?: NeedlestickBloodCheckData;
+  investigationReport?: IncidentInvestigationReport;
+  checklist: ChecklistItem[];
+  verifications: UnitVerificationStatus[];
+  overallStatus: 'Baru Masuk' | 'Dalam Investigasi' | 'Terverifikasi Lengkap';
+  sourceChannel: 'Web Portal' | 'Mobile Lapangan';
+  attachment?: ReportAttachment;
+  createdAt: string;
+}
+
+export type AparExpiryNotificationStage =
+  | 'TWO_MONTHS_BEFORE'
+  | 'EXPIRY_MONTH_WEEKLY'
+  | 'EXPIRY_WEEK_DAILY'
+  | 'EXPIRED_DAILY';
+
+export interface RealtimeNotification {
+  id: string;
+  type:
+    | 'incident:created'
+    | 'incident:verified'
+    | 'incident:blood_followup'
+    | 'record:created'
+    | 'p2k3:reminder'
+    | 'apar:expiry';
+  title: string;
+  message: string;
+  severity: RiskLevel;
+  incidentId?: string;
+  moduleId?: ModuleId;
+  aparUnitId?: string;
+  aparNomor?: string;
+  aparExpDate?: string;
+  aparStage?: AparExpiryNotificationStage;
+  aparScheduleKey?: string;
+  aparFrequencyLabel?: string;
+  recipients: string[];
+  createdAt: string;
+  readBy: string[];
+}
+
+export interface SubFlowDefinition {
+  id: string;
+  label: string;
+  flowPath: string;
+  defaultChecklist: string[];
+  metricLabel?: string;
+  metricUnit?: string;
+  secondaryMetricLabel?: string;
+}
+
+export interface ModuleDefinition {
+  id: ModuleId;
+  branch: FlowchartBranchId;
+  order: number;
+  title: string;
+  shortTitle: string;
+  description: string;
+  flowchartChain: string[];
+  subFlows: SubFlowDefinition[];
+  defaultVerifierUnit: VerifikatorUnit;
+  hasRca?: boolean;
+  hasDocumentRef?: boolean;
+  hasScheduleComparison?: boolean;
+  isIncidentModule?: boolean;
+  isP2K3Reminder?: boolean;
+}
+
+export type AparMediaType = 'POWDER' | 'CO2' | 'WATER SPRAY';
+
+export type AparFloorGroup =
+  | 'BASEMENT'
+  | 'LANTAI 1'
+  | 'LANTAI 2'
+  | 'LANTAI 3'
+  | 'LANTAI 5'
+  | 'LANTAI 6'
+  | 'LANTAI 7'
+  | 'LANTAI 8'
+  | 'LANTAI 9'
+  | 'ROOFTOP'
+  | 'BINAKARSA LT 6'
+  | 'AMBULANCE DAN SHUTTLE'
+  | 'BINAKARSA LT 15';
+
+export type AparCheckStatus = 'B' | 'R' | 'T/A' | '';
+
+export type AparMonthKey =
+  | 'Jan'
+  | 'Feb'
+  | 'Mar'
+  | 'Apr'
+  | 'Mei'
+  | 'Jun'
+  | 'Jul'
+  | 'Agu'
+  | 'Sep'
+  | 'Okt'
+  | 'Nov'
+  | 'Des';
+
+export interface AparMonthlyInspection {
+  tanggalInspeksi: string;
+  pinPengaman: AparCheckStatus;
+  valve: AparCheckStatus;
+  handle: AparCheckStatus;
+  pressure: AparCheckStatus;
+  tabung: AparCheckStatus;
+  hose: AparCheckStatus;
+  nozzle: AparCheckStatus;
+  roda: AparCheckStatus;
+  paraf: string;
+  inspectorName?: string;
+  signatureDataUrl?: string;
+  evidencePhotoUrl?: string;
+  evidencePhotoName?: string;
+  catatan?: string;
+  updatedAt?: string;
+}
+
+export interface AparUnit {
+  id: string;
+  no: number;
+  nomor: string;
+  lantai: AparFloorGroup;
+  posisi: string;
+  jenis: AparMediaType;
+  kapasitasKg: number;
+  refillDate: string;
+  expDate: string;
+  pic: string;
+  keterangan?: string;
+  year: number;
+  inspections: Partial<Record<AparMonthKey, AparMonthlyInspection>>;
+  updatedAt?: string;
+}
+
+export type AparSpareCondition = 'ISI' | 'RUSAK';
+
+export interface AparSpareEntry {
+  id: string;
+  no: number;
+  posisi: string;
+  jenis: AparMediaType;
+  kapasitasKg: number;
+  expDate: string;
+  jumlah: number;
+  keterangan: AparSpareCondition;
+  updatedAt?: string;
+}
+
+export type HydrantBoxType = 'HYDRANT INDOOR' | 'HYDRANT OUTDOOR';
+
+export type HydrantFloorGroup =
+  | 'BASEMENT'
+  | 'LANTAI 1'
+  | 'LANTAI 2'
+  | 'LANTAI 3'
+  | 'LANTAI 5'
+  | 'LANTAI 6'
+  | 'LANTAI 7'
+  | 'LANTAI 8'
+  | 'LANTAI 9'
+  | 'ROOFTOP';
+
+export interface HydrantMonthlyInspection {
+  tanggalInspeksi: string;
+  itemNormal: AparCheckStatus;
+  lampuIndikator: AparCheckStatus;
+  pullPushButton: AparCheckStatus;
+  phoneJack: AparCheckStatus;
+  hornSirene: AparCheckStatus;
+  hoseSelang: AparCheckStatus;
+  nozzle: AparCheckStatus;
+  valve: AparCheckStatus;
+  paraf: string;
+  inspectorName?: string;
+  signatureDataUrl?: string;
+  evidencePhotoUrl?: string;
+  evidencePhotoName?: string;
+  catatan?: string;
+  updatedAt?: string;
+}
+
+export interface HydrantUnit {
+  id: string;
+  no: number;
+  nomor: string;
+  lantai: HydrantFloorGroup;
+  lokasi: string;
+  departemen: string;
+  tipeBox: HydrantBoxType;
+  pic: string;
+  documentCode?: string;
+  keterangan?: string;
+  year: number;
+  inspections: Partial<Record<AparMonthKey, HydrantMonthlyInspection>>;
+  updatedAt?: string;
+}
+
+export interface DomesticWasteEntry {
+  id: string;
+  no: number;
+  periodLabel: string; // e.g. 'NOVEMBER 2026', 'OKTOBER 2026', 'SEPTEMBER 2026'
+  date: string; // ISO YYYY-MM-DD for sorting/filtering
+  dateLabel: string; // Display format matching Excel e.g. '01-Nov-26'
+  sumberSampah: string; // e.g. 'Basement', 'Lantai 1'..'Lantai 9', 'All Area'
+  // Sampah Masuk / di-angkut ke TPS
+  kardusKg: number | null; // (D)
+  botolKg: number | null; // (E)
+  kertasKg: number | null; // (F)
+  daurUlangLainnyaKg: number | null; // (G)
+  residuKg: number | null; // (H)
+  mudahTeruraiKg: number | null; // (I)
+  petugas: string; // (J) Nama & Paraf Petugas Pencatat Sampah
+  // Pengolahan Sampah
+  olahDaurUlangKg: number | null; // (K)
+  olahResiduKg: number | null; // (L)
+  olahMudahTeruraiKg: number | null; // (M)
+  namaPerusahaan?: string;
+  penanggungJawabTps?: string;
+  updatedAt?: string;
+}
+
+export type SumatoFloorGroup =
+  | 'BASEMENT'
+  | 'LANTAI 10'
+  | 'LANTAI 1'
+  | 'LANTAI 2'
+  | 'LANTAI 3'
+  | 'LANTAI 5'
+  | 'LANTAI 6'
+  | 'LANTAI 7'
+  | 'LANTAI 8'
+  | 'LANTAI 9'
+  | 'ROOFTOP';
+
+export interface SumatoUnit {
+  id: string;
+  no: number;
+  nomor: string;
+  lantai: SumatoFloorGroup;
+  posisi: string;
+  namaApar?: string; // e.g. 'SM-05'
+  jenis: string; // e.g. 'POWDER'
+  kapasitasKg: number; // e.g. 0.5
+  expDate: string; // e.g. '2/12/2029'
+  pic?: string;
+  keterangan?: string;
+  updatedAt?: string;
+}
+
+export type KotakK3FloorGroup =
+  | 'BASEMENT'
+  | 'LANTAI 1'
+  | 'LANTAI 2'
+  | 'LANTAI 3'
+  | 'LANTAI 5'
+  | 'LANTAI 6'
+  | 'LANTAI 7'
+  | 'LANTAI 8'
+  | 'LANTAI 9'
+  | 'LANTAI 10'
+  | 'BINAKARSA LT 6'
+  | 'BINAKARSA LT 15';
+
+export type KotakK3BoxType = 'BOX K3' | 'BOX K3 CENTRAL';
+
+export type KotakK3ItemCondition = 'BAIK' | 'RUSAK' | 'KOSONG';
+
+export interface KotakK3EquipmentItem {
+  id: string;
+  jenisAlat: string;
+  keterangan: KotakK3ItemCondition;
+  jumlah: number;
+}
+
+export type KotakK3CheckMark = 'B' | 'R' | 'T/A' | '';
+
+export interface KotakK3MonthlyInspection {
+  tanggalInspeksi: string;
+  itemChecks: Record<string, KotakK3CheckMark>; // keyed by item key: helmMerah, helmOrange, etc.
+  paraf: string;
+  inspectorName?: string;
+  signatureDataUrl?: string;
+  catatan?: string;
+  updatedAt?: string;
+}
+
+export interface KotakK3Unit {
+  id: string;
+  no: number;
+  nomor: string;
+  lantai: KotakK3FloorGroup;
+  posisi: string;
+  jenisBox: KotakK3BoxType;
+  items: KotakK3EquipmentItem[];
+  pic?: string;
+  keterangan?: string;
+  year?: number;
+  inspections?: Partial<Record<AparMonthKey, KotakK3MonthlyInspection>>;
+  updatedAt?: string;
+}
+
+export type KotakP3kCheckMark = 'V' | 'X' | '';
+
+export interface KotakP3kMonthlyInspection {
+  tanggalDiperiksa: string; // YYYY-MM-DD
+  itemChecks: Record<string, KotakP3kCheckMark>; // keyed by P3K item id ('kasaSteril', etc.)
+  itemNotes?: Record<string, string>;
+  kotakTertutup: 'Ya' | 'Tidak' | '';
+  pemeriksaName: string;
+  signatureDataUrl?: string;
+  catatan?: string;
+  updatedAt?: string;
+}
+
+export interface KotakP3kUnit {
+  id: string;
+  no: number;
+  nomor: string; // e.g. P3K-A-01
+  tipeKotak: 'TYPE A';
+  lantai: string;
+  lokasi: string;
+  unitRuangan: string;
+  pic: string;
+  year: number;
+  inspections: Partial<Record<AparMonthKey, KotakP3kMonthlyInspection>>;
+  keterangan?: string;
+  updatedAt?: string;
+}
+
+export type EyeWashEquipmentType = 'Eye Wash' | 'Body Washer';
+export type EyeWashWeekKey = 'M1' | 'M2' | 'M3' | 'M4';
+export type EyeWashWeekMark = 'V' | 'X' | '';
+
+export interface EyeWashWeekEntry {
+  tanggal: string; // YYYY-MM-DD
+  checks: Record<string, EyeWashWeekMark>; // keyed by 6 standard item keys
+  inspectorName?: string;
+  updatedAt?: string;
+}
+
+export interface EyeWashMonthlyInspection {
+  weeks: Partial<Record<EyeWashWeekKey, EyeWashWeekEntry>>;
+  saranRekomendasi?: string;
+  kepalaUnitRuanganName?: string;
+  kepalaUnitRuanganSignatureDataUrl?: string;
+  unitHeadHseName?: string;
+  unitHeadHseSignatureDataUrl?: string;
+  updatedAt?: string;
+}
+
+export interface EyeWashUnit {
+  id: string;
+  no: number;
+  nomor: string; // e.g. EW-B-01 or BW-B-01
+  equipmentType: EyeWashEquipmentType;
+  lantai: string;
+  unitArea: string; // e.g. 'Netralisir', 'Laboratorium Patologi'
+  lokasiDetail: string;
+  pic: string;
+  year: number;
+  inspections: Partial<Record<AparMonthKey, EyeWashMonthlyInspection>>;
+  keterangan?: string;
+  updatedAt?: string;
+}
+
+export type EvacuationEquipmentCategory = 'TANDU' | 'BABEVAC' | 'SKI_SHEET';
+
+export type EvacuationEquipmentFloor =
+  | 'BASEMENT'
+  | 'LANTAI 1'
+  | 'LANTAI 2'
+  | 'LANTAI 3'
+  | 'LANTAI 5'
+  | 'LANTAI 6'
+  | 'LANTAI 7'
+  | 'LANTAI 8'
+  | 'LANTAI 9'
+  | 'BINAKARSA';
+
+export type EvacuationEquipmentCondition =
+  | 'LAYAK PAKAI'
+  | 'PERLU PERBAIKAN'
+  | 'TIDAK LAYAK';
+
+export interface EvacuationEquipmentItem {
+  id: string;
+  no: number;
+  category: EvacuationEquipmentCategory;
+  lantai: EvacuationEquipmentFloor;
+  posisi: string;
+  jenis: string;
+  jumlah: number;
+  keterangan: EvacuationEquipmentCondition;
+  pic?: string;
+  catatan?: string;
+  updatedAt?: string;
+}
+
+export type FireDrillScenario =
+  | 'Laporan Fire Drill'
+  | 'Simulasi Code Red'
+  | 'Simulasi Code Purple'
+  | 'Simulasi Evakuasi Kebakaran'
+  | 'Praktik Penggunaan APAR'
+  | 'Uji Hydrant & Tim Damkar Internal'
+  | 'Simulasi Gabungan (Joint Drill Damkar)';
+
+export type FireDrillStatus =
+  | 'Menunggu Verifikasi'
+  | 'Terverifikasi'
+  | 'Perlu Tindak Lanjut';
+
+export interface FireDrillDocumentMeta {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  storedFileName: string;
+}
+
+export interface FireDrillReport {
+  id: string;
+  code: string; // e.g. FD-MHKN-2026-001
+  judulKegiatan: string;
+  tanggal: string; // YYYY-MM-DD
+  waktu?: string; // e.g. '09.00 - 11.00 WIB'
+  lokasi: string;
+  skenario: FireDrillScenario;
+  jumlahPeserta: number;
+  unitPeserta: string;
+  waktuEvakuasi?: string; // e.g. '4 menit 15 detik'
+  koordinator: string;
+  ringkasan: string;
+  evaluasi?: string;
+  rekomendasi?: string;
+  status: FireDrillStatus;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  document?: FireDrillDocumentMeta;
+  photoDataUrl?: string;
+  photoName?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ApdCondition = 'LAYAK PAKAI' | 'PERLU PERBAIKAN' | 'TIDAK LAYAK';
+export type ApdUnitType = 'PCS' | 'PCK' | 'PASANG' | 'SET' | 'BOX';
+
+export interface ApdInventoryItem {
+  id: string;
+  no: number;
+  displayNo: string; // e.g. '1'..'12'
+  posisi: string;
+  jenis: string;
+  jumlah: number;
+  satuan: ApdUnitType;
+  kondisi: ApdCondition;
+  keterangan: string; // e.g. 'LAYAK PAKAI' or 'ISI 60 PASANG'
+  pic?: string;
+  updatedAt?: string;
+}
+
+export type ApdUsageType = 'Dipinjam / Pakai Ulang' | 'Habis Pakai';
+export type ApdUsageStatus = 'Sedang Dipakai' | 'Dikembalikan' | 'Habis Pakai';
+
+export interface ApdUsageRecord {
+  id: string;
+  code: string; // e.g. APD-USE-2026-001
+  apdItemId: string;
+  apdJenis: string;
+  apdPosisi: string;
+  jumlah: number;
+  satuan: ApdUnitType;
+  usageType: ApdUsageType;
+  pemakaiNama: string;
+  pemakaiUnit: string;
+  tanggalPakai: string; // YYYY-MM-DD
+  waktuPakai?: string; // HH:mm
+  lokasiPekerjaan: string;
+  keperluan: string;
+  kondisiAwal: 'Baik & Layak Pakai' | 'Perlu Perhatian';
+  status: ApdUsageStatus;
+  tanggalKembali?: string;
+  kondisiKembali?: 'Baik' | 'Rusak / Perlu Perbaikan';
+  catatan?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TenantProfile {
+  id: string;
+  name: string;
+  location: string;
+  picName: string;
+  category: string;
+  status: 'Aktif' | 'Nonaktif';
+  createdAt: string;
+  createdBy: string;
+}
+
+export type ArchiveFolderColor = 'blue' | 'emerald' | 'amber' | 'rose' | 'violet' | 'slate';
+
+export interface ArchiveFolder {
+  id: string;
+  name: string;
+  description?: string;
+  color: ArchiveFolderColor;
+  parentId?: string | null;
+  createdBy: string;
+  createdById?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ArchiveDocument {
+  id: string;
+  docNumber?: string;
+  folderId: string | null;
+  title: string;
+  description?: string;
+  category?: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  storedFileName: string;
+  uploadedBy: string;
+  uploadedById?: string;
+  uploadedAt: string;
+  updatedAt: string;
+}
+
+export interface BootstrapPayload {
+  records: HseRecord[];
+  incidents: IncidentReport[];
+  notifications: RealtimeNotification[];
+  aparUnits?: AparUnit[];
+  aparSpareUnits?: AparSpareEntry[];
+  hydrantUnits?: HydrantUnit[];
+  sumatoUnits?: SumatoUnit[];
+  kotakK3Units?: KotakK3Unit[];
+  kotakP3kUnits?: KotakP3kUnit[];
+  eyeWashUnits?: EyeWashUnit[];
+  fireDrillReports?: FireDrillReport[];
+  evacuationEquipment?: EvacuationEquipmentItem[];
+  apdInventory?: ApdInventoryItem[];
+  apdUsages?: ApdUsageRecord[];
+  domesticWaste?: DomesticWasteEntry[];
+  tenants?: TenantProfile[];
+  archiveFolders?: ArchiveFolder[];
+  archiveDocuments?: ArchiveDocument[];
+  archiveFolderAssignments?: Record<string, string | null>;
+  customLogoUrl?: string | null;
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <!-- Upper-Left Sculpted Governance Arc (Mayapada Royal Blue) -->
+  <path
+    d="M10.1 43.6 A24.2 24.2 0 0 1 43.6 10.1 A26.2 26.2 0 0 0 10.1 43.6 Z"
+    fill="#0054A6"
+  />
+  <!-- Lower-Right Sculpted Sustainability Arc (Mayapada Emerald) -->
+  <path
+    d="M53.9 20.4 A24.2 24.2 0 0 1 20.4 53.9 A26.2 26.2 0 0 0 53.9 20.4 Z"
+    fill="#00A651"
+  />
+  <!-- Precision 4-Point Compass-Diamond Crest with Transparent Core Aperture -->
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M32 13.5 C33.9 24.4 39.6 30.1 50.5 32 C39.6 33.9 33.9 39.6 32 50.5 C30.1 39.6 24.4 33.9 13.5 32 C24.4 30.1 30.1 24.4 32 13.5 Z M32 26.4 L37.6 32 L32 37.6 L26.4 32 Z"
+    fill="#004C97"
+  />
+</svg>

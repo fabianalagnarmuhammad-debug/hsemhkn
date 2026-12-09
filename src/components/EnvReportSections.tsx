@@ -1,0 +1,1625 @@
+import {
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  BellRing,
+  CheckCircle2,
+  Clock,
+  Download,
+  ExternalLink,
+  Eye,
+  FileCheck2,
+  FileDown,
+  FileText,
+  Filter,
+  Loader2,
+  Paperclip,
+  Plus,
+  Search,
+  Send,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  ENV_REPORT_AGENCIES_BY_PLATFORM,
+  ENV_REPORT_DOC_TYPES_BY_PLATFORM,
+  ENV_REPORT_PERIOD_TYPES,
+  computeEnvReportPlatformSummary,
+  evaluateEnvReportReminder,
+  isEnvReportSimpelRecord,
+  isEnvReportSklRecord,
+  resolveEnvReportData,
+  type EnvReportReminderState,
+} from '../data/envReportConfig';
+import type {
+  EnvReportDocumentType,
+  EnvReportPeriodType,
+  EnvReportPlatform,
+  EnvReportRecordPayload,
+  HseRecord,
+  RecordStatus,
+  ReportAttachment,
+  SessionUser,
+} from '../types/hse';
+import {
+  buildEnvReportSimpelSummaryReport,
+  buildEnvReportSklSummaryReport,
+  buildSingleEnvReportDetail,
+  type PrintableReportData,
+} from '../utils/exportHelpers';
+import type { ThemeMode } from '../utils/theme';
+
+export interface EnvReportSectionHandle {
+  openCreateModal: () => void;
+  openExportReport: () => void;
+  openRecordById: (recordId: string) => void;
+}
+
+interface EnvReportPlatformSectionProps {
+  platform: EnvReportPlatform;
+  user: SessionUser;
+  theme: ThemeMode;
+  records: HseRecord[];
+  onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onVerifyRecord: (
+    recordId: string,
+    status: RecordStatus,
+    note: string
+  ) => Promise<void>;
+  onSendReminder: (recordId: string) => Promise<void>;
+  onOpenPrintReport: (report: PrintableReportData) => void;
+}
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+export const EnvReportPlatformSection = forwardRef<
+  EnvReportSectionHandle,
+  EnvReportPlatformSectionProps
+>(function EnvReportPlatformSection(
+  {
+    platform,
+    user,
+    theme,
+    records,
+    onCreateRecord,
+    onVerifyRecord,
+    onSendReminder,
+    onOpenPrintReport,
+  },
+  ref
+) {
+  const isDark = theme === 'dark';
+  const isSimpel = platform === 'SIMPEL';
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const currentYear = Number(todayIso.slice(0, 4)) || 2026;
+
+  const docTypes = ENV_REPORT_DOC_TYPES_BY_PLATFORM[platform];
+  const agencyPresets = ENV_REPORT_AGENCIES_BY_PLATFORM[platform];
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterYear, setFilterYear] = useState<string>('ALL');
+  const [filterDocType, setFilterDocType] = useState<string>('ALL');
+  const [filterReminder, setFilterReminder] = useState<string>('ALL');
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [selectedRecord, setSelectedRecord] = useState<HseRecord | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const [remindingId, setRemindingId] = useState<string | null>(null);
+  const [remindFeedback, setRemindFeedback] = useState<string | null>(null);
+
+  // Create form state
+  const [title, setTitle] = useState('');
+  const [documentType, setDocumentType] = useState<EnvReportDocumentType>(
+    docTypes[0]
+  );
+  const [reportingPeriod, setReportingPeriod] = useState(
+    `Semester II ${currentYear} (Jul–Des ${currentYear})`
+  );
+  const [periodType, setPeriodType] = useState<EnvReportPeriodType>(
+    'Semester (6 Bulanan)'
+  );
+  const [reportingYear, setReportingYear] = useState<string>(
+    String(currentYear)
+  );
+  const [agencyName, setAgencyName] = useState<string>(agencyPresets[0]);
+  const [receiptNumber, setReceiptNumber] = useState('');
+  const [portalAccountRef, setPortalAccountRef] = useState(
+    isSimpel ? 'MHKN-SIMPEL-317402' : 'SKL-MHKN-JKS-019'
+  );
+  const [recordDate, setRecordDate] = useState(todayIso);
+  const [submittedDate, setSubmittedDate] = useState(todayIso);
+  const [dueDate, setDueDate] = useState(todayIso);
+  const [status, setStatus] = useState<RecordStatus>('Selesai');
+  const [pic, setPic] = useState(user.name);
+  const [reminderEnabled, setReminderEnabled] = useState(true);
+  const [reminderDaysBefore, setReminderDaysBefore] = useState<number>(21);
+  const [complianceNotes, setComplianceNotes] = useState('');
+  const [attachment, setAttachment] = useState<ReportAttachment | null>(null);
+
+  // Verification panel inside detail modal
+  const [verifyStatus, setVerifyStatus] = useState<RecordStatus>('Selesai');
+  const [verifyNote, setVerifyNote] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
+  const platformRecords = useMemo(() => {
+    return records
+      .filter((r) =>
+        isSimpel ? isEnvReportSimpelRecord(r) : isEnvReportSklRecord(r)
+      )
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [records, isSimpel]);
+
+  const summary = useMemo(
+    () => computeEnvReportPlatformSummary(records, platform),
+    [records, platform]
+  );
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    for (const r of platformRecords) {
+      years.add(resolveEnvReportData(r).reportingYear);
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [platformRecords]);
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return platformRecords.filter((r) => {
+      const d = resolveEnvReportData(r);
+      const rem = evaluateEnvReportReminder(r);
+      if (filterYear !== 'ALL' && String(d.reportingYear) !== filterYear) {
+        return false;
+      }
+      if (filterDocType !== 'ALL' && d.documentType !== filterDocType) {
+        return false;
+      }
+      if (filterReminder !== 'ALL' && rem.reminderState !== filterReminder) {
+        return false;
+      }
+      if (q) {
+        const hay = [
+          r.code,
+          r.title,
+          d.documentType,
+          d.reportingPeriod,
+          d.agencyName,
+          d.receiptNumber || r.documentRef || '',
+          r.pic,
+          r.attachment?.fileName || '',
+          d.complianceNotes || r.notes || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [
+    platformRecords,
+    searchQuery,
+    filterYear,
+    filterDocType,
+    filterReminder,
+  ]);
+
+  const resetCreateForm = () => {
+    setTitle('');
+    setDocumentType(docTypes[0]);
+    setReportingPeriod(`Semester II ${currentYear} (Jul–Des ${currentYear})`);
+    setPeriodType('Semester (6 Bulanan)');
+    setReportingYear(String(currentYear));
+    setAgencyName(agencyPresets[0]);
+    setReceiptNumber('');
+    setPortalAccountRef(isSimpel ? 'MHKN-SIMPEL-317402' : 'SKL-MHKN-JKS-019');
+    setRecordDate(todayIso);
+    setSubmittedDate(todayIso);
+    setDueDate(todayIso);
+    setStatus('Selesai');
+    setPic(user.name);
+    setReminderEnabled(true);
+    setReminderDaysBefore(21);
+    setComplianceNotes('');
+    setAttachment(null);
+    setFormError(null);
+  };
+
+  const openCreateModal = () => {
+    resetCreateForm();
+    setCreateOpen(true);
+  };
+
+  const openExportReport = () => {
+    const report = isSimpel
+      ? buildEnvReportSimpelSummaryReport(records, user.name)
+      : buildEnvReportSklSummaryReport(records, user.name);
+    onOpenPrintReport(report);
+  };
+
+  const openDetail = (rec: HseRecord) => {
+    setSelectedRecord(rec);
+    setVerifyStatus(rec.status === 'Menunggu Verifikasi' ? 'Selesai' : rec.status);
+    setVerifyNote(rec.verificationNote || '');
+    setVerifyError(null);
+  };
+
+  useImperativeHandle(ref, () => ({
+    openCreateModal,
+    openExportReport,
+    openRecordById: (recordId: string) => {
+      const found = platformRecords.find((r) => r.id === recordId);
+      if (found) openDetail(found);
+    },
+  }));
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      setFormError('Format berkas harus PDF, JPG, PNG, atau WEBP.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setFormError('Ukuran berkas melebihi batas maksimal 5 MB.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setFormError(null);
+        setAttachment({
+          fileName: file.name,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          dataUrl: reader.result,
+          uploadedAt: new Date().toISOString(),
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmitCreate = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleanTitle = title.trim();
+    const cleanPeriod = reportingPeriod.trim();
+    const cleanAgency = agencyName.trim();
+    if (!cleanTitle) {
+      setFormError(
+        `Judul pelaporan ${isSimpel ? 'SIMPEL KLHK' : 'SKL'} wajib diisi.`
+      );
+      return;
+    }
+    if (!cleanPeriod) {
+      setFormError('Periode pelaporan wajib diisi.');
+      return;
+    }
+    if (!dueDate) {
+      setFormError('Batas waktu pelaporan (Due Date) wajib diisi.');
+      return;
+    }
+
+    const parsedYear = Math.min(
+      2100,
+      Math.max(2000, Number(reportingYear) || currentYear)
+    );
+    const isSubmitted = status === 'Selesai' || status === 'Sesuai';
+    const envReportData: EnvReportRecordPayload = {
+      platform,
+      documentType,
+      reportingPeriod: cleanPeriod,
+      periodType,
+      reportingYear: parsedYear,
+      agencyName: cleanAgency || agencyPresets[0],
+      receiptNumber: receiptNumber.trim() || undefined,
+      submittedDate: isSubmitted
+        ? submittedDate || recordDate
+        : submittedDate || undefined,
+      dueDate,
+      portalAccountRef: portalAccountRef.trim() || undefined,
+      complianceNotes: complianceNotes.trim() || undefined,
+      reminderEnabled,
+      reminderDaysBefore,
+    };
+
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      await onCreateRecord({
+        moduleId: 'ling_laporan_lingkungan',
+        subCategory: isSimpel ? 'lap_simpel' : 'lap_skl',
+        title: cleanTitle,
+        reportTitle: isSimpel
+          ? `Bukti TTE SIMPEL KLHK — ${cleanPeriod}`
+          : `Bukti Dokumen SKL — ${cleanPeriod}`,
+        location: 'Mayapada Hospital Kuningan — HSE / Lingkungan',
+        date: recordDate || todayIso,
+        dueDate,
+        status,
+        riskLevel:
+          status === 'Terlambat'
+            ? 'Tinggi'
+            : status === 'Selesai' || status === 'Sesuai'
+              ? 'Rendah'
+              : 'Sedang',
+        pic: pic.trim() || user.name,
+        documentRef: receiptNumber.trim() || undefined,
+        notes:
+          complianceNotes.trim() ||
+          `${documentType} (${cleanPeriod})${receiptNumber.trim() ? ` · No. ${receiptNumber.trim()}` : ''}`,
+        attachment: attachment ?? undefined,
+        envReportData,
+      });
+      setCreateOpen(false);
+      resetCreateForm();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Gagal menyimpan arsip pelaporan.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleTriggerReminder = async (recordId: string) => {
+    setRemindingId(recordId);
+    setRemindFeedback(null);
+    try {
+      await onSendReminder(recordId);
+      setRemindFeedback(
+        'Notifikasi pengingat berhasil dikirim ke Pusat Notifikasi & unit terkait.'
+      );
+      setTimeout(() => setRemindFeedback(null), 4000);
+    } catch (err) {
+      setRemindFeedback(
+        err instanceof Error ? err.message : 'Gagal mengirim pengingat.'
+      );
+    } finally {
+      setRemindingId(null);
+    }
+  };
+
+  const handleVerifySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedRecord) return;
+    setVerifying(true);
+    setVerifyError(null);
+    try {
+      await onVerifyRecord(selectedRecord.id, verifyStatus, verifyNote.trim());
+      setSelectedRecord((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: verifyStatus,
+              verificationNote: verifyNote.trim() || prev.verificationNote,
+              verifiedBy: user.unit
+                ? `${user.name} (${user.unit})`
+                : `${user.name} (Admin HSE)`,
+              verifiedAt: new Date().toISOString(),
+            }
+          : null
+      );
+    } catch (err) {
+      setVerifyError(
+        err instanceof Error ? err.message : 'Gagal memperbarui verifikasi.'
+      );
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const reminderBadgeStyle = (state: EnvReportReminderState) => {
+    if (state === 'Sudah di-Submit') {
+      return isDark
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : 'bg-emerald-50 text-[#008742] border-emerald-200';
+    }
+    if (state === 'Terlambat Submit') {
+      return isDark
+        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+        : 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+    if (state === 'Segera Jatuh Tempo') {
+      return isDark
+        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+        : 'bg-amber-50 text-amber-800 border-amber-200';
+    }
+    return isDark
+      ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+      : 'bg-sky-50 text-[#0054A6] border-sky-200';
+  };
+
+  const cardSurface = isDark
+    ? 'bg-slate-900 border-slate-800'
+    : 'bg-white border-slate-200/80 shadow-xs';
+  const inputSurface = isDark
+    ? 'bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-sky-500'
+    : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-[#0054A6]';
+
+  const canVerify = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
+
+  return (
+    <div className="space-y-5">
+      {/* 4 KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {isSimpel ? 'Total Pelaporan SIMPEL' : 'Total Dokumen SKL'}
+            </span>
+            <FileText className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums">
+            {summary.total}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {isSimpel
+              ? 'RKL-RPL / UKL-UPL / SIRAJA / Swapantau'
+              : 'Surat Kelayakan & Tanda Terima SKL'}
+          </p>
+        </div>
+
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {isSimpel ? 'Terbit TTE / Selesai' : 'Sudah di-Submit'}
+            </span>
+            <CheckCircle2 className="w-4 h-4 text-[#00A651]" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <p className="font-mono text-2xl font-bold text-[#008742] dark:text-emerald-400 tabular-nums">
+              {summary.submittedCount}
+            </p>
+            <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">
+              ({summary.compliancePct}%)
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {summary.withReceiptCount} nomor {isSimpel ? 'TTE' : 'tanda terima'} tercatat
+          </p>
+        </div>
+
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {isSimpel ? 'Berkas TTE Terunggah' : 'Dokumen Bukti Terunggah'}
+            </span>
+            <Paperclip className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums">
+            {summary.withAttachmentCount}
+            <span className="text-sm font-normal text-slate-400">
+              {' '}
+              / {summary.total}
+            </span>
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            Arsip digital PDF / pindaian resmi
+          </p>
+        </div>
+
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Notifikasi Tenggat Aktif
+            </span>
+            <BellRing
+              className={`w-4 h-4 ${
+                summary.overdueCount > 0
+                  ? 'text-rose-500'
+                  : summary.upcomingCount > 0
+                    ? 'text-amber-500'
+                    : 'text-[#00A651]'
+              }`}
+            />
+          </div>
+          <p
+            className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
+              summary.overdueCount > 0
+                ? 'text-rose-600 dark:text-rose-400'
+                : summary.upcomingCount > 0
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-[#008742] dark:text-emerald-400'
+            }`}
+          >
+            {summary.overdueCount + summary.upcomingCount}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {summary.overdueCount} terlambat · {summary.upcomingCount} segera jatuh tempo
+          </p>
+        </div>
+      </div>
+
+      {/* Reminder & Notification Strip ("Notifikasi seperti biasa") */}
+      <div className={`rounded-2xl border p-5 ${cardSurface}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0054A6]/10 dark:bg-sky-500/15 text-[#0054A6] dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Bell className="w-4 h-4" />
+            </div>
+            <h3 className="font-display font-bold text-sm">
+              Notifikasi &amp; Pengingat Jadwal Pelaporan{' '}
+              {isSimpel ? 'SIMPEL (KLHK)' : 'SKL'}
+            </h3>
+          </div>
+
+          {remindFeedback && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008742] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 px-3 py-1.5 rounded-lg">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              {remindFeedback}
+            </span>
+          )}
+        </div>
+
+        {summary.reminders.length === 0 ? (
+          <div className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
+            Belum ada jadwal pelaporan {isSimpel ? 'SIMPEL KLHK' : 'SKL'} yang dicatat.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {summary.reminders.map((rem) => {
+              const targetRec = platformRecords.find((r) => r.id === rem.id);
+              const isSending = remindingId === rem.id;
+              return (
+                <div
+                  key={rem.id}
+                  className={`p-3.5 rounded-xl border transition-colors flex flex-col justify-between gap-2.5 ${
+                    isDark
+                      ? 'border-slate-800 bg-slate-950/50'
+                      : 'border-slate-200 bg-slate-50/70'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {rem.code}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${reminderBadgeStyle(
+                          rem.reminderState
+                        )}`}
+                      >
+                        {rem.reminderState === 'Sudah di-Submit' ? (
+                          <CheckCircle2 className="w-3 h-3" />
+                        ) : rem.reminderState === 'Terlambat Submit' ? (
+                          <AlertTriangle className="w-3 h-3" />
+                        ) : (
+                          <Clock className="w-3 h-3" />
+                        )}
+                        {rem.reminderState}
+                      </span>
+                    </div>
+
+                    <p className="text-xs font-semibold mt-1.5 line-clamp-2">
+                      {rem.title}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      Periode: {rem.reportingPeriod}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
+                      Batas Submit: {rem.dueDate}{' '}
+                      {rem.reminderState !== 'Sudah di-Submit' &&
+                        (rem.daysDelta < 0
+                          ? `(lewat ${Math.abs(rem.daysDelta)} hari)`
+                          : `(${rem.daysDelta} hari lagi)`)}
+                    </p>
+                    {rem.receiptNumber && (
+                      <p className="text-[11px] text-[#0054A6] dark:text-sky-400 mt-1 font-mono truncate">
+                        {isSimpel ? 'No. TTE' : 'No. Tanda Terima'}:{' '}
+                        {rem.receiptNumber}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                    {targetRec && (
+                      <button
+                        type="button"
+                        onClick={() => openDetail(targetRec)}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Lihat Arsip
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={isSending}
+                      onClick={() => handleTriggerReminder(rem.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                        rem.reminderState === 'Sudah di-Submit'
+                          ? isDark
+                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            : 'bg-slate-200/80 text-slate-700 hover:bg-slate-200'
+                          : 'bg-[#0054A6] hover:bg-[#004182] text-white'
+                      }`}
+                    >
+                      {isSending ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Send className="w-3 h-3" />
+                      )}
+                      Kirim Pengingat
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Filter & Archive Rekapitulasi Table */}
+      <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
+        <div
+          className={`p-4 border-b flex flex-wrap items-center justify-between gap-3 ${
+            isDark ? 'border-slate-800' : 'border-slate-100'
+          }`}
+        >
+          <h3 className="font-display font-bold text-sm">
+            Rekapitulasi &amp; Arsip Bukti Dokumen{' '}
+            {isSimpel ? 'SIMPEL (KLHK)' : 'SKL'}
+          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openExportReport}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                isDark
+                  ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              Export Rekap {platform}
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {isSimpel ? 'Input & Unggah TTE' : 'Input & Unggah SKL'}
+            </button>
+          </div>
+        </div>
+
+        {/* Filter Controls */}
+        <div
+          className={`px-4 py-3 border-b grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 ${
+            isDark
+              ? 'border-slate-800 bg-slate-950/40'
+              : 'border-slate-100 bg-slate-50/70'
+          }`}
+        >
+          <div className="relative lg:col-span-4">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Cari kode, periode, no. ${isSimpel ? 'TTE' : 'tanda terima'}...`}
+              className={`w-full h-9 pl-8 pr-3 rounded-lg border text-xs outline-none transition-colors ${inputSurface}`}
+            />
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              value={filterYear}
+              onChange={(e) => setFilterYear(e.target.value)}
+              aria-label="Filter Tahun Pelaporan"
+              className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+            >
+              <option value="ALL">Semua Tahun</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={String(yr)}>
+                  Tahun {yr}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-3">
+            <select
+              value={filterDocType}
+              onChange={(e) => setFilterDocType(e.target.value)}
+              aria-label="Filter Jenis Dokumen"
+              className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+            >
+              <option value="ALL">Semua Jenis Dokumen</option>
+              {docTypes.map((dt) => (
+                <option key={dt} value={dt}>
+                  {dt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-3 flex items-center gap-2">
+            <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" />
+            <select
+              value={filterReminder}
+              onChange={(e) => setFilterReminder(e.target.value)}
+              aria-label="Filter Status Pengingat"
+              className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+            >
+              <option value="ALL">Semua Status Notifikasi</option>
+              <option value="Sudah di-Submit">Sudah di-Submit</option>
+              <option value="Segera Jatuh Tempo">Segera Jatuh Tempo</option>
+              <option value="Terlambat Submit">Terlambat Submit</option>
+              <option value="Terjadwal">Terjadwal</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr
+                className={
+                  isDark
+                    ? 'bg-slate-950/70 text-slate-300 border-b border-slate-800'
+                    : 'bg-slate-50 text-slate-600 border-b border-slate-200'
+                }
+              >
+                <th className="py-3 px-4 font-bold">Kode &amp; Judul Arsip</th>
+                <th className="py-3 px-3 font-bold">Periode &amp; Jenis</th>
+                <th className="py-3 px-3 font-bold">Instansi Tujuan</th>
+                <th className="py-3 px-3 font-bold">
+                  {isSimpel ? 'No. TTE & Submit' : 'No. Tanda Terima & Submit'}
+                </th>
+                <th className="py-3 px-3 font-bold">Tenggat &amp; Notifikasi</th>
+                <th className="py-3 px-3 font-bold">Berkas Bukti</th>
+                <th className="py-3 px-4 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody
+              className={
+                isDark
+                  ? 'divide-y divide-slate-800/80'
+                  : 'divide-y divide-slate-100'
+              }
+            >
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-10 text-center text-slate-500 dark:text-slate-400"
+                  >
+                    Tidak ada arsip dokumen {isSimpel ? 'SIMPEL KLHK' : 'SKL'} yang cocok dengan filter.
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((rec) => {
+                  const d = resolveEnvReportData(rec);
+                  const rem = evaluateEnvReportReminder(rec);
+                  const receipt = d.receiptNumber || rec.documentRef;
+                  return (
+                    <tr
+                      key={rec.id}
+                      className={
+                        isDark
+                          ? 'hover:bg-slate-800/40 transition-colors'
+                          : 'hover:bg-slate-50/90 transition-colors'
+                      }
+                    >
+                      <td className="py-3 px-4 align-top max-w-[260px]">
+                        <div className="font-mono text-[11px] font-bold text-[#0054A6] dark:text-sky-400">
+                          {rec.code}
+                        </div>
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 line-clamp-2">
+                          {rec.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          PIC: {rec.pic}
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-3 align-top">
+                        <div className="font-semibold">{d.reportingPeriod}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          {d.documentType}
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          Siklus: {d.periodType}
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-3 align-top max-w-[200px]">
+                        <div className="text-slate-700 dark:text-slate-300">
+                          {d.agencyName}
+                        </div>
+                        {d.portalAccountRef && (
+                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                            Akun: {d.portalAccountRef}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-3 align-top">
+                        {receipt ? (
+                          <div className="font-mono text-[11px] font-semibold text-[#008742] dark:text-emerald-400">
+                            {receipt}
+                          </div>
+                        ) : (
+                          <div className="text-[11px] text-slate-400 italic">
+                            Belum tercatat
+                          </div>
+                        )}
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+                          Submit: {d.submittedDate || '-'}
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-3 align-top">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${reminderBadgeStyle(
+                            rem.reminderState
+                          )}`}
+                        >
+                          {rem.reminderState}
+                        </span>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
+                          Batas: {rem.dueDate}
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          Status: {rec.status}
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-3 align-top">
+                        {rec.attachment ? (
+                          <button
+                            type="button"
+                            onClick={() => openDetail(rec)}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer text-left"
+                          >
+                            <FileCheck2 className="w-3.5 h-3.5 shrink-0 text-[#00A651]" />
+                            <span className="truncate max-w-[140px]">
+                              {rec.attachment.fileName}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">
+                            Belum diunggah
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4 align-top text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openDetail(rec)}
+                            title="Lihat Detail & Lampiran"
+                            className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+                              isDark
+                                ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenPrintReport(
+                                buildSingleEnvReportDetail(rec, user.name)
+                              )
+                            }
+                            title="Cetak / Export Bukti Arsip"
+                            className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+                              isDark
+                                ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            <FileDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Create & Upload Modal */}
+      {createOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div
+            className={`w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
+              isDark
+                ? 'bg-slate-900 border-slate-700 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div
+              className={`sticky top-0 z-10 px-5 py-4 border-b flex items-center justify-between gap-3 ${
+                isDark
+                  ? 'bg-slate-900 border-slate-800'
+                  : 'bg-white border-slate-100'
+              }`}
+            >
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+                  Bukti Dokumen · {isSimpel ? 'SIMPEL (KLHK)' : 'SKL'}
+                </div>
+                <h2 className="text-base font-extrabold mt-0.5">
+                  {isSimpel
+                    ? 'Input & Unggah Bukti TTE SIMPEL KLHK'
+                    : 'Input & Unggah Dokumen / Tanda Terima SKL'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitCreate} className="p-5 space-y-4 text-xs">
+              {formError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 font-medium">
+                  {formError}
+                </div>
+              )}
+
+              <div>
+                <label className="block font-semibold mb-1">
+                  Judul Pelaporan / Arsip Dokumen *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={
+                    isSimpel
+                      ? 'Contoh: Pelaporan Semester II RKL-RPL / UKL-UPL 2026 via SIMPEL KLHK'
+                      : 'Contoh: Tanda Terima Pelaporan Dokumen SKL Semester II 2026'
+                  }
+                  className={`w-full h-9 px-3 rounded-lg border outline-none ${inputSurface}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Jenis Dokumen {platform} *
+                  </label>
+                  <select
+                    value={documentType}
+                    onChange={(e) =>
+                      setDocumentType(e.target.value as EnvReportDocumentType)
+                    }
+                    className={`w-full h-9 px-2.5 rounded-lg border outline-none ${inputSurface}`}
+                  >
+                    {docTypes.map((dt) => (
+                      <option key={dt} value={dt}>
+                        {dt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Siklus Pelaporan *
+                  </label>
+                  <select
+                    value={periodType}
+                    onChange={(e) =>
+                      setPeriodType(e.target.value as EnvReportPeriodType)
+                    }
+                    className={`w-full h-9 px-2.5 rounded-lg border outline-none ${inputSurface}`}
+                  >
+                    {ENV_REPORT_PERIOD_TYPES.map((pt) => (
+                      <option key={pt} value={pt}>
+                        {pt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold mb-1">
+                    Periode Pelaporan *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={reportingPeriod}
+                    onChange={(e) => setReportingPeriod(e.target.value)}
+                    placeholder="Semester II 2026 (Jul–Des 2026)"
+                    className={`w-full h-9 px-3 rounded-lg border outline-none ${inputSurface}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Tahun *</label>
+                  <input
+                    type="number"
+                    min={2000}
+                    max={2100}
+                    value={reportingYear}
+                    onChange={(e) => setReportingYear(e.target.value)}
+                    className={`w-full h-9 px-3 rounded-lg border outline-none font-mono ${inputSurface}`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Instansi / Regulator Tujuan *
+                  </label>
+                  <input
+                    type="text"
+                    list={`env-agency-list-${platform}`}
+                    value={agencyName}
+                    onChange={(e) => setAgencyName(e.target.value)}
+                    className={`w-full h-9 px-3 rounded-lg border outline-none ${inputSurface}`}
+                  />
+                  <datalist id={`env-agency-list-${platform}`}>
+                    {agencyPresets.map((ag) => (
+                      <option key={ag} value={ag} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1">
+                    {isSimpel
+                      ? 'Nomor Tanda Terima Elektronik (TTE)'
+                      : 'Nomor Tanda Terima / Registrasi SKL'}
+                  </label>
+                  <input
+                    type="text"
+                    value={receiptNumber}
+                    onChange={(e) => setReceiptNumber(e.target.value)}
+                    placeholder={
+                      isSimpel
+                        ? 'Contoh: TTE-SIMPEL-KLHK-2026-09841'
+                        : 'Contoh: TT-SKL-DLH-DKI-2026-0921'
+                    }
+                    className={`w-full h-9 px-3 rounded-lg border outline-none font-mono ${inputSurface}`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Tanggal Submit Aktual
+                  </label>
+                  <input
+                    type="date"
+                    value={submittedDate}
+                    onChange={(e) => setSubmittedDate(e.target.value)}
+                    className={`w-full h-9 px-2.5 rounded-lg border outline-none font-mono ${inputSurface}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Batas Waktu (Due Date) *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className={`w-full h-9 px-2.5 rounded-lg border outline-none font-mono ${inputSurface}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Status Pelaporan *
+                  </label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as RecordStatus)}
+                    className={`w-full h-9 px-2.5 rounded-lg border outline-none ${inputSurface}`}
+                  >
+                    <option value="Selesai">Selesai (Sudah Submit)</option>
+                    <option value="Sesuai">Sesuai (Terverifikasi)</option>
+                    <option value="Dalam Proses">Dalam Proses</option>
+                    <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                    <option value="Terlambat">Terlambat</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">
+                    ID Akun / Referensi Portal
+                  </label>
+                  <input
+                    type="text"
+                    value={portalAccountRef}
+                    onChange={(e) => setPortalAccountRef(e.target.value)}
+                    className={`w-full h-9 px-3 rounded-lg border outline-none font-mono ${inputSurface}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">
+                    PIC Pelaporan *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={pic}
+                    onChange={(e) => setPic(e.target.value)}
+                    className={`w-full h-9 px-3 rounded-lg border outline-none ${inputSurface}`}
+                  />
+                </div>
+              </div>
+
+              {/* Reminder Notification Settings */}
+              <div
+                className={`p-3.5 rounded-xl border ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-950/60'
+                    : 'border-slate-200 bg-slate-50/80'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={reminderEnabled}
+                      onChange={(e) => setReminderEnabled(e.target.checked)}
+                      className="rounded border-slate-300 text-[#0054A6]"
+                    />
+                    <Bell className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
+                    Aktifkan Notifikasi Pengingat Jatuh Tempo
+                  </label>
+                  {reminderEnabled && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-slate-500">
+                        Ingatkan mulai:
+                      </span>
+                      <select
+                        value={reminderDaysBefore}
+                        onChange={(e) =>
+                          setReminderDaysBefore(Number(e.target.value) || 21)
+                        }
+                        className={`h-8 px-2 rounded-lg border text-xs outline-none ${inputSurface}`}
+                      >
+                        <option value={7}>H-7 hari</option>
+                        <option value={14}>H-14 hari</option>
+                        <option value={21}>H-21 hari</option>
+                        <option value={30}>H-30 hari</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                  Setiap input pelaporan baru dan pengingat jatuh tempo otomatis memunculkan notifikasi pada Pusat Notifikasi &amp; badge sidebar portal HSE.
+                </p>
+              </div>
+
+              {/* Upload Evidence File */}
+              <div>
+                <label className="block font-semibold mb-1">
+                  {isSimpel
+                    ? 'Unggah Bukti Tanda Terima Elektronik (TTE SIMPEL)'
+                    : 'Unggah Dokumen / Tanda Terima SKL'}
+                </label>
+                <div
+                  className={`rounded-xl border border-dashed p-3.5 ${
+                    isDark
+                      ? 'border-slate-700 bg-slate-950/40'
+                      : 'border-slate-300 bg-slate-50/60'
+                  }`}
+                >
+                  {attachment ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <FileCheck2 className="w-5 h-5 text-[#00A651] shrink-0" />
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">
+                            {attachment.fileName}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {attachment.mimeType} ·{' '}
+                            {formatFileSize(attachment.sizeBytes)}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAttachment(null)}
+                        className="text-rose-600 hover:underline text-xs font-semibold cursor-pointer shrink-0"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center py-2 cursor-pointer text-center">
+                      <Upload className="w-5 h-5 text-[#0054A6] dark:text-sky-400 mb-1" />
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">
+                        Klik untuk unggah berkas PDF / Scan Gambar
+                      </span>
+                      <span className="text-[11px] text-slate-500 mt-0.5">
+                        Format: PDF, JPG, PNG, WEBP · Maksimal 5 MB
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,image/jpeg,image/png,image/webp"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">
+                  Catatan Kepatuhan &amp; Ringkasan Lampiran
+                </label>
+                <textarea
+                  rows={3}
+                  value={complianceNotes}
+                  onChange={(e) => setComplianceNotes(e.target.value)}
+                  placeholder="Ringkasan hasil uji yang dilampirkan (IPAL, Limbah B3, Udara Ambien/Kebisingan) atau catatan verifikasi instansi..."
+                  className={`w-full p-3 rounded-lg border outline-none resize-y ${inputSurface}`}
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className={`h-9 px-4 rounded-xl border font-semibold cursor-pointer ${
+                    isDark
+                      ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                      : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Simpan &amp; Arsipkan Bukti
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Detail, Preview & Verification Modal */}
+      {selectedRecord && (() => {
+        const d = resolveEnvReportData(selectedRecord);
+        const rem = evaluateEnvReportReminder(selectedRecord);
+        const isImg = selectedRecord.attachment?.mimeType.startsWith('image/');
+        const isPdf = selectedRecord.attachment?.mimeType === 'application/pdf';
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+            <div
+              className={`w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
+                isDark
+                  ? 'bg-slate-900 border-slate-700 text-slate-100'
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
+              <div
+                className={`sticky top-0 z-10 px-5 py-4 border-b flex items-start justify-between gap-3 ${
+                  isDark
+                    ? 'bg-slate-900 border-slate-800'
+                    : 'bg-white border-slate-100'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-[#0054A6] dark:text-sky-400">
+                      {selectedRecord.code}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${reminderBadgeStyle(
+                        rem.reminderState
+                      )}`}
+                    >
+                      {rem.reminderState}
+                    </span>
+                  </div>
+                  <h2 className="text-base font-extrabold mt-1">
+                    {selectedRecord.title}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRecord(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
+                      Platform &amp; Jenis Dokumen
+                    </p>
+                    <p className="font-semibold mt-1">{d.documentType}</p>
+                    <p className="text-slate-500 mt-0.5">
+                      {d.reportingPeriod} · {d.periodType}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
+                      {d.platform === 'SIMPEL'
+                        ? 'Nomor TTE (SIMPEL KLHK)'
+                        : 'Nomor Tanda Terima SKL'}
+                    </p>
+                    <p className="font-mono font-bold text-[#008742] dark:text-emerald-400 mt-1">
+                      {d.receiptNumber || selectedRecord.documentRef || 'Belum dicatat'}
+                    </p>
+                    <p className="text-slate-500 mt-0.5">
+                      Instansi: {d.agencyName}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
+                      Tanggal Submit &amp; Batas Waktu
+                    </p>
+                    <p className="font-mono mt-1">
+                      Submit: {d.submittedDate || 'Belum di-submit'}
+                    </p>
+                    <p className="font-mono text-slate-500 mt-0.5">
+                      Batas Waktu: {rem.dueDate}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
+                      PIC &amp; Verifikasi
+                    </p>
+                    <p className="font-semibold mt-1">
+                      {selectedRecord.pic} ({selectedRecord.assigneeUnit})
+                    </p>
+                    <p className="text-slate-500 mt-0.5">
+                      {selectedRecord.verifiedBy
+                        ? `Terverifikasi oleh ${selectedRecord.verifiedBy}`
+                        : `Status: ${selectedRecord.status}`}
+                    </p>
+                  </div>
+                </div>
+
+                {(d.complianceNotes || selectedRecord.notes) && (
+                  <div
+                    className={`p-3.5 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/40'
+                        : 'border-slate-200 bg-slate-50/50'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400 mb-1">
+                      Catatan Kepatuhan
+                    </p>
+                    <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                      {d.complianceNotes || selectedRecord.notes}
+                    </p>
+                  </div>
+                )}
+
+                {/* Attachment Preview / Download */}
+                <div
+                  className={`p-3.5 rounded-xl border ${
+                    isDark
+                      ? 'border-slate-800 bg-slate-950/40'
+                      : 'border-slate-200 bg-slate-50/50'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
+                      {d.platform === 'SIMPEL'
+                        ? 'Lampiran Bukti Tanda Terima Elektronik (TTE)'
+                        : 'Lampiran Dokumen / Tanda Terima SKL'}
+                    </p>
+                    {selectedRecord.attachment && (
+                      <a
+                        href={selectedRecord.attachment.dataUrl}
+                        download={selectedRecord.attachment.fileName}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Unduh Berkas
+                      </a>
+                    )}
+                  </div>
+
+                  {selectedRecord.attachment ? (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-2 text-xs font-semibold">
+                        <FileCheck2 className="w-4 h-4 text-[#00A651]" />
+                        <span>{selectedRecord.attachment.fileName}</span>
+                        <span className="text-slate-400 font-normal">
+                          ({formatFileSize(selectedRecord.attachment.sizeBytes)})
+                        </span>
+                      </div>
+                      {isImg && (
+                        <img
+                          src={selectedRecord.attachment.dataUrl}
+                          alt={selectedRecord.attachment.fileName}
+                          className="max-h-72 rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white"
+                        />
+                      )}
+                      {isPdf && (
+                        <iframe
+                          title={selectedRecord.attachment.fileName}
+                          src={selectedRecord.attachment.dataUrl}
+                          className="w-full h-72 rounded-lg border border-slate-200 dark:border-slate-700 bg-white"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-slate-500 italic">
+                      Belum ada berkas PDF/scan yang dilampirkan pada arsip ini.
+                    </p>
+                  )}
+                </div>
+
+                {/* Action Row: Send Reminder + Print Evidence */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={remindingId === selectedRecord.id}
+                    onClick={() => handleTriggerReminder(selectedRecord.id)}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#0054A6] hover:bg-[#004182] text-white font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    {remindingId === selectedRecord.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <BellRing className="w-3.5 h-3.5" />
+                    )}
+                    Kirim Notifikasi Pengingat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenPrintReport(
+                        buildSingleEnvReportDetail(selectedRecord, user.name)
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border font-semibold cursor-pointer ${
+                      isDark
+                        ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                        : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Cetak / Export Bukti Arsip
+                  </button>
+                </div>
+
+                {/* Admin / Verifikator Verification Panel */}
+                {canVerify && (
+                  <form
+                    onSubmit={handleVerifySubmit}
+                    className={`p-4 rounded-xl border space-y-3 ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/60'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-bold">
+                      <ShieldCheck className="w-4 h-4 text-[#00A651]" />
+                      Verifikasi Status Pelaporan (Admin / Verifikator)
+                    </div>
+                    {verifyError && (
+                      <p className="text-rose-600 dark:text-rose-400">
+                        {verifyError}
+                      </p>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <select
+                        value={verifyStatus}
+                        onChange={(e) =>
+                          setVerifyStatus(e.target.value as RecordStatus)
+                        }
+                        className={`h-9 px-2.5 rounded-lg border outline-none ${inputSurface}`}
+                      >
+                        <option value="Selesai">Selesai</option>
+                        <option value="Sesuai">Sesuai</option>
+                        <option value="Dalam Proses">Dalam Proses</option>
+                        <option value="Perlu Tindak Lanjut">
+                          Perlu Tindak Lanjut
+                        </option>
+                        <option value="Terlambat">Terlambat</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={verifyNote}
+                        onChange={(e) => setVerifyNote(e.target.value)}
+                        placeholder="Catatan verifikasi kelengkapan dokumen/TTE..."
+                        className={`sm:col-span-2 h-9 px-3 rounded-lg border outline-none ${inputSurface}`}
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={verifying}
+                        className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        {verifying && (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        )}
+                        Simpan Verifikasi
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+    </div>
+  );
+});

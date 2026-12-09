@@ -1,0 +1,400 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Activity,
+  ArrowRight,
+  Barcode,
+  ClipboardCheck,
+  FileDown,
+  FlaskConical,
+  PackageCheck,
+  Plus,
+  ShieldCheck,
+} from 'lucide-react';
+import {
+  buildInventoryMonitoringRows,
+  isB3InventoryRecord,
+  isInventoryChecklistRecord,
+  isSpillKitInventoryRecord,
+} from '../data/inventoryConfig';
+import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
+import {
+  buildInventoryMonitoringReport,
+  type PrintableReportData,
+} from '../utils/exportHelpers';
+import type { ThemeMode } from '../utils/theme';
+import {
+  B3InventorySection,
+  SpillKitInventorySection,
+  type InventorySectionHandle,
+} from './InventoryCatalogSections';
+import {
+  InventoryChecklistSection,
+  InventoryMonitoringSection,
+  type InventoryChecklistHandle,
+} from './InventoryChecklistMonitoringSections';
+import { SpillKitBarcodeLabelModal } from './SpillKitBarcodeLabelModal';
+import { SpillKitInspectionCardModal } from './SpillKitInspectionCardModal';
+
+interface InventoryDataWorkspaceProps {
+  user: SessionUser;
+  theme: ThemeMode;
+  records: HseRecord[];
+  initialInspectRecordId?: string | null;
+  onClearInitialInspect?: () => void;
+  initialCardSpillKitId?: string | null;
+  onClearInitialCardSpillKit?: () => void;
+  onOpenBarcodeScanner?: () => void;
+  onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
+  onOpenPrintReport: (report: PrintableReportData) => void;
+}
+
+type InventoryPillar = 'b3' | 'spill_kit' | 'checklist' | 'monitoring';
+
+export function InventoryDataWorkspace({
+  user,
+  theme,
+  records,
+  initialInspectRecordId,
+  onClearInitialInspect,
+  initialCardSpillKitId,
+  onClearInitialCardSpillKit,
+  onOpenBarcodeScanner,
+  onCreateRecord,
+  onVerifyRecord,
+  onOpenPrintReport,
+}: InventoryDataWorkspaceProps) {
+  const isDark = theme === 'dark';
+  const [activePillar, setActivePillar] = useState<InventoryPillar>('b3');
+
+  const b3Ref = useRef<InventorySectionHandle | null>(null);
+  const spillKitRef = useRef<InventorySectionHandle | null>(null);
+  const checklistRef = useRef<InventoryChecklistHandle | null>(null);
+
+  // Pending B3 inventory item to prefill when jumping -> Checklist
+  const [pendingChecklistItem, setPendingChecklistItem] = useState<HseRecord | null>(null);
+
+  // Barcode sticker & Official FRM/MHG/FGA/014-00 Spill Kit Inspection Card modals
+  const [barcodeLabelRecord, setBarcodeLabelRecord] = useState<HseRecord | null>(null);
+  const [inspectionCardRecord, setInspectionCardRecord] = useState<HseRecord | null>(null);
+
+  const counts = useMemo(() => {
+    const b3 = records.filter(isB3InventoryRecord).length;
+    const spillKit = records.filter(isSpillKitInventoryRecord).length;
+    const checklist = records.filter(isInventoryChecklistRecord).length;
+    const monitoring = buildInventoryMonitoringRows(records).length;
+    return { b3, spillKit, checklist, monitoring };
+  }, [records]);
+
+  // Look up the latest saved FRM/MHG/FGA/014-00 card for the currently opened Spill Kit
+  const latestSpillKitCard = useMemo(() => {
+    if (!inspectionCardRecord) return undefined;
+    const assetCode = (
+      inspectionCardRecord.inventoryData?.assetCode || inspectionCardRecord.code
+    ).toUpperCase();
+    const matching = records
+      .filter(
+        (r) =>
+          isInventoryChecklistRecord(r) &&
+          r.inventoryData?.category === 'SPILL_KIT' &&
+          Boolean(r.inventoryData?.spillKitCard) &&
+          (r.inventoryData?.linkedInventoryId === inspectionCardRecord.id ||
+            (r.inventoryData?.linkedAssetCode || r.documentRef || '').toUpperCase() === assetCode)
+      )
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+    return matching[0]?.inventoryData?.spillKitCard;
+  }, [inspectionCardRecord, records]);
+
+  useEffect(() => {
+    if (activePillar === 'checklist' && pendingChecklistItem) {
+      checklistRef.current?.openCreateModal(pendingChecklistItem);
+      setPendingChecklistItem(null);
+    }
+  }, [activePillar, pendingChecklistItem]);
+
+  // Route incoming record deep-link from Global Search / Notifications
+  useEffect(() => {
+    if (!initialInspectRecordId) return;
+    const target = records.find((r) => r.id === initialInspectRecordId);
+    if (target) {
+      if (isInventoryChecklistRecord(target)) setActivePillar('checklist');
+      else if (isSpillKitInventoryRecord(target)) setActivePillar('spill_kit');
+      else setActivePillar('b3');
+    }
+    onClearInitialInspect?.();
+  }, [initialInspectRecordId, onClearInitialInspect, records]);
+
+  // Route incoming Spill Kit Barcode scan / ?spillkit= deep-link directly into the official card
+  useEffect(() => {
+    if (!initialCardSpillKitId) return;
+    const target = records.find(
+      (r) => r.id === initialCardSpillKitId && isSpillKitInventoryRecord(r)
+    );
+    if (target) {
+      setActivePillar('spill_kit');
+      setInspectionCardRecord(target);
+    }
+    onClearInitialCardSpillKit?.();
+  }, [initialCardSpillKitId, onClearInitialCardSpillKit, records]);
+
+  const handleStartChecklistForItem = (inventoryRecord: HseRecord) => {
+    // Spill Kit checks always open the official FRM/MHG/FGA/014-00 Weekly Inspection Card
+    if (isSpillKitInventoryRecord(inventoryRecord)) {
+      setInspectionCardRecord(inventoryRecord);
+      return;
+    }
+    if (activePillar === 'checklist') {
+      checklistRef.current?.openCreateModal(inventoryRecord);
+    } else {
+      setPendingChecklistItem(inventoryRecord);
+      setActivePillar('checklist');
+    }
+  };
+
+  const handleQuickCreate = () => {
+    if (activePillar === 'b3') b3Ref.current?.openCreateModal();
+    else if (activePillar === 'spill_kit') spillKitRef.current?.openCreateModal();
+    else if (activePillar === 'checklist') checklistRef.current?.openCreateModal();
+    else {
+      setActivePillar('checklist');
+      setTimeout(() => checklistRef.current?.openCreateModal(), 50);
+    }
+  };
+
+  const handleQuickExport = () => {
+    if (activePillar === 'b3') b3Ref.current?.openExportReport();
+    else if (activePillar === 'spill_kit') spillKitRef.current?.openExportReport();
+    else if (activePillar === 'checklist') checklistRef.current?.openExportReport();
+    else onOpenPrintReport(buildInventoryMonitoringReport(records, user.name));
+  };
+
+  const pillars: Array<{
+    id: InventoryPillar;
+    num: string;
+    label: string;
+    count: number;
+    icon: typeof FlaskConical;
+  }> = [
+    {
+      id: 'b3',
+      num: '1',
+      label: 'B3 (Bahan Berbahaya dan Beracun)',
+      count: counts.b3,
+      icon: FlaskConical,
+    },
+    {
+      id: 'spill_kit',
+      num: '2',
+      label: 'Spill Kit (Barcode & Isi 18 Item)',
+      count: counts.spillKit,
+      icon: PackageCheck,
+    },
+    {
+      id: 'checklist',
+      num: '3',
+      label: 'Checklist Pemeriksaan Berkala',
+      count: counts.checklist,
+      icon: ClipboardCheck,
+    },
+    {
+      id: 'monitoring',
+      num: '4',
+      label: 'Pemantauan Terpusat (Rekap & Tindak Lanjut)',
+      count: counts.monitoring,
+      icon: Activity,
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Module Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#00A651]" />
+            <span>Lingkungan · MHKN</span>
+          </div>
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Data Inventaris (B3 &amp; Spill Kit)
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          {onOpenBarcodeScanner && (
+            <button
+              type="button"
+              onClick={onOpenBarcodeScanner}
+              className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008A43] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Barcode className="w-4 h-4" />
+              <span>Scan Barcode Spill Kit</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleQuickExport}
+            className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              isDark
+                ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
+                : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
+            }`}
+          >
+            <FileDown className="w-4 h-4" />
+            <span>Export Laporan</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleQuickCreate}
+            className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>
+              {activePillar === 'b3'
+                ? 'Tambah Inventaris B3'
+                : activePillar === 'spill_kit'
+                  ? 'Tambah Spill Kit'
+                  : 'Isi Checklist Pemeriksaan'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Connected Flow Banner: Kategori Inventaris -> Checklist -> Pemantauan */}
+      <div
+        className={`rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-[11px] ${
+          isDark
+            ? 'bg-slate-900/70 border-slate-800 text-slate-300'
+            : 'bg-[#F4F9FD] border-[#DCE7F3] text-slate-700'
+        }`}
+      >
+        <span className="font-semibold text-[#0054A6] dark:text-sky-400">Alur Pemeriksaan:</span>
+        <span className="font-medium">1. Pendataan B3 &amp; Spill Kit (18 Item + Stiker Barcode)</span>
+        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <span className="font-medium">2. Scan Barcode → Kartu Ceklis Mingguan (FRM/MHG/FGA/014-00) &amp; Checklist B3</span>
+        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <span className="font-semibold text-[#00A651] dark:text-emerald-400">
+          3. Rekapitulasi Pemantauan Terpusat &amp; Tindak Lanjut
+        </span>
+      </div>
+
+      {/* 4 Downward-Wrapping Pillar Buttons (same layout as Proteksi Kebakaran, zero horizontal scroll) */}
+      <div className="space-y-2.5 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {pillars.map(({ id, num, label, count, icon: Icon }) => {
+            const active = activePillar === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActivePillar(id)}
+                className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors text-left cursor-pointer ${
+                  active
+                    ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
+                    : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                }`}
+              >
+                <span
+                  className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#EFF6FC] dark:bg-slate-800 text-[#0054A6] dark:text-sky-300'
+                  }`}
+                >
+                  {num}
+                </span>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{label}</span>
+                <span
+                  className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums shrink-0 ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Active Tab Content */}
+      {activePillar === 'b3' && (
+        <B3InventorySection
+          ref={b3Ref}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onVerifyRecord={onVerifyRecord}
+          onStartChecklistForItem={handleStartChecklistForItem}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      )}
+
+      {activePillar === 'spill_kit' && (
+        <SpillKitInventorySection
+          ref={spillKitRef}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onVerifyRecord={onVerifyRecord}
+          onStartChecklistForItem={handleStartChecklistForItem}
+          onOpenPrintReport={onOpenPrintReport}
+          onOpenBarcodeLabel={setBarcodeLabelRecord}
+          onOpenBarcodeScanner={onOpenBarcodeScanner}
+        />
+      )}
+
+      {activePillar === 'checklist' && (
+        <InventoryChecklistSection
+          ref={checklistRef}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+          onOpenSpillKitCard={setInspectionCardRecord}
+        />
+      )}
+
+      {activePillar === 'monitoring' && (
+        <InventoryMonitoringSection
+          user={user}
+          theme={theme}
+          records={records}
+          onStartChecklistForItem={handleStartChecklistForItem}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      )}
+
+      {/* Spill Kit Barcode & QR Sticker Modal */}
+      <SpillKitBarcodeLabelModal
+        record={barcodeLabelRecord}
+        onClose={() => setBarcodeLabelRecord(null)}
+        onOpenInspectionCard={(rec) => {
+          setBarcodeLabelRecord(null);
+          setInspectionCardRecord(rec);
+        }}
+      />
+
+      {/* Official FRM/MHG/FGA/014-00 Weekly Spill Kit Inspection Card Modal */}
+      <SpillKitInspectionCardModal
+        spillKitRecord={inspectionCardRecord}
+        existingLatestCard={latestSpillKitCard}
+        user={user}
+        onClose={() => setInspectionCardRecord(null)}
+        onSaveCard={onCreateRecord}
+        onOpenPrintReport={onOpenPrintReport}
+        onOpenBarcodeLabel={(rec) => {
+          setInspectionCardRecord(null);
+          setBarcodeLabelRecord(rec);
+        }}
+      />
+    </div>
+  );
+}
+

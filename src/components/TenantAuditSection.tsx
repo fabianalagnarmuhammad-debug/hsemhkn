@@ -1,0 +1,2684 @@
+import {
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  ClipboardSignature,
+  Download,
+  Eye,
+  FileDown,
+  ListChecks,
+  MapPin,
+  Paperclip,
+  Pencil,
+  Plus,
+  Search,
+  Store,
+  Trash2,
+  Upload,
+  X,
+  ZoomIn,
+} from 'lucide-react';
+import {
+  TENANT_AUDIT_SECTIONS,
+  TENANT_AUDIT_TEMPLATE_ITEMS,
+  TENANT_AUDIT_WEEKS,
+  TENANT_CATEGORIES,
+  buildChecklistItemsFromTenantAudit,
+  computeTenantAuditCompliance,
+  createDefaultTenantAuditData,
+  resolveTenantAuditData,
+} from '../data/tenantAuditConfig';
+import {
+  INSPEKSI_TENANT_SUBCATEGORY,
+  SAFETY_LOCATIONS,
+  isInspeksiTenantRecord,
+} from '../data/workSafetyConfig';
+import type {
+  HseRecord,
+  RecordStatus,
+  ReportAttachment,
+  SessionUser,
+  TenantAuditFormData,
+  TenantAuditMark,
+  TenantAuditSectionId,
+  TenantAuditWeekKey,
+  TenantProfile,
+} from '../types/hse';
+import {
+  buildTenantAuditDetailReport,
+  buildTenantAuditRekapReport,
+  type PrintableReportData,
+} from '../utils/exportHelpers';
+import type { ThemeMode } from '../utils/theme';
+
+export interface TenantAuditSectionHandle {
+  openCreateModal: () => void;
+  openExportReport: () => void;
+}
+
+interface TenantAuditSectionProps {
+  user: SessionUser;
+  theme: ThemeMode;
+  tenants: TenantProfile[];
+  records: HseRecord[];
+  onCreateTenant: (payload: Partial<TenantProfile>) => Promise<void>;
+  onUpdateTenant: (id: string, payload: Partial<TenantProfile>) => Promise<void>;
+  onDeleteTenant: (id: string) => Promise<void>;
+  onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
+  onOpenPrintReport: (report: PrintableReportData) => void;
+}
+
+type FormTab = 'checklist' | 'signoff';
+type DetailTab = 'checklist' | 'signoff';
+
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+const MAX_FINDING_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_FINDING_PHOTO_DIM = 1200;
+
+function readFindingPhotoAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawDataUrl.startsWith('data:image/')) {
+        reject(new Error('Format dokumentasi harus berupa file gambar (JPG, PNG, WEBP).'));
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(rawDataUrl);
+      img.onload = () => {
+        try {
+          const ratio = Math.min(1, MAX_FINDING_PHOTO_DIM / Math.max(img.width, img.height));
+          if (ratio >= 1 && rawDataUrl.length <= 900_000) {
+            resolve(rawDataUrl);
+            return;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * ratio));
+          canvas.height = Math.max(1, Math.round(img.height * ratio));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        } catch {
+          resolve(rawDataUrl);
+        }
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function formatDateId(isoDate?: string): string {
+  if (!isoDate) return '-';
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatDateShortSlash(isoDate?: string): string {
+  if (!isoDate) return '-';
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return isoDate;
+  return `${m[3]}/${m[2]}`;
+}
+
+export const TenantAuditSection = forwardRef<
+  TenantAuditSectionHandle,
+  TenantAuditSectionProps
+>(function TenantAuditSection(
+  {
+    user,
+    theme,
+    tenants,
+    records,
+    onCreateTenant,
+    onUpdateTenant,
+    onDeleteTenant,
+    onCreateRecord,
+    onVerifyRecord,
+    onOpenPrintReport,
+  },
+  ref
+) {
+  const isDark = theme === 'dark';
+  const isAdmin = user.role === 'ADMIN';
+  const canVerify = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
+
+  const scopedRecords = useMemo(
+    () =>
+      records
+        .filter(isInspeksiTenantRecord)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    [records]
+  );
+
+  const [statusFilter, setStatusFilter] = useState<'ALL' | RecordStatus>('ALL');
+  const [selectedTenantFilter, setSelectedTenantFilter] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Tenant Directory Add/Edit Modal state
+  const [tenantModalOpen, setTenantModalOpen] = useState(false);
+  const [editingTenant, setEditingTenant] = useState<TenantProfile | null>(null);
+  const [tenantForm, setTenantForm] = useState({
+    name: '',
+    location: 'Area Tenant Lobi Lantai 1',
+    picName: '',
+    category: TENANT_CATEGORIES[0],
+    status: 'Aktif' as 'Aktif' | 'Nonaktif',
+  });
+  const [savingTenant, setSavingTenant] = useState(false);
+  const [tenantFormError, setTenantFormError] = useState('');
+  const [confirmDeleteTenantId, setConfirmDeleteTenantId] = useState<string | null>(null);
+  const [tenantFeedback, setTenantFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+
+  // Create Modal state
+  const [formOpen, setFormOpen] = useState(false);
+  const [formTab, setFormTab] = useState<FormTab>('checklist');
+  const [sectionFilter, setSectionFilter] = useState<'ALL' | TenantAuditSectionId>('ALL');
+  const [formData, setFormData] = useState<TenantAuditFormData>(() =>
+    createDefaultTenantAuditData()
+  );
+  const [customTenantMode, setCustomTenantMode] = useState(false);
+  const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const findingPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const activePhotoItemIdRef = useRef<string | null>(null);
+  const sectionScrollRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const slideSectionTable = (scrollKey: string, delta: number) => {
+    const el = sectionScrollRefs.current[scrollKey];
+    if (!el) return;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  // Lightbox preview for finding documentation photos
+  const [previewPhoto, setPreviewPhoto] = useState<{
+    src: string;
+    title: string;
+    fileName?: string;
+  } | null>(null);
+
+  // Detail Modal state
+  const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTab>('checklist');
+  const [detailSectionFilter, setDetailSectionFilter] = useState<
+    'ALL' | 'TS_ONLY' | 'ADDED_ONLY' | TenantAuditSectionId
+  >('ALL');
+  const [verifyNote, setVerifyNote] = useState('');
+  const [verifying, setVerifying] = useState(false);
+
+  const tenantAuditStatsMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { count: number; latestRecord: HseRecord | null; latestPct: number | null; latestTs: number }
+    >();
+    for (const t of tenants) {
+      const key = t.name.trim().toLowerCase();
+      const matching = scopedRecords.filter((rec) => {
+        const ta = resolveTenantAuditData(rec);
+        return (
+          ta.namaTenant.trim().toLowerCase() === key ||
+          rec.title.toLowerCase().includes(key)
+        );
+      });
+      const latest = matching[0] ?? null;
+      if (latest) {
+        const comp = computeTenantAuditCompliance(resolveTenantAuditData(latest).items);
+        map.set(t.id, {
+          count: matching.length,
+          latestRecord: latest,
+          latestPct: comp.pct,
+          latestTs: comp.itemsWithTs,
+        });
+      } else {
+        map.set(t.id, { count: 0, latestRecord: null, latestPct: null, latestTs: 0 });
+      }
+    }
+    return map;
+  }, [tenants, scopedRecords]);
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const tenantKey = selectedTenantFilter.trim().toLowerCase();
+    return scopedRecords.filter((rec) => {
+      if (statusFilter !== 'ALL' && rec.status !== statusFilter) return false;
+      const ta = resolveTenantAuditData(rec);
+      if (selectedTenantFilter !== 'ALL') {
+        const matchesTenant =
+          ta.namaTenant.trim().toLowerCase() === tenantKey ||
+          rec.title.toLowerCase().includes(tenantKey);
+        if (!matchesTenant) return false;
+      }
+      if (!q) return true;
+      return [
+        rec.code,
+        rec.title,
+        rec.location,
+        rec.pic,
+        ta.namaTenant,
+        ta.namaPicTenant,
+        ta.periodeAudit,
+        ta.lokasiTenant,
+        rec.notes ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [scopedRecords, statusFilter, selectedTenantFilter, searchQuery]);
+
+  const kpis = useMemo(() => {
+    const total = scopedRecords.length;
+    const compliantTenants = scopedRecords.filter(
+      (r) => r.status === 'Sesuai' || r.status === 'Selesai'
+    ).length;
+    let pctSum = 0;
+    let totalTsItems = 0;
+    for (const rec of scopedRecords) {
+      const ta = resolveTenantAuditData(rec);
+      const comp = computeTenantAuditCompliance(ta.items);
+      pctSum += comp.pct;
+      totalTsItems += comp.itemsWithTs;
+    }
+    const avgPct = total > 0 ? Math.round(pctSum / total) : 100;
+    const activeTenants = tenants.filter((t) => t.status === 'Aktif').length;
+    return { total, compliantTenants, avgPct, totalTsItems, activeTenants };
+  }, [scopedRecords, tenants]);
+
+  const formCompliance = useMemo(
+    () => computeTenantAuditCompliance(formData.items),
+    [formData.items]
+  );
+
+  const openCreateTenantModal = () => {
+    setEditingTenant(null);
+    setTenantForm({
+      name: '',
+      location: 'Area Tenant Lobi Lantai 1',
+      picName: '',
+      category: TENANT_CATEGORIES[0],
+      status: 'Aktif',
+    });
+    setTenantFormError('');
+    setTenantModalOpen(true);
+  };
+
+  const openEditTenantModal = (tenant: TenantProfile) => {
+    setEditingTenant(tenant);
+    setTenantForm({
+      name: tenant.name,
+      location: tenant.location,
+      picName: tenant.picName,
+      category: tenant.category || TENANT_CATEGORIES[0],
+      status: tenant.status,
+    });
+    setTenantFormError('');
+    setTenantModalOpen(true);
+  };
+
+  const handleSaveTenant = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!tenantForm.name.trim() || !tenantForm.location.trim()) {
+      setTenantFormError('Nama tenant dan lokasi tenant wajib diisi.');
+      return;
+    }
+    setSavingTenant(true);
+    setTenantFormError('');
+    try {
+      const payload: Partial<TenantProfile> = {
+        name: tenantForm.name.trim(),
+        location: tenantForm.location.trim(),
+        picName: tenantForm.picName.trim(),
+        category: tenantForm.category.trim() || TENANT_CATEGORIES[0],
+        status: tenantForm.status,
+      };
+      if (editingTenant) {
+        await onUpdateTenant(editingTenant.id, payload);
+        setTenantFeedback({
+          type: 'ok',
+          text: `Data tenant "${payload.name}" berhasil diperbarui.`,
+        });
+      } else {
+        await onCreateTenant(payload);
+        setTenantFeedback({
+          type: 'ok',
+          text: `Tenant baru "${payload.name}" berhasil ditambahkan ke daftar tenant rumah sakit.`,
+        });
+      }
+      setTenantModalOpen(false);
+    } catch (err) {
+      setTenantFormError(err instanceof Error ? err.message : 'Gagal menyimpan data tenant.');
+    } finally {
+      setSavingTenant(false);
+    }
+  };
+
+  const openCreateModal = (presetTenant?: TenantProfile) => {
+    const now = new Date();
+    const periodeLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    const defaultTarget = presetTenant ?? tenants.find((t) => t.status === 'Aktif') ?? tenants[0];
+    const base = createDefaultTenantAuditData(
+      defaultTarget?.name ?? '',
+      defaultTarget?.location ?? 'Area Tenant Lobi Lantai 1',
+      periodeLabel,
+      defaultTarget?.picName ?? ''
+    );
+    base.pelaksanaK3l = user.name;
+    setFormData(base);
+    setCustomTenantMode(!defaultTarget);
+    setFormTab('checklist');
+    setSectionFilter('ALL');
+    setAttachment(undefined);
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const openExportReport = () => {
+    onOpenPrintReport(buildTenantAuditRekapReport(filteredRecords, user.name));
+  };
+
+  useImperativeHandle(ref, () => ({
+    openCreateModal: () => openCreateModal(),
+    openExportReport,
+  }));
+
+  const toggleWeekMark = (
+    itemId: string,
+    week: TenantAuditWeekKey,
+    target: 'S' | 'TS' | 'NA'
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => {
+        if (item.id !== itemId) return item;
+        const nextMark: TenantAuditMark = item[week] === target ? '' : target;
+        return { ...item, [week]: nextMark };
+      }),
+    }));
+  };
+
+  const fillWeekAllCompliant = (week: TenantAuditWeekKey) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => ({ ...item, [week]: 'S' })),
+    }));
+  };
+
+  const clearWeekMarks = (week: TenantAuditWeekKey) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => ({ ...item, [week]: '' })),
+    }));
+  };
+
+  const updateItemField = (
+    itemId: string,
+    field: 'temuan' | 'rencanaTindakLanjut',
+    value: string
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => (item.id === itemId ? { ...item, [field]: value } : item)),
+    }));
+  };
+
+  const triggerFindingPhotoPicker = (itemId: string) => {
+    activePhotoItemIdRef.current = itemId;
+    if (findingPhotoInputRef.current) {
+      findingPhotoInputRef.current.value = '';
+      findingPhotoInputRef.current.click();
+    }
+  };
+
+  const handleFindingPhotoSelected = async (file?: File) => {
+    const itemId = activePhotoItemIdRef.current;
+    if (!file || !itemId) return;
+    if (!file.type.startsWith('image/')) {
+      setFormError('Dokumentasi temuan harus berupa file gambar (JPG, PNG, atau WEBP).');
+      return;
+    }
+    if (file.size > MAX_FINDING_PHOTO_BYTES) {
+      setFormError('Ukuran foto dokumentasi temuan maksimal 5 MB.');
+      return;
+    }
+    try {
+      const dataUrl = await readFindingPhotoAsDataUrl(file);
+      setFormData((prev) => ({
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === itemId
+            ? {
+                ...item,
+                dokumentasiTemuan: dataUrl,
+                dokumentasiTemuanName: file.name,
+              }
+            : item
+        ),
+      }));
+      setFormError('');
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Gagal memproses foto dokumentasi temuan.'
+      );
+    }
+  };
+
+  const removeFindingPhoto = (itemId: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: prev.items.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              dokumentasiTemuan: undefined,
+              dokumentasiTemuanName: undefined,
+            }
+          : item
+      ),
+    }));
+  };
+
+  const handleAttachmentUpload = (file?: File) => {
+    if (!file) return;
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setFormError('Ukuran file lampiran maksimal 5 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAttachment({
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          sizeBytes: file.size,
+          dataUrl: reader.result,
+          uploadedAt: new Date().toISOString(),
+        });
+        setFormError('');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const tenantName = formData.namaTenant.trim();
+    const tenantLoc = formData.lokasiTenant.trim();
+    if (!tenantName || !tenantLoc) {
+      setFormError('Nama Tenant dan Lokasi Tenant wajib diisi.');
+      setFormTab('checklist');
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError('');
+    try {
+      const comp = computeTenantAuditCompliance(formData.items);
+      const hasTs = comp.totalTsMarks > 0;
+      const primaryDate =
+        formData.weekDates.w4 ||
+        formData.weekDates.w3 ||
+        formData.weekDates.w2 ||
+        formData.weekDates.w1 ||
+        new Date().toISOString().slice(0, 10);
+
+      const checklistProjection = buildChecklistItemsFromTenantAudit(formData);
+      const rcaParts = [
+        `Tenant: ${tenantName}`,
+        formData.namaPicTenant.trim() ? `PIC Tenant: ${formData.namaPicTenant.trim()}` : null,
+        `Periode: ${formData.periodeAudit.trim() || primaryDate.slice(0, 7)}`,
+        `${comp.activeWeeks} Minggu Supervisi · ${comp.pct}% Sesuai`,
+      ].filter(Boolean);
+
+      await onCreateRecord({
+        moduleId: 'k3_keselamatan_kerja',
+        subCategory: INSPEKSI_TENANT_SUBCATEGORY,
+        title: `Audit Keselamatan & Kepatuhan Tenant — ${tenantName}`,
+        reportTitle: `Ceklist Audit Keselamatan & Kepatuhan Tenant ${tenantName} (${formData.periodeAudit})`,
+        location: tenantLoc,
+        date: primaryDate,
+        pic: formData.pelaksanaK3l.trim() || user.name,
+        riskLevel: comp.itemsWithTs >= 5 ? 'Tinggi' : hasTs ? 'Sedang' : 'Rendah',
+        status: hasTs ? 'Perlu Tindak Lanjut' : 'Sesuai',
+        documentRef: formData.periodeAudit.trim() || 'Audit Tenant Bulanan',
+        rcaSummary: rcaParts.join(' · '),
+        checklist: checklistProjection,
+        tenantAuditData: formData,
+        notes:
+          formData.catatanTambahan.trim() ||
+          (hasTs
+            ? `Ditemukan ${comp.itemsWithTs} item Tidak Sesuai (TS) pada ${tenantName}. Wajib tindak lanjut perbaikan maksimal 2 minggu setelah temuan.`
+            : `Seluruh ${comp.totalItems} indikator audit keselamatan & kepatuhan ${tenantName} memenuhi standar (100% Sesuai).`),
+        attachment,
+      });
+
+      setFormOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan ceklist audit tenant.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerify = async (status: RecordStatus) => {
+    if (!inspectRecord) return;
+    setVerifying(true);
+    try {
+      await onVerifyRecord(inspectRecord.id, status, verifyNote.trim());
+      setInspectRecord((prev) =>
+        prev
+          ? {
+              ...prev,
+              status,
+              verifiedBy: user.name,
+              verifiedAt: new Date().toISOString(),
+              verificationNote: verifyNote.trim() || undefined,
+            }
+          : null
+      );
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const cardSurface = isDark
+    ? 'bg-[#0F1E34] border-slate-800 text-slate-100'
+    : 'bg-white border-[#DCE7F3] text-slate-900';
+  const subtleText = isDark ? 'text-slate-400' : 'text-slate-500';
+  const inputSurface = isDark
+    ? 'bg-slate-900/90 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-[#00A651]'
+    : 'bg-white border-[#CBDCEB] text-slate-900 placeholder:text-slate-400 focus:border-[#0054A6]';
+
+  const visibleSectionsInForm = useMemo(
+    () =>
+      sectionFilter === 'ALL'
+        ? TENANT_AUDIT_SECTIONS
+        : TENANT_AUDIT_SECTIONS.filter((s) => s.id === sectionFilter),
+    [sectionFilter]
+  );
+
+  const inspectAuditData = useMemo(
+    () => (inspectRecord ? resolveTenantAuditData(inspectRecord) : null),
+    [inspectRecord]
+  );
+  const inspectCompliance = useMemo(
+    () => (inspectAuditData ? computeTenantAuditCompliance(inspectAuditData.items) : null),
+    [inspectAuditData]
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Intro Banner */}
+      <div
+        className={`rounded-xl border px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+          isDark
+            ? 'bg-[#0F2440] border-sky-800/70 text-slate-100'
+            : 'bg-[#EFF6FC] border-[#B8D4EE] text-[#003B73]'
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
+          <Store className="w-4 h-4 shrink-0" />
+          <span>Inspeksi Tenant / Penyewa Lahan — Ceklist Audit Keselamatan &amp; Kepatuhan Tenant</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openExportReport}
+            className={`min-h-[38px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              isDark
+                ? 'border-sky-700 bg-slate-900 text-sky-200 hover:bg-slate-800'
+                : 'border-[#B8D4EE] bg-white text-[#0054A6] hover:bg-sky-50'
+            }`}
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>Export Rekap</span>
+          </button>
+          <button
+            type="button"
+            onClick={openCreateTenantModal}
+            className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tambah Tenant</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openCreateModal()}
+            className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <ClipboardCheck className="w-4 h-4" />
+            <span>Input Inspeksi Tenant</span>
+          </button>
+        </div>
+      </div>
+
+      {tenantFeedback && (
+        <div
+          className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+            tenantFeedback.type === 'ok'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+          }`}
+        >
+          <span className="font-medium">{tenantFeedback.text}</span>
+          <button
+            type="button"
+            onClick={() => setTenantFeedback(null)}
+            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            aria-label="Tutup notifikasi tenant"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* 3 KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className={`rounded-xl border p-4 ${cardSurface}`}>
+          <p className={`text-xs font-medium ${subtleText}`}>Tenant Terdaftar MHKN</p>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-2xl font-bold text-[#0054A6] dark:text-sky-300 tabular-nums">
+              {tenants.length}
+            </span>
+            <span className={`text-xs ${subtleText}`}>
+              {kpis.activeTenants} aktif · {kpis.total} laporan audit
+            </span>
+          </div>
+        </div>
+
+        <div className={`rounded-xl border p-4 ${cardSurface}`}>
+          <p className={`text-xs font-medium ${subtleText}`}>Rata-rata Kepatuhan Audit (93 Item)</p>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-2xl font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
+              {kpis.avgPct}%
+            </span>
+            <span className={`text-xs ${subtleText}`}>
+              8 kategori · supervisi Week 1–4
+            </span>
+          </div>
+        </div>
+
+        <div className={`rounded-xl border p-4 ${cardSurface}`}>
+          <p className={`text-xs font-medium ${subtleText}`}>Item Tidak Sesuai (TS)</p>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span
+              className={`font-mono text-2xl font-bold tabular-nums ${
+                kpis.totalTsItems > 0
+                  ? 'text-amber-600 dark:text-amber-300'
+                  : 'text-[#0054A6] dark:text-sky-300'
+              }`}
+            >
+              {kpis.totalTsItems}
+            </span>
+            <span className={`text-xs ${subtleText}`}>
+              Wajib perbaikan maks. 2 minggu
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Master Daftar Tenant Directory */}
+      <div className={`rounded-xl border overflow-hidden ${cardSurface}`}>
+        <div
+          className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 ${
+            isDark ? 'border-slate-800 bg-slate-900/50' : 'border-[#DCE7F3] bg-[#F8FBFE]'
+          }`}
+        >
+          <h3 className="font-display font-bold text-sm">
+            Daftar Tenant / Penyewa Lahan ({tenants.length} Tenant)
+          </h3>
+          <div className="flex items-center gap-2">
+            {selectedTenantFilter !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => setSelectedTenantFilter('ALL')}
+                className="h-8 px-2.5 rounded-lg border border-[#CBDCEB] dark:border-slate-700 text-[11px] font-semibold text-[#0054A6] dark:text-sky-300 hover:bg-[#EFF6FC] dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Tampilkan Semua Tenant
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={openCreateTenantModal}
+              className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Tenant</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {tenants.map((tenant, idx) => {
+            const st = tenantAuditStatsMap.get(tenant.id);
+            const isSelected = selectedTenantFilter.toLowerCase() === tenant.name.trim().toLowerCase();
+            return (
+              <div
+                key={tenant.id}
+                className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
+                  isSelected
+                    ? isDark
+                      ? 'border-sky-500 bg-sky-950/30'
+                      : 'border-[#0054A6] bg-[#EFF6FC]/60'
+                    : isDark
+                      ? 'border-slate-800 bg-slate-900/40 hover:border-slate-700'
+                      : 'border-[#DCE7F3] bg-white hover:border-[#B8D4EE]'
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[10px] font-bold text-[#0054A6] dark:text-sky-400">
+                          {idx + 1}.
+                        </span>
+                        <h4 className="font-display font-bold text-sm truncate">{tenant.name}</h4>
+                      </div>
+                      <p className={`text-[11px] ${subtleText}`}>
+                        {tenant.category}
+                        {tenant.status === 'Nonaktif' ? ' · Nonaktif' : ''}
+                      </p>
+                    </div>
+                    <div className="inline-flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditTenantModal(tenant)}
+                        aria-label={`Edit tenant ${tenant.name}`}
+                        title="Edit tenant"
+                        className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-[#0054A6] dark:text-slate-400 dark:hover:text-sky-300 inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      {isAdmin &&
+                        (confirmDeleteTenantId === tenant.id ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await onDeleteTenant(tenant.id);
+                                  setConfirmDeleteTenantId(null);
+                                  if (isSelected) setSelectedTenantFilter('ALL');
+                                  setTenantFeedback({
+                                    type: 'ok',
+                                    text: `Tenant "${tenant.name}" dihapus dari daftar.`,
+                                  });
+                                } catch (err) {
+                                  setTenantFeedback({
+                                    type: 'err',
+                                    text:
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'Gagal menghapus tenant.',
+                                  });
+                                }
+                              }}
+                              className="h-7 px-2 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-semibold cursor-pointer"
+                            >
+                              Hapus
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteTenantId(null)}
+                              className="h-7 px-1.5 rounded border border-slate-200 dark:border-slate-700 text-[10px] cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteTenantId(tenant.id)}
+                            aria-label={`Hapus tenant ${tenant.name}`}
+                            title="Hapus tenant"
+                            className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+
+                  <div className={`text-[11px] flex items-center gap-1 ${subtleText}`}>
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{tenant.location}</span>
+                  </div>
+                  <div className="text-[11px] flex items-center justify-between gap-2">
+                    <span className={`truncate ${subtleText}`}>PIC: {tenant.picName || '-'}</span>
+                    {st && st.latestRecord ? (
+                      <span
+                        className={`font-mono text-[11px] font-semibold shrink-0 tabular-nums ${
+                          st.latestTs === 0
+                            ? 'text-[#00A651] dark:text-emerald-400'
+                            : 'text-amber-600 dark:text-amber-300'
+                        }`}
+                      >
+                        {st.latestPct}% ({st.latestTs} TS)
+                      </span>
+                    ) : (
+                      <span className={`text-[10px] shrink-0 ${subtleText}`}>Belum diaudit</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedTenantFilter((prev) =>
+                          prev.toLowerCase() === tenant.name.trim().toLowerCase() ? 'ALL' : tenant.name
+                        )
+                      }
+                      className={`h-7 px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                          : isDark
+                            ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                            : 'border-[#CBDCEB] text-slate-700 hover:bg-[#EFF6FC]'
+                      }`}
+                    >
+                      Riwayat ({st?.count ?? 0})
+                    </button>
+                    {st?.latestRecord && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenPrintReport(buildTenantAuditDetailReport(st.latestRecord!, user.name))
+                        }
+                        title={`Export ceklist audit terbaru ${tenant.name}`}
+                        className={`h-7 px-2 rounded-md text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer ${
+                          isDark
+                            ? 'border-emerald-700/70 text-emerald-300 hover:bg-emerald-950/50'
+                            : 'border-[#B8D4EE] text-[#0054A6] hover:bg-[#EFF6FC]'
+                        }`}
+                      >
+                        <FileDown className="w-3 h-3" />
+                        <span>Export</span>
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openCreateModal(tenant)}
+                    className="h-7 px-2.5 rounded-md bg-[#00A651] hover:bg-[#008C44] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <ClipboardCheck className="w-3 h-3" />
+                    <span>Audit Tenant</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className={`rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center gap-3 ${cardSurface}`}>
+        <div className="relative flex-1 min-w-0">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari kode, nama tenant, PIC tenant, lokasi, atau periode audit..."
+            className={`w-full h-9 pl-9 pr-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+          />
+        </div>
+
+        <select
+          value={selectedTenantFilter}
+          onChange={(e) => setSelectedTenantFilter(e.target.value)}
+          aria-label="Filter nama tenant"
+          className={`h-9 px-3 rounded-lg border text-xs outline-none shrink-0 ${inputSurface}`}
+        >
+          <option value="ALL">Semua Tenant ({tenants.length})</option>
+          {tenants.map((t) => (
+            <option key={t.id} value={t.name}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'ALL' | RecordStatus)}
+          aria-label="Filter status audit tenant"
+          className={`h-9 px-3 rounded-lg border text-xs outline-none shrink-0 ${inputSurface}`}
+        >
+          <option value="ALL">Semua Status</option>
+          <option value="Sesuai">Sesuai</option>
+          <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
+          <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+          <option value="Selesai">Selesai</option>
+        </select>
+      </div>
+
+      {/* Main Table */}
+      <div className={`rounded-xl border overflow-hidden ${cardSurface}`}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[920px] text-xs">
+            <thead>
+              <tr
+                className={`border-b text-[11px] font-semibold uppercase tracking-wide ${
+                  isDark
+                    ? 'bg-slate-900/70 border-slate-800 text-slate-300'
+                    : 'bg-[#F4F9FD] border-[#DCE7F3] text-[#003B73]'
+                }`}
+              >
+                <th className="py-3 px-4">Kode</th>
+                <th className="py-3 px-3">Periode</th>
+                <th className="py-3 px-3">Nama Tenant &amp; Lokasi</th>
+                <th className="py-3 px-3">PIC Tenant</th>
+                <th className="py-3 px-3">Supervisi Week 1–4</th>
+                <th className="py-3 px-3">Kepatuhan</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-[#EDF3F9]'}>
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-10 px-4 text-center">
+                    <p className={`text-sm font-medium ${subtleText}`}>
+                      Belum ada data Audit Tenant.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openCreateModal()}
+                      className="mt-3 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Input Inspeksi Tenant</span>
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((rec) => {
+                  const ta = resolveTenantAuditData(rec);
+                  const comp = computeTenantAuditCompliance(ta.items);
+                  return (
+                    <tr
+                      key={rec.id}
+                      className={isDark ? 'hover:bg-slate-800/40' : 'hover:bg-[#F7FBFF]'}
+                    >
+                      <td className="py-3 px-4 font-mono font-semibold text-[#0054A6] dark:text-sky-300 whitespace-nowrap">
+                        {rec.code}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap font-medium">
+                        <div>{ta.periodeAudit || formatDateId(rec.date)}</div>
+                        <div className={`text-[10px] font-mono ${subtleText}`}>
+                          {comp.activeWeeks}/4 Minggu terisi
+                        </div>
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-semibold">{ta.namaTenant || rec.title}</div>
+                        <div className={`text-[11px] mt-0.5 flex items-center gap-1 ${subtleText}`}>
+                          <MapPin className="w-3 h-3 shrink-0" />
+                          <span>{ta.lokasiTenant || rec.location}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div>{ta.namaPicTenant || '-'}</div>
+                        <div className={`text-[10px] ${subtleText}`}>HSE: {ta.pelaksanaK3l || rec.pic}</div>
+                      </td>
+                      <td className="py-3 px-3 font-mono text-[11px] tabular-nums whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          {TENANT_AUDIT_WEEKS.map((wk) => {
+                            const ws = comp.weekStats[wk.key];
+                            return (
+                              <span
+                                key={wk.key}
+                                className={
+                                  ws.filled === 0
+                                    ? 'text-slate-400'
+                                    : ws.tsCount > 0
+                                      ? 'text-amber-600 dark:text-amber-300 font-semibold'
+                                      : 'text-[#00A651] dark:text-emerald-400 font-semibold'
+                                }
+                              >
+                                {wk.shortLabel}:
+                                {ws.filled === 0 ? '-' : ws.tsCount > 0 ? `${ws.tsCount}TS` : 'OK'}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 font-mono whitespace-nowrap tabular-nums">
+                        <div
+                          className={`font-semibold ${
+                            comp.totalTsMarks === 0
+                              ? 'text-[#00A651] dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-300'
+                          }`}
+                        >
+                          {comp.pct}% ({comp.totalSMarks}/{comp.totalApplicableMarks})
+                        </div>
+                        <div className={`text-[10px] font-sans ${subtleText}`}>
+                          {comp.itemsWithTs} item TS
+                          {comp.totalNaMarks > 0 ? ` · ${comp.totalNaMarks} N/A` : ''}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap font-semibold">
+                        <span
+                          className={
+                            rec.status === 'Sesuai' || rec.status === 'Selesai'
+                              ? 'text-[#00A651] dark:text-emerald-400'
+                              : rec.status === 'Perlu Tindak Lanjut'
+                                ? 'text-amber-600 dark:text-amber-300'
+                                : 'text-[#0054A6] dark:text-sky-300'
+                          }
+                        >
+                          {rec.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectRecord(rec);
+                              setDetailTab('checklist');
+                              setDetailSectionFilter('ALL');
+                              setVerifyNote(rec.verificationNote ?? '');
+                            }}
+                            className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                              isDark
+                                ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                                : 'border-[#CBDCEB] text-[#0054A6] hover:bg-[#EFF6FC]'
+                            }`}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Lihat Formulir</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenPrintReport(buildTenantAuditDetailReport(rec, user.name))
+                            }
+                            aria-label={`Export ceklist audit tenant ${ta.namaTenant || rec.code}`}
+                            className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                              isDark
+                                ? 'border-emerald-700/70 text-emerald-300 hover:bg-emerald-950/50'
+                                : 'border-emerald-200 text-[#008742] hover:bg-emerald-50'
+                            }`}
+                          >
+                            <FileDown className="w-3.5 h-3.5" />
+                            <span>Export Ceklist</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ===================================================================== */}
+      {/* CREATE MODAL — CEKLIST AUDIT KESELAMATAN & KEPATUHAN TENANT (93 ITEM) */}
+      {/* ===================================================================== */}
+      {formOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Input Ceklist Audit Keselamatan & Kepatuhan Tenant"
+        >
+          <div
+            className={`rounded-2xl border w-full max-w-[96vw] xl:max-w-[1440px] shadow-2xl my-auto overflow-hidden flex flex-col max-h-[94vh] ${cardSurface}`}
+          >
+            {/* Header */}
+            <div
+              className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0 ${
+                isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
+              }`}
+            >
+              <div>
+                <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
+                  Ceklist Audit Keselamatan &amp; Kepatuhan Tenant · Mayapada Hospital Kuningan
+                </p>
+                <h3 className="font-display font-bold text-base sm:text-lg">
+                  Input Audit Tenant (8 Kategori · 93 Indikator · Week 1–4)
+                </h3>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:block text-right font-mono text-xs tabular-nums">
+                  <span className="font-bold text-[#00A651] dark:text-emerald-400">
+                    {formCompliance.pct}% Sesuai
+                  </span>
+                  <span className={`ml-2 text-[11px] font-sans ${subtleText}`}>
+                    · {formCompliance.itemsWithTs} TS
+                    {formCompliance.totalNaMarks > 0 ? ` · ${formCompliance.totalNaMarks} N/A` : ''} ·{' '}
+                    {formCompliance.activeWeeks}/4 minggu
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFormOpen(false)}
+                  aria-label="Tutup modal"
+                  className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* 2-Tab Navigation */}
+            <div
+              className={`px-5 py-2.5 border-b flex flex-wrap items-center gap-2 shrink-0 ${
+                isDark ? 'border-slate-800 bg-[#0E1B2E]' : 'border-[#E6EFF8] bg-white'
+              }`}
+            >
+              {[
+                { id: 'checklist' as const, label: '1. Tabel Ceklist Audit (93 Item · W1–W4)', Icon: ListChecks },
+                { id: 'signoff' as const, label: '2. Paraf Supervisi, Catatan & Pengesahan', Icon: ClipboardSignature },
+              ].map(({ id, label, Icon }) => {
+                const active = formTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setFormTab(id)}
+                    className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                        : isDark
+                          ? 'bg-slate-900 text-slate-300 border-slate-700 hover:border-sky-500/50'
+                          : 'bg-[#F8FBFE] text-slate-700 border-[#DCE7F3] hover:border-[#0054A6]/50'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                {formError && (
+                  <div className="text-xs font-medium text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3.5 py-2.5 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                {formTab === 'checklist' && (
+                  <div className="space-y-4">
+                    {/* Identitas Tenant & Tanggal Supervisi Week 1–4 */}
+                    <div
+                      className={`rounded-xl border p-4 space-y-3 ${
+                        isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-[#F8FBFE] border-[#DCE7F3]'
+                      }`}
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">Nama Tenant *</label>
+                          {!customTenantMode && tenants.length > 0 ? (
+                            <select
+                              required
+                              value={formData.namaTenant}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === '__CUSTOM__') {
+                                  setCustomTenantMode(true);
+                                  setFormData((prev) => ({ ...prev, namaTenant: '' }));
+                                  return;
+                                }
+                                const matched = tenants.find((t) => t.name === val);
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  namaTenant: val,
+                                  lokasiTenant: matched?.location || prev.lokasiTenant,
+                                  namaPicTenant: matched?.picName || prev.namaPicTenant,
+                                }));
+                              }}
+                              className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                            >
+                              {tenants.map((t) => (
+                                <option key={t.id} value={t.name}>
+                                  {t.name}
+                                </option>
+                              ))}
+                              <option value="__CUSTOM__">+ Ketik Nama Tenant Lainnya...</option>
+                            </select>
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                required
+                                value={formData.namaTenant}
+                                onChange={(e) =>
+                                  setFormData((prev) => ({ ...prev, namaTenant: e.target.value }))
+                                }
+                                placeholder="Nama tenant"
+                                className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                              />
+                              {tenants.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const first = tenants[0];
+                                    setCustomTenantMode(false);
+                                    if (first) {
+                                      setFormData((prev) => ({
+                                        ...prev,
+                                        namaTenant: first.name,
+                                        lokasiTenant: first.location,
+                                        namaPicTenant: first.picName,
+                                      }));
+                                    }
+                                  }}
+                                  className="h-9 px-2.5 rounded-lg border border-[#CBDCEB] dark:border-slate-700 text-[11px] font-semibold text-[#0054A6] dark:text-sky-300 shrink-0 cursor-pointer"
+                                >
+                                  Pilih
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">Periode Audit *</label>
+                          <input
+                            type="text"
+                            required
+                            value={formData.periodeAudit}
+                            onChange={(e) =>
+                              setFormData((prev) => ({ ...prev, periodeAudit: e.target.value }))
+                            }
+                            placeholder="Contoh: Desember 2026"
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">Nama PIC Tenant</label>
+                          <input
+                            type="text"
+                            value={formData.namaPicTenant}
+                            onChange={(e) =>
+                              setFormData((prev) => ({ ...prev, namaPicTenant: e.target.value }))
+                            }
+                            placeholder="Nama penanggung jawab tenant"
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">Lokasi Tenant *</label>
+                          <input
+                            type="text"
+                            list="ta-locations"
+                            required
+                            value={formData.lokasiTenant}
+                            onChange={(e) =>
+                              setFormData((prev) => ({ ...prev, lokasiTenant: e.target.value }))
+                            }
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                          <datalist id="ta-locations">
+                            {SAFETY_LOCATIONS.map((loc) => (
+                              <option key={loc} value={loc} />
+                            ))}
+                          </datalist>
+                        </div>
+                      </div>
+
+                      {/* Tanggal Supervisi Week 1–4 + Quick Fill */}
+                      <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        {TENANT_AUDIT_WEEKS.map((wk) => (
+                          <div
+                            key={wk.key}
+                            className={`rounded-lg border p-2.5 space-y-1.5 ${
+                              isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-[#DCE7F3]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-bold text-[#0054A6] dark:text-sky-300">
+                                {wk.label}
+                              </span>
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => fillWeekAllCompliant(wk.key)}
+                                  className="text-[10px] font-semibold text-[#00A651] hover:underline cursor-pointer"
+                                >
+                                  Semua S
+                                </button>
+                                <span className="text-slate-300 dark:text-slate-700">|</span>
+                                <button
+                                  type="button"
+                                  onClick={() => clearWeekMarks(wk.key)}
+                                  className="text-[10px] text-slate-400 hover:text-rose-500 cursor-pointer"
+                                >
+                                  Kosongkan
+                                </button>
+                              </div>
+                            </div>
+                            <input
+                              type="date"
+                              aria-label={`Tanggal supervisi ${wk.label}`}
+                              value={formData.weekDates[wk.key]}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  weekDates: { ...prev.weekDates, [wk.key]: e.target.value },
+                                }))
+                              }
+                              className={`w-full h-7 px-2 rounded border text-[11px] font-mono outline-none ${inputSurface}`}
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <p className={`text-[11px] leading-relaxed ${subtleText}`}>
+                        <strong>KETERANGAN:</strong> S = Sesuai · TS = Tidak Sesuai (wajib disertai bukti tindak lanjut
+                        perbaikan, maks. 2 minggu setelah temuan) · <strong>N/A</strong> = Tidak Tersedia / Not
+                        Available (tidak mengurangi skor kepatuhan). Baris berlatar kuning lembut = item tambahan hasil
+                        penyempurnaan. Geser tabel ke kiri/kanan atau gunakan tombol geser pada header kategori agar
+                        seluruh kolom tetap terbaca utuh.
+                      </p>
+                    </div>
+
+                    {/* Section Jump Filter */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSectionFilter('ALL')}
+                        className={`h-7 px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
+                          sectionFilter === 'ALL'
+                            ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                            : isDark
+                              ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                              : 'border-[#CBDCEB] text-slate-700 hover:bg-[#EFF6FC]'
+                        }`}
+                      >
+                        Semua (93)
+                      </button>
+                      {TENANT_AUDIT_SECTIONS.map((sec) => {
+                        const st = formCompliance.sectionStats[sec.id];
+                        const active = sectionFilter === sec.id;
+                        return (
+                          <button
+                            key={sec.id}
+                            type="button"
+                            onClick={() => setSectionFilter(sec.id)}
+                            className={`h-7 px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer whitespace-nowrap ${
+                              active
+                                ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                                : isDark
+                                  ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                  : 'border-[#CBDCEB] text-slate-700 hover:bg-[#EFF6FC]'
+                            }`}
+                          >
+                            {sec.shortTitle} ({st.totalItems})
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* 8-Section Weekly Audit Table */}
+                    {visibleSectionsInForm.map((sec) => {
+                      const secItems = TENANT_AUDIT_TEMPLATE_ITEMS.filter((t) => t.section === sec.id);
+                      const entryMap = new Map(formData.items.map((e) => [e.id, e]));
+                      const st = formCompliance.sectionStats[sec.id];
+
+                      const scrollKey = `create-${sec.id}`;
+
+                      return (
+                        <div
+                          key={sec.id}
+                          className={`rounded-xl border overflow-hidden ${
+                            isDark ? 'border-slate-800' : 'border-[#DCE7F3]'
+                          }`}
+                        >
+                          <div className="px-4 py-2 bg-[#008742] text-white flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-xs font-bold tracking-wide">{sec.title}</span>
+                              <span className="font-mono text-[11px] tabular-nums opacity-90 whitespace-nowrap">
+                                ({st.totalItems} item · {st.itemsWithTs} TS
+                                {st.naMarks > 0 ? ` · ${st.naMarks} N/A` : ''})
+                              </span>
+                            </div>
+                            <div className="inline-flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => slideSectionTable(scrollKey, -420)}
+                                aria-label={`Geser tabel ${sec.shortTitle} ke kiri`}
+                                className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                              >
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                                <span>Geser Kiri</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => slideSectionTable(scrollKey, 420)}
+                                aria-label={`Geser tabel ${sec.shortTitle} ke kanan`}
+                                className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                              >
+                                <span>Geser Kanan</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div
+                            ref={(el) => {
+                              sectionScrollRefs.current[scrollKey] = el;
+                            }}
+                            className="overflow-x-auto pb-1"
+                          >
+                            <table className="w-full text-left border-collapse min-w-[1480px] text-xs">
+                              <thead>
+                                <tr
+                                  className={`border-b text-[10px] font-semibold uppercase ${
+                                    isDark
+                                      ? 'bg-[#0B1728] border-slate-800 text-slate-300'
+                                      : 'bg-[#003B73] border-[#003B73] text-white'
+                                  }`}
+                                >
+                                  <th
+                                    className={`py-2 px-2.5 w-11 text-center md:sticky md:left-0 z-20 ${
+                                      isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
+                                    }`}
+                                  >
+                                    No
+                                  </th>
+                                  <th
+                                    className={`py-2 px-2.5 w-48 md:sticky md:left-11 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.2)] ${
+                                      isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
+                                    }`}
+                                  >
+                                    Item
+                                  </th>
+                                  <th className="py-2 px-2.5 w-64">Definisi / Kriteria Sesuai (S)</th>
+                                  {TENANT_AUDIT_WEEKS.map((wk) => (
+                                    <th key={wk.key} className="py-2 px-1.5 w-[108px] text-center">
+                                      <div>{wk.label}</div>
+                                      <div className="text-[9px] font-mono font-normal opacity-80">
+                                        {formatDateShortSlash(formData.weekDates[wk.key])} · S/TS/N/A
+                                      </div>
+                                    </th>
+                                  ))}
+                                  <th className="py-2 px-2.5 w-48">Temuan</th>
+                                  <th className="py-2 px-2.5 w-40 text-center">Dokumentasi Temuan</th>
+                                  <th className="py-2 px-2.5 w-52">Rencana Tindak Lanjut &amp; Batas Waktu</th>
+                                </tr>
+                              </thead>
+                              <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-200/80'}>
+                                {secItems.map((tpl) => {
+                                  const entry = entryMap.get(tpl.id) ?? {
+                                    id: tpl.id,
+                                    section: tpl.section,
+                                    w1: '',
+                                    w2: '',
+                                    w3: '',
+                                    w4: '',
+                                    temuan: '',
+                                    rencanaTindakLanjut: '',
+                                  };
+                                  const hasTs =
+                                    entry.w1 === 'TS' ||
+                                    entry.w2 === 'TS' ||
+                                    entry.w3 === 'TS' ||
+                                    entry.w4 === 'TS';
+
+                                  const rowSolidBg = hasTs
+                                    ? isDark
+                                      ? 'bg-[#251524]'
+                                      : 'bg-[#FFF5F5]'
+                                    : tpl.isAddedItem
+                                      ? isDark
+                                        ? 'bg-[#262014]'
+                                        : 'bg-[#FFFBEB]'
+                                      : isDark
+                                        ? 'bg-[#0F1E34]'
+                                        : 'bg-white';
+
+                                  return (
+                                    <tr key={tpl.id} className={rowSolidBg}>
+                                      <td
+                                        className={`py-2 px-2.5 text-center font-mono text-[11px] text-slate-500 md:sticky md:left-0 z-10 ${rowSolidBg}`}
+                                      >
+                                        {tpl.no}
+                                      </td>
+                                      <td
+                                        className={`py-2 px-2.5 font-semibold leading-snug md:sticky md:left-11 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${rowSolidBg}`}
+                                      >
+                                        <div>{tpl.item}</div>
+                                        {tpl.isAddedItem && (
+                                          <div className="text-[10px] font-medium text-amber-700 dark:text-amber-300 mt-0.5">
+                                            Item tambahan penyempurnaan
+                                          </div>
+                                        )}
+                                      </td>
+                                      <td className={`py-2 px-2.5 text-[11px] leading-snug ${subtleText}`}>
+                                        {tpl.criterion}
+                                      </td>
+                                      {TENANT_AUDIT_WEEKS.map((wk) => {
+                                        const val = entry[wk.key];
+                                        return (
+                                          <td key={wk.key} className="py-2 px-1 text-center whitespace-nowrap">
+                                            <div className="inline-flex items-center gap-0.5">
+                                              <button
+                                                type="button"
+                                                onClick={() => toggleWeekMark(tpl.id, wk.key, 'S')}
+                                                title="Sesuai"
+                                                className={`h-6 w-7 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                                                  val === 'S'
+                                                    ? 'bg-[#00A651] text-white border-[#00A651]'
+                                                    : isDark
+                                                      ? 'border-slate-700 text-slate-400 hover:border-emerald-500/60'
+                                                      : 'border-slate-300 text-slate-500 hover:border-[#00A651]'
+                                                }`}
+                                              >
+                                                S
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => toggleWeekMark(tpl.id, wk.key, 'TS')}
+                                                title="Tidak Sesuai"
+                                                className={`h-6 w-7 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                                                  val === 'TS'
+                                                    ? 'bg-amber-600 text-white border-amber-600'
+                                                    : isDark
+                                                      ? 'border-slate-700 text-slate-400 hover:border-amber-500/60'
+                                                      : 'border-slate-300 text-slate-500 hover:border-amber-500'
+                                                }`}
+                                              >
+                                                TS
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => toggleWeekMark(tpl.id, wk.key, 'NA')}
+                                                title="Tidak Tersedia / Not Available"
+                                                className={`h-6 px-1.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                                                  val === 'NA'
+                                                    ? 'bg-slate-600 text-white border-slate-600 dark:bg-slate-500 dark:border-slate-500'
+                                                    : isDark
+                                                      ? 'border-slate-700 text-slate-400 hover:border-slate-400'
+                                                      : 'border-slate-300 text-slate-500 hover:border-slate-500'
+                                                }`}
+                                              >
+                                                N/A
+                                              </button>
+                                            </div>
+                                          </td>
+                                        );
+                                      })}
+                                      <td className="py-2 px-2">
+                                        <input
+                                          type="text"
+                                          value={entry.temuan}
+                                          onChange={(e) =>
+                                            updateItemField(tpl.id, 'temuan', e.target.value)
+                                          }
+                                          placeholder={hasTs ? 'Jelaskan temuan TS...' : '-'}
+                                          className={`w-full h-7 px-2 rounded border text-[11px] outline-none ${inputSurface}`}
+                                        />
+                                      </td>
+                                      <td className="py-2 px-2 text-center">
+                                        {entry.dokumentasiTemuan ? (
+                                          <div className="inline-flex items-center gap-1.5 justify-center">
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setPreviewPhoto({
+                                                  src: entry.dokumentasiTemuan!,
+                                                  title: `${tpl.no}. ${tpl.item}`,
+                                                  fileName: entry.dokumentasiTemuanName,
+                                                })
+                                              }
+                                              title={entry.dokumentasiTemuanName || 'Lihat dokumentasi temuan'}
+                                              className="relative group w-11 h-8 rounded overflow-hidden border border-[#CBDCEB] dark:border-slate-700 shrink-0 cursor-pointer"
+                                            >
+                                              <img
+                                                src={entry.dokumentasiTemuan}
+                                                alt={`Dokumentasi ${tpl.item}`}
+                                                className="w-full h-full object-cover"
+                                              />
+                                              <span className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                                <ZoomIn className="w-3.5 h-3.5" />
+                                              </span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => triggerFindingPhotoPicker(tpl.id)}
+                                              aria-label={`Ganti foto dokumentasi ${tpl.item}`}
+                                              title="Ganti foto"
+                                              className={`h-7 w-7 rounded border inline-flex items-center justify-center cursor-pointer ${
+                                                isDark
+                                                  ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                                  : 'border-[#CBDCEB] text-[#0054A6] hover:bg-[#EFF6FC]'
+                                              }`}
+                                            >
+                                              <Camera className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => removeFindingPhoto(tpl.id)}
+                                              aria-label={`Hapus foto dokumentasi ${tpl.item}`}
+                                              title="Hapus foto"
+                                              className="h-7 w-7 rounded border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-300 inline-flex items-center justify-center cursor-pointer"
+                                            >
+                                              <X className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => triggerFindingPhotoPicker(tpl.id)}
+                                            className={`h-7 px-2.5 rounded border text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                                              hasTs
+                                                ? isDark
+                                                  ? 'border-amber-600/70 bg-amber-950/40 text-amber-200 hover:bg-amber-900/50'
+                                                  : 'border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                                : isDark
+                                                  ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                                                  : 'border-[#CBDCEB] bg-white text-[#0054A6] hover:bg-[#EFF6FC]'
+                                            }`}
+                                          >
+                                            <Camera className="w-3 h-3 shrink-0" />
+                                            <span>Upload Foto</span>
+                                          </button>
+                                        )}
+                                      </td>
+                                      <td className="py-2 px-2">
+                                        <input
+                                          type="text"
+                                          value={entry.rencanaTindakLanjut}
+                                          onChange={(e) =>
+                                            updateItemField(
+                                              tpl.id,
+                                              'rencanaTindakLanjut',
+                                              e.target.value
+                                            )
+                                          }
+                                          placeholder={hasTs ? 'RTL & target maks. 2 mgg...' : '-'}
+                                          className={`w-full h-7 px-2 rounded border text-[11px] outline-none ${inputSurface}`}
+                                        />
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {formTab === 'signoff' && (
+                  <div className="space-y-5">
+                    {/* Paraf Supervisi Matrix (Page 11) */}
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wide text-[#0054A6] dark:text-sky-300">
+                        Paraf Penanggung Jawab Tenant &amp; Paraf Supervisi (Week 1–4)
+                      </h4>
+                      <div className="overflow-x-auto rounded-xl border border-[#DCE7F3] dark:border-slate-800">
+                        <table className="w-full text-left border-collapse min-w-[600px] text-xs">
+                          <thead>
+                            <tr
+                              className={`border-b text-[10px] font-semibold uppercase ${
+                                isDark
+                                  ? 'bg-slate-900/70 border-slate-800 text-slate-400'
+                                  : 'bg-[#F4F9FD] border-[#DCE7F3] text-[#003B73]'
+                              }`}
+                            >
+                              <th className="py-2.5 px-3 w-56">Pihak Supervisi</th>
+                              {TENANT_AUDIT_WEEKS.map((wk) => (
+                                <th key={wk.key} className="py-2.5 px-2 text-center">
+                                  {wk.label}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {(
+                              [
+                                { field: 'parafPjTenant' as const, label: 'Paraf Penanggung Jawab Tenant' },
+                                { field: 'parafFms' as const, label: 'Paraf Supervisi — FMS' },
+                                { field: 'parafGa' as const, label: 'Paraf Supervisi — GA' },
+                                { field: 'parafK3l' as const, label: 'Paraf Supervisi — HSE' },
+                              ] as const
+                            ).map((row) => (
+                              <tr key={row.field}>
+                                <td className="py-2 px-3 font-semibold">{row.label}</td>
+                                {TENANT_AUDIT_WEEKS.map((wk) => (
+                                  <td key={wk.key} className="py-2 px-2">
+                                    <input
+                                      type="text"
+                                      value={formData[row.field][wk.key]}
+                                      onChange={(e) =>
+                                        setFormData((prev) => ({
+                                          ...prev,
+                                          [row.field]: {
+                                            ...prev[row.field],
+                                            [wk.key]: e.target.value,
+                                          },
+                                        }))
+                                      }
+                                      placeholder="Inisial / Nama"
+                                      className={`w-full h-7 px-2 rounded border text-[11px] text-center outline-none ${inputSurface}`}
+                                    />
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Catatan Tambahan / Temuan Lainnya */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wide text-[#008742] dark:text-emerald-400 mb-1.5">
+                        Catatan Tambahan / Temuan Lainnya
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={formData.catatanTambahan}
+                        onChange={(e) =>
+                          setFormData((prev) => ({ ...prev, catatanTambahan: e.target.value }))
+                        }
+                        placeholder="Catatan tambahan audit tenant atau ringkasan progres perbaikan..."
+                        className={`w-full p-3 rounded-xl border text-xs outline-none ${inputSurface}`}
+                      />
+                    </div>
+
+                    {/* Pelaksana & Menyetujui */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1">1. Pelaksana FMS</label>
+                        <input
+                          type="text"
+                          value={formData.pelaksanaFms}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, pelaksanaFms: e.target.value }))
+                          }
+                          className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1">2. Pelaksana GA</label>
+                        <input
+                          type="text"
+                          value={formData.pelaksanaGa}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, pelaksanaGa: e.target.value }))
+                          }
+                          className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1">3. Pelaksana HSE</label>
+                        <input
+                          type="text"
+                          value={formData.pelaksanaK3l}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, pelaksanaK3l: e.target.value }))
+                          }
+                          className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1">
+                          Menyetujui (Kadept FMSGA)
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.menyetujuiKadept}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, menyetujuiKadept: e.target.value }))
+                          }
+                          className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Optional Evidence Attachment */}
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Lampiran Bukti Tindak Lanjut / Scan Ceklist PDF (Opsional, maks. 5 MB)
+                      </label>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+                        onChange={(e) => handleAttachmentUpload(e.target.files?.[0])}
+                        className="hidden"
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className={`min-h-[36px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                            isDark
+                              ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+                              : 'border-[#CBDCEB] bg-white text-[#0054A6] hover:bg-[#EFF6FC]'
+                          }`}
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{attachment ? 'Ganti Lampiran' : 'Unggah Dokumen / Foto'}</span>
+                        </button>
+                        {attachment && (
+                          <span className="text-xs font-medium text-[#00A651] dark:text-emerald-400 inline-flex items-center gap-1.5">
+                            <Paperclip className="w-3.5 h-3.5" />
+                            <span>{attachment.fileName}</span>
+                            <button
+                              type="button"
+                              onClick={() => setAttachment(undefined)}
+                              className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                              aria-label="Hapus lampiran"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Sticky Footer */}
+              <div
+                className={`px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 shrink-0 ${
+                  isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
+                }`}
+              >
+                <span className={`text-[11px] ${subtleText}`}>
+                  Kepatuhan:{' '}
+                  <strong className="font-mono text-[#00A651] dark:text-emerald-400">
+                    {formCompliance.pct}% ({formCompliance.totalSMarks}/{formCompliance.totalApplicableMarks})
+                  </strong>{' '}
+                  · {formCompliance.itemsWithTs} item Tidak Sesuai (TS)
+                  {formCompliance.totalNaMarks > 0 ? ` · ${formCompliance.totalNaMarks} N/A` : ''}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormOpen(false)}
+                    className="min-h-[38px] px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting ? 'Menyimpan...' : 'Simpan Ceklist Audit Tenant'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* DETAIL / OFFICIAL AUDIT FORM VIEWER MODAL                             */}
+      {/* ===================================================================== */}
+      {inspectRecord && inspectAuditData && inspectCompliance && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Detail Audit Tenant ${inspectRecord.code}`}
+        >
+          <div
+            className={`rounded-2xl border w-full max-w-[96vw] xl:max-w-[1440px] shadow-2xl my-auto overflow-hidden flex flex-col max-h-[94vh] ${cardSurface}`}
+          >
+            {/* Header */}
+            <div
+              className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0 ${
+                isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
+              }`}
+            >
+              <div>
+                <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
+                  {inspectRecord.code} · Periode {inspectAuditData.periodeAudit} ·{' '}
+                  {inspectAuditData.lokasiTenant}
+                </p>
+                <h3 className="font-display font-bold text-base sm:text-lg mt-0.5">
+                  Ceklist Audit Keselamatan &amp; Kepatuhan — {inspectAuditData.namaTenant}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPrintReport(buildTenantAuditDetailReport(inspectRecord, user.name))
+                  }
+                  className="h-8 px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>Export Ceklist Tenant</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInspectRecord(null)}
+                  aria-label="Tutup detail"
+                  className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Detail Tab Switcher */}
+            <div
+              className={`px-5 py-2.5 border-b flex flex-wrap items-center gap-2 shrink-0 ${
+                isDark ? 'border-slate-800 bg-[#0E1B2E]' : 'border-[#E6EFF8] bg-white'
+              }`}
+            >
+              {[
+                { id: 'checklist' as const, label: '1. Tabel Ceklist Audit (93 Item · W1–W4)', Icon: ListChecks },
+                { id: 'signoff' as const, label: '2. Paraf Supervisi, Catatan & Pengesahan', Icon: ClipboardSignature },
+              ].map(({ id, label, Icon }) => {
+                const active = detailTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setDetailTab(id)}
+                    className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                        : isDark
+                          ? 'bg-slate-900 text-slate-300 border-slate-700 hover:border-sky-500/50'
+                          : 'bg-[#F8FBFE] text-slate-700 border-[#DCE7F3] hover:border-[#0054A6]/50'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Body */}
+            <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+              {detailTab === 'checklist' && (
+                <div className="space-y-4">
+                  {/* Tenant Identity & Week Summary */}
+                  <div
+                    className={`rounded-xl border p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 ${
+                      isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-[#F8FBFE] border-[#DCE7F3]'
+                    }`}
+                  >
+                    <div>
+                      <p className={subtleText}>Nama Tenant</p>
+                      <p className="font-semibold mt-0.5">{inspectAuditData.namaTenant}</p>
+                    </div>
+                    <div>
+                      <p className={subtleText}>Periode Audit</p>
+                      <p className="font-semibold mt-0.5">{inspectAuditData.periodeAudit}</p>
+                    </div>
+                    <div>
+                      <p className={subtleText}>Nama PIC Tenant</p>
+                      <p className="font-semibold mt-0.5">{inspectAuditData.namaPicTenant || '-'}</p>
+                    </div>
+                    <div>
+                      <p className={subtleText}>Lokasi Tenant</p>
+                      <p className="font-semibold mt-0.5">{inspectAuditData.lokasiTenant}</p>
+                    </div>
+                  </div>
+
+                  {/* Weekly Score Strip */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {TENANT_AUDIT_WEEKS.map((wk) => {
+                      const ws = inspectCompliance.weekStats[wk.key];
+                      const dt = inspectAuditData.weekDates[wk.key];
+                      return (
+                        <div
+                          key={wk.key}
+                          className={`rounded-lg border p-3 ${
+                            isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#DCE7F3] bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-[#0054A6] dark:text-sky-300">
+                              {wk.label}
+                            </span>
+                            <span className={`font-mono text-[10px] ${subtleText}`}>
+                              {dt ? formatDateId(dt) : 'Belum supervisi'}
+                            </span>
+                          </div>
+                          <p className="font-mono text-base font-bold mt-1 tabular-nums">
+                            {ws.filled === 0 ? (
+                              <span className={subtleText}>-</span>
+                            ) : (
+                              <span
+                                className={
+                                  ws.tsCount === 0
+                                    ? 'text-[#00A651] dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-300'
+                                }
+                              >
+                                {ws.sCount}/{ws.sCount + ws.tsCount} ({ws.pct}%)
+                              </span>
+                            )}
+                          </p>
+                          <p className={`text-[10px] ${subtleText}`}>
+                            {ws.filled === 0
+                              ? 'Menunggu jadwal'
+                              : `${ws.tsCount} TS${ws.naCount > 0 ? ` · ${ws.naCount} N/A` : ''}`}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Filter Chips */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { id: 'ALL' as const, label: 'Semua (93)' },
+                      {
+                        id: 'TS_ONLY' as const,
+                        label: `Temuan TS Saja (${inspectCompliance.itemsWithTs})`,
+                      },
+                      { id: 'ADDED_ONLY' as const, label: 'Item Tambahan Revisi (9)' },
+                      ...TENANT_AUDIT_SECTIONS.map((s) => ({ id: s.id, label: s.shortTitle })),
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setDetailSectionFilter(tab.id)}
+                        className={`h-7 px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
+                          detailSectionFilter === tab.id
+                            ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                            : isDark
+                              ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                              : 'border-[#CBDCEB] text-slate-700 hover:bg-[#EFF6FC]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Sections Table */}
+                  {TENANT_AUDIT_SECTIONS.filter(
+                    (s) =>
+                      detailSectionFilter === 'ALL' ||
+                      detailSectionFilter === 'TS_ONLY' ||
+                      detailSectionFilter === 'ADDED_ONLY' ||
+                      detailSectionFilter === s.id
+                  ).map((sec) => {
+                    const entryMap = new Map(inspectAuditData.items.map((e) => [e.id, e]));
+                    const secItems = TENANT_AUDIT_TEMPLATE_ITEMS.filter((t) => {
+                      if (t.section !== sec.id) return false;
+                      if (detailSectionFilter === 'ADDED_ONLY') return Boolean(t.isAddedItem);
+                      if (detailSectionFilter === 'TS_ONLY') {
+                        const e = entryMap.get(t.id);
+                        return Boolean(
+                          e && (e.w1 === 'TS' || e.w2 === 'TS' || e.w3 === 'TS' || e.w4 === 'TS')
+                        );
+                      }
+                      return true;
+                    });
+                    if (secItems.length === 0) return null;
+
+                    const detailScrollKey = `detail-${sec.id}`;
+                    return (
+                      <div
+                        key={sec.id}
+                        className={`rounded-xl border overflow-hidden ${
+                          isDark ? 'border-slate-800' : 'border-[#DCE7F3]'
+                        }`}
+                      >
+                        <div className="px-4 py-2 bg-[#008742] text-white flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-xs">{sec.title}</span>
+                          <div className="inline-flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => slideSectionTable(detailScrollKey, -400)}
+                              aria-label={`Geser tabel detail ${sec.shortTitle} ke kiri`}
+                              className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" />
+                              <span>Geser Kiri</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => slideSectionTable(detailScrollKey, 400)}
+                              aria-label={`Geser tabel detail ${sec.shortTitle} ke kanan`}
+                              className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                            >
+                              <span>Geser Kanan</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <div
+                          ref={(el) => {
+                            sectionScrollRefs.current[detailScrollKey] = el;
+                          }}
+                          className="overflow-x-auto pb-1"
+                        >
+                          <table className="w-full text-left border-collapse min-w-[1240px] text-xs">
+                            <thead>
+                              <tr
+                                className={`border-b text-[10px] font-semibold uppercase ${
+                                  isDark
+                                    ? 'bg-[#0B1728] border-slate-800 text-slate-300'
+                                    : 'bg-[#003B73] border-[#003B73] text-white'
+                                }`}
+                              >
+                                <th
+                                  className={`py-2 px-2.5 w-11 text-center md:sticky md:left-0 z-20 ${
+                                    isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
+                                  }`}
+                                >
+                                  No
+                                </th>
+                                <th
+                                  className={`py-2 px-2.5 w-48 md:sticky md:left-11 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.2)] ${
+                                    isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
+                                  }`}
+                                >
+                                  Item
+                                </th>
+                                <th className="py-2 px-2.5 w-64">Definisi / Kriteria Sesuai (S)</th>
+                                {TENANT_AUDIT_WEEKS.map((wk) => (
+                                  <th key={wk.key} className="py-2 px-2 w-16 text-center">
+                                    <div>{wk.shortLabel}</div>
+                                    <div className="text-[9px] font-mono font-normal opacity-80">
+                                      {formatDateShortSlash(inspectAuditData.weekDates[wk.key])}
+                                    </div>
+                                  </th>
+                                ))}
+                                <th className="py-2 px-2.5 w-48">Temuan</th>
+                                <th className="py-2 px-2.5 w-40 text-center">Dokumentasi Temuan</th>
+                                <th className="py-2 px-2.5 w-52">Rencana Tindak Lanjut &amp; Batas Waktu</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                              {secItems.map((tpl) => {
+                                const entry = entryMap.get(tpl.id);
+                                const hasTs = Boolean(
+                                  entry &&
+                                    (entry.w1 === 'TS' ||
+                                      entry.w2 === 'TS' ||
+                                      entry.w3 === 'TS' ||
+                                      entry.w4 === 'TS')
+                                );
+                                const detailRowBg = hasTs
+                                  ? isDark
+                                    ? 'bg-[#251524]'
+                                    : 'bg-[#FFF5F5]'
+                                  : tpl.isAddedItem
+                                    ? isDark
+                                      ? 'bg-[#262014]'
+                                      : 'bg-[#FFFBEB]'
+                                    : isDark
+                                      ? 'bg-[#0F1E34]'
+                                      : 'bg-white';
+                                return (
+                                  <tr key={tpl.id} className={detailRowBg}>
+                                    <td
+                                      className={`py-2 px-2.5 text-center font-mono text-slate-500 md:sticky md:left-0 z-10 ${detailRowBg}`}
+                                    >
+                                      {tpl.no}
+                                    </td>
+                                    <td
+                                      className={`py-2 px-2.5 font-semibold leading-snug md:sticky md:left-11 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${detailRowBg}`}
+                                    >
+                                      {tpl.item}
+                                    </td>
+                                    <td className={`py-2 px-2.5 text-[11px] leading-snug ${subtleText}`}>
+                                      {tpl.criterion}
+                                    </td>
+                                    {TENANT_AUDIT_WEEKS.map((wk) => {
+                                      const val = entry ? entry[wk.key] : '';
+                                      return (
+                                        <td
+                                          key={wk.key}
+                                          className="py-2 px-2 text-center font-mono font-bold whitespace-nowrap"
+                                        >
+                                          {val === 'S' ? (
+                                            <span className="text-[#00A651] dark:text-emerald-400 inline-flex items-center gap-0.5">
+                                              <Check className="w-3.5 h-3.5" />
+                                              S
+                                            </span>
+                                          ) : val === 'TS' ? (
+                                            <span className="text-amber-600 dark:text-amber-300">TS</span>
+                                          ) : val === 'NA' ? (
+                                            <span className="text-slate-500 dark:text-slate-400">N/A</span>
+                                          ) : (
+                                            <span className="text-slate-400">-</span>
+                                          )}
+                                        </td>
+                                      );
+                                    })}
+                                    <td className="py-2 px-2.5 text-[11px]">
+                                      {entry?.temuan || '-'}
+                                    </td>
+                                    <td className="py-2 px-2.5 text-center">
+                                      {entry?.dokumentasiTemuan ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPreviewPhoto({
+                                              src: entry.dokumentasiTemuan!,
+                                              title: `${tpl.no}. ${tpl.item}`,
+                                              fileName: entry.dokumentasiTemuanName,
+                                            })
+                                          }
+                                          className="inline-flex flex-col items-center gap-1 group cursor-pointer"
+                                          title="Klik untuk memperbesar foto dokumentasi temuan"
+                                        >
+                                          <div className="relative w-16 h-11 rounded overflow-hidden border border-[#CBDCEB] dark:border-slate-700">
+                                            <img
+                                              src={entry.dokumentasiTemuan}
+                                              alt={`Dokumentasi ${tpl.item}`}
+                                              className="w-full h-full object-cover"
+                                            />
+                                            <span className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                              <ZoomIn className="w-4 h-4" />
+                                            </span>
+                                          </div>
+                                          {entry.dokumentasiTemuanName && (
+                                            <span className="text-[10px] text-[#0054A6] dark:text-sky-300 max-w-[110px] truncate">
+                                              {entry.dokumentasiTemuanName}
+                                            </span>
+                                          )}
+                                        </button>
+                                      ) : (
+                                        <span className={subtleText}>-</span>
+                                      )}
+                                    </td>
+                                    <td className="py-2 px-2.5 text-[11px]">
+                                      {entry?.rencanaTindakLanjut || '-'}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {detailTab === 'signoff' && (
+                <div className="space-y-5">
+                  {inspectRecord.attachment && (
+                    <div
+                      className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
+                        isDark ? 'border-slate-800 bg-slate-900/60' : 'border-[#DCE7F3] bg-[#F8FBFE]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Paperclip className="w-4 h-4 text-[#0054A6] shrink-0" />
+                        <div>
+                          <p className="font-semibold truncate">{inspectRecord.attachment.fileName}</p>
+                          <p className={`text-[11px] ${subtleText}`}>
+                            Lampiran dokumen Ceklist Audit Tenant Revisi / bukti tindak lanjut
+                          </p>
+                        </div>
+                      </div>
+                      <a
+                        href={inspectRecord.attachment.dataUrl}
+                        download={inspectRecord.attachment.fileName}
+                        className="min-h-[34px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Unduh Dokumen</span>
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Paraf Supervisi Table */}
+                  <div className="overflow-x-auto rounded-xl border border-[#DCE7F3] dark:border-slate-800">
+                    <table className="w-full text-left border-collapse min-w-[540px] text-xs">
+                      <thead>
+                        <tr
+                          className={`border-b text-[10px] font-semibold uppercase ${
+                            isDark
+                              ? 'bg-slate-900/70 border-slate-800 text-slate-400'
+                              : 'bg-[#F4F9FD] border-[#DCE7F3] text-[#003B73]'
+                          }`}
+                        >
+                          <th className="py-2.5 px-3">Paraf Supervisi</th>
+                          {TENANT_AUDIT_WEEKS.map((wk) => (
+                            <th key={wk.key} className="py-2.5 px-3 text-center">
+                              {wk.label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {(
+                          [
+                            { field: 'parafPjTenant' as const, label: 'Paraf Penanggung Jawab Tenant' },
+                            { field: 'parafFms' as const, label: 'Paraf Supervisi — FMS' },
+                            { field: 'parafGa' as const, label: 'Paraf Supervisi — GA' },
+                            { field: 'parafK3l' as const, label: 'Paraf Supervisi — HSE' },
+                          ] as const
+                        ).map((row) => (
+                          <tr key={row.field}>
+                            <td className="py-2.5 px-3 font-semibold">{row.label}</td>
+                            {TENANT_AUDIT_WEEKS.map((wk) => (
+                              <td key={wk.key} className="py-2.5 px-3 text-center">
+                                {inspectAuditData[row.field][wk.key] || '-'}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Catatan Tambahan */}
+                  <div className="rounded-xl border border-[#DCE7F3] dark:border-slate-800 overflow-hidden">
+                    <div className="px-4 py-2 bg-[#008742] text-white font-bold text-xs">
+                      CATATAN TAMBAHAN / TEMUAN LAINNYA
+                    </div>
+                    <p className="p-4 leading-relaxed whitespace-pre-line">
+                      {inspectAuditData.catatanTambahan || 'Tidak ada catatan tambahan.'}
+                    </p>
+                  </div>
+
+                  {/* Pengesahan */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <div className="space-y-1">
+                      <p className={`font-semibold ${subtleText}`}>Pelaksana,</p>
+                      <p>1. FMS : <strong>{inspectAuditData.pelaksanaFms || '-'}</strong></p>
+                      <p>2. GA : <strong>{inspectAuditData.pelaksanaGa || '-'}</strong></p>
+                      <p>3. HSE : <strong>{inspectAuditData.pelaksanaK3l || '-'}</strong></p>
+                    </div>
+                    <div className="sm:text-right space-y-1">
+                      <p className={`font-semibold ${subtleText}`}>Menyetujui,</p>
+                      <p className="pt-4 font-bold">{inspectAuditData.menyetujuiKadept || 'Suwari'}</p>
+                      <p className={subtleText}>Kadept FMSGA</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Verification Bar */}
+              {canVerify && (
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <input
+                    type="text"
+                    value={verifyNote}
+                    onChange={(e) => setVerifyNote(e.target.value)}
+                    placeholder="Catatan verifikasi tindak lanjut tenant..."
+                    className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                  />
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={verifying}
+                      onClick={() => handleVerify('Perlu Tindak Lanjut')}
+                      className="min-h-[36px] px-3.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    >
+                      Tandai Perlu Tindak Lanjut
+                    </button>
+                    <button
+                      type="button"
+                      disabled={verifying}
+                      onClick={() => handleVerify('Sesuai')}
+                      className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Verifikasi Sesuai / Selesai</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shared hidden file input for per-row Dokumentasi Temuan photo upload */}
+      <input
+        ref={findingPhotoInputRef}
+        type="file"
+        accept="image/*"
+        onChange={(e) => void handleFindingPhotoSelected(e.target.files?.[0])}
+        className="hidden"
+      />
+
+      {/* Full-size Photo Lightbox Modal */}
+      {previewPhoto && (
+        <div
+          className="fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau Dokumentasi Temuan ${previewPhoto.title}`}
+          onClick={() => setPreviewPhoto(null)}
+        >
+          <div
+            className={`rounded-2xl border max-w-3xl w-full overflow-hidden shadow-2xl ${cardSurface}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className={`px-4 py-3 border-b flex items-center justify-between gap-3 ${
+                isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-[#0054A6] dark:text-sky-400">
+                  Dokumentasi Temuan Audit Tenant
+                </p>
+                <h4 className="font-display font-bold text-sm truncate">{previewPhoto.title}</h4>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewPhoto.src}
+                  download={previewPhoto.fileName || 'dokumentasi-temuan-tenant.jpg'}
+                  className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewPhoto(null)}
+                  aria-label="Tutup pratinjau foto"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-4 bg-slate-950/90 flex items-center justify-center max-h-[75vh]">
+              <img
+                src={previewPhoto.src}
+                alt={previewPhoto.title}
+                className="max-h-[68vh] w-auto object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADD / EDIT TENANT MODAL */}
+      {tenantModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingTenant ? 'Edit Data Tenant' : 'Tambah Tenant Baru'}
+        >
+          <div className={`rounded-2xl border w-full max-w-lg shadow-2xl my-auto overflow-hidden ${cardSurface}`}>
+            <div
+              className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${
+                isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
+              }`}
+            >
+              <div>
+                <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
+                  Daftar Tenant · Mayapada Hospital Kuningan
+                </p>
+                <h3 className="font-display font-bold text-base sm:text-lg">
+                  {editingTenant ? `Edit Tenant: ${editingTenant.name}` : 'Tambah Tenant Baru'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTenantModalOpen(false)}
+                aria-label="Tutup modal tenant"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTenant} className="p-5 space-y-4">
+              {tenantFormError && (
+                <div className="text-xs font-medium text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3.5 py-2.5 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{tenantFormError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[11px] font-semibold mb-1">Nama Tenant *</label>
+                <input
+                  type="text"
+                  required
+                  value={tenantForm.name}
+                  onChange={(e) => setTenantForm((prev) => ({ ...prev, name: e.target.value }))}
+                  placeholder="Contoh: Starbucks / Indomaret / Kantin Karyawan"
+                  className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Kategori Usaha</label>
+                  <select
+                    value={tenantForm.category}
+                    onChange={(e) =>
+                      setTenantForm((prev) => ({ ...prev, category: e.target.value }))
+                    }
+                    className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                  >
+                    {TENANT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Status Operasional</label>
+                  <select
+                    value={tenantForm.status}
+                    onChange={(e) =>
+                      setTenantForm((prev) => ({
+                        ...prev,
+                        status: e.target.value as 'Aktif' | 'Nonaktif',
+                      }))
+                    }
+                    className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                  >
+                    <option value="Aktif">Aktif</option>
+                    <option value="Nonaktif">Nonaktif</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold mb-1">Lokasi Tenant *</label>
+                <input
+                  type="text"
+                  list="tenant-dir-locations"
+                  required
+                  value={tenantForm.location}
+                  onChange={(e) =>
+                    setTenantForm((prev) => ({ ...prev, location: e.target.value }))
+                  }
+                  placeholder="Contoh: Area Tenant Lobi Lantai 1"
+                  className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                />
+                <datalist id="tenant-dir-locations">
+                  <option value="Area Tenant Lobi Lantai 1" />
+                  <option value="Area Tenant Lantai Ground" />
+                  <option value="Area Dapur & Gizi Lower Ground" />
+                  {SAFETY_LOCATIONS.map((loc) => (
+                    <option key={loc} value={loc} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold mb-1">Nama PIC Tenant</label>
+                <input
+                  type="text"
+                  value={tenantForm.picName}
+                  onChange={(e) =>
+                    setTenantForm((prev) => ({ ...prev, picName: e.target.value }))
+                  }
+                  placeholder="Nama penanggung jawab tenant"
+                  className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setTenantModalOpen(false)}
+                  className="min-h-[38px] px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingTenant}
+                  className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  {savingTenant
+                    ? 'Menyimpan...'
+                    : editingTenant
+                      ? 'Simpan Perubahan'
+                      : 'Tambahkan Tenant'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});

@@ -1,0 +1,407 @@
+import { useEffect, useRef, useState } from 'react';
+import { FileDown, FileSpreadsheet, FileText, Loader2, PenTool, X } from 'lucide-react';
+import {
+  DEFAULT_REPORT_SIGNATORIES,
+  REPORT_VERIFICATION_NOTE_BODY,
+  REPORT_VERIFICATION_NOTE_TITLE,
+  downloadExcelReport,
+  downloadPdfFromPreviewElement,
+  downloadWordReport,
+  resolvePngLogoDataUrl,
+  type PrintableReportData,
+  type ReportTemplateStyle,
+} from '../utils/exportHelpers';
+import { DigitalSignatureModal, SignatureImageOrText } from './DigitalSignaturePad';
+import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+
+interface ReportExportModalProps {
+  report: PrintableReportData | null;
+  customLogoUrl?: string | null;
+  onClose: () => void;
+}
+
+export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExportModalProps) {
+  const [templateStyle, setTemplateStyle] = useState<ReportTemplateStyle>('lengkap');
+  const [editableTitle, setEditableTitle] = useState('');
+  const [resolvedLogoUrl, setResolvedLogoUrl] = useState<string>(
+    customLogoUrl || OFFICIAL_MAYAPADA_LOGO_URL
+  );
+  const [exportingFormat, setExportingFormat] = useState<'pdf' | 'word' | 'excel' | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [sigOverrides, setSigOverrides] = useState<Record<number, string>>({});
+  const [activeSignIdx, setActiveSignIdx] = useState<number | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (report) {
+      setEditableTitle(report.title);
+      setTemplateStyle('lengkap');
+      setExportError(null);
+      setSigOverrides({});
+      setActiveSignIdx(null);
+    }
+  }, [report]);
+
+  useEffect(() => {
+    let active = true;
+    const src = customLogoUrl || OFFICIAL_MAYAPADA_LOGO_URL;
+    resolvePngLogoDataUrl(src).then((pngDataUrl) => {
+      if (active) setResolvedLogoUrl(pngDataUrl);
+    });
+    return () => {
+      active = false;
+    };
+  }, [customLogoUrl]);
+
+  if (!report) return null;
+
+  const visibleRows = templateStyle === 'ringkas' ? report.rows.slice(0, 10) : report.rows;
+
+  const baseSignatories =
+    report.signatories && report.signatories.length > 0
+      ? report.signatories
+      : DEFAULT_REPORT_SIGNATORIES;
+
+  const signatories = baseSignatories.map((sig, idx) => ({
+    ...sig,
+    signatureDataUrl: sigOverrides[idx] ?? sig.signatureDataUrl,
+  }));
+
+  const finalReport: PrintableReportData = {
+    ...report,
+    title: editableTitle.trim() || report.title,
+    rows: visibleRows,
+    signatories,
+  };
+
+  const handleDownloadExcel = async () => {
+    setExportingFormat('excel');
+    setExportError(null);
+    try {
+      await downloadExcelReport(finalReport, {
+        customTitle: finalReport.title,
+        customLogoUrl: resolvedLogoUrl,
+        templateStyle,
+        totalRowCount: report.rows.length,
+      });
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : 'Gagal membuat file Excel (.xlsx).'
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const handleDownloadWord = async () => {
+    setExportingFormat('word');
+    setExportError(null);
+    try {
+      await downloadWordReport(finalReport, resolvedLogoUrl, finalReport.title, {
+        templateStyle,
+        totalRowCount: report.rows.length,
+      });
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : 'Gagal membuat file Word (.docx).'
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!sheetRef.current) return;
+    setExportingFormat('pdf');
+    setExportError(null);
+    try {
+      await downloadPdfFromPreviewElement(
+        sheetRef.current,
+        finalReport.filenameBase,
+        finalReport.headers.length
+      );
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : 'Gagal membuat file PDF. Coba ulangi beberapa saat lagi.'
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 flex justify-center items-start"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pratinjau & Ekspor Laporan Resmi HSE"
+    >
+      <div className="w-full max-w-6xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden print-only-sheet">
+        {/* Preview Toolbar (hidden when printing) */}
+        <div className="no-print px-5 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                Pratinjau &amp; Ekspor Laporan Resmi
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Hasil unduhan PDF, Word (.docx), dan Excel (.xlsx) mengikuti tampilan pratinjau dokumen di bawah secara utuh.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={exportingFormat !== null}
+                onClick={handleDownloadExcel}
+                className="min-h-[38px] px-3.5 rounded-lg border border-[#00A651]/35 bg-[#00A651]/10 hover:bg-[#00A651]/20 disabled:opacity-60 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                {exportingFormat === 'excel' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#00A651]" />
+                ) : (
+                  <FileSpreadsheet className="w-4 h-4 text-[#00A651] dark:text-emerald-400" />
+                )}
+                <span>{exportingFormat === 'excel' ? 'Menyiapkan Excel...' : 'Excel (.XLSX)'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={exportingFormat !== null}
+                onClick={handleDownloadWord}
+                className="min-h-[38px] px-3.5 rounded-lg border border-[#0054A6]/35 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 disabled:opacity-60 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                {exportingFormat === 'word' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#0054A6]" />
+                ) : (
+                  <FileText className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+                )}
+                <span>{exportingFormat === 'word' ? 'Menyiapkan Word...' : 'Word (.DOCX)'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={exportingFormat !== null}
+                onClick={handleDownloadPdf}
+                className="min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                {exportingFormat === 'pdf' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <FileDown className="w-4 h-4" />
+                )}
+                <span>{exportingFormat === 'pdf' ? 'Menyiapkan PDF...' : 'Simpan PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup pratinjau laporan"
+                className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {exportError && (
+            <div className="rounded-lg px-3.5 py-2 bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-xs font-medium text-[#003B73] dark:text-sky-200">
+              {exportError}
+            </div>
+          )}
+
+          {/* Template Controls & Editable Report Title */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+            <div className="md:col-span-7">
+              <label htmlFor="preview-report-title" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                Judul Laporan Resmi
+              </label>
+              <input
+                id="preview-report-title"
+                type="text"
+                value={editableTitle}
+                onChange={(e) => setEditableTitle(e.target.value)}
+                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+              />
+            </div>
+            <div className="md:col-span-5">
+              <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Template Dokumen</p>
+              <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800">
+                {(
+                  [
+                    { id: 'lengkap', label: 'Lengkap' },
+                    { id: 'ringkas', label: 'Ringkas' },
+                    { id: 'lampiran', label: 'Verifikasi' },
+                  ] as const
+                ).map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => setTemplateStyle(tpl.id)}
+                    className={`h-8 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      templateStyle === tpl.id
+                        ? 'bg-white dark:bg-[#0054A6] text-[#0054A6] dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {tpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Printable Official Document Sheet (always crisp white paper surface — captured identically for PDF/Word/Excel) */}
+        <div className="bg-slate-100/70 dark:bg-slate-950/70 p-3 sm:p-6 print:p-0 print:bg-white">
+          <div
+            ref={sheetRef}
+            className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 print:border-0 print:shadow-none print:rounded-none print:p-0"
+          >
+            {/* Official Mayapada Hospital Letterhead (compact & always horizontal) */}
+            <div data-pdf-block="letterhead" className="pb-2 border-b-2 border-[#0054A6]">
+              <div className="flex flex-row items-center gap-3">
+                <img
+                  src={resolvedLogoUrl}
+                  alt="Logo Resmi Mayapada Hospital Kuningan (MHKN)"
+                  referrerPolicy="no-referrer"
+                  className="h-8 sm:h-9 w-auto max-w-[140px] object-contain shrink-0"
+                />
+                <div className="border-l border-slate-200 pl-3 min-w-0">
+                  <p className="font-display font-bold text-xs tracking-wide text-[#0054A6] uppercase leading-tight">
+                    Mayapada Hospital Kuningan (MHKN)
+                  </p>
+                  <p className="text-[11px] text-slate-600 leading-snug">
+                    Unit Health Safety Environment (HSE)
+                  </p>
+                  <p className="text-[10px] text-slate-500 leading-snug">
+                    Jl. H.R. Rasuna Said Kav. C-17, Karet Kuningan, Jakarta Selatan
+                  </p>
+                </div>
+              </div>
+              <div className="h-[3px] w-20 bg-[#00A651] mt-1.5 rounded-full" />
+            </div>
+
+            <div data-pdf-block="title" className="space-y-0.5">
+              <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                {finalReport.title}
+              </h2>
+              {finalReport.metaLines && finalReport.metaLines.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] font-medium text-slate-700">
+                  {finalReport.metaLines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Data Table */}
+            <div className="overflow-x-auto">
+              <table
+                className={`w-full text-left border-collapse border border-slate-400 ${
+                  finalReport.headers.length > 9 ? 'text-[10px]' : 'text-[11px]'
+                }`}
+              >
+                <thead>
+                  <tr className="bg-[#EEF5FC]">
+                    {finalReport.headers.map((h) => (
+                      <th
+                        key={h}
+                        className={`py-1.5 font-semibold text-[#003B73] border border-slate-400 border-b-2 border-b-[#0054A6] ${
+                          finalReport.headers.length > 9 ? 'px-1.5 leading-tight' : 'px-2 whitespace-nowrap'
+                        }`}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRows.map((row, idx) => (
+                    <tr key={idx}>
+                      {row.map((cell, cIdx) => {
+                        const isCompactDate = /^\d{2,4}[-/]\d{2}[-/]\d{2}$/.test(cell.trim());
+                        return (
+                          <td
+                            key={cIdx}
+                            className={`py-1.5 align-top text-slate-800 whitespace-pre-line border border-slate-300 ${
+                              finalReport.headers.length > 9 ? 'px-1.5 leading-snug' : 'px-2'
+                            } ${cIdx === 0 ? 'font-mono font-medium whitespace-nowrap' : ''} ${
+                              isCompactDate ? 'font-mono whitespace-nowrap tabular-nums' : ''
+                            }`}
+                          >
+                            {cell}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {templateStyle === 'ringkas' && report.rows.length > 10 && (
+                <p data-pdf-block="ringkas-note" className="text-[10px] text-slate-500 mt-1.5 italic">
+                  Menampilkan 10 baris teratas dari {report.rows.length} total data (pilih template Lengkap untuk seluruh baris).
+                </p>
+              )}
+            </div>
+
+            {templateStyle === 'lampiran' && (
+              <div
+                data-pdf-block="verification"
+                className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700 space-y-1"
+              >
+                <p className="font-semibold text-[#0054A6]">{REPORT_VERIFICATION_NOTE_TITLE}</p>
+                <p>{REPORT_VERIFICATION_NOTE_BODY}</p>
+              </div>
+            )}
+
+            {/* Signature Approval Block */}
+            <div
+              data-pdf-block="signatories"
+              className={`pt-5 grid gap-6 text-[11px] text-center ${
+                signatories.length === 2 ? 'grid-cols-2 max-w-xl mx-auto' : 'grid-cols-3'
+              }`}
+            >
+              {signatories.map((sig, idx) => (
+                <div key={`${sig.heading}-${sig.name}-${idx}`}>
+                  <p className="text-slate-600">{sig.heading}</p>
+                  <div className="min-h-[54px] flex flex-col items-center justify-center gap-1 py-1">
+                    {sig.signatureDataUrl && (
+                      <SignatureImageOrText
+                        value={sig.signatureDataUrl}
+                        alt={`Tanda tangan ${sig.name}`}
+                        className="max-h-12 w-auto max-w-[140px] object-contain mx-auto"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveSignIdx(idx)}
+                      className="no-print px-2 py-0.5 rounded border border-[#0054A6]/30 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <PenTool className="w-2.5 h-2.5" />
+                      <span>{sig.signatureDataUrl ? 'Ubah TTD' : 'Tanda Tangani'}</span>
+                    </button>
+                  </div>
+                  <p className="font-semibold text-slate-900 border-t border-slate-300 pt-1">{sig.name}</p>
+                  <p className="text-slate-500 text-[10px]">{sig.role}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <DigitalSignatureModal
+        open={activeSignIdx !== null}
+        title={
+          activeSignIdx !== null && signatories[activeSignIdx]
+            ? `Tanda Tangan Digital — ${signatories[activeSignIdx].heading}`
+            : 'Tanda Tangan Digital'
+        }
+        signerName={activeSignIdx !== null ? signatories[activeSignIdx]?.name : undefined}
+        initialValue={activeSignIdx !== null ? signatories[activeSignIdx]?.signatureDataUrl : undefined}
+        onClose={() => setActiveSignIdx(null)}
+        onSave={(pngDataUrl) => {
+          if (activeSignIdx !== null) {
+            setSigOverrides((prev) => ({ ...prev, [activeSignIdx]: pngDataUrl }));
+          }
+        }}
+      />
+    </div>
+  );
+}

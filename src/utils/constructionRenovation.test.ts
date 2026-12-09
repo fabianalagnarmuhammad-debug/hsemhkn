@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  CONTRACTOR_AUDIT_TEMPLATE,
+  PCRA_EVALUATION_TEMPLATE,
+  PCRA_PARAMETERS,
+  computeContractorAuditSummary,
+  computePcraEvaluationSummary,
+  computePcraRiskMatrix,
+  createDefaultContractorAuditItems,
+  createDefaultPcraEvaluationItems,
+  createInitialConstructionRenovationSubRecords,
+  isConstructionDisasterDrillRecord,
+  isContractorAuditRecord,
+  isPcraChecklistEvaluationRecord,
+  isPcraFollowUpRecord,
+  isPcraRiskAssessmentRecord,
+} from '../data/constructionRenovationConfig';
+import {
+  buildConstructionDrillArchiveReport,
+  buildContractorAuditArchiveReport,
+  buildPcraEvaluationArchiveReport,
+  buildPcraFollowUpArchiveReport,
+  buildPcraRiskAssessmentArchiveReport,
+  buildSingleConstructionDrillReport,
+  buildSingleContractorAuditReport,
+  buildSinglePcraEvaluationReport,
+  buildSinglePcraRiskAssessmentReport,
+} from './exportHelpers';
+
+test('PCRA mencakup lengkap 8 parameter wajib MHKN', () => {
+  assert.equal(PCRA_PARAMETERS.length, 8);
+  const keys = PCRA_PARAMETERS.map((p) => p.key);
+  assert.deepEqual(keys, [
+    'kualitas_udara',
+    'ppi',
+    'utilitas',
+    'kebisingan',
+    'getaran',
+    'b3',
+    'keselamatan_kebakaran',
+    'prosedur_darurat',
+  ]);
+  const emergencyParam = PCRA_PARAMETERS.find((p) => p.key === 'prosedur_darurat');
+  assert.ok(emergencyParam?.label.includes('Layanan Darurat'));
+});
+
+test('Matriks PCRA & Checklist Penilaian 24 Kriteria menghitung Kelas Risiko I-IV dengan benar', () => {
+  assert.deepEqual(computePcraRiskMatrix('Tipe A', 'Rendah'), {
+    riskClass: 'Kelas I',
+    riskLevel: 'Rendah',
+  });
+  assert.deepEqual(computePcraRiskMatrix('Tipe D', 'Sangat Tinggi'), {
+    riskClass: 'Kelas IV',
+    riskLevel: 'Kritis',
+  });
+
+  assert.equal(PCRA_EVALUATION_TEMPLATE.length, 24);
+  const items = createDefaultPcraEvaluationItems();
+  const low = computePcraEvaluationSummary(items);
+  assert.equal(low.riskClass, 'Kelas I');
+  assert.equal(low.riskPercentage, 0);
+
+  const allYes = items.map((it) => ({ ...it, answer: 'YA' as const }));
+  const critical = computePcraEvaluationSummary(allYes);
+  assert.equal(critical.riskClass, 'Kelas IV');
+  assert.equal(critical.riskLevel, 'Kritis');
+  assert.equal(critical.riskPercentage, 100);
+});
+
+test('Audit Kepatuhan Kontraktor (24 item) mengecualikan N/A dari pembagi skor kepatuhan', () => {
+  assert.equal(CONTRACTOR_AUDIT_TEMPLATE.length, 24);
+  const items = createDefaultContractorAuditItems('S');
+  items[0].mark = 'TS';
+  items[1].mark = 'TS';
+  items[2].mark = 'NA';
+  items[3].mark = 'NA';
+
+  const summary = computeContractorAuditSummary(items);
+  assert.equal(summary.sesuai, 20);
+  assert.equal(summary.tidakSesuai, 2);
+  assert.equal(summary.na, 2);
+  assert.equal(summary.applicable, 22);
+  assert.equal(summary.compliancePct, Math.round((20 / 22) * 100));
+});
+
+test('Seed data Konstruksi & Renovasi mencakup seluruh 5 pilar dan diklasifikasikan akurat', () => {
+  const seeds = createInitialConstructionRenovationSubRecords();
+  const assess = seeds.filter(isPcraRiskAssessmentRecord);
+  const evals = seeds.filter(isPcraChecklistEvaluationRecord);
+  const followUps = seeds.filter(isPcraFollowUpRecord);
+  const audits = seeds.filter(isContractorAuditRecord);
+  const drills = seeds.filter(isConstructionDisasterDrillRecord);
+
+  assert.ok(assess.length >= 3, 'Harus ada >= 3 Asesmen Risiko PCRA');
+  assert.ok(evals.length >= 2, 'Harus ada >= 2 Penilaian Asesmen PCRA');
+  assert.ok(followUps.length >= 3, 'Harus ada >= 3 Tindak Lanjut PCRA');
+  assert.ok(audits.length >= 2, 'Harus ada >= 2 Audit Kepatuhan Kontraktor');
+  assert.ok(drills.length >= 2, 'Harus ada >= 2 Simulasi Kedaruratan Konstruksi');
+
+  // Every assessment must contain all 8 PCRA parameters
+  for (const rec of assess) {
+    assert.equal(rec.pcraData?.parameters?.length, 8);
+  }
+});
+
+test('Semua report builder Konstruksi & Renovasi menghasilkan tabel valid tanpa summaryMetrics', () => {
+  const seeds = createInitialConstructionRenovationSubRecords();
+  const assess = seeds.filter(isPcraRiskAssessmentRecord);
+  const evals = seeds.filter(isPcraChecklistEvaluationRecord);
+  const followUps = seeds.filter(isPcraFollowUpRecord);
+  const audits = seeds.filter(isContractorAuditRecord);
+  const drills = seeds.filter(isConstructionDisasterDrillRecord);
+
+  const reports = [
+    buildPcraRiskAssessmentArchiveReport(assess, 'Dedi Handoko'),
+    buildSinglePcraRiskAssessmentReport(assess[0], 'Dedi Handoko'),
+    buildPcraEvaluationArchiveReport(evals, 'Dedi Handoko'),
+    buildSinglePcraEvaluationReport(evals[0], 'Dedi Handoko'),
+    buildPcraFollowUpArchiveReport(followUps, 'Dedi Handoko'),
+    buildContractorAuditArchiveReport(audits, 'Dedi Handoko'),
+    buildSingleContractorAuditReport(audits[0], 'Dedi Handoko'),
+    buildConstructionDrillArchiveReport(drills, 'Dedi Handoko'),
+    buildSingleConstructionDrillReport(drills[0], 'Dedi Handoko'),
+  ];
+
+  for (const rep of reports) {
+    assert.equal(rep.summaryMetrics.length, 0);
+    assert.ok(rep.headers.length >= 4);
+    assert.ok(rep.rows.length >= 1);
+    for (const row of rep.rows) {
+      assert.equal(row.length, rep.headers.length);
+    }
+  }
+});
