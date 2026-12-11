@@ -209,48 +209,54 @@ function SidebarRail({
   const branchEmblem = (branchId: FlowchartBranchId) => {
     if (branchId === 'TATA_KELOLA') {
       return (
-        <img
-          src="/assets/logo-tata-kelola.svg?v=3"
-          alt="Logo Tata Kelola HSE"
-          referrerPolicy="no-referrer"
-          className="w-5 h-5 object-contain shrink-0 bg-transparent dark:brightness-125"
-        />
+        <span className="w-6 h-6 rounded-md bg-white/95 p-0.5 flex items-center justify-center shrink-0 shadow-xs">
+          <img
+            src="/assets/logo-tata-kelola.svg?v=3"
+            alt="Logo Tata Kelola HSE"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-contain bg-transparent"
+          />
+        </span>
       );
     }
     if (branchId === 'K3') {
       return (
-        <img
-          src="/assets/logo-k3-transparent.png"
-          alt="Logo K3"
-          referrerPolicy="no-referrer"
-          className="w-5 h-5 object-contain shrink-0 bg-transparent dark:brightness-125"
-        />
+        <span className="w-6 h-6 rounded-md bg-white/95 p-0.5 flex items-center justify-center shrink-0 shadow-xs">
+          <img
+            src="/assets/logo-k3-transparent.png"
+            alt="Logo K3"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-contain bg-transparent"
+          />
+        </span>
       );
     }
     return (
-      <img
-        src="/assets/logo-kesling.png?v=2"
-        alt="Logo Lingkungan"
-        referrerPolicy="no-referrer"
-        className="w-5 h-5 object-contain shrink-0 bg-transparent"
-      />
+      <span className="w-6 h-6 rounded-md bg-white/95 p-0.5 flex items-center justify-center shrink-0 shadow-xs">
+        <img
+          src="/assets/logo-kesling.png?v=2"
+          alt="Logo Lingkungan"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain bg-transparent"
+        />
+      </span>
     );
   };
 
   const pillSurfaceClass =
     activePill.tone === 'primary'
-      ? 'bg-gradient-to-r from-[#0054A6] via-[#006EB8] to-[#00995D] shadow-[0_8px_18px_-6px_rgba(0,84,166,0.48)]'
+      ? 'bg-gradient-to-r from-[#00A651] to-[#00BF5E] shadow-[0_8px_20px_-4px_rgba(0,166,81,0.6)] ring-1 ring-white/25'
       : activePill.tone === 'env'
-        ? 'bg-gradient-to-r from-[#E3F7EC] to-[#D6F3E4] dark:from-emerald-500/20 dark:to-emerald-600/15 ring-1 ring-[#00A651]/35 dark:ring-emerald-400/35 shadow-[0_4px_12px_-4px_rgba(0,166,81,0.2)]'
-        : 'bg-gradient-to-r from-[#E5F1FD] to-[#D9ECFC] dark:from-sky-500/20 dark:to-blue-600/15 ring-1 ring-[#0054A6]/30 dark:ring-sky-400/35 shadow-[0_4px_12px_-4px_rgba(0,84,166,0.2)]';
+        ? 'bg-[#E8FBF0] dark:bg-emerald-500/25 ring-1 ring-[#00A651]/40 shadow-[0_6px_16px_-4px_rgba(0,0,0,0.22)]'
+        : 'bg-white dark:bg-sky-500/25 ring-1 ring-white/60 shadow-[0_6px_16px_-4px_rgba(0,0,0,0.22)]';
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-[#EDF5FE]/96 via-[#F8FBFF]/96 to-[#E9F8F0]/94 dark:from-[#091A33]/98 dark:via-[#0B1628]/98 dark:to-[#071E1B]/98 backdrop-blur-xl border-r border-[#0054A6]/15 dark:border-sky-500/15 transition-colors relative overflow-hidden">
-      {/* Signature Mayapada Blue-to-Green top bar */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#003B73] via-[#0054A6] to-[#00A651] shrink-0" />
+    <div className="flex flex-col h-full bg-gradient-to-b from-[#003A75] via-[#0054A6] to-[#007B4B] dark:from-[#041830] dark:via-[#072B56] dark:to-[#043628] border-r border-[#003B73]/40 dark:border-sky-500/20 text-white transition-colors relative overflow-hidden">
+      {/* Signature Mayapada Green-to-Sky top bar */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#00A651] via-[#34D399] to-[#38BDF8] shrink-0" />
 
-      {/* Brand Masthead */}
-      <div className="px-4 pt-4 pb-3.5 border-b border-[#0054A6]/12 dark:border-sky-500/15 bg-gradient-to-r from-[#DCECFB]/75 via-[#EFF6FC]/55 to-[#DCF5E8]/70 dark:from-[#0E2547]/70 dark:via-[#0D1E38]/60 dark:to-[#0A2A24]/65 shrink-0">
+      {/* Brand Masthead — Crisp white card so the official Mayapada Blue & Green logo shines */}
+      <div className="px-4 pt-3.5 pb-3.5 border-b border-white/15 bg-white/96 dark:bg-[#091B33]/96 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -271,7 +277,7 @@ function SidebarRail({
                 onClick={onToggleDesktop}
                 title="Tutup Sidebar agar tampilan lebih lega"
                 aria-label="Tutup sidebar navigasi"
-                className="hidden lg:inline-flex p-2 text-slate-400 hover:text-[#0054A6] dark:hover:text-sky-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="hidden lg:inline-flex p-2 text-[#0054A6]/70 hover:text-[#0054A6] dark:text-sky-300/80 dark:hover:text-sky-200 rounded-lg hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <PanelLeftClose className="w-4 h-4" />
               </button>
@@ -290,14 +296,14 @@ function SidebarRail({
 
         {/* Sleek Quick Menu Search */}
         <div className="mt-3 relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[#0054A6]/60 dark:text-sky-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={menuQuery}
             onChange={(e) => onChangeMenuQuery(e.target.value)}
             placeholder="Cari modul HSE..."
             aria-label="Cari menu navigasi"
-            className="w-full h-8.5 pl-8.5 pr-7 rounded-lg bg-slate-100/85 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-[#0054A6]/50 focus:ring-2 focus:ring-[#0054A6]/15 transition-all"
+            className="w-full h-8.5 pl-8.5 pr-7 rounded-lg bg-[#EFF6FD] dark:bg-slate-900/90 border border-[#0054A6]/20 dark:border-sky-500/25 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-[#0054A6] focus:ring-2 focus:ring-[#0054A6]/15 transition-all"
           />
           {menuQuery && (
             <button
@@ -330,7 +336,7 @@ function SidebarRail({
           {/* Primary Workspaces */}
           {!normalizedQuery && (
             <div className="space-y-1">
-              <p className="px-2.5 pb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+              <p className="px-2.5 pb-1 text-[11px] font-semibold text-sky-200/80">
                 Ruang Kerja Utama
               </p>
 
@@ -342,14 +348,14 @@ function SidebarRail({
                 className={`mhkn-sidebar-link group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
                   activeView.kind === 'dashboard'
                     ? 'text-white'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/90 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+                    : 'text-sky-50/90 hover:bg-white/12 hover:text-white'
                 }`}
               >
                 <LayoutDashboard
                   className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
                     activeView.kind === 'dashboard'
                       ? 'text-white'
-                      : 'text-[#0054A6] dark:text-sky-400'
+                      : 'text-sky-200'
                   }`}
                 />
                 <span className="truncate">Dashboard</span>
@@ -363,7 +369,7 @@ function SidebarRail({
                 className={`mhkn-sidebar-link group w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
                   activeView.kind === 'documents'
                     ? 'text-white'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/90 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+                    : 'text-sky-50/90 hover:bg-white/12 hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -371,7 +377,7 @@ function SidebarRail({
                     className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
                       activeView.kind === 'documents'
                         ? 'text-white'
-                        : 'text-[#00A651] dark:text-emerald-400'
+                        : 'text-emerald-300'
                     }`}
                   />
                   <span className="truncate">Perpustakaan Dokumen</span>
@@ -380,8 +386,8 @@ function SidebarRail({
                   <span
                     className={`font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-semibold shrink-0 ${
                       activeView.kind === 'documents'
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        ? 'bg-white/25 text-white'
+                        : 'bg-white/15 text-sky-50'
                     }`}
                   >
                     {storedDocumentCount}
@@ -398,7 +404,7 @@ function SidebarRail({
                   className={`mhkn-sidebar-link group w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
                     activeView.kind === 'verifikator'
                       ? 'text-white'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/90 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+                      : 'text-sky-50/90 hover:bg-white/12 hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
@@ -406,7 +412,7 @@ function SidebarRail({
                       className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
                         activeView.kind === 'verifikator'
                           ? 'text-white'
-                          : 'text-indigo-600 dark:text-indigo-400'
+                          : 'text-emerald-300'
                       }`}
                     />
                     <span className="truncate">
@@ -417,8 +423,8 @@ function SidebarRail({
                     <span
                       className={`font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-semibold shrink-0 ${
                         activeView.kind === 'verifikator'
-                          ? 'bg-white/20 text-white'
-                          : 'bg-emerald-50 dark:bg-emerald-950/60 text-[#008742] dark:text-emerald-300'
+                          ? 'bg-white/25 text-white'
+                          : 'bg-[#00A651]/85 text-white'
                       }`}
                     >
                       {pendingVerifyCount}
@@ -436,14 +442,14 @@ function SidebarRail({
                   className={`mhkn-sidebar-link group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
                     activeView.kind === 'admin_users'
                       ? 'text-white'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/90 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+                      : 'text-sky-50/90 hover:bg-white/12 hover:text-white'
                   }`}
                 >
                   <Users
                     className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
                       activeView.kind === 'admin_users'
                         ? 'text-white'
-                        : 'text-slate-500 dark:text-slate-400'
+                        : 'text-sky-200'
                     }`}
                   />
                   <span className="truncate">Kontrol Pengguna</span>
@@ -461,41 +467,29 @@ function SidebarRail({
               return (
                 <div
                   key={branch.id}
-                  className="pt-3 border-t border-[#0054A6]/10 dark:border-sky-500/12 first:border-t-0 first:pt-0"
+                  className="pt-3 border-t border-white/15 first:border-t-0 first:pt-0"
                 >
                   <button
                     type="button"
                     onClick={() => onToggleBranch(branch.id)}
                     aria-expanded={isOpen}
-                    className={`relative z-[1] w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-                      isEnv
-                        ? 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/35'
-                        : 'hover:bg-sky-50/80 dark:hover:bg-sky-950/35'
-                    }`}
+                    className="relative z-[1] w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {branchEmblem(branch.id)}
                       <span className="min-w-0">
-                        <span
-                          className={`block text-xs font-bold truncate ${
-                            isEnv
-                              ? 'text-[#006B38] dark:text-emerald-300'
-                              : 'text-[#003B73] dark:text-sky-200'
-                          }`}
-                        >
+                        <span className="block text-xs font-bold text-white truncate">
                           {branch.sidebarLabel}
                         </span>
-                        <span className="block text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                        <span className="block text-[10px] font-mono text-sky-100/75 tabular-nums">
                           {modules.length} modul
                         </span>
                       </span>
                     </span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isEnv
-                          ? 'text-[#00A651]/75 dark:text-emerald-400/75'
-                          : 'text-[#0054A6]/75 dark:text-sky-400/75'
-                      } ${isOpen ? 'rotate-0' : '-rotate-90'}`}
+                      className={`w-3.5 h-3.5 text-sky-100/80 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isOpen ? 'rotate-0' : '-rotate-90'
+                      }`}
                     />
                   </button>
 
@@ -523,9 +517,9 @@ function SidebarRail({
                             className={`mhkn-sidebar-link group w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-[13px] text-left cursor-pointer ${
                               active
                                 ? isEnv
-                                  ? 'text-[#007A3B] dark:text-emerald-300 font-semibold'
-                                  : 'text-[#004A94] dark:text-sky-300 font-semibold'
-                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
+                                  ? 'text-[#006B38] dark:text-emerald-200 font-semibold'
+                                  : 'text-[#003B73] dark:text-sky-200 font-semibold'
+                                : 'text-sky-50/90 hover:bg-white/12 hover:text-white'
                             }`}
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
@@ -533,9 +527,11 @@ function SidebarRail({
                                 className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${
                                   active
                                     ? isEnv
-                                      ? 'text-[#00A651] dark:text-emerald-400'
-                                      : 'text-[#0054A6] dark:text-sky-400'
-                                    : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200'
+                                      ? 'text-[#00A651] dark:text-emerald-300'
+                                      : 'text-[#0054A6] dark:text-sky-300'
+                                    : isEnv
+                                      ? 'text-emerald-300/90 group-hover:text-emerald-200'
+                                      : 'text-sky-200/85 group-hover:text-white'
                                 }`}
                               />
                               <span className="truncate">{mod.shortTitle}</span>
@@ -545,10 +541,14 @@ function SidebarRail({
                               <span
                                 className={`font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums shrink-0 flex items-center gap-1 ${
                                   mod.id === 'k3_pelaporan_insiden'
-                                    ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                    : isEnv
-                                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#008742] dark:text-emerald-300'
-                                      : 'bg-[#EFF6FC] dark:bg-sky-950/60 text-[#0054A6] dark:text-sky-300'
+                                    ? active
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-amber-400/25 text-amber-200'
+                                    : active
+                                      ? isEnv
+                                        ? 'bg-emerald-100 text-[#007A3D]'
+                                        : 'bg-sky-100 text-[#0054A6]'
+                                      : 'bg-white/18 text-white'
                                 }`}
                               >
                                 {mod.id === 'k3_pelaporan_insiden' && (
@@ -567,7 +567,7 @@ function SidebarRail({
             })}
 
             {normalizedQuery && branchesWithModules.length === 0 && (
-              <p className="px-3 py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+              <p className="px-3 py-6 text-center text-xs text-sky-100/75">
                 Modul "{menuQuery}" tidak ditemukan.
               </p>
             )}
@@ -576,19 +576,19 @@ function SidebarRail({
       </nav>
 
       {/* Executive Profile Footer */}
-      <div className="p-3 border-t border-[#0054A6]/12 dark:border-sky-500/15 bg-gradient-to-r from-[#E6F1FC]/75 to-[#E5F6ED]/75 dark:from-[#0C213E]/70 dark:to-[#092420]/70 shrink-0">
+      <div className="p-3 border-t border-white/15 bg-black/15 shrink-0">
         <button
           type="button"
           onClick={() => {
             onOpenProfile();
             onCloseMobile();
           }}
-          className="mhkn-tactile-card group w-full p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-[#0054A6]/18 dark:border-sky-500/20 hover:border-[#00A651]/45 dark:hover:border-emerald-400/45 flex items-center gap-2.5 text-left cursor-pointer"
+          className="mhkn-tactile-card group w-full p-2.5 rounded-xl bg-white/14 hover:bg-white/22 border border-white/20 flex items-center gap-2.5 text-left cursor-pointer"
         >
           <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{user.name}</p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-xs font-bold text-white truncate">{user.name}</p>
+            <p className="text-[11px] text-sky-100/80 truncate">
               {user.role === 'VERIFIKATOR'
                 ? `Verifikator · ${user.unit}`
                 : user.role === 'ADMIN'
@@ -597,7 +597,7 @@ function SidebarRail({
               · {user.employeeCode}
             </p>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#0054A6] dark:text-sky-400 group-hover:text-[#00A651] dark:group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0" />
+          <ChevronRight className="w-4 h-4 text-emerald-300 group-hover:translate-x-0.5 transition-all shrink-0" />
         </button>
       </div>
     </div>

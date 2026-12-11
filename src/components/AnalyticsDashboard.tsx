@@ -605,7 +605,7 @@ export function AnalyticsDashboard({
                 onNavigate({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' })
               )
             }
-            className={`mhkn-stagger-card mhkn-tactile-card mhkn-kpi-interactive w-full group bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 hover:border-[#0054A6]/50 dark:hover:border-sky-500/50 rounded-xl p-4 text-left cursor-pointer ${
+            className={`mhkn-stagger-card mhkn-tactile-card mhkn-kpi-interactive w-full group bg-white dark:bg-[#111C2E] border border-[#0054A6]/25 dark:border-sky-500/25 border-t-[3px] border-t-[#0054A6] dark:border-t-sky-400 hover:border-[#0054A6]/60 dark:hover:border-sky-400/60 rounded-xl p-4 text-left cursor-pointer ${
               activeKpiTip?.id === 'kpi-k3' ? 'mhkn-kpi-elevated' : ''
             }`}
           >
@@ -684,7 +684,7 @@ export function AnalyticsDashboard({
                 onNavigate({ kind: 'module', moduleId: 'ling_laporan_lingkungan' })
               )
             }
-            className={`mhkn-stagger-card mhkn-tactile-card mhkn-kpi-interactive w-full group bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 hover:border-[#00A651]/50 dark:hover:border-emerald-500/50 rounded-xl p-4 text-left cursor-pointer ${
+            className={`mhkn-stagger-card mhkn-tactile-card mhkn-kpi-interactive w-full group bg-white dark:bg-[#111C2E] border border-[#00A651]/25 dark:border-emerald-500/25 border-t-[3px] border-t-[#00A651] dark:border-t-emerald-400 hover:border-[#00A651]/60 dark:hover:border-emerald-400/60 rounded-xl p-4 text-left cursor-pointer ${
               activeKpiTip?.id === 'kpi-lingkungan' ? 'mhkn-kpi-elevated' : ''
             }`}
           >

@@ -92,7 +92,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-30 ios-glass-topbar no-print transition-colors">
-      <div className="h-1 w-full bg-gradient-to-r from-[#0054A6] via-[#0078C8] to-[#00A651]" />
+      <div className="h-[4px] w-full bg-gradient-to-r from-[#003B73] via-[#0054A6] via-55% to-[#00A651]" />
       <div className="h-15 px-2.5 sm:px-5 lg:px-7 flex items-center justify-between gap-1.5 sm:gap-3">
       {/* Left: Mobile drawer button + Desktop sidebar toggle + Breadcrumb */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 md:flex-none md:max-w-[30%]">
