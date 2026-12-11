@@ -1,19 +1,25 @@
 import {
+  Fragment,
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useState,
 } from 'react';
+import QRCode from 'qrcode';
 import {
   AlertTriangle,
   BarChart3,
   BriefcaseMedical,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   MinusCircle,
   Package,
   Pencil,
   Plus,
+  Printer,
   QrCode,
   ScanLine,
   Search,
@@ -54,7 +60,9 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import {
+  KOTAK_K3_CHECKLIST_DOC_CODE,
   computeKotakK3InspectionSummary,
+  getKotakK3BarcodeValue,
   getKotakK3LatestMonth,
 } from '../utils/kotakK3Barcode';
 import type { ThemeMode } from '../utils/theme';
@@ -73,6 +81,8 @@ interface KotakK3SectionProps {
   user: SessionUser;
   theme: ThemeMode;
   kotakK3Units: KotakK3Unit[];
+  initialInspectUnitId?: string | null;
+  onClearInitialInspect?: () => void;
   onCreateKotakK3: (payload: Partial<KotakK3Unit>) => Promise<void>;
   onUpdateKotakK3: (id: string, payload: Partial<KotakK3Unit>) => Promise<void>;
   onSaveKotakK3Inspection?: (unitId: string, payload: KotakK3InspectionSavePayload) => Promise<void>;
@@ -174,6 +184,8 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
       user,
       theme,
       kotakK3Units,
+      initialInspectUnitId,
+      onClearInitialInspect,
       onCreateKotakK3,
       onUpdateKotakK3,
       onSaveKotakK3Inspection,
@@ -194,6 +206,10 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
     const [editingUnit, setEditingUnit] = useState<KotakK3Unit | null>(null);
     const [qrUnitId, setQrUnitId] = useState<string | null>(null);
     const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
+    const [expandedUnitId, setExpandedUnitId] = useState<string | null>(null);
+    const [batchQrOpen, setBatchQrOpen] = useState(false);
+    const [batchQrMap, setBatchQrMap] = useState<Record<string, string>>({});
+    const [loadingBatchQr, setLoadingBatchQr] = useState(false);
     const [formState, setFormState] = useState<KotakK3FormState>(() => createEmptyKotakK3Form('BASEMENT'));
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -206,6 +222,13 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
       () => computeKotakK3InspectionSummary(kotakK3Units),
       [kotakK3Units]
     );
+
+    useEffect(() => {
+      if (initialInspectUnitId && kotakK3Units.some((u) => u.id === initialInspectUnitId)) {
+        setInspectUnitId(initialInspectUnitId);
+        onClearInitialInspect?.();
+      }
+    }, [initialInspectUnitId, kotakK3Units, onClearInitialInspect]);
 
     const isDark = theme === 'dark';
     const chartGridColor = isDark ? '#1E293B' : '#E2E8F0';
@@ -283,6 +306,37 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
         return true;
       });
     }, [sortedUnits, selectedFloor, selectedBoxType, conditionFilter, searchQuery]);
+
+    useEffect(() => {
+      if (!batchQrOpen) return;
+      let cancelled = false;
+      setLoadingBatchQr(true);
+      Promise.all(
+        filteredUnits.map(async (u) => {
+          const url = await QRCode.toDataURL(getKotakK3BarcodeValue(u), {
+            width: 220,
+            margin: 1,
+            color: { dark: '#0F172A', light: '#FFFFFF' },
+            errorCorrectionLevel: 'M',
+          });
+          return [u.id, url] as const;
+        })
+      )
+        .then((entries) => {
+          if (!cancelled) {
+            setBatchQrMap(Object.fromEntries(entries));
+          }
+        })
+        .catch(() => {
+          // ignore QR generation errors
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingBatchQr(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, [batchQrOpen, filteredUnits]);
 
     const floorChartData = useMemo(() => {
       return activeFloors.map((floor) => {
@@ -501,7 +555,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
         {/* 4-Column Executive KPI Strip */}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Kotak K3</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Kotak Emergency</p>
             <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                 {stats.totalBoxes}
@@ -511,7 +565,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Data Inventaris Kotak K3 MHKN
+              Inventaris Kotak Emergency MHKN ({KOTAK_K3_CHECKLIST_DOC_CODE})
             </p>
           </div>
 
@@ -600,7 +654,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
               }`}
             >
               <Table2 className="w-3.5 h-3.5" />
-              <span>Data Inventaris Kotak K3 ({sortedUnits.length})</span>
+              <span>Daftar Kotak Emergency ({sortedUnits.length})</span>
             </button>
             <button
               type="button"
@@ -620,14 +674,23 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
             <span className="text-xs font-mono text-slate-600 dark:text-slate-300 tabular-nums">
               Terinspeksi: <strong className="text-[#00A651] dark:text-emerald-400">{inspectionSummary.percentage}%</strong> ({inspectionSummary.inspectedCount}/{inspectionSummary.total})
             </span>
+            <button
+              type="button"
+              onClick={() => setBatchQrOpen(true)}
+              disabled={filteredUnits.length === 0}
+              className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            >
+              <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
+              <span>Cetak Semua QR ({filteredUnits.length})</span>
+            </button>
             {onOpenScanner && (
               <button
                 type="button"
                 onClick={onOpenScanner}
-                className="min-h-[36px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[36px] px-3 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <ScanLine className="w-3.5 h-3.5" />
-                <span>Scan QR Kotak K3</span>
+                <span>Scan Barcode QR</span>
               </button>
             )}
           </div>
@@ -719,7 +782,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                   <strong className="font-mono text-slate-900 dark:text-white tabular-nums">
                     {sortedUnits.length}
                   </strong>{' '}
-                  Kotak K3
+                  Kotak Emergency
                 </span>
                 {(selectedFloor !== 'ALL' ||
                   selectedBoxType !== 'ALL' ||
@@ -741,16 +804,16 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
               </div>
             </div>
 
-            {/* Structured Inventory Cards/Tables per Kotak K3 */}
+            {/* Unified Single Inventory Table for All Kotak Emergency */}
             {filteredUnits.length === 0 ? (
               <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl py-12 px-4 text-center">
                 <div className="max-w-sm mx-auto space-y-2">
                   <BriefcaseMedical className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
                   <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                    Tidak ada Kotak K3 ditemukan
+                    Tidak ada Kotak Emergency ditemukan
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Ubah kata kunci pencarian atau tambahkan unit Kotak K3 baru.
+                    Ubah kata kunci pencarian atau tambahkan unit Kotak Emergency baru.
                   </p>
                   <button
                     type="button"
@@ -758,146 +821,239 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                     className="mt-2 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Kotak K3</span>
+                    <span>Tambah Kotak Emergency</span>
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="space-y-4">
-                {filteredUnits.map((unit) => {
-                  const totalQty = unit.items.reduce((acc, it) => acc + it.jumlah, 0);
-                  const issueFound = hasAttentionIssue(unit);
-                  const isCentral = unit.jenisBox === 'BOX K3 CENTRAL';
-                  return (
-                    <div
-                      key={unit.id}
-                      className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
-                    >
-                      {/* Box Header Bar */}
-                      <div className="px-4 py-3 bg-slate-50/90 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                          <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-[#0F2C59] text-white tabular-nums shrink-0">
-                            {unit.nomor}
-                          </span>
-                          <span className="text-xs font-bold text-[#0054A6] dark:text-sky-300 uppercase tracking-wide shrink-0">
-                            {unit.lantai}
-                          </span>
-                          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
-                            /
-                          </span>
-                          <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                            {unit.posisi}
-                          </span>
-                          <span
-                            className={`text-[11px] font-semibold px-2 py-0.5 rounded border shrink-0 ${
-                              isCentral
-                                ? 'bg-sky-50 text-[#0054A6] border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800'
-                                : 'bg-white text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
-                            }`}
-                          >
-                            {unit.jenisBox}
-                          </span>
-                          {issueFound && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 shrink-0">
-                              <AlertTriangle className="w-3 h-3" />
-                              <span>Perlu Pengisian / Cek</span>
-                            </span>
-                          )}
-                        </div>
+              <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                      Data Inventaris Kotak Emergency — Mayapada Hospital Kuningan
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Klik baris atau tombol rincian untuk melihat daftar perlengkapan di dalam kotak
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {filteredUnits.length} unit · {filteredUnits.reduce((acc, u) => acc + u.items.reduce((s, it) => s + it.jumlah, 0), 0)} peralatan
+                  </span>
+                </div>
 
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {(() => {
-                            const latest = getKotakK3LatestMonth(unit);
-                            return (
-                              <span
-                                className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${
-                                  latest.month
-                                    ? latest.hasIssue
-                                      ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
-                                      : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-                                    : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
-                                }`}
-                              >
-                                {latest.month ? `Cek: ${latest.month}` : 'Belum Dicek'}
-                              </span>
-                            );
-                          })()}
-                          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                            {unit.items.length} item · <strong className="text-slate-900 dark:text-white">{totalQty}</strong> unit
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setInspectUnitId(unit.id)}
-                            className="h-8 px-2.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                          >
-                            <ClipboardCheck className="w-3.5 h-3.5" />
-                            <span>Kartu Ceklis</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setQrUnitId(unit.id)}
-                            className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                          >
-                            <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                            <span>QR</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(unit)}
-                            className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                          >
-                            <Pencil className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                            <span>Edit</span>
-                          </button>
-                        </div>
-                      </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[880px] text-xs">
+                    <thead>
+                      <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                        <th className="py-3 px-3 w-12 text-center">No</th>
+                        <th className="py-3 px-3 w-40">Kode &amp; Barcode</th>
+                        <th className="py-3 px-3">Lantai &amp; Posisi</th>
+                        <th className="py-3 px-3 w-36">PIC</th>
+                        <th className="py-3 px-3 w-40">Kelengkapan</th>
+                        <th className="py-3 px-3 w-44">Ceklis Terakhir</th>
+                        <th className="py-3 px-4 w-56 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {filteredUnits.map((unit, rowIdx) => {
+                        const totalQty = unit.items.reduce((acc, it) => acc + it.jumlah, 0);
+                        const issueItems = unit.items.filter(
+                          (it) => it.keterangan !== 'BAIK' || it.jumlah === 0
+                        );
+                        const issueFound = issueItems.length > 0;
+                        const latest = getKotakK3LatestMonth(unit);
+                        const isExpanded = expandedUnitId === unit.id;
+                        const barcodeCode = getKotakK3BarcodeValue(unit);
 
-                      {/* Equipment Rows */}
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse min-w-[600px] text-xs">
-                          <thead>
-                            <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 bg-white dark:bg-[#111C2E]">
-                              <th className="py-2.5 px-4 w-14 text-center">NO</th>
-                              <th className="py-2.5 px-3">JENIS ALAT</th>
-                              <th className="py-2.5 px-3 w-36 text-center">KET / KONDISI</th>
-                              <th className="py-2.5 px-4 w-28 text-right">JUMLAH</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                            {unit.items.map((item, idx) => {
-                              const badge = getConditionBadge(item.keterangan, item.jumlah);
-                              const BadgeIcon = badge.Icon;
-                              return (
-                                <tr
-                                  key={item.id}
-                                  className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                        return (
+                          <Fragment key={unit.id}>
+                            <tr
+                              onClick={() =>
+                                setExpandedUnitId((prev) => (prev === unit.id ? null : unit.id))
+                              }
+                              className={`transition-colors cursor-pointer ${
+                                isExpanded
+                                  ? 'bg-sky-50/60 dark:bg-sky-950/25'
+                                  : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                              }`}
+                            >
+                              <td className="py-3 px-3 text-center font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                                <span className="inline-flex items-center gap-1">
+                                  {isExpanded ? (
+                                    <ChevronDown className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400 shrink-0" />
+                                  ) : (
+                                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                  )}
+                                  <span>{rowIdx + 1}</span>
+                                </span>
+                              </td>
+
+                              <td className="py-3 px-3">
+                                <p className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                                  {unit.nomor}
+                                </p>
+                                <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                  {barcodeCode}
+                                </p>
+                              </td>
+
+                              <td className="py-3 px-3">
+                                <p className="font-semibold text-slate-900 dark:text-white leading-snug">
+                                  {unit.posisi}
+                                </p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                  <span className="font-medium text-[#0054A6] dark:text-sky-400">
+                                    {unit.lantai}
+                                  </span>
+                                  <span className="mx-1.5" aria-hidden="true">·</span>
+                                  <span>{unit.jenisBox}</span>
+                                </p>
+                              </td>
+
+                              <td className="py-3 px-3 text-slate-700 dark:text-slate-300 font-medium">
+                                {unit.pic || 'Dedi Handoko'}
+                              </td>
+
+                              <td className="py-3 px-3">
+                                <p className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                                  {unit.items.length} item · {totalQty} unit
+                                </p>
+                                <p
+                                  className={`text-[11px] font-medium mt-0.5 ${
+                                    issueFound
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : 'text-emerald-700 dark:text-emerald-400'
+                                  }`}
                                 >
-                                  <td className="py-2.5 px-4 text-center font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-                                    {idx + 1}
-                                  </td>
-                                  <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">
-                                    {item.jenisAlat}
-                                  </td>
-                                  <td className="py-2.5 px-3 text-center">
-                                    <span
-                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold ${badge.cls}`}
+                                  {issueFound
+                                    ? `${issueItems.length} item kosong/rusak`
+                                    : 'Semua item baik'}
+                                </p>
+                              </td>
+
+                              <td className="py-3 px-3">
+                                {latest.month ? (
+                                  <div>
+                                    <p
+                                      className={`font-semibold text-[11px] ${
+                                        latest.hasIssue
+                                          ? 'text-amber-700 dark:text-amber-300'
+                                          : 'text-emerald-700 dark:text-emerald-400'
+                                      }`}
                                     >
-                                      <BadgeIcon className="w-3 h-3" />
-                                      <span>{badge.label}</span>
-                                    </span>
-                                  </td>
-                                  <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                                    {item.jumlah}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  );
-                })}
+                                      {latest.month} {unit.year || new Date().getFullYear()} ·{' '}
+                                      {latest.hasIssue ? 'Perlu Tindak Lanjut' : 'Baik'}
+                                    </p>
+                                    {unit.inspections?.[latest.month]?.tanggalInspeksi && (
+                                      <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                                        {unit.inspections[latest.month]?.tanggalInspeksi}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                    Belum dicek
+                                  </span>
+                                )}
+                              </td>
+
+                              <td
+                                className="py-3 px-4 text-right whitespace-nowrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setInspectUnitId(unit.id)}
+                                    className="h-8 px-2.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                  >
+                                    <ClipboardCheck className="w-3.5 h-3.5" />
+                                    <span>Ceklis</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setQrUnitId(unit.id)}
+                                    aria-label={`Label QR ${unit.nomor}`}
+                                    className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                  >
+                                    <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
+                                    <span>QR</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditModal(unit)}
+                                    aria-label={`Edit ${unit.nomor}`}
+                                    className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+
+                            {isExpanded && (
+                              <tr className="bg-slate-50/75 dark:bg-slate-900/50">
+                                <td colSpan={7} className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                                      Rincian Isi {unit.nomor} — {unit.lantai} ({unit.posisi})
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => setInspectUnitId(unit.id)}
+                                      className="text-[11px] font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
+                                    >
+                                      Buka Kartu Pemeriksaan 12 Bulan →
+                                    </button>
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-xs">
+                                    {unit.items.map((item, idx) => {
+                                      const badge = getConditionBadge(item.keterangan, item.jumlah);
+                                      return (
+                                        <div
+                                          key={item.id}
+                                          className="flex items-center justify-between gap-2 py-1 border-b border-slate-200/70 dark:border-slate-800/80 last:border-b-0"
+                                        >
+                                          <span className="text-slate-700 dark:text-slate-200 truncate">
+                                            <span className="font-mono text-[10px] text-slate-400 mr-1.5 tabular-nums">
+                                              {idx + 1}.
+                                            </span>
+                                            {item.jenisAlat}
+                                          </span>
+                                          <span className="shrink-0 font-mono text-[11px] tabular-nums flex items-center gap-2">
+                                            <strong className="text-slate-900 dark:text-white">
+                                              {item.jumlah} pcs
+                                            </strong>
+                                            <span
+                                              className={`font-sans text-[10px] font-semibold ${
+                                                badge.label === 'BAIK'
+                                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                                  : badge.label === 'RUSAK'
+                                                    ? 'text-red-700 dark:text-red-400'
+                                                    : 'text-amber-700 dark:text-amber-300'
+                                              }`}
+                                            >
+                                              {badge.label}
+                                            </span>
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                  {unit.keterangan && (
+                                    <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                      Catatan: {unit.keterangan}
+                                    </p>
+                                  )}
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -1351,6 +1507,121 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
             onOpenPrintReport(buildKotakK3InspectionCardReport(u, user.name))
           }
         />
+
+        {/* Batch Printable QR Sticker Sheet Modal */}
+        {batchQrOpen && (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cetak Massal Label QR Kotak Emergency"
+          >
+            <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-5xl max-h-[92vh] shadow-2xl overflow-hidden flex flex-col">
+              <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/70">
+                <div>
+                  <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
+                    Label Barcode QR Kotak Emergency · {KOTAK_K3_CHECKLIST_DOC_CODE}
+                  </p>
+                  <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+                    Lembar Cetak Stiker QR ({filteredUnits.length} Kotak Emergency)
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    disabled={loadingBatchQr}
+                    className="h-9 px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Cetak Semua Stiker</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBatchQrOpen(false)}
+                    aria-label="Tutup lembar cetak QR"
+                    className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5 overflow-y-auto print-only-sheet bg-slate-50/50 dark:bg-slate-950/30">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <span>
+                    Tempelkan setiap stiker QR pada pintu luar Kotak Emergency. Scan menggunakan tombol <strong>Scan Barcode QR</strong> untuk langsung mengisi Kartu Pemeriksaan 9 Item.
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold text-[#0054A6] dark:text-sky-400">
+                    MHKN · {filteredUnits.length} Unit
+                  </span>
+                </div>
+
+                {loadingBatchQr ? (
+                  <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+                    Menyiapkan kode QR untuk {filteredUnits.length} Kotak Emergency...
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    {filteredUnits.map((unit) => {
+                      const code = getKotakK3BarcodeValue(unit);
+                      const dataUrl = batchQrMap[unit.id];
+                      return (
+                        <div
+                          key={unit.id}
+                          className="bg-white text-slate-900 border-2 border-[#0054A6] rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col"
+                        >
+                          <div className="bg-[#0F2C59] text-white px-3 py-1.5 flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold tracking-wider uppercase truncate">
+                              KARTU QR KOTAK EMERGENCY
+                            </span>
+                            <span className="font-mono text-[10px] font-bold text-[#6EE7B7] shrink-0">
+                              MHKN
+                            </span>
+                          </div>
+                          <div className="p-3 flex items-center gap-3">
+                            <div className="w-24 h-24 shrink-0 border border-slate-200 rounded-lg p-1 bg-white flex items-center justify-center">
+                              {dataUrl ? (
+                                <img
+                                  src={dataUrl}
+                                  alt={`QR ${unit.nomor}`}
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <QrCode className="w-8 h-8 text-slate-300" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <p className="font-mono text-sm font-bold text-[#0F2C59] truncate">
+                                {unit.nomor}
+                              </p>
+                              <p className="text-[11px] font-bold text-[#0054A6] uppercase truncate">
+                                {unit.lantai}
+                              </p>
+                              <p className="text-[11px] font-semibold text-slate-700 line-clamp-2 leading-snug">
+                                {unit.posisi}
+                              </p>
+                              <p className="text-[10px] text-slate-500 truncate">
+                                PIC: {unit.pic || 'Dedi Handoko'}
+                              </p>
+                              <p className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded inline-block">
+                                {code}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[9px] text-slate-500 font-mono">
+                            <span>{KOTAK_K3_CHECKLIST_DOC_CODE}</span>
+                            <span className="text-[#008742] font-semibold">SCAN CEKLIS</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

@@ -239,18 +239,18 @@ function SidebarRail({
 
   const pillSurfaceClass =
     activePill.tone === 'primary'
-      ? 'bg-gradient-to-r from-[#0054A6] to-[#006CC4] shadow-[0_8px_18px_-6px_rgba(0,84,166,0.5)]'
+      ? 'bg-gradient-to-r from-[#0054A6] via-[#006EB8] to-[#00995D] shadow-[0_8px_18px_-6px_rgba(0,84,166,0.48)]'
       : activePill.tone === 'env'
-        ? 'bg-emerald-50/95 dark:bg-emerald-500/15 ring-1 ring-[#00A651]/25 dark:ring-emerald-500/30 shadow-[0_4px_12px_-4px_rgba(0,166,81,0.16)]'
-        : 'bg-[#EFF6FC] dark:bg-sky-500/15 ring-1 ring-[#0054A6]/20 dark:ring-sky-500/30 shadow-[0_4px_12px_-4px_rgba(0,84,166,0.16)]';
+        ? 'bg-gradient-to-r from-[#E3F7EC] to-[#D6F3E4] dark:from-emerald-500/20 dark:to-emerald-600/15 ring-1 ring-[#00A651]/35 dark:ring-emerald-400/35 shadow-[0_4px_12px_-4px_rgba(0,166,81,0.2)]'
+        : 'bg-gradient-to-r from-[#E5F1FD] to-[#D9ECFC] dark:from-sky-500/20 dark:to-blue-600/15 ring-1 ring-[#0054A6]/30 dark:ring-sky-400/35 shadow-[0_4px_12px_-4px_rgba(0,84,166,0.2)]';
 
   return (
-    <div className="flex flex-col h-full bg-white/95 dark:bg-[#0B1322]/98 backdrop-blur-xl border-r border-slate-200/85 dark:border-slate-800/85 transition-colors relative overflow-hidden">
-      {/* Subtle top signature horizon bar */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#003B73] via-[#0054A6] to-[#00A651] shrink-0" />
+    <div className="flex flex-col h-full bg-gradient-to-b from-[#EDF5FE]/96 via-[#F8FBFF]/96 to-[#E9F8F0]/94 dark:from-[#091A33]/98 dark:via-[#0B1628]/98 dark:to-[#071E1B]/98 backdrop-blur-xl border-r border-[#0054A6]/15 dark:border-sky-500/15 transition-colors relative overflow-hidden">
+      {/* Signature Mayapada Blue-to-Green top bar */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#003B73] via-[#0054A6] to-[#00A651] shrink-0" />
 
       {/* Brand Masthead */}
-      <div className="px-4 pt-4 pb-3.5 border-b border-slate-100 dark:border-slate-800/80 bg-gradient-to-b from-[#EFF6FC]/65 to-transparent dark:from-[#0F1E38]/60 dark:to-transparent shrink-0">
+      <div className="px-4 pt-4 pb-3.5 border-b border-[#0054A6]/12 dark:border-sky-500/15 bg-gradient-to-r from-[#DCECFB]/75 via-[#EFF6FC]/55 to-[#DCF5E8]/70 dark:from-[#0E2547]/70 dark:via-[#0D1E38]/60 dark:to-[#0A2A24]/65 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -461,29 +461,41 @@ function SidebarRail({
               return (
                 <div
                   key={branch.id}
-                  className="pt-3 border-t border-slate-100 dark:border-slate-800/80 first:border-t-0 first:pt-0"
+                  className="pt-3 border-t border-[#0054A6]/10 dark:border-sky-500/12 first:border-t-0 first:pt-0"
                 >
                   <button
                     type="button"
                     onClick={() => onToggleBranch(branch.id)}
                     aria-expanded={isOpen}
-                    className="relative z-[1] w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                    className={`relative z-[1] w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                      isEnv
+                        ? 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/35'
+                        : 'hover:bg-sky-50/80 dark:hover:bg-sky-950/35'
+                    }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {branchEmblem(branch.id)}
                       <span className="min-w-0">
-                        <span className="block text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                        <span
+                          className={`block text-xs font-bold truncate ${
+                            isEnv
+                              ? 'text-[#006B38] dark:text-emerald-300'
+                              : 'text-[#003B73] dark:text-sky-200'
+                          }`}
+                        >
                           {branch.sidebarLabel}
                         </span>
-                        <span className="block text-[10px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                        <span className="block text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                           {modules.length} modul
                         </span>
                       </span>
                     </span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isOpen ? 'rotate-0' : '-rotate-90'
-                      }`}
+                      className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isEnv
+                          ? 'text-[#00A651]/75 dark:text-emerald-400/75'
+                          : 'text-[#0054A6]/75 dark:text-sky-400/75'
+                      } ${isOpen ? 'rotate-0' : '-rotate-90'}`}
                     />
                   </button>
 
@@ -564,14 +576,14 @@ function SidebarRail({
       </nav>
 
       {/* Executive Profile Footer */}
-      <div className="p-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-900/50 shrink-0">
+      <div className="p-3 border-t border-[#0054A6]/12 dark:border-sky-500/15 bg-gradient-to-r from-[#E6F1FC]/75 to-[#E5F6ED]/75 dark:from-[#0C213E]/70 dark:to-[#092420]/70 shrink-0">
         <button
           type="button"
           onClick={() => {
             onOpenProfile();
             onCloseMobile();
           }}
-          className="mhkn-tactile-card group w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-[#0054A6]/40 dark:hover:border-sky-500/40 flex items-center gap-2.5 text-left cursor-pointer"
+          className="mhkn-tactile-card group w-full p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-[#0054A6]/18 dark:border-sky-500/20 hover:border-[#00A651]/45 dark:hover:border-emerald-400/45 flex items-center gap-2.5 text-left cursor-pointer"
         >
           <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
           <div className="min-w-0 flex-1">
@@ -585,7 +597,7 @@ function SidebarRail({
               · {user.employeeCode}
             </p>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0054A6] dark:group-hover:text-sky-400 group-hover:translate-x-0.5 transition-all shrink-0" />
+          <ChevronRight className="w-4 h-4 text-[#0054A6] dark:text-sky-400 group-hover:text-[#00A651] dark:group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0" />
         </button>
       </div>
     </div>

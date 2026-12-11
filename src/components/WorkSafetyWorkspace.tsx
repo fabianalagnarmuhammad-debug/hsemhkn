@@ -37,6 +37,7 @@ import type {
   ApdUsageRecord,
   EyeWashUnit,
   HseRecord,
+  KotakK3Unit,
   KotakP3kUnit,
   ModuleId,
   RecordStatus,
@@ -56,6 +57,11 @@ import {
   FacilityRoundSection,
   type FacilityRoundSectionHandle,
 } from './FacilityRoundSection';
+import type { KotakK3InspectionSavePayload } from './KotakK3InspectionCardModal';
+import {
+  KotakK3Section,
+  type KotakK3SectionHandle,
+} from './KotakK3Section';
 import {
   KotakP3kSection,
   type KotakP3kInspectionSavePayload,
@@ -89,6 +95,7 @@ interface WorkSafetyWorkspaceProps {
   apdInventory: ApdInventoryItem[];
   apdUsages?: ApdUsageRecord[];
   tenants: TenantProfile[];
+  kotakK3Units: KotakK3Unit[];
   kotakP3kUnits: KotakP3kUnit[];
   eyeWashUnits: EyeWashUnit[];
   records: HseRecord[];
@@ -97,6 +104,7 @@ interface WorkSafetyWorkspaceProps {
   initialPillar?: WorkSafetyPillar | null;
   initialInspectP3kId?: string | null;
   initialInspectEyeWashId?: string | null;
+  initialInspectKotakK3Id?: string | null;
   onClearInitialSafetyTarget?: () => void;
   onOpenBarcodeScanner?: () => void;
   onCreateApdItem: (payload: Partial<ApdInventoryItem>) => Promise<void>;
@@ -108,6 +116,10 @@ interface WorkSafetyWorkspaceProps {
   onCreateTenant: (payload: Partial<TenantProfile>) => Promise<void>;
   onUpdateTenant: (id: string, payload: Partial<TenantProfile>) => Promise<void>;
   onDeleteTenant: (id: string) => Promise<void>;
+  onCreateKotakK3: (payload: Partial<KotakK3Unit>) => Promise<void>;
+  onUpdateKotakK3: (id: string, payload: Partial<KotakK3Unit>) => Promise<void>;
+  onSaveKotakK3Inspection: (id: string, payload: KotakK3InspectionSavePayload) => Promise<void>;
+  onDeleteKotakK3: (id: string) => Promise<void>;
   onCreateKotakP3k: (payload: Partial<KotakP3kUnit>) => Promise<void>;
   onUpdateKotakP3k: (id: string, payload: Partial<KotakP3kUnit>) => Promise<void>;
   onSaveKotakP3kInspection: (id: string, payload: KotakP3kInspectionSavePayload) => Promise<void>;
@@ -139,6 +151,7 @@ export function WorkSafetyWorkspace({
   theme,
   apdInventory,
   tenants,
+  kotakK3Units,
   kotakP3kUnits,
   eyeWashUnits,
   records,
@@ -147,6 +160,7 @@ export function WorkSafetyWorkspace({
   initialPillar,
   initialInspectP3kId,
   initialInspectEyeWashId,
+  initialInspectKotakK3Id,
   onClearInitialSafetyTarget,
   onOpenBarcodeScanner,
   onCreateApdItem,
@@ -155,6 +169,10 @@ export function WorkSafetyWorkspace({
   onCreateTenant,
   onUpdateTenant,
   onDeleteTenant,
+  onCreateKotakK3,
+  onUpdateKotakK3,
+  onSaveKotakK3Inspection,
+  onDeleteKotakK3,
   onCreateKotakP3k,
   onUpdateKotakP3k,
   onSaveKotakP3kInspection,
@@ -168,10 +186,12 @@ export function WorkSafetyWorkspace({
   onOpenPrintReport,
 }: WorkSafetyWorkspaceProps) {
   const [activePillar, setActivePillar] = useState<WorkSafetyPillar>('work_permit');
+  const [emergencySubTab, setEmergencySubTab] = useState<'boxes' | 'warehouse'>('boxes');
   const workPermitRef = useRef<WorkPermitJsaHandle | null>(null);
   const facilityRoundRef = useRef<FacilityRoundSectionHandle | null>(null);
   const tenantAuditRef = useRef<TenantAuditSectionHandle | null>(null);
   const riskAreaRef = useRef<RiskAreaMappingHandle | null>(null);
+  const kotakK3Ref = useRef<KotakK3SectionHandle | null>(null);
 
   const [invSearch, setInvSearch] = useState('');
   const [positionFilter, setPositionFilter] = useState<string>('ALL');
@@ -252,7 +272,7 @@ export function WorkSafetyWorkspace({
   const handleSaveInventory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invForm.posisi.trim() || !invForm.jenis.trim()) {
-      setInvError('Posisi penyimpanan dan jenis APD wajib diisi.');
+      setInvError('Posisi penyimpanan dan jenis item wajib diisi.');
       return;
     }
     setSavingInv(true);
@@ -271,11 +291,11 @@ export function WorkSafetyWorkspace({
         setFeedback({ type: 'ok', text: `Data inventaris "${payload.jenis}" berhasil diperbarui.` });
       } else {
         await onCreateApdItem(payload);
-        setFeedback({ type: 'ok', text: `Item APD "${payload.jenis}" berhasil ditambahkan.` });
+        setFeedback({ type: 'ok', text: `Item "${payload.jenis}" berhasil ditambahkan ke Inventaris Kotak Emergency.` });
       }
       setInvModalOpen(false);
     } catch (err) {
-      setInvError(err instanceof Error ? err.message : 'Gagal menyimpan data inventaris APD.');
+      setInvError(err instanceof Error ? err.message : 'Gagal menyimpan data Inventaris Kotak Emergency.');
     } finally {
       setSavingInv(false);
     }
@@ -293,21 +313,27 @@ export function WorkSafetyWorkspace({
       area_berpotensi: records.filter(isRiskAreaRecord).length,
       kotak_p3k: kotakP3kUnits.length,
       eye_wash: eyeWashUnits.length,
-      inventory_apd: summary.itemTypes,
+      inventory_apd: kotakK3Units.length,
     }),
-    [records, kotakP3kUnits.length, eyeWashUnits.length, summary.itemTypes]
+    [records, kotakP3kUnits.length, eyeWashUnits.length, kotakK3Units.length]
   );
 
-  // Route incoming barcode scan / dashboard deep-link to Kotak P3K or Eye Wash pillar
+  // Route incoming barcode scan / dashboard deep-link to Kotak P3K, Eye Wash, or Kotak Emergency pillar
   useEffect(() => {
     if (initialPillar) {
       setActivePillar(initialPillar);
+      if (initialPillar === 'inventory_apd' && initialInspectKotakK3Id) {
+        setEmergencySubTab('boxes');
+      }
     } else if (initialInspectP3kId) {
       setActivePillar('kotak_p3k');
     } else if (initialInspectEyeWashId) {
       setActivePillar('eye_wash');
+    } else if (initialInspectKotakK3Id) {
+      setActivePillar('inventory_apd');
+      setEmergencySubTab('boxes');
     }
-  }, [initialPillar, initialInspectP3kId, initialInspectEyeWashId]);
+  }, [initialPillar, initialInspectP3kId, initialInspectEyeWashId, initialInspectKotakK3Id]);
 
   // Route incoming record deep-link from Global Search / Notifications to matching pillar
   useEffect(() => {
@@ -340,6 +366,10 @@ export function WorkSafetyWorkspace({
       riskAreaRef.current?.openExportReport();
       return;
     }
+    if (activePillar === 'inventory_apd' && emergencySubTab === 'boxes') {
+      kotakK3Ref.current?.exportCurrent();
+      return;
+    }
     handleExportInventory();
   };
 
@@ -355,9 +385,11 @@ export function WorkSafetyWorkspace({
         return 'Tambah Area Berpotensi';
       case 'inventory_apd':
       default:
-        return 'Tambah APD';
+        return emergencySubTab === 'boxes'
+          ? 'Tambah Kotak Emergency'
+          : 'Tambah Stok Cadangan';
     }
-  }, [activePillar]);
+  }, [activePillar, emergencySubTab]);
 
   const handlePrimaryAction = () => {
     if (activePillar === 'work_permit') {
@@ -374,6 +406,10 @@ export function WorkSafetyWorkspace({
     }
     if (activePillar === 'area_berpotensi') {
       riskAreaRef.current?.openCreateModal();
+      return;
+    }
+    if (activePillar === 'inventory_apd' && emergencySubTab === 'boxes') {
+      kotakK3Ref.current?.openCreateModal();
       return;
     }
     openCreateInventoryModal();
@@ -408,6 +444,17 @@ export function WorkSafetyWorkspace({
             )
           ) : (
             <>
+              {activePillar === 'inventory_apd' && onOpenBarcodeScanner && (
+                <button
+                  type="button"
+                  onClick={onOpenBarcodeScanner}
+                  className="min-h-[40px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ScanLine className="w-4 h-4" />
+                  <span>Scan Barcode QR</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleExportCurrent}
@@ -478,7 +525,7 @@ export function WorkSafetyWorkspace({
           {
             id: 'inventory_apd' as const,
             num: '7',
-            label: 'Data Inventaris APD',
+            label: 'Inventaris Kotak Emergency',
             count: pillarCounts.inventory_apd,
             Icon: HardHat,
           },
@@ -540,13 +587,60 @@ export function WorkSafetyWorkspace({
         </div>
       )}
 
-      {/* PILLAR 6: DATA INVENTARIS APD (EXISTING) */}
+      {/* PILLAR 7: INVENTARIS KOTAK EMERGENCY */}
       {activePillar === 'inventory_apd' ? (
         <div className="space-y-4">
+          {/* Sub-switcher: Kotak Emergency Barcode (Default) vs Stok Cadangan Gudang */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setEmergencySubTab('boxes')}
+                className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                  emergencySubTab === 'boxes'
+                    ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <ScanLine className="w-3.5 h-3.5" />
+                <span>Kotak Emergency &amp; Barcode ({kotakK3Units.length} Unit)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setEmergencySubTab('warehouse')}
+                className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                  emergencySubTab === 'warehouse'
+                    ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <HardHat className="w-3.5 h-3.5" />
+                <span>Stok Cadangan Gudang ({apdInventory.length} Item)</span>
+              </button>
+            </div>
+          </div>
+
+          {emergencySubTab === 'boxes' ? (
+            <KotakK3Section
+              ref={kotakK3Ref}
+              user={user}
+              theme={theme}
+              kotakK3Units={kotakK3Units}
+              initialInspectUnitId={initialInspectKotakK3Id}
+              onClearInitialInspect={onClearInitialSafetyTarget}
+              onCreateKotakK3={onCreateKotakK3}
+              onUpdateKotakK3={onUpdateKotakK3}
+              onSaveKotakK3Inspection={onSaveKotakK3Inspection}
+              onDeleteKotakK3={onDeleteKotakK3}
+              onOpenScanner={onOpenBarcodeScanner}
+              onOpenPrintReport={onOpenPrintReport}
+            />
+          ) : (
+            <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Total Jenis APD
+                Total Jenis Item
               </p>
               <p className="font-mono text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
                 {summary.itemTypes} Jenis
@@ -577,7 +671,7 @@ export function WorkSafetyWorkspace({
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 {summary.issueItems === 0
-                  ? 'Seluruh APD siap pakai'
+                  ? 'Seluruh item siap pakai'
                   : `${summary.issueItems} item perlu perhatian`}
               </p>
             </div>
@@ -590,7 +684,7 @@ export function WorkSafetyWorkspace({
                 type="text"
                 value={invSearch}
                 onChange={(e) => setInvSearch(e.target.value)}
-                placeholder="Cari jenis APD, posisi penyimpanan, atau keterangan..."
+                placeholder="Cari jenis item, posisi penyimpanan, atau keterangan..."
                 className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
               />
             </div>
@@ -599,7 +693,7 @@ export function WorkSafetyWorkspace({
               <select
                 value={positionFilter}
                 onChange={(e) => setPositionFilter(e.target.value)}
-                aria-label="Filter posisi penyimpanan APD"
+                aria-label="Filter posisi penyimpanan Inventaris Kotak Emergency"
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0054A6]"
               >
                 <option value="ALL">Semua Posisi ({apdInventory.length})</option>
@@ -615,7 +709,7 @@ export function WorkSafetyWorkspace({
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                DATA INVENTARIS APD — MAYAPADA HOSPITAL KUNINGAN
+                INVENTARIS KOTAK EMERGENCY — MAYAPADA HOSPITAL KUNINGAN
               </h3>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                 Menampilkan {filteredInventory.length} item
@@ -628,7 +722,7 @@ export function WorkSafetyWorkspace({
                   <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                     <th className="py-3 px-4 w-14 text-center">NO</th>
                     <th className="py-3 px-3">POSISI</th>
-                    <th className="py-3 px-3">JENIS APD</th>
+                    <th className="py-3 px-3">JENIS ITEM</th>
                     <th className="py-3 px-3 text-center">JUMLAH</th>
                     <th className="py-3 px-3">KETERANGAN</th>
                     <th className="py-3 px-4 text-right">AKSI</th>
@@ -638,7 +732,7 @@ export function WorkSafetyWorkspace({
                   {filteredInventory.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-10 text-center text-slate-500 dark:text-slate-400">
-                        Tidak ada data inventaris APD sesuai pencarian.
+                        Tidak ada data Inventaris Kotak Emergency sesuai pencarian.
                       </td>
                     </tr>
                   ) : (
@@ -700,7 +794,7 @@ export function WorkSafetyWorkspace({
                                           setConfirmDeleteInvId(null);
                                           setFeedback({
                                             type: 'ok',
-                                            text: `Item "${item.jenis}" dihapus dari inventaris APD.`,
+                                            text: `Item "${item.jenis}" dihapus dari Inventaris Kotak Emergency.`,
                                           });
                                         } catch (err) {
                                           setFeedback({
@@ -708,7 +802,7 @@ export function WorkSafetyWorkspace({
                                             text:
                                               err instanceof Error
                                                 ? err.message
-                                                : 'Gagal menghapus item APD.',
+                                                : 'Gagal menghapus item Inventaris Kotak Emergency.',
                                           });
                                         }
                                       }}
@@ -744,6 +838,8 @@ export function WorkSafetyWorkspace({
               </table>
             </div>
           </div>
+            </div>
+          )}
         </div>
       ) : activePillar === 'work_permit' ? (
         <WorkPermitJsaSection
@@ -823,16 +919,16 @@ export function WorkSafetyWorkspace({
           className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label={editingApd ? 'Edit Inventaris APD' : 'Tambah Inventaris APD'}
+          aria-label={editingApd ? 'Edit Inventaris Kotak Emergency' : 'Tambah Inventaris Kotak Emergency'}
         >
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl my-auto overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-                  Data Inventaris APD · Mayapada Hospital Kuningan
+                  Inventaris Kotak Emergency · Mayapada Hospital Kuningan
                 </p>
                 <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-                  {editingApd ? `Edit APD: ${editingApd.jenis}` : 'Tambah Item Inventaris APD'}
+                  {editingApd ? `Edit Item: ${editingApd.jenis}` : 'Tambah Item Inventaris Kotak Emergency'}
                 </h3>
               </div>
               <button
@@ -874,7 +970,7 @@ export function WorkSafetyWorkspace({
 
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Jenis APD *
+                  Jenis Item *
                 </label>
                 <input
                   type="text"

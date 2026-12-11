@@ -41,6 +41,7 @@ import { VerifierWorkspace } from './components/VerifierWorkspace';
 import { WaterManagementWorkspace } from './components/WaterManagementWorkspace';
 import { WorkEnvironmentWorkspace } from './components/WorkEnvironmentWorkspace';
 import { WorkSafetyWorkspace, type WorkSafetyPillar } from './components/WorkSafetyWorkspace';
+import { KotakK3BarcodeLabelModal } from './components/KotakK3BarcodeLabelModal';
 import {
   KotakK3InspectionCardModal,
   type KotakK3InspectionSavePayload,
@@ -205,6 +206,7 @@ export default function App() {
   const [openCardHydrantId, setOpenCardHydrantId] = useState<string | null>(null);
   const [openCardSpillKitId, setOpenCardSpillKitId] = useState<string | null>(null);
   const [scannedKotakK3Id, setScannedKotakK3Id] = useState<string | null>(null);
+  const [scannedKotakK3QrId, setScannedKotakK3QrId] = useState<string | null>(null);
   const [initialSafetyTarget, setInitialSafetyTarget] = useState<{
     pillar: WorkSafetyPillar;
     unitId?: string;
@@ -423,18 +425,19 @@ export default function App() {
     }
   }, [token, spillKitRecords]);
 
-  // Deep-link support: ?kotakk3=<CODE>
+  // Deep-link support: ?kotakk3=<CODE> or ?emergencybox=<CODE>
   useEffect(() => {
     if (!token || kotakK3Units.length === 0 || handledUrlKotakK3Ref.current) return;
     const params = new URLSearchParams(window.location.search);
-    const param = params.get('kotakk3');
+    const param = params.get('emergencybox') ?? params.get('kotakk3');
     if (!param) return;
     handledUrlKotakK3Ref.current = true;
     const matched = resolveKotakK3FromBarcode(param, kotakK3Units);
     if (matched) {
-      setScannedKotakK3Id(matched.id);
-      setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+      setInitialSafetyTarget({ pillar: 'inventory_apd', unitId: matched.id });
+      setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
       params.delete('kotakk3');
+      params.delete('emergencybox');
       const nextSearch = params.toString();
       window.history.replaceState(
         {},
@@ -1518,7 +1521,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menambahkan item inventaris APD.');
+      throw new Error(data.error || 'Gagal menambahkan item Inventaris Kotak Emergency.');
     }
     if (data.item) {
       setApdInventory((prev) =>
@@ -1539,7 +1542,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal memperbarui item inventaris APD.');
+      throw new Error(data.error || 'Gagal memperbarui item Inventaris Kotak Emergency.');
     }
     if (data.item) {
       setApdInventory((prev) => prev.map((i) => (i.id === data.item.id ? data.item : i)));
@@ -1556,7 +1559,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menghapus item inventaris APD.');
+      throw new Error(data.error || 'Gagal menghapus item Inventaris Kotak Emergency.');
     }
     setApdInventory((prev) => prev.filter((i) => i.id !== id));
   };
@@ -2214,6 +2217,7 @@ export default function App() {
               apdInventory={apdInventory}
               apdUsages={apdUsages}
               tenants={tenants}
+              kotakK3Units={kotakK3Units}
               kotakP3kUnits={kotakP3kUnits}
               eyeWashUnits={eyeWashUnits}
               records={records}
@@ -2230,6 +2234,11 @@ export default function App() {
                   ? initialSafetyTarget.unitId ?? null
                   : null
               }
+              initialInspectKotakK3Id={
+                initialSafetyTarget?.pillar === 'inventory_apd'
+                  ? initialSafetyTarget.unitId ?? null
+                  : null
+              }
               onClearInitialSafetyTarget={() => setInitialSafetyTarget(null)}
               onOpenBarcodeScanner={() => setAparScannerOpen(true)}
               onCreateApdItem={handleCreateApdItem}
@@ -2241,6 +2250,10 @@ export default function App() {
               onCreateTenant={handleCreateTenant}
               onUpdateTenant={handleUpdateTenant}
               onDeleteTenant={handleDeleteTenant}
+              onCreateKotakK3={handleCreateKotakK3}
+              onUpdateKotakK3={handleUpdateKotakK3}
+              onSaveKotakK3Inspection={handleSaveKotakK3Inspection}
+              onDeleteKotakK3={handleDeleteKotakK3}
               onCreateKotakP3k={handleCreateKotakP3k}
               onUpdateKotakP3k={handleUpdateKotakP3k}
               onSaveKotakP3kInspection={handleSaveKotakP3kInspection}
@@ -2581,7 +2594,17 @@ export default function App() {
         user={user}
         onClose={() => setScannedKotakK3Id(null)}
         onSaveInspection={handleSaveKotakK3Inspection}
+        onOpenBarcodeLabel={(u) => {
+          setScannedKotakK3Id(null);
+          setScannedKotakK3QrId(u.id);
+        }}
         onExportCard={(u) => setPrintReport(buildKotakK3InspectionCardReport(u, user.name))}
+      />
+
+      <KotakK3BarcodeLabelModal
+        unit={scannedKotakK3QrId ? kotakK3Units.find((u) => u.id === scannedKotakK3QrId) ?? null : null}
+        onClose={() => setScannedKotakK3QrId(null)}
+        onOpenInspectionCard={(u) => setScannedKotakK3Id(u.id)}
       />
     </div>
   );

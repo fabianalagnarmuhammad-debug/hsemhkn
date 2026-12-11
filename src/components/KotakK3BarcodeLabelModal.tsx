@@ -74,7 +74,7 @@ export function KotakK3BarcodeLabelModal({
 
       ctx.fillStyle = '#FFFFFF';
       ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('KARTU QR EMERGENCY BOX (KOTAK K3) — MHKN', 42, 58);
+      ctx.fillText('KARTU QR KOTAK EMERGENCY — MHKN', 42, 58);
       ctx.font = '18px sans-serif';
       ctx.fillStyle = '#E2E8F0';
       ctx.fillText(`Mayapada Hospital Kuningan · Dok: ${KOTAK_K3_CHECKLIST_DOC_CODE}`, 42, 88);
@@ -116,7 +116,7 @@ export function KotakK3BarcodeLabelModal({
 
       const link = document.createElement('a');
       const slug = unit.nomor.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      link.download = `qr-kotak-k3-${slug}.png`;
+      link.download = `qr-kotak-emergency-${slug}.png`;
       link.href = canvas.toDataURL('image/png');
       document.body.appendChild(link);
       link.click();
@@ -139,7 +139,7 @@ export function KotakK3BarcodeLabelModal({
             <QrCode className="w-5 h-5 text-[#0054A6] dark:text-sky-400 shrink-0" />
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-[#00A651] dark:text-emerald-400">
-                Label QR Code Emergency Box ({KOTAK_K3_CHECKLIST_DOC_CODE})
+                Label QR Code Kotak Emergency ({KOTAK_K3_CHECKLIST_DOC_CODE})
               </p>
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white truncate">
                 {unit.nomor} — {unit.lantai} · {unit.posisi}
@@ -149,7 +149,7 @@ export function KotakK3BarcodeLabelModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup modal QR Kotak K3"
+            aria-label="Tutup modal QR Kotak Emergency"
             className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -162,7 +162,7 @@ export function KotakK3BarcodeLabelModal({
               <div className="flex items-center gap-2">
                 <BriefcaseMedical className="w-4 h-4 shrink-0" />
                 <span className="font-display font-bold text-xs tracking-wide uppercase">
-                  Emergency Box (Kotak K3) · MHKN
+                  Kotak Emergency (Emergency Box) · MHKN
                 </span>
               </div>
               <span className="font-mono text-[11px] font-semibold opacity-95">
@@ -213,13 +213,13 @@ export function KotakK3BarcodeLabelModal({
           </div>
 
           <p className="no-print text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Tempelkan stiker QR Code kotak ini pada pintu Kotak K3. Saat petugas memindai QR Code
+            Tempelkan stiker QR Code ini pada pintu Kotak Emergency. Saat petugas memindai QR Code
             melalui tombol <span className="font-semibold text-slate-700 dark:text-slate-200">Scan QR</span>,
             sistem langsung membuka{' '}
             <span className="font-semibold text-slate-700 dark:text-slate-200">
               Kartu Pemeriksaan Emergency Box ({KOTAK_K3_CHECKLIST_DOC_CODE})
             </span>{' '}
-            beserta daftar isi peralatan standarnya.
+            beserta daftar isi 9 item standarnya.
           </p>
 
           <div className="no-print flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">

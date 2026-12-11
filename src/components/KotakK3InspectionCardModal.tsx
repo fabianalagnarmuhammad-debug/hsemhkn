@@ -21,8 +21,10 @@ import {
   KOTAK_K3_EQUIPMENT_LIST_TITLE,
   KOTAK_K3_MONTHS,
   KOTAK_K3_STANDARD_EQUIPMENT_LIST,
+  getKotakK3BarcodeValue,
   type KotakK3StandardEquipmentItem,
 } from '../utils/kotakK3Barcode';
+import { pushAppToast } from '../utils/toastBus';
 import { DigitalSignatureField, SignatureImageOrText } from './DigitalSignaturePad';
 
 export interface KotakK3InspectionSavePayload {
@@ -134,7 +136,7 @@ function markBadgeClass(mark?: KotakK3CheckMark): string {
     return 'bg-red-50 text-red-700 border-red-300 dark:bg-red-950/50 dark:text-red-300 dark:border-red-700';
   }
   if (mark === 'T/A') {
-    return 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700';
+    return 'bg-slate-200/80 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600';
   }
   return 'bg-slate-50 text-slate-400 border-slate-200 dark:bg-slate-900 dark:text-slate-500 dark:border-slate-700';
 }
@@ -155,6 +157,7 @@ export function KotakK3InspectionCardModal({
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [catatan, setCatatan] = useState('');
   const [saving, setSaving] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -172,9 +175,12 @@ export function KotakK3InspectionCardModal({
     setCatatan(existing?.catatan || '');
     setNotice(null);
     setError(null);
+    setSavedFlash(false);
   }, [unit, selectedMonth, user.name]);
 
   if (!unit) return null;
+
+  const barcodeValue = getKotakK3BarcodeValue(unit);
 
   const handleCycleMark = (key: string) => {
     setItemChecks((prev) => {
@@ -182,6 +188,13 @@ export function KotakK3InspectionCardModal({
       const next = MARK_CYCLE[(MARK_CYCLE.indexOf(curr) + 1) % MARK_CYCLE.length];
       return { ...prev, [key]: next };
     });
+  };
+
+  const handleSetMark = (key: string, mark: KotakK3CheckMark) => {
+    setItemChecks((prev) => ({
+      ...prev,
+      [key]: prev[key] === mark ? '' : mark,
+    }));
   };
 
   const handleMarkAllBaik = () => {
@@ -207,13 +220,24 @@ export function KotakK3InspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
-      setNotice(`Kartu pemeriksaan bulan ${selectedMonth} tersimpan.`);
+      setNotice(`Kartu pemeriksaan Kotak Emergency ${unit.nomor} (${selectedMonth}) berhasil tersimpan.`);
+      setSavedFlash(true);
+      pushAppToast({
+        tone: 'success',
+        title: `Ceklis Kotak Emergency ${unit.nomor} tersimpan`,
+        message: `Pemeriksaan bulan ${selectedMonth} (${unit.lantai} · ${unit.posisi}) telah diperbarui.`,
+      });
+      window.setTimeout(() => setSavedFlash(false), 1800);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan kartu pemeriksaan.');
     } finally {
       setSaving(false);
     }
   };
+
+  const filledItemCount = KOTAK_K3_STANDARD_EQUIPMENT_LIST.filter(
+    (item) => Boolean(itemChecks[item.key])
+  ).length;
 
   return (
     <div
@@ -227,10 +251,10 @@ export function KotakK3InspectionCardModal({
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <p className="text-[11px] font-mono font-semibold text-[#0054A6] dark:text-sky-400">
-              {KOTAK_K3_CHECKLIST_DOC_CODE} · {unit.nomor} · {unit.lantai}
+              {KOTAK_K3_CHECKLIST_DOC_CODE} · {unit.nomor} · {barcodeValue}
             </p>
             <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate">
-              {KOTAK_K3_CHECKLIST_TITLE} — {unit.posisi}
+              {KOTAK_K3_CHECKLIST_TITLE} — {unit.lantai} · {unit.posisi}
             </h3>
           </div>
 
@@ -258,7 +282,7 @@ export function KotakK3InspectionCardModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Tutup Kartu Pemeriksaan Kotak K3"
+              aria-label="Tutup Kartu Pemeriksaan Emergency Box"
               className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -291,12 +315,12 @@ export function KotakK3InspectionCardModal({
               }`}
             >
               <Package className="w-3.5 h-3.5" />
-              <span>Daftar Isi Standar Box K3 (9 Item)</span>
+              <span>Daftar Isi Standar Emergency Box (9 Item)</span>
             </button>
           </div>
 
           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-            PIC: {unit.pic || 'Dedi Handoko'} (Unit Head HSE) · Tahun {unit.year || 2026}
+            PIC: {unit.pic || 'Dedi Handoko'} · Tahun {unit.year || 2026}
           </span>
         </div>
 
@@ -309,8 +333,8 @@ export function KotakK3InspectionCardModal({
                   {KOTAK_K3_EQUIPMENT_LIST_TITLE}
                 </h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                  Standar kelengkapan resmi peralatan tanggap darurat yang wajib tersedia pada
-                  setiap Emergency Box (Kotak K3) di Mayapada Hospital Kuningan.
+                  Standar kelengkapan resmi 9 item peralatan tanggap darurat yang wajib tersedia pada
+                  setiap Kotak Emergency (Emergency Box) sesuai {KOTAK_K3_CHECKLIST_DOC_CODE}.
                 </p>
               </div>
 
@@ -337,7 +361,7 @@ export function KotakK3InspectionCardModal({
                           )}
                         </div>
                         <p className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">
-                          {item.posterLabel}
+                          {item.cardLabel}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                           {item.roleNote}
@@ -350,42 +374,56 @@ export function KotakK3InspectionCardModal({
             </div>
           ) : (
             <>
-              {/* Metadata Bar matching MHKN/K3/030/2025-00 */}
+              {/* Metadata Bar matching official KARTU PEMERIKSAAN EMERGENCY BOX */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-500 dark:text-slate-400 block">Nomor</span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">{unit.nomor}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-500 dark:text-slate-400 block">Lokasi</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">
+                  <span className="font-semibold text-slate-900 dark:text-white truncate block">
                     {unit.lantai} · {unit.posisi}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-500 dark:text-slate-400 block">PIC</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
                     {unit.pic || 'Dedi Handoko'}
                   </span>
                 </div>
-                <div>
-                  <span className="text-slate-500 dark:text-slate-400 block">Klasifikasi</span>
-                  <span className="font-semibold text-[#0054A6] dark:text-sky-400">{unit.jenisBox}</span>
+                <div className="min-w-0">
+                  <span className="text-slate-500 dark:text-slate-400 block">Kode QR Barcode</span>
+                  <span className="font-mono font-semibold text-[#0054A6] dark:text-sky-400 truncate block">
+                    {barcodeValue}
+                  </span>
                 </div>
               </div>
 
-              {/* 12-Month Official Overview Matrix */}
+              {/* Official 12-Month Matrix matching MHKN/K3/030/2025-00 */}
               <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#003B73] text-white">
-                      <th className="py-2 px-3 font-semibold min-w-[165px]">ITEM CHECK</th>
-                      <th className="py-2 px-2 text-center font-semibold whitespace-nowrap">JUMLAH</th>
+                      <th rowSpan={2} className="py-2 px-3 font-semibold min-w-[155px] border-r border-white/15 align-middle">
+                        ITEM CHECK
+                      </th>
+                      <th rowSpan={2} className="py-2 px-2 text-center font-semibold whitespace-nowrap border-r border-white/15 align-middle">
+                        JUMLAH
+                      </th>
+                      <th colSpan={12} className="py-1.5 px-2 text-center font-semibold border-b border-r border-white/15 tracking-wide">
+                        KONDISI PER BULAN
+                      </th>
+                      <th rowSpan={2} className="py-2 px-2.5 text-center font-semibold whitespace-nowrap align-middle min-w-[96px]">
+                        Ket.
+                      </th>
+                    </tr>
+                    <tr className="bg-[#004A8F] text-white">
                       {KOTAK_K3_MONTHS.map((m, idx) => (
                         <th
                           key={m}
                           onClick={() => setSelectedMonth(m)}
-                          className={`py-2 px-1.5 text-center font-mono cursor-pointer transition-colors ${
+                          className={`py-1.5 px-1 text-center font-mono cursor-pointer transition-colors border-r border-white/10 ${
                             selectedMonth === m
                               ? 'bg-[#00A651] text-white'
                               : 'hover:bg-[#0054A6]'
@@ -399,49 +437,63 @@ export function KotakK3InspectionCardModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {KOTAK_K3_STANDARD_EQUIPMENT_LIST.map((item) => (
-                      <tr
-                        key={item.key}
-                        className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                      >
-                        <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100">
-                          {item.cardLabel}
-                        </td>
-                        <td className="py-2 px-2 text-center font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                          {item.unitLabel}
-                        </td>
-                        {KOTAK_K3_MONTHS.map((m) => {
-                          const mark =
-                            m === selectedMonth
-                              ? itemChecks[item.key] || ''
-                              : unit.inspections?.[m]?.itemChecks?.[item.key] || '';
-                          return (
-                            <td
-                              key={m}
-                              onClick={() => {
-                                if (m === selectedMonth) {
-                                  handleCycleMark(item.key);
-                                } else {
-                                  setSelectedMonth(m);
-                                }
-                              }}
-                              className={`py-1.5 px-1 text-center cursor-pointer ${
-                                m === selectedMonth ? 'bg-sky-50/70 dark:bg-sky-950/30' : ''
-                              }`}
-                            >
-                              <span
-                                className={`inline-flex items-center justify-center min-w-[26px] h-6 rounded border font-mono text-[11px] font-bold ${markBadgeClass(mark)}`}
+                    {KOTAK_K3_STANDARD_EQUIPMENT_LIST.map((item) => {
+                      const activeMark = itemChecks[item.key] || '';
+                      const ketLabel =
+                        activeMark === 'R'
+                          ? 'Rusak'
+                          : activeMark === 'T/A'
+                            ? 'Tidak Ada'
+                            : activeMark === 'B'
+                              ? 'Baik'
+                              : '–';
+                      return (
+                        <tr
+                          key={item.key}
+                          className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                        >
+                          <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100 border-r border-slate-100 dark:border-slate-800">
+                            {item.cardLabel}
+                          </td>
+                          <td className="py-2 px-2 text-center font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-slate-800">
+                            {item.unitLabel}
+                          </td>
+                          {KOTAK_K3_MONTHS.map((m) => {
+                            const mark =
+                              m === selectedMonth
+                                ? itemChecks[item.key] || ''
+                                : unit.inspections?.[m]?.itemChecks?.[item.key] || '';
+                            return (
+                              <td
+                                key={m}
+                                onClick={() => {
+                                  if (m === selectedMonth) {
+                                    handleCycleMark(item.key);
+                                  } else {
+                                    setSelectedMonth(m);
+                                  }
+                                }}
+                                className={`py-1.5 px-1 text-center cursor-pointer border-r border-slate-100/70 dark:border-slate-800/70 ${
+                                  m === selectedMonth ? 'bg-sky-50/70 dark:bg-sky-950/30' : ''
+                                }`}
                               >
-                                {mark || '–'}
-                              </span>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
+                                <span
+                                  className={`inline-flex items-center justify-center min-w-[26px] h-6 rounded border font-mono text-[11px] font-bold ${markBadgeClass(mark)}`}
+                                >
+                                  {mark || '–'}
+                                </span>
+                              </td>
+                            );
+                          })}
+                          <td className="py-1.5 px-2 text-center text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            {ketLabel}
+                          </td>
+                        </tr>
+                      );
+                    })}
                     <tr className="bg-slate-50 dark:bg-slate-900/70">
-                      <td colSpan={2} className="py-2 px-3 font-bold text-slate-800 dark:text-slate-200">
-                        Paraf Pemeriksa
+                      <td colSpan={2} className="py-2 px-3 font-bold text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-800">
+                        Paraf
                       </td>
                       {KOTAK_K3_MONTHS.map((m) => {
                         const entry = unit.inspections?.[m];
@@ -449,7 +501,7 @@ export function KotakK3InspectionCardModal({
                           <td
                             key={m}
                             onClick={() => setSelectedMonth(m)}
-                            className="py-1.5 px-1 text-center cursor-pointer"
+                            className="py-1.5 px-1 text-center cursor-pointer border-r border-slate-100/70 dark:border-slate-800/70"
                           >
                             {entry?.signatureDataUrl ? (
                               <SignatureImageOrText
@@ -465,20 +517,40 @@ export function KotakK3InspectionCardModal({
                           </td>
                         );
                       })}
+                      <td className="py-1.5 px-2 text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[110px]" title={catatan || undefined}>
+                        {catatan || '–'}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              {/* Monthly Input Editor */}
+              {/* Official Color-Coded Legend Strip matching physical card */}
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-center text-slate-600 dark:text-slate-300">
+                  Keterangan Tanda Cek :
+                </p>
+                <div className="grid grid-cols-3 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-center">
+                  <div className="py-1.5 px-2 bg-[#4D9A3A] text-white">B = Baik</div>
+                  <div className="py-1.5 px-2 bg-[#D14B4B] text-white">R = Rusak</div>
+                  <div className="py-1.5 px-2 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100">
+                    T/A = Tidak Ada
+                  </div>
+                </div>
+              </div>
+
+              {/* APAR-Style Fast Interactive Monthly Inspection Editor */}
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/50 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                      Input Inspeksi Bulan {selectedMonth} {unit.year || 2026}
+                      Input Ceklis Bulan {selectedMonth} {unit.year || 2026}{' '}
+                      <span className="font-mono text-xs font-semibold text-[#0054A6] dark:text-sky-400">
+                        ({filledItemCount}/{KOTAK_K3_STANDARD_EQUIPMENT_LIST.length} item)
+                      </span>
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Klik sel pada tabel di atas atau pilih status B (Baik), R (Rusak), T/A (Tidak Ada)
+                      Pilih kondisi setiap item (B = Baik, R = Rusak, T/A = Tidak Ada) — sinkron otomatis dengan tabel 12 bulan di atas.
                     </p>
                   </div>
                   <button
@@ -489,6 +561,53 @@ export function KotakK3InspectionCardModal({
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Tandai Semua Baik (B)</span>
                   </button>
+                </div>
+
+                {/* Fast 9-Item Tactile B / R / T-A Selector Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {KOTAK_K3_STANDARD_EQUIPMENT_LIST.map((item) => {
+                    const currentMark = itemChecks[item.key] || '';
+                    return (
+                      <div
+                        key={item.key}
+                        className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                            {item.no}. {item.cardLabel}
+                          </p>
+                          <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            Standar: {item.unitLabel}
+                          </p>
+                        </div>
+                        <div className="inline-flex items-center gap-1 shrink-0">
+                          {(['B', 'R', 'T/A'] as const).map((option) => {
+                            const selected = currentMark === option;
+                            const activeStyle =
+                              option === 'B'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : option === 'R'
+                                  ? 'bg-red-600 text-white border-red-600'
+                                  : 'bg-slate-600 text-white border-slate-600';
+                            return (
+                              <button
+                                key={option}
+                                type="button"
+                                onClick={() => handleSetMark(item.key, option)}
+                                className={`h-7 min-w-[30px] px-1.5 rounded-md border text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                                  selected
+                                    ? activeStyle
+                                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#0054A6]'
+                                }`}
+                              >
+                                {option}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -516,13 +635,13 @@ export function KotakK3InspectionCardModal({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Keterangan / Temuan
+                      Keterangan / Temuan (Ket.)
                     </label>
                     <input
                       type="text"
                       value={catatan}
                       onChange={(e) => setCatatan(e.target.value)}
-                      placeholder="Catatan kondisi item..."
+                      placeholder="Catatan kondisi item atau temuan..."
                       className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                     />
                   </div>
@@ -547,24 +666,39 @@ export function KotakK3InspectionCardModal({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
                   <div className="text-[11px] text-slate-600 dark:text-slate-400 space-y-0.5">
-                    <p className="font-semibold text-slate-700 dark:text-slate-200">
-                      Keterangan: B = Baik · R = Rusak · T/A = Tidak Ada
-                    </p>
+                    <p className="font-semibold text-slate-700 dark:text-slate-200">Notes:</p>
                     {KOTAK_K3_CHECKLIST_NOTES.map((n, i) => (
                       <p key={i}>
                         {i + 1}. {n}
                       </p>
                     ))}
+                    <p className="font-mono text-[10px] text-slate-400 pt-0.5">
+                      {KOTAK_K3_CHECKLIST_DOC_CODE}
+                    </p>
                   </div>
 
                   <button
                     type="button"
                     disabled={saving}
                     onClick={handleSave}
-                    className="min-h-[40px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className={`min-h-[40px] px-5 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap transition-colors ${
+                      savedFlash
+                        ? 'bg-[#00A651] hover:bg-[#008742]'
+                        : 'bg-[#0054A6] hover:bg-[#003B73]'
+                    }`}
                   >
-                    <Save className="w-4 h-4" />
-                    <span>{saving ? 'Menyimpan...' : `Simpan Inspeksi ${selectedMonth}`}</span>
+                    {savedFlash ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    <span>
+                      {saving
+                        ? 'Menyimpan...'
+                        : savedFlash
+                          ? 'Tersimpan!'
+                          : `Simpan Inspeksi ${selectedMonth}`}
+                    </span>
                   </button>
                 </div>
               </div>

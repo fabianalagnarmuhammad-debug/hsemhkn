@@ -125,10 +125,16 @@ export function TopBar({
         <div className="min-w-0 flex-1 flex items-center gap-2 text-sm">
           {parentLabel && (
             <>
-              <span className="hidden xl:inline text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 font-medium">
+              <span
+                className={`hidden xl:inline whitespace-nowrap shrink-0 font-semibold ${
+                  parentLabel === 'Lingkungan'
+                    ? 'text-[#008742] dark:text-emerald-400'
+                    : 'text-[#0054A6] dark:text-sky-400'
+                }`}
+              >
                 {parentLabel}
               </span>
-              <span className="hidden xl:inline text-slate-300 dark:text-slate-600" aria-hidden="true">
+              <span className="hidden xl:inline text-[#0054A6]/35 dark:text-sky-400/40" aria-hidden="true">
                 /
               </span>
             </>
@@ -200,12 +206,12 @@ export function TopBar({
           type="button"
           data-specular="true"
           onClick={onOpenAparScanner}
-          title="Scan Barcode APAR untuk membuka Kartu Pemeriksaan"
-          aria-label="Scan Barcode APAR"
+          title="Scan Barcode Checklist untuk membuka Kartu Pemeriksaan"
+          aria-label="Scan Checklist"
           className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-[12px] neu-btn-emerald text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Barcode className="w-4 h-4 shrink-0" />
-          <span className="hidden md:inline">Scan APAR</span>
+          <span className="hidden md:inline">Scan Checklist</span>
         </button>
 
         <button

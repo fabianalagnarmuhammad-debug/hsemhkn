@@ -104,7 +104,7 @@ test('summarizeApdInventory subtracts active Sedang Dipakai usages while ignorin
   assert.equal(summary.inUseByItemId[kacamata.id] ?? 0, 0);
 
   const invReport = buildApdInventoryReport(seed, usages, 'Dedi Handoko');
-  assert.equal(invReport.title, 'DATA INVENTARIS APD — MAYAPADA HOSPITAL KUNINGAN');
+  assert.equal(invReport.title, 'INVENTARIS KOTAK EMERGENCY — MAYAPADA HOSPITAL KUNINGAN');
   assert.equal(invReport.signatories?.[0]?.role, 'Unit Head HSE');
   assert.equal(invReport.signatories?.[1]?.role, 'Kadep FMSGA');
   assert.ok(invReport.rows.some((r) => r[2] === 'Full Body Harness' && r[4] === '1 PCS (1 dipakai)'));

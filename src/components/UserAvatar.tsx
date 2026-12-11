@@ -28,10 +28,13 @@ export function UserAvatar({ name, avatarUrl, size = 'md', className = '' }: Use
         ? 'w-16 h-16 text-lg'
         : 'w-9 h-9 text-xs';
 
-  if (avatarUrl && !imgFailed) {
+  const effectiveAvatarUrl =
+    avatarUrl && avatarUrl !== '/assets/logo-k3-transparent.png' ? avatarUrl : undefined;
+
+  if (effectiveAvatarUrl && !imgFailed) {
     return (
       <img
-        src={avatarUrl}
+        src={effectiveAvatarUrl}
         alt={`Foto profil ${name}`}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
@@ -42,10 +45,24 @@ export function UserAvatar({ name, avatarUrl, size = 'md', className = '' }: Use
 
   return (
     <div
-      aria-label={`Inisial ${name}`}
-      className={`${dims} rounded-full bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white font-display font-bold flex items-center justify-center shrink-0 select-none ${className}`}
+      aria-label={`Avatar profil ${name}`}
+      title={name}
+      className={`${dims} rounded-full bg-gradient-to-br from-[#0054A6] via-[#0078C8] to-[#00A651] text-white flex items-center justify-center shrink-0 select-none overflow-hidden ring-2 ring-white/80 dark:ring-slate-800 shadow-xs ${className}`}
     >
-      {getInitials(name)}
+      <svg
+        viewBox="0 0 40 40"
+        className="w-full h-full"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <circle cx="20" cy="14.5" r="6.5" fill="white" fillOpacity="0.95" />
+        <path
+          d="M7.5 35.5C8.6 28.6 13.7 24.5 20 24.5C26.3 24.5 31.4 28.6 32.5 35.5"
+          fill="white"
+          fillOpacity="0.92"
+        />
+      </svg>
     </div>
   );
 }

@@ -58,6 +58,20 @@ test('allocateNextDocumentCode increments monotonically and survives deletions',
 test('Kotak K3 barcode system covers 9 official items and resolves QR codes', () => {
   assert.equal(KOTAK_K3_STANDARD_EQUIPMENT_LIST.length, 9);
   assert.equal(KOTAK_K3_CHECKLIST_DOC_CODE, 'MHKN/K3/030/2025-00');
+  assert.deepEqual(
+    KOTAK_K3_STANDARD_EQUIPMENT_LIST.map((i) => `${i.cardLabel}:${i.unitLabel}`),
+    [
+      'Helm Merah:1 pcs',
+      'Helm Orange:1 pcs',
+      'Helm Kuning:1 pcs',
+      'Helm Biru:1 pcs',
+      'Helm Putih:2 pcs',
+      'Fire Blanket:1 pcs',
+      'Head Lamp:1 pcs',
+      'Kampak:1 pcs',
+      'Masker Respirator:2 pcs',
+    ]
+  );
 
   const sample = kotakK3Units[0];
   const code = getKotakK3BarcodeValue(sample);
@@ -67,6 +81,8 @@ test('Kotak K3 barcode system covers 9 official items and resolves QR codes', ()
     resolveKotakK3FromBarcode(`https://hse.mhkn.local/?kotakk3=${encodeURIComponent(code)}`, kotakK3Units)?.id,
     sample.id
   );
+  // Official physical card code format "K3 L1-03"
+  assert.equal(resolveKotakK3FromBarcode('K3 L1-03', kotakK3Units)?.nomor, 'KK3-L1-03');
 
   const summary = computeKotakK3InspectionSummary(kotakK3Units);
   assert.equal(summary.total, kotakK3Units.length);

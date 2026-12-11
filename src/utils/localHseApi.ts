@@ -92,7 +92,6 @@ const DEFAULT_USERS: SessionUser[] = [
     role: 'ADMIN',
     department: 'Unit Health Safety Environment (HSE) Mayapada Hospital Kuningan (MHKN)',
     employeeCode: 'MHKN-HSE-001',
-    avatarUrl: '/assets/logo-k3-transparent.png',
     active: true,
     createdAt: '2026-01-01T00:00:00.000Z',
     lastLoginAt: new Date().toISOString(),
@@ -284,7 +283,19 @@ function loadUsers(): SessionUser[] {
     if (raw) {
       const parsed = JSON.parse(raw) as SessionUser[];
       if (Array.isArray(parsed) && parsed.length > 0) {
-        cachedUsers = parsed;
+        let migrated = false;
+        const cleaned = parsed.map((u) => {
+          if (u.avatarUrl === '/assets/logo-k3-transparent.png') {
+            migrated = true;
+            const { avatarUrl: _removed, ...rest } = u;
+            return rest;
+          }
+          return u;
+        });
+        cachedUsers = cleaned;
+        if (migrated) {
+          persistUsers(cleaned);
+        }
         return cachedUsers;
       }
     }

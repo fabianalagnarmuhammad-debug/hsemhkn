@@ -2806,27 +2806,27 @@ export function buildApdInventoryReport(
       : [
           'TOTAL',
           `${summary.positionCount} Lokasi`,
-          `${summary.itemTypes} Jenis APD`,
+          `${summary.itemTypes} Jenis Item`,
           `${summary.totalPcs} PCS · ${summary.totalPck} PCK`,
           `${summary.layakItems}/${summary.itemTypes} Layak Pakai`,
         ]
   );
 
   return {
-    title: 'DATA INVENTARIS APD — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'INVENTARIS KOTAK EMERGENCY — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
       'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
-      `Total Item : ${summary.itemTypes} Jenis APD (${summary.totalPcs} PCS, ${summary.totalPck} PCK)`,
+      `Total Item : ${summary.itemTypes} Jenis Item (${summary.totalPcs} PCS, ${summary.totalPck} PCK)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `data-inventaris-apd-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `inventaris-kotak-emergency-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
-      { label: 'Total Jenis APD', value: `${summary.itemTypes} Item` },
+      { label: 'Total Jenis Item', value: `${summary.itemTypes} Item` },
       { label: 'Total Stok Fisik', value: `${summary.totalPcs} PCS · ${summary.totalPck} PCK` },
       { label: 'Kondisi Layak Pakai', value: `${summary.layakItems}/${summary.itemTypes} Item` },
     ],
@@ -7325,21 +7325,33 @@ export function buildKotakK3InspectionCardReport(
   const barcode = getKotakK3BarcodeValue(unit);
   const inspections = unit.inspections ?? {};
 
+  const latestNote =
+    [...KOTAK_K3_MONTHS]
+      .reverse()
+      .map((m) => inspections[m]?.catatan)
+      .find((note) => Boolean(note && note.trim())) || '';
+
   const rows: string[][] = KOTAK_K3_STANDARD_EQUIPMENT_LIST.map((item) => [
     String(item.no),
-    `${item.cardLabel} (${item.unitLabel})`,
+    item.cardLabel,
+    item.unitLabel,
     ...KOTAK_K3_MONTHS.map((m) => inspections[m]?.itemChecks?.[item.key] || '-'),
+    '',
   ]);
 
   rows.push([
     '',
     'Tanggal Inspeksi',
+    '',
     ...KOTAK_K3_MONTHS.map((m) => inspections[m]?.tanggalInspeksi || '-'),
+    '',
   ]);
   rows.push([
     '',
-    'Paraf / Pemeriksa',
+    'Paraf',
+    '',
     ...KOTAK_K3_MONTHS.map((m) => inspections[m]?.paraf || inspections[m]?.inspectorName || '-'),
+    latestNote,
   ]);
 
   const latestSigned = [...KOTAK_K3_MONTHS]
@@ -7348,40 +7360,40 @@ export function buildKotakK3InspectionCardReport(
     .find((entry) => entry && (entry.signatureDataUrl || entry.inspectorName));
 
   return {
-    title: `CEKLIST PEMERIKSAAN KOTAK K3 (EMERGENCY BOX) — ${barcode}`,
+    title: `KARTU PEMERIKSAAN EMERGENCY BOX — ${unit.nomor}`,
     subtitle: `${KOTAK_K3_CHECKLIST_DOC_CODE} · Tahun ${year}`,
     metaLines: [
-      `No. Dokumen : ${KOTAK_K3_CHECKLIST_DOC_CODE} · Kode QR : ${barcode}`,
-      `Lokasi : ${unit.posisi} · Lantai : ${unit.lantai} · Tahun : ${year}`,
-      `Keterangan Kode : B = Baik · R = Rusak · T/A = Tidak Ada`,
-      `Catatan : ${KOTAK_K3_CHECKLIST_NOTES.join(' | ')}`,
+      `Nomor : ${unit.nomor} · Kode QR : ${barcode} · No. Dokumen : ${KOTAK_K3_CHECKLIST_DOC_CODE}`,
+      `Lokasi : ${unit.lantai} — ${unit.posisi} · PIC : ${unit.pic || 'Dedi Handoko'} · Tahun : ${year}`,
+      `Keterangan Tanda Cek : B = Baik · R = Rusak · T/A = Tidak Ada`,
+      `Notes : ${KOTAK_K3_CHECKLIST_NOTES.map((n, i) => `${i + 1}. ${n}`).join(' ')}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `ceklist-kotak-k3-${barcode.toLowerCase()}-${year}`,
+    filenameBase: `kartu-pemeriksaan-emergency-box-${barcode.toLowerCase()}-${year}`,
     summaryMetrics: [
-      { label: 'Kode QR Kotak K3', value: barcode },
-      { label: 'Lokasi', value: `${unit.posisi} (${unit.lantai})` },
+      { label: 'Nomor / Kode QR', value: `${unit.nomor} (${barcode})` },
+      { label: 'Lokasi', value: `${unit.lantai} · ${unit.posisi}` },
       {
         label: 'Bulan Diinspeksi',
         value: `${KOTAK_K3_MONTHS.filter((m) => Boolean(inspections[m])).length} / 12 Bulan`,
       },
     ],
-    headers: ['NO', 'URAIAN KELENGKAPAN KOTAK K3', ...KOTAK_K3_MONTHS],
+    headers: ['NO', 'ITEM CHECK', 'JUMLAH', ...KOTAK_K3_MONTHS.map((_, i) => String(i + 1)), 'KET.'],
     rows,
     signatories: [
       {
         heading: 'Diperiksa Oleh,',
-        name: latestSigned?.inspectorName || preparedBy || 'Petugas Inspeksi K3',
-        role: 'Petugas Pemeriksa Kotak K3',
+        name: latestSigned?.inspectorName || preparedBy || 'Petugas Inspeksi HSE',
+        role: 'Petugas Pemeriksa Kotak Emergency',
         signatureDataUrl: latestSigned?.signatureDataUrl,
       },
       {
         heading: 'Mengetahui,',
-        name: 'Dedi Handoko',
+        name: unit.pic || 'Dedi Handoko',
         role: 'Unit Head HSE',
       },
     ],

@@ -120,9 +120,10 @@ export function AparBarcodeScannerModal({
 
       // Explicit prefix checks first so unit codes never collide
       const looksLikeKotakK3 =
-        /^MHKN-(KK3|KOTAK-?K3)/i.test(cleaned) ||
-        /kotakk3=/i.test(cleaned) ||
-        /"kotakk3"\s*:/i.test(cleaned);
+        /^MHKN-(KK3|KOTAK-?K3|EB|EMERGENCY-?BOX)/i.test(cleaned) ||
+        /^K?K3[\s-]+/i.test(cleaned) ||
+        /kotakk3=|emergencybox=/i.test(cleaned) ||
+        /"(kotakk3|emergencybox)"\s*:/i.test(cleaned);
 
       if (looksLikeKotakK3 && onResolvedKotakK3 && kotakK3Units.length > 0) {
         const matched = resolveKotakK3FromBarcode(cleaned, kotakK3Units);
@@ -267,7 +268,7 @@ export function AparBarcodeScannerModal({
 
       setManualInput(cleaned);
       setLookupError(
-        `Kode "${cleaned}" tidak cocok dengan inventaris APAR, Hydrant, Kotak K3, Kotak P3K, Eye Wash/Body Washer, maupun Spill Kit MHKN. Pastikan barcode adalah label resmi terdaftar.`
+        `Kode "${cleaned}" tidak cocok dengan inventaris APAR, Hydrant, Kotak Emergency, Kotak P3K, Eye Wash/Body Washer, maupun Spill Kit MHKN. Pastikan barcode adalah label resmi terdaftar.`
       );
     },
     [
@@ -511,15 +512,17 @@ export function AparBarcodeScannerModal({
         ? kotakK3Units.slice(0, 2)
         : kotakK3Units.filter(
             (u) =>
+              'kotak emergency box k3'.includes(q) ||
               u.lantai.toLowerCase().includes(q) ||
               u.posisi.toLowerCase().includes(q) ||
               u.nomor.toLowerCase().includes(q) ||
+              u.nomor.toLowerCase().replace(/^kk3-/, 'k3 ').includes(q) ||
               getKotakK3BarcodeValue(u).toLowerCase().includes(q)
           )
     ).map((u) => ({
-      kind: 'KOTAK K3' as const,
+      kind: 'KOTAK EMERGENCY' as const,
       id: `kk3-${u.id}`,
-      nomor: getKotakK3BarcodeValue(u),
+      nomor: u.nomor,
       subtitle: `${u.posisi} · ${u.lantai}`,
       code: getKotakK3BarcodeValue(u),
     }));
@@ -591,7 +594,7 @@ export function AparBarcodeScannerModal({
                 Pemindai QR Terpadu Ceklis HSE · MHKN
               </p>
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white truncate">
-                Scan QR APAR, Hydrant, K3, P3K, Eye Wash &amp; Spill Kit
+                Scan QR APAR, Hydrant, Kotak Emergency, P3K, Eye Wash &amp; Spill Kit
               </h3>
             </div>
           </div>
@@ -610,7 +613,7 @@ export function AparBarcodeScannerModal({
 
         <div className="p-5 space-y-4">
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Arahkan kamera ke stiker <strong>QR APAR, Hydrant, Kotak K3, Kotak P3K, Eye Wash/Body Washer, atau Spill Kit B3</strong> atau pindai memakai
+            Arahkan kamera ke stiker <strong>QR APAR, Hydrant, Kotak Emergency, Kotak P3K, Eye Wash/Body Washer, atau Spill Kit B3</strong> atau pindai memakai
             scanner USB untuk langsung membuka <strong>Kartu Pemeriksaan / Checklist</strong> unit tersebut.
           </p>
 
@@ -698,7 +701,7 @@ export function AparBarcodeScannerModal({
                   setManualInput(e.target.value);
                   setLookupError(null);
                 }}
-                placeholder="Scan QR atau ketik kode (cth: AB-01 / HB-01 / P3K-A-01 / EW-B-01 / MHKN-KK3-B-02)"
+                placeholder="Scan QR atau ketik kode (cth: AB-01 / HB-01 / K3 L1-03 / P3K-A-01 / EW-B-01)"
                 className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-[#0054A6]"
               />
             </div>
@@ -732,7 +735,7 @@ export function AparBarcodeScannerModal({
                               ? 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
                               : u.kind === 'SPILL KIT' || u.kind === 'KOTAK P3K'
                                 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                : u.kind === 'KOTAK K3'
+                                : u.kind === 'KOTAK EMERGENCY'
                                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                                   : u.kind === 'EYE WASH' || u.kind === 'BODY WASHER'
                                     ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300'

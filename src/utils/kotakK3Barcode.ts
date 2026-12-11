@@ -45,7 +45,7 @@ export const KOTAK_K3_STANDARD_EQUIPMENT_LIST: KotakK3StandardEquipmentItem[] = 
     key: 'helmMerah',
     no: 1,
     cardLabel: 'Helm Merah',
-    posterLabel: 'Helm Safety Merah',
+    posterLabel: 'Helm Merah',
     qty: 1,
     unitLabel: '1 pcs',
     colorHex: '#DC2626',
@@ -53,32 +53,10 @@ export const KOTAK_K3_STANDARD_EQUIPMENT_LIST: KotakK3StandardEquipmentItem[] = 
     roleNote: 'Tim Pemadam Kebakaran (Code Red)',
   },
   {
-    key: 'helmPutih',
-    no: 2,
-    cardLabel: 'Helm Putih',
-    posterLabel: 'Helm Safety Putih',
-    qty: 2,
-    unitLabel: '2 pcs',
-    colorHex: '#E2E8F0',
-    iconType: 'helmet',
-    roleNote: 'Koordinator / Komandan Lantai',
-  },
-  {
-    key: 'helmKuning',
-    no: 3,
-    cardLabel: 'Helm Kuning',
-    posterLabel: 'Helm Safety Kuning',
-    qty: 1,
-    unitLabel: '1 pcs',
-    colorHex: '#EAB308',
-    iconType: 'helmet',
-    roleNote: 'Tim Evakuasi Pasien & Pengunjung',
-  },
-  {
     key: 'helmOrange',
-    no: 4,
+    no: 2,
     cardLabel: 'Helm Orange',
-    posterLabel: 'Helm Safety Orange',
+    posterLabel: 'Helm Orange',
     qty: 1,
     unitLabel: '1 pcs',
     colorHex: '#EA580C',
@@ -86,15 +64,37 @@ export const KOTAK_K3_STANDARD_EQUIPMENT_LIST: KotakK3StandardEquipmentItem[] = 
     roleNote: 'Tim Penyelamatan Aset & Dokumen',
   },
   {
+    key: 'helmKuning',
+    no: 3,
+    cardLabel: 'Helm Kuning',
+    posterLabel: 'Helm Kuning',
+    qty: 1,
+    unitLabel: '1 pcs',
+    colorHex: '#EAB308',
+    iconType: 'helmet',
+    roleNote: 'Tim Evakuasi Pasien & Pengunjung',
+  },
+  {
     key: 'helmBiru',
-    no: 5,
+    no: 4,
     cardLabel: 'Helm Biru',
-    posterLabel: 'Helm Safety Biru',
+    posterLabel: 'Helm Biru',
     qty: 1,
     unitLabel: '1 pcs',
     colorHex: '#2563EB',
     iconType: 'helmet',
     roleNote: 'Tim Penyelamatan Alat Medis / Teknis',
+  },
+  {
+    key: 'helmPutih',
+    no: 5,
+    cardLabel: 'Helm Putih',
+    posterLabel: 'Helm Putih',
+    qty: 2,
+    unitLabel: '2 pcs',
+    colorHex: '#E2E8F0',
+    iconType: 'helmet',
+    roleNote: 'Koordinator / Komandan Lantai',
   },
   {
     key: 'fireBlanket',
@@ -110,19 +110,19 @@ export const KOTAK_K3_STANDARD_EQUIPMENT_LIST: KotakK3StandardEquipmentItem[] = 
   {
     key: 'headLamp',
     no: 7,
-    cardLabel: 'Senter Besar',
-    posterLabel: 'Senter Besar',
+    cardLabel: 'Head Lamp',
+    posterLabel: 'Head Lamp',
     qty: 1,
     unitLabel: '1 pcs',
     colorHex: '#0F172A',
     iconType: 'flashlight',
-    roleNote: 'Penerangan Darurat Saat Listrik Padam',
+    roleNote: 'Penerangan Kepala Darurat Saat Listrik Padam',
   },
   {
     key: 'kampak',
     no: 8,
-    cardLabel: 'Kampak Pemadam',
-    posterLabel: 'Kampak Pemadam',
+    cardLabel: 'Kampak',
+    posterLabel: 'Kampak',
     qty: 1,
     unitLabel: '1 pcs',
     colorHex: '#B91C1C',
@@ -132,10 +132,10 @@ export const KOTAK_K3_STANDARD_EQUIPMENT_LIST: KotakK3StandardEquipmentItem[] = 
   {
     key: 'maskerRespirator',
     no: 9,
-    cardLabel: 'Masker Filter Respirator N95',
-    posterLabel: 'Masker Filter Respirator N95',
-    qty: 1,
-    unitLabel: '1 pcs',
+    cardLabel: 'Masker Respirator',
+    posterLabel: 'Masker Respirator',
+    qty: 2,
+    unitLabel: '2 pcs',
     colorHex: '#475569',
     iconType: 'respirator',
     roleNote: 'Pelindung Pernapasan Asap & Partikulat',
@@ -149,14 +149,14 @@ export const KOTAK_K3_CHECKLIST_NOTES: string[] = [
 ];
 
 /**
- * Generates canonical scannable QR identifier for every Kotak K3 (Emergency Box) at MHKN.
+ * Generates canonical scannable QR identifier for every Kotak Emergency (Box K3) at MHKN.
  * Format: MHKN-KK3-<NOMOR>
  */
 export function getKotakK3BarcodeValue(unit: Pick<KotakK3Unit, 'nomor'>): string {
   const cleaned = unit.nomor.trim().toUpperCase().replace(/\s+/g, '-');
   if (!cleaned) return 'MHKN-KK3-UNIT';
   if (/^MHKN-KK3-/i.test(cleaned)) return cleaned;
-  return `MHKN-KK3-${cleaned.replace(/^KK3-/i, '')}`;
+  return `MHKN-KK3-${cleaned.replace(/^(KK3|K3|EB)-/i, '')}`;
 }
 
 export function extractKotakK3CodeFromScan(rawPayload: string): string {
@@ -166,7 +166,14 @@ export function extractKotakK3CodeFromScan(rawPayload: string): string {
   if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     try {
       const parsed = JSON.parse(trimmed) as Record<string, unknown>;
-      const candidate = parsed.kotakK3 ?? parsed.kotakk3 ?? parsed.kk3 ?? parsed.code ?? parsed.nomor;
+      const candidate =
+        parsed.emergencyBox ??
+        parsed.emergencybox ??
+        parsed.kotakK3 ??
+        parsed.kotakk3 ??
+        parsed.kk3 ??
+        parsed.code ??
+        parsed.nomor;
       if (typeof candidate === 'string' && candidate.trim()) {
         return candidate.trim().toUpperCase();
       }
@@ -179,13 +186,18 @@ export function extractKotakK3CodeFromScan(rawPayload: string): string {
     /^https?:\/\//i.test(trimmed) ||
     trimmed.includes('?kotakk3=') ||
     trimmed.includes('&kotakk3=') ||
-    trimmed.includes('?kk3=')
+    trimmed.includes('?emergencybox=') ||
+    trimmed.includes('&emergencybox=') ||
+    trimmed.includes('?kk3=') ||
+    trimmed.includes('?eb=')
   ) {
     try {
       const url = new URL(trimmed, 'https://mhkn.local');
       const param =
         url.searchParams.get('kotakk3') ||
+        url.searchParams.get('emergencybox') ||
         url.searchParams.get('kk3') ||
+        url.searchParams.get('eb') ||
         url.searchParams.get('code');
       if (param && param.trim()) {
         return param.trim().toUpperCase();
@@ -206,7 +218,11 @@ export function resolveKotakK3FromBarcode(
   if (!extracted) return null;
 
   const stripPrefix = (s: string) =>
-    s.replace(/^MHKN-(KK3|KOTAKK3|KOTAK-K3)-/i, '').replace(/^KK3-/i, '').trim().toUpperCase();
+    s
+      .replace(/^MHKN-(KK3|KOTAKK3|KOTAK-K3|EB|EMERGENCY-?BOX)-/i, '')
+      .replace(/^(KK3|K3|EB)[\s-]+/i, '')
+      .trim()
+      .toUpperCase();
   const normalizeLoose = (s: string) => s.replace(/[^A-Z0-9]/g, '');
 
   const targetNoPrefix = stripPrefix(extracted);

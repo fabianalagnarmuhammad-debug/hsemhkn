@@ -127,7 +127,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Keselamatan Kerja',
     shortTitle: 'Keselamatan Kerja',
     description:
-      'Izin Kerja (JSA: High Work, Confined Space & Hot Work), Ronde Fasilitas, Inspeksi Tenant, Daftar Area Berpotensi (Keselamatan, Keamanan & Self-Harm), Checklist Kotak P3K, dan Data Inventaris APD.',
+      'Izin Kerja (JSA: High Work, Confined Space & Hot Work), Ronde Fasilitas, Inspeksi Tenant, Daftar Area Berpotensi (Keselamatan, Keamanan & Self-Harm), Checklist Kotak P3K, dan Inventaris Kotak Emergency.',
     flowchartChain: ['K3', 'Keselamatan Kerja'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
@@ -185,8 +185,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'kk_apd',
-        label: 'Data Inventaris APD',
-        flowPath: 'K3 → Keselamatan Kerja → Data Inventaris APD',
+        label: 'Inventaris Kotak Emergency',
+        flowPath: 'K3 → Keselamatan Kerja → Inventaris Kotak Emergency',
         defaultChecklist: [
           'Ketersediaan APD di unit sesuai risiko',
           'Kondisi APD layak pakai & terinventarisir',

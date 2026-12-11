@@ -12,22 +12,22 @@
     --mayapada-green: #00A651;
     --mayapada-green-dark: #008742;
 
-    /* iOS Glassmorphism Tokens — Light Mode */
-    --glass-bg: rgba(255, 255, 255, 0.75);
-    --glass-bg-strong: rgba(255, 255, 255, 0.84);
-    --glass-bg-subtle: rgba(255, 255, 255, 0.56);
-    --glass-border: rgba(255, 255, 255, 0.55);
-    --glass-border-subtle: rgba(203, 213, 225, 0.45);
+    /* iOS Glassmorphism Tokens — Light Mode (Mayapada Blue & Green Signature) */
+    --glass-bg: rgba(255, 255, 255, 0.82);
+    --glass-bg-strong: rgba(255, 255, 255, 0.9);
+    --glass-bg-subtle: rgba(244, 250, 254, 0.72);
+    --glass-border: rgba(0, 84, 166, 0.14);
+    --glass-border-subtle: rgba(0, 166, 81, 0.16);
     --glass-shadow:
-      0 10px 32px -12px rgba(15, 23, 42, 0.09),
-      0 2px 8px -2px rgba(15, 23, 42, 0.04),
-      inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      0 10px 30px -12px rgba(0, 84, 166, 0.13),
+      0 2px 8px -2px rgba(0, 166, 81, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.88);
     --glass-shadow-modal:
-      0 24px 64px -16px rgba(15, 23, 42, 0.22),
-      0 4px 16px -4px rgba(15, 23, 42, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.82);
-    --glass-input-bg: rgba(255, 255, 255, 0.72);
-    --glass-input-border: rgba(148, 163, 184, 0.34);
+      0 24px 64px -16px rgba(0, 59, 115, 0.24),
+      0 4px 16px -4px rgba(0, 166, 81, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --glass-input-bg: rgba(255, 255, 255, 0.82);
+    --glass-input-border: rgba(0, 84, 166, 0.22);
     --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* Subtle Soft UI (Neumorphism) Tokens — Light Mode */
@@ -80,21 +80,21 @@
   }
 
   .dark {
-    /* iOS Glassmorphism Tokens — Dark Mode */
-    --glass-bg: rgba(15, 28, 48, 0.74);
-    --glass-bg-strong: rgba(15, 28, 48, 0.86);
-    --glass-bg-subtle: rgba(15, 28, 48, 0.54);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --glass-border-subtle: rgba(148, 163, 184, 0.16);
+    /* iOS Glassmorphism Tokens — Dark Mode (Mayapada Deep Navy & Emerald) */
+    --glass-bg: rgba(11, 26, 46, 0.78);
+    --glass-bg-strong: rgba(11, 26, 46, 0.9);
+    --glass-bg-subtle: rgba(11, 28, 46, 0.62);
+    --glass-border: rgba(56, 189, 248, 0.16);
+    --glass-border-subtle: rgba(16, 185, 129, 0.18);
     --glass-shadow:
-      0 14px 36px -14px rgba(0, 0, 0, 0.52),
-      0 2px 10px -2px rgba(0, 0, 0, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      0 14px 36px -14px rgba(0, 12, 28, 0.62),
+      0 2px 10px -2px rgba(0, 166, 81, 0.1),
+      inset 0 1px 0 rgba(125, 211, 252, 0.1);
     --glass-shadow-modal:
-      0 28px 72px -16px rgba(0, 0, 0, 0.7),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    --glass-input-bg: rgba(10, 20, 36, 0.65);
-    --glass-input-border: rgba(148, 163, 184, 0.24);
+      0 28px 72px -16px rgba(0, 10, 24, 0.75),
+      inset 0 1px 0 rgba(125, 211, 252, 0.12);
+    --glass-input-bg: rgba(8, 20, 36, 0.72);
+    --glass-input-border: rgba(56, 189, 248, 0.24);
 
     /* Subtle Soft UI (Neumorphism) Tokens — Dark Mode */
     --neu-surface: linear-gradient(145deg, rgba(25, 43, 72, 0.9), rgba(14, 26, 46, 0.9));
@@ -157,28 +157,28 @@
     color: #0F172A;
     min-height: 100vh;
     overflow-x: hidden;
-    background-color: #EAF1F8;
+    background-color: #E2EFFA;
     background-image:
-      radial-gradient(at 8% 12%, rgba(147, 197, 253, 0.42) 0px, transparent 48%),
-      radial-gradient(at 88% 8%, rgba(167, 243, 208, 0.34) 0px, transparent 44%),
-      radial-gradient(at 52% 48%, rgba(224, 242, 254, 0.65) 0px, transparent 58%),
-      radial-gradient(at 92% 86%, rgba(186, 230, 253, 0.44) 0px, transparent 50%),
-      radial-gradient(at 12% 90%, rgba(209, 250, 229, 0.35) 0px, transparent 46%),
-      linear-gradient(135deg, #EFF4FA 0%, #E7F0F9 48%, #ECF5F2 100%);
+      radial-gradient(at 6% 10%, rgba(0, 84, 166, 0.2) 0px, transparent 48%),
+      radial-gradient(at 92% 8%, rgba(0, 166, 81, 0.19) 0px, transparent 46%),
+      radial-gradient(at 48% 45%, rgba(186, 230, 253, 0.5) 0px, transparent 58%),
+      radial-gradient(at 88% 88%, rgba(0, 166, 81, 0.18) 0px, transparent 48%),
+      radial-gradient(at 10% 88%, rgba(0, 120, 212, 0.18) 0px, transparent 46%),
+      linear-gradient(135deg, #E2EFFB 0%, #ECF6FB 46%, #E2F6EC 100%);
     background-attachment: fixed;
     transition: background-color 220ms ease, color 220ms ease;
   }
 
   .dark body {
     color: #E2E8F0;
-    background-color: #07101E;
+    background-color: #061121;
     background-image:
-      radial-gradient(at 10% 10%, rgba(0, 84, 166, 0.32) 0px, transparent 50%),
-      radial-gradient(at 88% 14%, rgba(0, 166, 81, 0.18) 0px, transparent 45%),
-      radial-gradient(at 50% 55%, rgba(15, 38, 68, 0.42) 0px, transparent 58%),
-      radial-gradient(at 86% 88%, rgba(2, 132, 199, 0.18) 0px, transparent 48%),
-      radial-gradient(at 14% 88%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
-      linear-gradient(145deg, #07101E 0%, #0A172B 52%, #071620 100%);
+      radial-gradient(at 8% 10%, rgba(0, 84, 166, 0.42) 0px, transparent 52%),
+      radial-gradient(at 90% 12%, rgba(0, 166, 81, 0.26) 0px, transparent 48%),
+      radial-gradient(at 50% 55%, rgba(11, 40, 74, 0.48) 0px, transparent 58%),
+      radial-gradient(at 86% 88%, rgba(0, 166, 81, 0.22) 0px, transparent 48%),
+      radial-gradient(at 12% 88%, rgba(0, 120, 212, 0.26) 0px, transparent 46%),
+      linear-gradient(145deg, #061121 0%, #091D36 50%, #061E1B 100%);
     background-attachment: fixed;
   }
 
@@ -201,22 +201,22 @@
    ============================================================================ */
 
 .ios-mesh-bg {
-  background-color: #EAF1F8;
+  background-color: #E2EFFA;
   background-image:
-    radial-gradient(at 12% 14%, rgba(147, 197, 253, 0.44) 0px, transparent 50%),
-    radial-gradient(at 86% 10%, rgba(167, 243, 208, 0.36) 0px, transparent 46%),
-    radial-gradient(at 82% 88%, rgba(186, 230, 253, 0.42) 0px, transparent 52%),
-    radial-gradient(at 18% 85%, rgba(209, 250, 229, 0.32) 0px, transparent 46%),
-    linear-gradient(135deg, #F0F5FA 0%, #E8F1FA 52%, #EBF5F1 100%);
+    radial-gradient(at 10% 12%, rgba(0, 84, 166, 0.2) 0px, transparent 50%),
+    radial-gradient(at 88% 10%, rgba(0, 166, 81, 0.2) 0px, transparent 46%),
+    radial-gradient(at 84% 88%, rgba(0, 166, 81, 0.16) 0px, transparent 50%),
+    radial-gradient(at 16% 86%, rgba(0, 120, 212, 0.18) 0px, transparent 48%),
+    linear-gradient(135deg, #E3F0FC 0%, #EDF6FB 48%, #E3F6EC 100%);
 }
 
 .dark .ios-mesh-bg {
-  background-color: #07101E;
+  background-color: #061121;
   background-image:
-    radial-gradient(at 12% 14%, rgba(0, 84, 166, 0.34) 0px, transparent 52%),
-    radial-gradient(at 86% 12%, rgba(0, 166, 81, 0.2) 0px, transparent 46%),
-    radial-gradient(at 82% 88%, rgba(2, 132, 199, 0.2) 0px, transparent 50%),
-    linear-gradient(145deg, #07101E 0%, #0B192E 52%, #071722 100%);
+    radial-gradient(at 10% 12%, rgba(0, 84, 166, 0.42) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(0, 166, 81, 0.28) 0px, transparent 48%),
+    radial-gradient(at 82% 88%, rgba(0, 166, 81, 0.2) 0px, transparent 50%),
+    linear-gradient(145deg, #061121 0%, #0A1E38 50%, #061E1B 100%);
 }
 
 .ios-glass-card {
@@ -250,15 +250,27 @@
 }
 
 .ios-glass-topbar {
-  background: var(--glass-bg);
+  background: linear-gradient(
+    90deg,
+    rgba(230, 243, 255, 0.88) 0%,
+    rgba(252, 254, 255, 0.86) 52%,
+    rgba(230, 248, 238, 0.88) 100%
+  );
   backdrop-filter: blur(16px) saturate(165%);
   -webkit-backdrop-filter: blur(16px) saturate(165%);
-  border-bottom: 1px solid var(--glass-border);
-  box-shadow: 0 4px 20px -10px rgba(15, 23, 42, 0.07);
+  border-bottom: 1px solid rgba(0, 84, 166, 0.16);
+  box-shadow: 0 4px 20px -10px rgba(0, 84, 166, 0.14);
 }
 
 .dark .ios-glass-topbar {
-  box-shadow: 0 4px 24px -10px rgba(0, 0, 0, 0.42);
+  background: linear-gradient(
+    90deg,
+    rgba(10, 27, 50, 0.86) 0%,
+    rgba(12, 26, 46, 0.84) 52%,
+    rgba(8, 32, 28, 0.86) 100%
+  );
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+  box-shadow: 0 4px 24px -10px rgba(0, 0, 0, 0.48);
 }
 
 /* iOS Settings–style Grouped List Container */
@@ -540,19 +552,19 @@
 
 /* Frosted Glass Elevation for all main content cards & containers */
 .ios-glass-portal main :is(div, section, article, form):not(.print-only-sheet):not(.print-only-sheet *):not(.ios-no-glass):not(:has(.fixed.inset-0)):is(.bg-white, .bg-white\/95, .bg-white\/90):is(.rounded-xl, .rounded-2xl, .rounded-\[20px\]) {
-  background-color: rgba(255, 255, 255, 0.75) !important;
+  background-color: rgba(255, 255, 255, 0.84) !important;
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border-color: rgba(255, 255, 255, 0.55) !important;
+  border-color: rgba(0, 84, 166, 0.15) !important;
   box-shadow: var(--glass-shadow);
   border-radius: 18px;
 }
 
 .dark .ios-glass-portal main :is(div, section, article, form):not(.print-only-sheet):not(.print-only-sheet *):not(.ios-no-glass):not(:has(.fixed.inset-0)):is(.dark\:bg-slate-900, .dark\:bg-\[\#111C2E\], .dark\:bg-\[\#0F1E34\], .bg-slate-900, .bg-\[\#111C2E\], .bg-\[\#0F1E34\]):is(.rounded-xl, .rounded-2xl, .rounded-\[20px\]) {
-  background-color: rgba(15, 28, 48, 0.74) !important;
+  background-color: rgba(12, 27, 48, 0.78) !important;
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(56, 189, 248, 0.16) !important;
   box-shadow: var(--glass-shadow);
   border-radius: 18px;
 }
@@ -927,17 +939,17 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   position: sticky;
   top: 0;
   z-index: 15;
-  background-color: #eef4fb;
+  background: linear-gradient(90deg, #E2F0FC 0%, #EDF6FB 56%, #E3F6EC 100%);
   box-shadow:
-    inset 0 -1px 0 rgba(148, 163, 184, 0.34),
-    0 3px 10px -4px rgba(15, 23, 42, 0.12);
+    inset 0 -1px 0 rgba(0, 84, 166, 0.22),
+    0 3px 10px -4px rgba(0, 84, 166, 0.12);
 }
 
 .dark .ios-glass-portal table thead {
-  background-color: #0e1c33;
+  background: linear-gradient(90deg, #0D2240 0%, #0E243D 56%, #092623 100%);
   box-shadow:
-    inset 0 -1px 0 rgba(71, 85, 105, 0.55),
-    0 4px 12px -4px rgba(0, 0, 0, 0.48);
+    inset 0 -1px 0 rgba(56, 189, 248, 0.28),
+    0 4px 12px -4px rgba(0, 0, 0, 0.5);
 }
 
 .ios-glass-portal table thead th {
@@ -946,11 +958,11 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
 
 /* Solid opaque default header row backing so scrolling body rows never bleed through (preserve explicitly colored headers) */
 .ios-glass-portal table thead tr:not(.text-white):not([class*="bg-[#"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-cyan"]):not([class*="bg-teal"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-orange"]):not([class*="bg-red"]) {
-  background-color: #eef4fb;
+  background: linear-gradient(90deg, #E2F0FC 0%, #EDF6FB 56%, #E3F6EC 100%);
 }
 
 .dark .ios-glass-portal table thead tr:not(.text-white):not([class*="bg-[#"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-cyan"]):not([class*="bg-teal"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-orange"]):not([class*="bg-red"]) {
-  background-color: #0e1c33;
+  background: linear-gradient(90deg, #0D2240 0%, #0E243D 56%, #092623 100%);
 }
 
 /* Never clip or pin tables inside A4 print preview sheets */
