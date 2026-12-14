@@ -879,7 +879,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.mkkg_audit.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Sertifikat Keselamatan Kebakaran (MKKG)',
+      flowDetail: 'K3 → Proteksi Kebakaran → Sertifikat Keselamatan Kebakaran',
       title: 'Checklist Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) 2026',
       reportTitle: 'Laporan Audit Internal MKKG & Kesiapan SKK Dinas Gulkarmat 2026',
       location: 'Seluruh Gedung Mayapada Hospital Kuningan (MHKN)',

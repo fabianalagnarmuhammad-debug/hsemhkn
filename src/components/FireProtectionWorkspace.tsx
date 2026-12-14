@@ -1334,7 +1334,7 @@ export function FireProtectionWorkspace({
             {
               id: 'mkkg' as const,
               num: '7',
-              label: 'Sertifikat Keselamatan Kebakaran (MKKG)',
+              label: 'Sertifikat Keselamatan Kebakaran',
               count: pillarCounts.mkkg,
               Icon: Award,
             },

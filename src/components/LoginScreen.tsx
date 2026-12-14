@@ -79,14 +79,14 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
     <div className="min-h-dvh md:h-dvh md:overflow-hidden bg-[#EDF3FA] dark:bg-[#08101C] flex flex-col md:flex-row transition-colors overflow-x-hidden">
       {/* Left Architectural Hospital Showcase in Mayapada Blue & Green */}
       <section className="relative md:w-[48%] lg:w-[50%] xl:w-[52%] md:h-full bg-[#002E5D] overflow-hidden flex flex-col justify-between p-5 sm:p-6 md:p-7 lg:p-9 xl:p-10 shrink-0">
-        {/* Background Hospital Exterior Photography */}
+        {/* Background Mayapada Hospital Exterior Photography */}
         {!imgError ? (
           <img
-            src="/src/assets/images/mayapada_hospital_exterior_1795744686229.jpg"
+            src="/assets/aistudio/Copy_of_Program_Sustainabiity_Healthcare_6c5993f1.png"
             alt="Gedung Mayapada Hospital Kuningan (MHKN) Jakarta Selatan"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
-            className="absolute inset-0 w-full h-full object-cover opacity-35 scale-[1.02]"
+            className="absolute inset-0 w-full h-full object-cover object-[72%_65%] opacity-48 scale-[1.02]"
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-[#002850] via-[#0054A6] to-[#007B43]" />
@@ -94,7 +94,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
 
         {/* Layered Luminous Mayapada Blue-to-Emerald Scrim */}
         <div
-          className="absolute inset-0 bg-gradient-to-br from-[#002044]/95 via-[#003F7F]/82 to-[#006B47]/78"
+          className="absolute inset-0 bg-gradient-to-br from-[#002044]/88 via-[#00448A]/76 to-[#00784C]/72"
           aria-hidden="true"
         />
 

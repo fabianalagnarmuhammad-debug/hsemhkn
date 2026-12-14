@@ -51,16 +51,94 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-type ActivePillTone = 'primary' | 'k3' | 'env';
+type NavColorTone =
+  | 'mayapadaBlue'
+  | 'mayapadaGreen'
+  | 'indigo'
+  | 'violet'
+  | 'teal'
+  | 'blue'
+  | 'amber'
+  | 'rose'
+  | 'red'
+  | 'orange'
+  | 'sky'
+  | 'purple'
+  | 'lime'
+  | 'cyan'
+  | 'emerald';
 
 interface ActivePillRect {
   top: number;
   left: number;
   width: number;
   height: number;
-  tone: ActivePillTone;
+  tone: NavColorTone;
   visible: boolean;
 }
+
+const NAV_COLOR_STYLES: Record<NavColorTone, { icon: string; pill: string }> = {
+  mayapadaBlue: {
+    icon: 'text-[#0054A6] dark:text-sky-400',
+    pill: 'bg-gradient-to-r from-[#0054A6] to-[#0070D2] shadow-[0_8px_18px_-6px_rgba(0,84,166,0.5)]',
+  },
+  mayapadaGreen: {
+    icon: 'text-[#00A651] dark:text-emerald-400',
+    pill: 'bg-gradient-to-r from-[#00994A] to-[#00B85A] shadow-[0_8px_18px_-6px_rgba(0,166,81,0.48)]',
+  },
+  indigo: {
+    icon: 'text-indigo-500 dark:text-indigo-400',
+    pill: 'bg-gradient-to-r from-indigo-600 to-indigo-500 shadow-[0_8px_18px_-6px_rgba(79,70,229,0.48)]',
+  },
+  violet: {
+    icon: 'text-violet-500 dark:text-violet-400',
+    pill: 'bg-gradient-to-r from-violet-600 to-purple-500 shadow-[0_8px_18px_-6px_rgba(124,58,237,0.48)]',
+  },
+  teal: {
+    icon: 'text-teal-600 dark:text-teal-400',
+    pill: 'bg-gradient-to-r from-teal-600 to-teal-500 shadow-[0_8px_18px_-6px_rgba(13,148,136,0.48)]',
+  },
+  blue: {
+    icon: 'text-blue-600 dark:text-blue-400',
+    pill: 'bg-gradient-to-r from-blue-600 to-sky-500 shadow-[0_8px_18px_-6px_rgba(37,99,235,0.48)]',
+  },
+  amber: {
+    icon: 'text-amber-500 dark:text-amber-400',
+    pill: 'bg-gradient-to-r from-amber-500 to-amber-600 shadow-[0_8px_18px_-6px_rgba(217,119,6,0.48)]',
+  },
+  rose: {
+    icon: 'text-rose-500 dark:text-rose-400',
+    pill: 'bg-gradient-to-r from-rose-600 to-pink-500 shadow-[0_8px_18px_-6px_rgba(225,29,72,0.48)]',
+  },
+  red: {
+    icon: 'text-red-500 dark:text-red-400',
+    pill: 'bg-gradient-to-r from-red-600 to-red-500 shadow-[0_8px_18px_-6px_rgba(220,38,38,0.5)]',
+  },
+  orange: {
+    icon: 'text-orange-500 dark:text-orange-400',
+    pill: 'bg-gradient-to-r from-orange-600 to-orange-500 shadow-[0_8px_18px_-6px_rgba(234,88,12,0.48)]',
+  },
+  sky: {
+    icon: 'text-sky-500 dark:text-sky-400',
+    pill: 'bg-gradient-to-r from-sky-600 to-sky-500 shadow-[0_8px_18px_-6px_rgba(2,132,199,0.48)]',
+  },
+  purple: {
+    icon: 'text-purple-500 dark:text-purple-400',
+    pill: 'bg-gradient-to-r from-purple-600 to-violet-500 shadow-[0_8px_18px_-6px_rgba(147,51,234,0.48)]',
+  },
+  lime: {
+    icon: 'text-lime-600 dark:text-lime-400',
+    pill: 'bg-gradient-to-r from-lime-600 to-green-600 shadow-[0_8px_18px_-6px_rgba(101,163,13,0.46)]',
+  },
+  cyan: {
+    icon: 'text-cyan-600 dark:text-cyan-400',
+    pill: 'bg-gradient-to-r from-cyan-600 to-sky-500 shadow-[0_8px_18px_-6px_rgba(8,145,178,0.48)]',
+  },
+  emerald: {
+    icon: 'text-emerald-600 dark:text-emerald-400',
+    pill: 'bg-gradient-to-r from-emerald-600 to-green-500 shadow-[0_8px_18px_-6px_rgba(5,150,105,0.48)]',
+  },
+};
 
 const MODULE_ICONS: Record<ModuleId, typeof LayoutDashboard> = {
   sustainability_report: FileBarChart2,
@@ -81,6 +159,30 @@ const MODULE_ICONS: Record<ModuleId, typeof LayoutDashboard> = {
   ling_limbah_b3: Biohazard,
   ling_sampah_domestik: Recycle,
   ling_laporan_lingkungan: Leaf,
+};
+
+const MODULE_COLOR_TONES: Record<ModuleId, NavColorTone> = {
+  // Tata Kelola
+  sustainability_report: 'teal',
+  pelatihan: 'blue',
+  // K3
+  k3_keselamatan_kerja: 'amber',
+  k3_kesehatan_kerja: 'rose',
+  k3_proteksi_kebakaran: 'red',
+  k3_kedaruratan_bencana: 'orange',
+  k3_konstruksi_renovasi: 'sky',
+  k3_pelaporan_insiden: 'amber',
+  k3_laporan_p2k3: 'mayapadaBlue',
+  // Lingkungan
+  ling_sla: 'indigo',
+  ling_inventaris: 'purple',
+  ling_pest_control: 'lime',
+  ling_air_limbah: 'cyan',
+  ling_pengukuran_kerja: 'sky',
+  ling_kdm: 'teal',
+  ling_limbah_b3: 'orange',
+  ling_sampah_domestik: 'emerald',
+  ling_laporan_lingkungan: 'mayapadaGreen',
 };
 
 interface SidebarRailProps extends SidebarProps {
@@ -111,16 +213,42 @@ function SidebarRail({
   isVisible,
 }: SidebarRailProps) {
   const navInnerRef = useRef<HTMLDivElement | null>(null);
+  const clickTimerRef = useRef<number | null>(null);
+  const [clickedKey, setClickedKey] = useState<string | null>(null);
   const [activePill, setActivePill] = useState<ActivePillRect>({
     top: 0,
     left: 0,
     width: 0,
     height: 0,
-    tone: 'primary',
+    tone: 'mayapadaBlue',
     visible: false,
   });
 
-  const handleSelect = (view: WorkspaceView) => {
+  useEffect(() => {
+    return () => {
+      if (clickTimerRef.current) {
+        window.clearTimeout(clickTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerClickEffect = useCallback((key: string) => {
+    if (clickTimerRef.current) {
+      window.clearTimeout(clickTimerRef.current);
+    }
+    setClickedKey(null);
+    window.requestAnimationFrame(() => {
+      setClickedKey(key);
+      clickTimerRef.current = window.setTimeout(() => {
+        setClickedKey(null);
+      }, 480);
+    });
+  }, []);
+
+  const handleSelect = (view: WorkspaceView, itemKey?: string) => {
+    if (itemKey) {
+      triggerClickEffect(itemKey);
+    }
     onNavigate(view);
     onCloseMobile();
   };
@@ -159,7 +287,7 @@ function SidebarRail({
 
     const top = activeRect.top - containerRect.top;
     const left = activeRect.left - containerRect.left;
-    const tone = (activeEl.dataset.navTone as ActivePillTone | undefined) || 'primary';
+    const tone = (activeEl.dataset.navTone as NavColorTone | undefined) || 'mayapadaBlue';
 
     setActivePill((prev) => {
       if (
@@ -238,11 +366,7 @@ function SidebarRail({
   };
 
   const pillSurfaceClass =
-    activePill.tone === 'primary'
-      ? 'bg-gradient-to-r from-[#0054A6] to-[#0070D2] shadow-[0_8px_18px_-6px_rgba(0,84,166,0.5)]'
-      : activePill.tone === 'env'
-        ? 'bg-[#E9F8F0] dark:bg-emerald-500/20 ring-1 ring-[#00A651]/25 dark:ring-emerald-400/30 shadow-[0_4px_12px_-4px_rgba(0,166,81,0.16)]'
-        : 'bg-[#EBF4FD] dark:bg-sky-500/20 ring-1 ring-[#0054A6]/22 dark:ring-sky-400/30 shadow-[0_4px_12px_-4px_rgba(0,84,166,0.16)]';
+    NAV_COLOR_STYLES[activePill.tone]?.pill || NAV_COLOR_STYLES.mayapadaBlue.pill;
 
   return (
     <div className="flex flex-col h-full ios-glass-sidebar text-slate-800 dark:text-slate-100 transition-colors relative overflow-hidden">
@@ -336,20 +460,25 @@ function SidebarRail({
 
               <button
                 type="button"
+                data-specular="true"
                 data-nav-active={activeView.kind === 'dashboard' ? 'true' : undefined}
-                data-nav-tone="primary"
-                onClick={() => handleSelect({ kind: 'dashboard' })}
+                data-nav-tone="mayapadaBlue"
+                onClick={() => handleSelect({ kind: 'dashboard' }, 'dashboard')}
                 className={`mhkn-sidebar-link group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
+                  clickedKey === 'dashboard' ? 'mhkn-sidebar-link-clicked' : ''
+                } ${
                   activeView.kind === 'dashboard'
                     ? 'text-white'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <LayoutDashboard
-                  className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                  className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                    clickedKey === 'dashboard' ? 'mhkn-sidebar-icon-pop' : ''
+                  } ${
                     activeView.kind === 'dashboard'
                       ? 'text-white'
-                      : 'text-slate-400 dark:text-slate-500 group-hover:text-[#0054A6] dark:group-hover:text-sky-300'
+                      : NAV_COLOR_STYLES.mayapadaBlue.icon
                   }`}
                 />
                 <span className="truncate">Dashboard</span>
@@ -357,21 +486,26 @@ function SidebarRail({
 
               <button
                 type="button"
+                data-specular="true"
                 data-nav-active={activeView.kind === 'documents' ? 'true' : undefined}
-                data-nav-tone="primary"
-                onClick={() => handleSelect({ kind: 'documents' })}
+                data-nav-tone="indigo"
+                onClick={() => handleSelect({ kind: 'documents' }, 'documents')}
                 className={`mhkn-sidebar-link group w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
+                  clickedKey === 'documents' ? 'mhkn-sidebar-link-clicked' : ''
+                } ${
                   activeView.kind === 'documents'
                     ? 'text-white'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <BookOpen
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                      clickedKey === 'documents' ? 'mhkn-sidebar-icon-pop' : ''
+                    } ${
                       activeView.kind === 'documents'
                         ? 'text-white'
-                        : 'text-slate-400 dark:text-slate-500 group-hover:text-[#0054A6] dark:group-hover:text-sky-300'
+                        : NAV_COLOR_STYLES.indigo.icon
                     }`}
                   />
                   <span className="truncate">Perpustakaan Dokumen</span>
@@ -392,21 +526,26 @@ function SidebarRail({
               {(user.role === 'ADMIN' || user.role === 'VERIFIKATOR') && (
                 <button
                   type="button"
+                  data-specular="true"
                   data-nav-active={activeView.kind === 'verifikator' ? 'true' : undefined}
-                  data-nav-tone="primary"
-                  onClick={() => handleSelect({ kind: 'verifikator' })}
+                  data-nav-tone="mayapadaGreen"
+                  onClick={() => handleSelect({ kind: 'verifikator' }, 'verifikator')}
                   className={`mhkn-sidebar-link group w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
+                    clickedKey === 'verifikator' ? 'mhkn-sidebar-link-clicked' : ''
+                  } ${
                     activeView.kind === 'verifikator'
                       ? 'text-white'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <ShieldCheck
-                      className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                      className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                        clickedKey === 'verifikator' ? 'mhkn-sidebar-icon-pop' : ''
+                      } ${
                         activeView.kind === 'verifikator'
                           ? 'text-white'
-                          : 'text-slate-400 dark:text-slate-500 group-hover:text-[#0054A6] dark:group-hover:text-sky-300'
+                          : NAV_COLOR_STYLES.mayapadaGreen.icon
                       }`}
                     />
                     <span className="truncate">
@@ -430,20 +569,25 @@ function SidebarRail({
               {user.role === 'ADMIN' && (
                 <button
                   type="button"
+                  data-specular="true"
                   data-nav-active={activeView.kind === 'admin_users' ? 'true' : undefined}
-                  data-nav-tone="primary"
-                  onClick={() => handleSelect({ kind: 'admin_users' })}
+                  data-nav-tone="violet"
+                  onClick={() => handleSelect({ kind: 'admin_users' }, 'admin_users')}
                   className={`mhkn-sidebar-link group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer ${
+                    clickedKey === 'admin_users' ? 'mhkn-sidebar-link-clicked' : ''
+                  } ${
                     activeView.kind === 'admin_users'
                       ? 'text-white'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
                   <Users
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                      clickedKey === 'admin_users' ? 'mhkn-sidebar-icon-pop' : ''
+                    } ${
                       activeView.kind === 'admin_users'
                         ? 'text-white'
-                        : 'text-slate-400 dark:text-slate-500 group-hover:text-[#0054A6] dark:group-hover:text-sky-300'
+                        : NAV_COLOR_STYLES.violet.icon
                     }`}
                   />
                   <span className="truncate">Kontrol Pengguna</span>
@@ -492,6 +636,8 @@ function SidebarRail({
                       {modules.map((mod) => {
                         const active = isModuleActive(mod.id);
                         const ModIcon = MODULE_ICONS[mod.id] || ClipboardCheck;
+                        const modTone = MODULE_COLOR_TONES[mod.id] || 'mayapadaBlue';
+                        const isClicked = clickedKey === mod.id;
                         const badgeNum =
                           mod.id === 'k3_pelaporan_insiden'
                             ? openIncidentCount
@@ -505,26 +651,25 @@ function SidebarRail({
                           <button
                             key={mod.id}
                             type="button"
+                            data-specular="true"
                             data-nav-active={active ? 'true' : undefined}
-                            data-nav-tone={isEnv ? 'env' : 'k3'}
-                            onClick={() => handleSelect({ kind: 'module', moduleId: mod.id })}
+                            data-nav-tone={modTone}
+                            onClick={() =>
+                              handleSelect({ kind: 'module', moduleId: mod.id }, mod.id)
+                            }
                             className={`mhkn-sidebar-link group w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-[13px] text-left cursor-pointer ${
+                              isClicked ? 'mhkn-sidebar-link-clicked' : ''
+                            } ${
                               active
-                                ? isEnv
-                                  ? 'text-[#007A3D] dark:text-emerald-300 font-semibold'
-                                  : 'text-[#0054A6] dark:text-sky-300 font-semibold'
-                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                                ? 'text-white font-semibold'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
                             }`}
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
                               <ModIcon
-                                className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${
-                                  active
-                                    ? isEnv
-                                      ? 'text-[#00A651] dark:text-emerald-400'
-                                      : 'text-[#0054A6] dark:text-sky-400'
-                                    : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300'
-                                }`}
+                                className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                                  isClicked ? 'mhkn-sidebar-icon-pop' : ''
+                                } ${active ? 'text-white' : NAV_COLOR_STYLES[modTone].icon}`}
                               />
                               <span className="truncate">{mod.shortTitle}</span>
                             </span>
@@ -532,11 +677,13 @@ function SidebarRail({
                             {badgeNum > 0 && (
                               <span
                                 className={`font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums shrink-0 flex items-center gap-1 ${
-                                  mod.id === 'k3_pelaporan_insiden'
-                                    ? 'bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                                    : isEnv
-                                      ? 'bg-emerald-100/90 dark:bg-emerald-500/20 text-[#007A3D] dark:text-emerald-300'
-                                      : 'bg-sky-100/90 dark:bg-sky-500/20 text-[#0054A6] dark:text-sky-300'
+                                  active
+                                    ? 'bg-white/25 text-white'
+                                    : mod.id === 'k3_pelaporan_insiden'
+                                      ? 'bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                                      : isEnv
+                                        ? 'bg-emerald-100/90 dark:bg-emerald-500/20 text-[#007A3D] dark:text-emerald-300'
+                                        : 'bg-sky-100/90 dark:bg-sky-500/20 text-[#0054A6] dark:text-sky-300'
                                 }`}
                               >
                                 {mod.id === 'k3_pelaporan_insiden' && (

@@ -668,7 +668,7 @@ input[type="radio"]:not(:disabled),
 nav button:not(:disabled),
 nav a,
 aside button:not(:disabled),
-.ios-glass-portal table tbody tr {
+.ios-glass-portal table tbody tr.cursor-pointer {
   cursor: pointer;
 }
 
@@ -684,8 +684,7 @@ a[href],
 [role="button"]:not([aria-disabled="true"]),
 nav button:not(:disabled),
 nav a,
-.ios-glass-card,
-.ios-glass-portal table tbody tr {
+.ios-glass-card {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -814,14 +813,7 @@ button:not(:disabled):not(.neu-switch):is(
   border-color: rgba(255, 255, 255, 0.72);
 }
 
-/* Interactive Table Rows Smooth Hover Highlight */
-.ios-glass-portal main table tbody tr:hover {
-  background-color: rgba(0, 84, 166, 0.055);
-}
-
-.dark .ios-glass-portal main table tbody tr:hover {
-  background-color: rgba(56, 189, 248, 0.085);
-}
+/* Table row hover handled cleanly in the Unified Data Table System below */
 
 /* 3. Button & Link Icon Micro-Animations (Slide for Arrows/Chevrons, Rotate-Scale for Plus, Crisp Scale for Action Icons) */
 button:not(:disabled):not(.neu-switch) svg.lucide,
@@ -919,86 +911,297 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
 }
 
 /* ============================================================================
-   UNIVERSAL STICKY TABLE COLUMN HEADERS (ALL DATA TABLES ACROSS PORTAL & MODALS)
-   Keeps column titles pinned at the top while scrolling down, while preserving
-   synchronized horizontal scrolling and clean A4/PDF print layouts.
+   UNIFIED EXECUTIVE DATA TABLE SYSTEM (MAYAPADA BLUE & GREEN — PORTAL-WIDE)
+   Elevates every data table across workspaces & modals with:
+   - Framed rounded table shells & clean Mayapada scrollbars
+   - Sticky deep Mayapada Blue-to-Green gradient headers with crisp white labels
+   - Subtle horizontal zebra striping, clean hairline dividers & green hover rail
+   - Distinct softer sub-headers for nested detail tables
+   - Full preservation of official A4/PDF .print-only-sheet layouts
    ============================================================================ */
 
-.ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table) {
+/* 1. Framed Scrollable Table Containers */
+.ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet):not(.print-only-sheet *) {
   max-height: min(68vh, 720px);
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 84, 166, 0.18);
+  background-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 6px 20px -10px rgba(0, 59, 115, 0.14),
+    0 1px 4px -1px rgba(0, 166, 81, 0.06);
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
-.ios-glass-portal main div.overflow-hidden:has(> table) {
+.dark .ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet):not(.print-only-sheet *) {
+  border-color: rgba(56, 189, 248, 0.22);
+  background-color: rgba(10, 24, 44, 0.92);
+  box-shadow:
+    0 10px 26px -12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(125, 211, 252, 0.08);
+}
+
+.ios-glass-portal main div.overflow-hidden:has(> table):not(.print-only-sheet):not(.print-only-sheet *) {
   max-height: min(68vh, 720px);
   overflow-x: auto;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 84, 166, 0.18);
+  background-color: rgba(255, 255, 255, 0.96);
 }
 
-.ios-glass-portal div.fixed.inset-0 :is(.overflow-x-auto, .overflow-auto):has(> table) {
+.dark .ios-glass-portal main div.overflow-hidden:has(> table):not(.print-only-sheet):not(.print-only-sheet *) {
+  border-color: rgba(56, 189, 248, 0.22);
+  background-color: rgba(10, 24, 44, 0.92);
+}
+
+/* Flush seamlessly when a table wrapper sits directly inside an unpadded overflow-hidden card (no double borders) */
+.ios-glass-portal :is(.overflow-hidden):not([class*="p-"]):not([class*="px-"]) > :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Styled Mayapada-tinted scrollbars for wide horizontal tables */
+.ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *)::-webkit-scrollbar-track {
+  background: rgba(226, 238, 250, 0.55);
+  border-radius: 999px;
+}
+
+.dark .ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *)::-webkit-scrollbar-track {
+  background: rgba(15, 28, 48, 0.65);
+}
+
+.ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *)::-webkit-scrollbar-thumb {
+  background: rgba(0, 84, 166, 0.34);
+  border-radius: 999px;
+}
+
+.ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *)::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 84, 166, 0.58);
+}
+
+.dark .ios-glass-portal :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *)::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.34);
+}
+
+.ios-glass-portal div.fixed.inset-0 :is(.overflow-x-auto, .overflow-auto):has(> table):not(.print-only-sheet *) {
   max-height: min(56vh, 560px);
 }
 
-.ios-glass-portal table thead {
+/* 2. Sticky Executive Mayapada Blue-to-Green Header Bar */
+.ios-glass-portal table:not(.print-only-sheet table) {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead {
   position: sticky;
   top: 0;
   z-index: 15;
-  background: linear-gradient(90deg, #D2E8FD 0%, #E3F3FA 54%, #D1F2E1 100%);
-  box-shadow:
-    inset 0 -1.5px 0 rgba(0, 84, 166, 0.28),
-    0 3px 10px -4px rgba(0, 84, 166, 0.16);
 }
 
-.dark .ios-glass-portal table thead {
-  background: linear-gradient(90deg, #0A254A 0%, #0B2A48 54%, #073128 100%);
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
+  background: linear-gradient(90deg, #003E7E 0%, #0054A6 62%, #007E50 100%) !important;
+  border-bottom: none !important;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
+  background: linear-gradient(90deg, #062852 0%, #0A3A70 62%, #064736 100%) !important;
+  border-bottom: none !important;
+}
+
+/* Second / grouped sub-header rows inside multi-row thead */
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
+  background: linear-gradient(90deg, #003165 0%, #00468D 62%, #006942 100%) !important;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
+  background: linear-gradient(90deg, #051E3E 0%, #082E5A 62%, #05392B 100%) !important;
+}
+
+/* Crisp white typography, vertical hairline separators & vivid green bottom edge on primary headers */
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
+  background-clip: padding-box;
+  color: #FFFFFF !important;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th :is(span, button, p, small):not([class*="bg-"]) {
+  color: inherit;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th + th {
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.67rem;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:last-child:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
   box-shadow:
-    inset 0 -1.5px 0 rgba(56, 189, 248, 0.34),
+    inset 0 -2.5px 0 #00A651,
+    0 3px 10px -4px rgba(0, 59, 115, 0.25);
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:last-child:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
+  box-shadow:
+    inset 0 -2.5px 0 #10B981,
     0 4px 12px -4px rgba(0, 0, 0, 0.55);
 }
 
-.ios-glass-portal table thead th {
-  background-clip: padding-box;
+/* Preserve semantic good/bad color cues inside dark Mayapada header cells (e.g., B / R checklist columns) */
+.ios-glass-portal table:not(.print-only-sheet table) > thead th.text-emerald-700,
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead th.text-emerald-700 {
+  color: #86EFAC !important;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead th.text-rose-700,
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead th.text-rose-700 {
+  color: #FDA4AF !important;
+}
+
+/* Sticky left header column blends seamlessly into the Mayapada Blue start of the header */
+.ios-glass-portal table:not(.print-only-sheet table) > thead th.sticky.left-0 {
+  background-color: #003E7E !important;
+  color: #FFFFFF !important;
+  z-index: 20;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead th.sticky.left-0 {
+  background-color: #062852 !important;
+  color: #FFFFFF !important;
+}
+
+/* 3. Nested Sub-Tables (inside expanded detail rows) use a softer Mayapada Blue-Mint header for clean hierarchy */
+.ios-glass-portal table:not(.print-only-sheet table) tbody table > thead > tr {
+  background: linear-gradient(90deg, #DDEEFF 0%, #E9F6FA 58%, #DCF5E8 100%) !important;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) tbody table > thead > tr {
+  background: linear-gradient(90deg, #0D2F5A 0%, #0F3557 58%, #0A3C31 100%) !important;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) tbody table > thead > tr > th {
+  color: #003B73 !important;
+  border-color: rgba(0, 84, 166, 0.14) !important;
+  box-shadow: inset 0 -1.5px 0 rgba(0, 84, 166, 0.25) !important;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) tbody table > thead > tr > th {
+  color: #E0F2FE !important;
+  border-color: rgba(56, 189, 248, 0.18) !important;
+  box-shadow: inset 0 -1.5px 0 rgba(56, 189, 248, 0.3) !important;
+}
+
+/* 4. Balanced Cell Spacing, Edge Breathing Room, Scannable Zebra Striping & Hover Rail */
+.ios-glass-portal table:not(.print-only-sheet table) th:not(.px-1):not(.px-1\.5):not(.px-2) {
+  padding-top: 0.78rem;
+  padding-bottom: 0.78rem;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) td:not(.px-1):not(.px-1\.5):not(.px-2) {
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+/* Ensure first & last columns never hug table container edges */
+.ios-glass-portal table:not(.print-only-sheet table) :is(th, td):first-child:not(.px-1):not(.px-1\.5):not(.px-2) {
+  padding-left: 1rem;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) :is(th, td):last-child:not(.px-1):not(.px-1\.5):not(.px-2) {
+  padding-right: 1rem;
+}
+
+/* Alternating subtle cool zebra striping (preserves explicitly colored status/expanded rows) */
+.ios-glass-portal table:not(.print-only-sheet table) > tbody > tr {
+  border-bottom: 1px solid rgba(0, 84, 166, 0.09);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > tbody > tr {
+  border-bottom-color: rgba(56, 189, 248, 0.11);
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > tbody > tr:last-child {
+  border-bottom: none;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > tbody > tr:nth-child(even):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-blue"]):not([class*="bg-green"]):not([class*="bg-yellow"]):not([class*="bg-slate-50/70"]):not([class*="bg-slate-950"]) {
+  background-color: rgba(240, 247, 254, 0.65);
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > tbody > tr:nth-child(even):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-blue"]):not([class*="bg-green"]):not([class*="bg-yellow"]):not([class*="bg-slate-950"]) {
+  background-color: rgba(16, 35, 62, 0.56);
+}
+
+/* Crisp interactive hover tint + subtle Mayapada Green left edge rail */
+.ios-glass-portal table:not(.print-only-sheet table) > tbody > tr:not([class*="bg-slate-50/70"]):hover {
+  background-color: rgba(0, 84, 166, 0.075) !important;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > tbody > tr:not([class*="bg-slate-950"]):hover {
+  background-color: rgba(56, 189, 248, 0.12) !important;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > tbody > tr:not([class*="bg-slate-50/70"]):hover > :is(td, th):first-child {
+  box-shadow: inset 3px 0 0 #00A651;
+}
+
+/* 5. Clean Table Summary Footers (tfoot) */
+.ios-glass-portal table:not(.print-only-sheet table) > tfoot > tr {
+  background: linear-gradient(90deg, #E6F2FE 0%, #F1F9FA 56%, #E6F7EE 100%);
+  border-top: 1.5px solid rgba(0, 84, 166, 0.24);
+  font-weight: 700;
   color: #003B73;
 }
 
-.dark .ios-glass-portal table thead th {
+.dark .ios-glass-portal table:not(.print-only-sheet table) > tfoot > tr {
+  background: linear-gradient(90deg, #09254A 0%, #0B2B4B 56%, #07332A 100%);
+  border-top-color: rgba(56, 189, 248, 0.28);
   color: #E0F2FE;
 }
 
-.ios-glass-portal table thead tr.text-white th,
-.dark .ios-glass-portal table thead tr.text-white th {
-  color: #FFFFFF;
-}
-
-/* Solid opaque default header row backing so scrolling body rows never bleed through (preserve explicitly colored headers) */
-.ios-glass-portal table thead tr:not(.text-white):not([class*="bg-[#"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-cyan"]):not([class*="bg-teal"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-orange"]):not([class*="bg-red"]) {
-  background: linear-gradient(90deg, #D2E8FD 0%, #E3F3FA 54%, #D1F2E1 100%);
-}
-
-.dark .ios-glass-portal table thead tr:not(.text-white):not([class*="bg-[#"]):not([class*="bg-emerald"]):not([class*="bg-sky"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-cyan"]):not([class*="bg-teal"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-orange"]):not([class*="bg-red"]) {
-  background: linear-gradient(90deg, #0A254A 0%, #0B2A48 54%, #073128 100%);
-}
-
-/* Never clip or pin tables inside A4 print preview sheets */
+/* 6. Never clip, re-theme, or pin tables inside official A4 print preview sheets */
 .ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto, div.overflow-hidden):has(> table) {
   max-height: none;
   overflow-y: visible;
   overscroll-behavior-y: auto;
+  border-radius: 0;
+  border: none;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .ios-glass-portal .print-only-sheet table thead,
 .dark .ios-glass-portal .print-only-sheet table thead {
   position: static;
   z-index: auto;
-  background-color: revert-layer;
+  background: revert-layer;
   box-shadow: none;
 }
 
 .ios-glass-portal .print-only-sheet table thead tr,
 .dark .ios-glass-portal .print-only-sheet table thead tr {
-  background-color: revert-layer;
+  background: revert-layer;
 }
 
 /* Recharts tooltip glass styling */
@@ -1711,7 +1914,7 @@ a.mhkn-stagger-card:active,
   animation: mhknDrawerSlideIn 250ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-/* 5. Modern Data Tables, Standardized Pill Status Badges & Unified Filter Controls */
+/* 5. Modern Data Table Entrance Motion, Standardized Pill Status Badges & Unified Filter Controls */
 @keyframes mhknTableRowFade {
   0% {
     opacity: 0;
@@ -1724,27 +1927,7 @@ a.mhkn-stagger-card:active,
 }
 
 .ios-glass-portal table:not(.print-only-sheet table) tbody tr {
-  transition: background-color 150ms ease;
   animation: mhknTableRowFade 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.ios-glass-portal table:not(.print-only-sheet table) tbody tr:hover {
-  background-color: rgba(0, 84, 166, 0.045);
-}
-
-.dark .ios-glass-portal table:not(.print-only-sheet table) tbody tr:hover {
-  background-color: rgba(56, 189, 248, 0.075);
-}
-
-.ios-glass-portal table:not(.print-only-sheet table) th {
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-  letter-spacing: 0.01em;
-}
-
-.ios-glass-portal table:not(.print-only-sheet table) td {
-  padding-top: 0.8rem;
-  padding-bottom: 0.8rem;
 }
 
 /* Unified Filter Toolbar & Crisp Focus Rings */
@@ -2049,10 +2232,51 @@ input[type="radio"].mhkn-spring-pop,
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-/* 4. Sidebar Smooth Hover/Press Nudge & Animated Sliding Active-Pill Indicator */
+/* 4. Sidebar Smooth Hover/Press Nudge, Colorful Icon Chips & Tactile Click Pop Effects */
+@keyframes mhknSidebarIconPop {
+  0% {
+    transform: scale(0.8);
+  }
+  42% {
+    transform: scale(1.22) rotate(-8deg);
+  }
+  72% {
+    transform: scale(0.95) rotate(4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes mhknSidebarRingBurst {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes mhknSidebarSheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-115%) skewX(-18deg);
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(140%) skewX(-18deg);
+  }
+}
+
 .mhkn-sidebar-link {
   position: relative;
   z-index: 1;
+  overflow: hidden;
   transition:
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 160ms ease,
@@ -2071,6 +2295,25 @@ input[type="radio"].mhkn-spring-pop,
   transform: translateX(3px) scale(0.96) !important;
 }
 
+.mhkn-sidebar-link.mhkn-sidebar-link-clicked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.58) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: mhknSidebarSheen 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mhkn-sidebar-icon-pop {
+  animation: mhknSidebarIconPop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .mhkn-sidebar-active-pill {
   position: absolute;
   left: 0;
@@ -2082,6 +2325,8 @@ input[type="radio"].mhkn-spring-pop,
     transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
     width 260ms cubic-bezier(0.22, 1, 0.36, 1),
     height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 260ms ease,
+    box-shadow 260ms ease,
     opacity 180ms ease;
   will-change: transform, height;
 }

@@ -326,7 +326,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'fire_skk',
         label: 'Audit MKKG & Sertifikat Keselamatan Kebakaran',
-        flowPath: 'K3 → Proteksi Kebakaran → Sertifikat Keselamatan Kebakaran (MKKG)',
+        flowPath: 'K3 → Proteksi Kebakaran → Sertifikat Keselamatan Kebakaran',
         defaultChecklist: [
           'Checklist Audit MKKG & Sertifikat Keselamatan Kebakaran (SKK) aktif',
         ],

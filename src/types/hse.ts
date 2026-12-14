@@ -1377,7 +1377,8 @@ export type FireDrillScenario =
   | 'Simulasi Code Purple'
   | 'Simulasi Evakuasi Kebakaran'
   | 'Praktik Penggunaan APAR'
-  | 'Uji Hydrant & Tim Damkar Internal'
+  | 'Uji Hydrant Indoor & Tim Damkar Internal'
+  | 'Uji Hydrant Outdoor & Tim Damkar Internal'
   | 'Simulasi Gabungan (Joint Drill Damkar)';
 
 export type FireDrillStatus =
