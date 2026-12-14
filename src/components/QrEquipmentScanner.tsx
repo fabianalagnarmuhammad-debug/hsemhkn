@@ -165,7 +165,7 @@ export function QrEquipmentScanner({
               <span>Pemindai QR Label Peralatan HSE</span>
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-              Arahkan kamera ke stiker QR pada APAR, Hydrant, MCFA, Spill Kit, Kotak P3K, atau IPAL untuk membuka
+              Arahkan kamera ke kartu gantung QR pada APAR, Hydrant, MCFA, Spill Kit, Kotak P3K, atau IPAL untuk membuka
               checklist &amp; riwayat pemeliharaan.
             </p>
           </div>

@@ -19,6 +19,7 @@ import { EnvReportWorkspace } from './components/EnvReportWorkspace';
 import type { FireDrillSubmitPayload } from './components/FireDrillSection';
 import { FireProtectionWorkspace } from './components/FireProtectionWorkspace';
 import { GlassToastStack } from './components/GlassToastStack';
+import { GlobalExcelTableFilterHost } from './components/GlobalExcelTableFilterHost';
 import { IncidentFormModal } from './components/IncidentFormModal';
 import { IncidentPortal } from './components/IncidentPortal';
 import { InventoryDataWorkspace } from './components/InventoryDataWorkspace';
@@ -2568,6 +2569,9 @@ export default function App() {
 
       {/* Unified Top-Right Glassmorphism Toast Notification Stack */}
       <GlassToastStack />
+
+      {/* Universal Excel-Style Column Sort & Word Filter Engine for All Data Tables */}
+      <GlobalExcelTableFilterHost />
 
       {/* Modals */}
       <IncidentFormModal

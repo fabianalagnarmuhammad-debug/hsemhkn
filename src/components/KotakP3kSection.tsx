@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import QRCode from 'qrcode';
 import {
   AlertTriangle,
   BriefcaseMedical,
   CheckCircle2,
   ClipboardCheck,
-  Download,
   Pencil,
   Plus,
   Printer,
@@ -36,6 +34,7 @@ import {
   getKotakP3kBarcodeValue,
   getKotakP3kLatestMonth,
 } from '../utils/kotakP3kBarcode';
+import { A6HangingBarcodeCardModal } from './A6HangingBarcodeCardModal';
 import { DigitalSignatureField, SignatureImageOrText } from './DigitalSignaturePad';
 
 export interface KotakP3kInspectionSavePayload {
@@ -88,215 +87,34 @@ export function KotakP3kBarcodeLabelModal({
   onClose: () => void;
   onOpenInspectionCard?: (unit: KotakP3kUnit) => void;
 }) {
-  const [qrDataUrl, setQrDataUrl] = useState('');
-  const [downloading, setDownloading] = useState(false);
-
-  const barcodeValue = unit ? getKotakP3kBarcodeValue(unit) : '';
-
-  useEffect(() => {
-    if (!unit || !barcodeValue) return;
-    let active = true;
-    QRCode.toDataURL(barcodeValue, {
-      width: 260,
-      margin: 1,
-      color: { dark: '#0F172A', light: '#FFFFFF' },
-    })
-      .then((url) => {
-        if (active) setQrDataUrl(url);
-      })
-      .catch(() => {
-        if (active) setQrDataUrl('');
-      });
-    return () => {
-      active = false;
-    };
-  }, [unit, barcodeValue]);
-
   if (!unit) return null;
 
-  const handleDownloadPng = async () => {
-    setDownloading(true);
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 900;
-      canvas.height = 420;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#CBD5E1';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
-
-      const grad = ctx.createLinearGradient(14, 14, canvas.width - 14, 14);
-      grad.addColorStop(0, '#007A3D');
-      grad.addColorStop(0.55, '#00A651');
-      grad.addColorStop(1, '#0054A6');
-      ctx.fillStyle = grad;
-      ctx.fillRect(14, 14, canvas.width - 28, 92);
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('KARTU QR KOTAK P3K TYPE A — MHKN', 42, 58);
-      ctx.font = '18px sans-serif';
-      ctx.fillStyle = '#ECFDF5';
-      ctx.fillText('Mayapada Hospital Kuningan · Ceklis Pemeriksaan 19 Item Standar', 42, 88);
-
-      ctx.fillStyle = '#0F172A';
-      ctx.font = 'bold 38px monospace';
-      ctx.fillText(unit.nomor, 42, 168);
-
-      ctx.font = 'bold 21px sans-serif';
-      ctx.fillStyle = '#007A3D';
-      ctx.fillText(`${unit.lantai} — ${unit.lokasi}`.slice(0, 42), 42, 208);
-
-      ctx.font = '19px sans-serif';
-      ctx.fillStyle = '#334155';
-      ctx.fillText(`Unit / Ruangan : ${unit.unitRuangan}`, 42, 248);
-      ctx.fillText(`Tipe Standar   : Kotak P3K ${unit.tipeKotak} (19 Item)`, 42, 282);
-      ctx.fillText(`Mengetahui     : Dedi Handoko (Unit Head HSE)`, 42, 316);
-      ctx.fillText(`Kode QR        : ${barcodeValue}`, 42, 350);
-
-      if (qrDataUrl) {
-        await new Promise<void>((resolve) => {
-          const qrImg = new Image();
-          qrImg.onload = () => {
-            ctx.drawImage(qrImg, 628, 126, 224, 224);
-            ctx.font = 'bold 14px monospace';
-            ctx.fillStyle = '#0F172A';
-            ctx.textAlign = 'center';
-            ctx.fillText(barcodeValue, 740, 372);
-            ctx.font = '13px sans-serif';
-            ctx.fillStyle = '#475569';
-            ctx.fillText('Scan via Portal HSE', 740, 392);
-            ctx.textAlign = 'left';
-            resolve();
-          };
-          qrImg.onerror = () => resolve();
-          qrImg.src = qrDataUrl;
-        });
-      }
-
-      const link = document.createElement('a');
-      link.download = `qr-kotak-p3k-${unit.nomor.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
-      link.href = canvas.toDataURL('image/png');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } finally {
-      setDownloading(false);
-    }
-  };
+  const barcodeValue = getKotakP3kBarcodeValue(unit);
+  const slug = unit.nomor.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Label QR Code Kotak P3K ${unit.nomor}`}
-    >
-      <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl my-auto overflow-hidden">
-        <div className="no-print px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <QrCode className="w-5 h-5 text-[#00A651] shrink-0" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-[#00A651]">
-                Label QR Code Kotak P3K Type A
-              </p>
-              <h3 className="font-display font-bold text-base text-slate-900 dark:text-white truncate">
-                {unit.nomor} — {unit.lokasi}
-              </h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup modal QR Kotak P3K"
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-5 space-y-4">
-          <div className="print-only-sheet rounded-xl border-2 border-slate-300 bg-white text-slate-900 overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-[#007A3D] via-[#00A651] to-[#0054A6] px-4 py-2.5 flex items-center justify-between gap-2 text-white">
-              <div className="flex items-center gap-2">
-                <BriefcaseMedical className="w-4 h-4 shrink-0" />
-                <span className="font-display font-bold text-xs tracking-wide uppercase">
-                  Kotak P3K Type A · MHKN
-                </span>
-              </div>
-              <span className="font-mono text-[11px] font-semibold">19 Item Standar</span>
-            </div>
-
-            <div className="p-4 flex items-center justify-between gap-4">
-              <div className="space-y-1.5 min-w-0 flex-1">
-                <p className="font-mono text-xl font-bold text-slate-900 leading-none">{unit.nomor}</p>
-                <p className="text-xs font-bold text-[#007A3D] truncate">
-                  {unit.lantai} — {unit.lokasi}
-                </p>
-                <p className="text-[11px] text-slate-600 truncate">Unit: {unit.unitRuangan}</p>
-                <p className="text-[11px] text-slate-700">
-                  PIC: <span className="font-semibold">{unit.pic}</span> (Unit Head HSE)
-                </p>
-                <p className="inline-block font-mono text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 mt-0.5">
-                  {barcodeValue}
-                </p>
-              </div>
-              {qrDataUrl && (
-                <div className="shrink-0 text-center">
-                  <img
-                    src={qrDataUrl}
-                    alt={`QR Code Kotak P3K ${unit.nomor}`}
-                    className="w-28 h-28 rounded-lg border border-slate-200 p-1.5 bg-white"
-                  />
-                  <p className="text-[9px] font-semibold text-slate-500 mt-1">Scan via Portal HSE</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            {onOpenInspectionCard ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onOpenInspectionCard(unit);
-                  onClose();
-                }}
-                className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <ClipboardCheck className="w-4 h-4" />
-                <span>Buka Ceklis P3K</span>
-              </button>
-            ) : (
-              <div />
-            )}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="min-h-[38px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Cetak</span>
-              </button>
-              <button
-                type="button"
-                disabled={downloading}
-                onClick={handleDownloadPng}
-                className="min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{downloading ? 'Menyiapkan...' : 'Unduh Stiker PNG'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <A6HangingBarcodeCardModal
+      themeKey="kotak_p3k"
+      equipmentCategoryTitle="KARTU GANTUNG KOTAK P3K"
+      headerBadge={`Type ${unit.tipeKotak} · 19 Item`}
+      unitCode={unit.nomor}
+      unitPrimaryLocation={unit.lokasi}
+      unitSubLocation={unit.lantai}
+      barcodeValue={barcodeValue}
+      metadataItems={[
+        { label: 'Area / Lantai', value: unit.lantai },
+        { label: 'Unit / Ruangan', value: unit.unitRuangan },
+        { label: 'Tipe Standar', value: `Kotak P3K ${unit.tipeKotak} (19 Item)` },
+        { label: 'PIC / PJ', value: `${unit.pic || 'Dedi Handoko'}` },
+      ]}
+      hangingInstructionTarget="Kotak P3K Type A"
+      inspectionCardTitle={`Ceklis Kotak P3K ${unit.nomor}`}
+      openInspectionLabel="Buka Ceklis P3K"
+      downloadFileSlug={`kotak-p3k-${slug}`}
+      icon={<BriefcaseMedical className="w-4 h-4" />}
+      onClose={onClose}
+      onOpenInspectionCard={onOpenInspectionCard ? () => onOpenInspectionCard(unit) : undefined}
+    />
   );
 }
 

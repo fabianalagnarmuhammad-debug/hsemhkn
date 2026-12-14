@@ -2500,6 +2500,96 @@ input[type="radio"].mhkn-spring-pop,
   }
 }
 
+/* ============================================================================
+   UNIVERSAL EXCEL AUTO-FILTER & SORT CONTROLS ON DATA TABLES
+   ============================================================================ */
+tr[data-excel-hidden="true"] {
+  display: none !important;
+}
+
+.excel-th-filter-wrap {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 0.32rem;
+}
+
+.excel-th-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85) !important;
+  cursor: pointer;
+  line-height: 1;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.excel-th-filter-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #FFFFFF !important;
+  transform: none !important;
+}
+
+.excel-th-filter-btn[data-excel-filtered="true"] {
+  background: #00A651 !important;
+  border-color: #6EE7B7 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+}
+
+.excel-th-filter-btn[data-excel-sort="asc"],
+.excel-th-filter-btn[data-excel-sort="desc"] {
+  background: #F59E0B !important;
+  border-color: #FDE68A !important;
+  color: #0F172A !important;
+}
+
+.excel-th-filter-btn[data-excel-filtered="true"][data-excel-sort="asc"],
+.excel-th-filter-btn[data-excel-filtered="true"][data-excel-sort="desc"] {
+  background: #00A651 !important;
+  border-color: #FDE68A !important;
+  color: #FFFFFF !important;
+}
+
+/* Softer nested sub-tables with light headers need darker icon contrast */
+.ios-glass-portal table tbody table > thead > tr > th .excel-th-filter-btn {
+  border-color: rgba(0, 84, 166, 0.24);
+  background: rgba(0, 84, 166, 0.08);
+  color: #003B73 !important;
+}
+
+.dark .ios-glass-portal table tbody table > thead > tr > th .excel-th-filter-btn {
+  border-color: rgba(125, 211, 252, 0.28);
+  background: rgba(56, 189, 248, 0.14);
+  color: #E0F2FE !important;
+}
+
+@media print {
+  .excel-th-filter-wrap {
+    display: none !important;
+  }
+
+  /* Crisp A6 Portrait Card Print Support for Hanging Mika Barcode Cards */
+  .a6-mika-print-card {
+    width: 105mm !important;
+    min-height: 148mm !important;
+    max-width: 105mm !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+
 
 
 

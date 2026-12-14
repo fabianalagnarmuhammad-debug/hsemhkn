@@ -37,7 +37,7 @@ import {
   YAxis,
 } from 'recharts';
 import { MODULE_CATALOG } from '../data/flowchartCatalog';
-import { DashboardModuleOverviewGrid } from './DashboardModuleOverviewGrid';
+import { GHS_PICTOGRAM_META, isB3InventoryRecord } from '../data/inventoryConfig';
 import { DomesticWasteDashboardSection } from './DomesticWasteDashboardSection';
 import {
   FloatingGlassBreakdownTooltip,
@@ -110,7 +110,19 @@ const K3_MODULES_FOR_CHART: { id: ModuleId; shortLabel: string }[] = [
   { id: 'k3_laporan_p2k3', shortLabel: 'Komite K3' },
 ];
 
+const LINGKUNGAN_MODULES_FOR_CHART: { id: ModuleId; shortLabel: string }[] = [
+  { id: 'ling_sla', shortLabel: 'SLA Vendor' },
+  { id: 'ling_inventaris', shortLabel: 'Inv. B3' },
+  { id: 'ling_pest_control', shortLabel: 'Pest Ctrl' },
+  { id: 'ling_air_limbah', shortLabel: 'Air & IPAL' },
+  { id: 'ling_pengukuran_kerja', shortLabel: 'Lingk. Kerja' },
+  { id: 'ling_kdm', shortLabel: 'KDM' },
+  { id: 'ling_limbah_b3', shortLabel: 'Limbah B3' },
+  { id: 'ling_laporan_lingkungan', shortLabel: 'Pelaporan' },
+];
+
 const INCIDENT_PIE_COLORS = ['#0054A6', '#00A651', '#0284C7', '#D97706', '#DC2626'];
+const B3_GHS_PIE_COLORS = ['#F59E0B', '#DC2626', '#0054A6', '#00A651', '#7C3AED', '#0284C7', '#EA580C'];
 
 function formatIndonesianDayDate(now: Date): { dayDate: string; timeStr: string; greeting: string } {
   const dayDate = new Intl.DateTimeFormat('id-ID', {
@@ -228,7 +240,7 @@ export function AnalyticsDashboard({
   const lastPointerTypeRef = useRef<string>('mouse');
   const [activeKpiTip, setActiveKpiTip] = useState<{ id: string; pinned: boolean } | null>(null);
   const [pinnedChartTip, setPinnedChartTip] = useState<{
-    chartId: 'k3_bar' | 'incident_pie' | 'pest_bar' | 'ipal_area';
+    chartId: 'k3_bar' | 'ling_bar' | 'b3_pie' | 'incident_pie' | 'pest_bar' | 'ipal_area';
     itemKey: string;
     title: string;
     subtitle?: string;
@@ -374,6 +386,42 @@ export function AnalyticsDashboard({
     () => computeModuleComplianceBreakdown(records, K3_MODULES_FOR_CHART),
     [records]
   );
+  const lingkunganBreakdown = useMemo(
+    () => computeModuleComplianceBreakdown(records, LINGKUNGAN_MODULES_FOR_CHART),
+    [records]
+  );
+  const b3HazardStats = useMemo(() => {
+    const b3List = records.filter(isB3InventoryRecord);
+    const counts = new Map<string, number>();
+    const uniqueUnits = new Set<string>();
+    const uniqueChemicals = new Set<string>();
+
+    b3List.forEach((rec) => {
+      if (rec.location) uniqueUnits.add(rec.location.trim());
+      const chemName = (rec.inventoryData?.itemName || rec.title || '').trim().toLowerCase();
+      if (chemName) uniqueChemicals.add(chemName);
+      const ghsList = rec.inventoryData?.ghsPictograms;
+      if (ghsList && ghsList.length > 0) {
+        const primary = ghsList.find((g) => g !== 'none') ?? 'none';
+        const label = GHS_PICTOGRAM_META[primary]?.shortLabel ?? 'Lainnya';
+        counts.set(label, (counts.get(label) ?? 0) + 1);
+      } else {
+        counts.set('Non-Bahaya', (counts.get('Non-Bahaya') ?? 0) + 1);
+      }
+    });
+
+    const slices = Array.from(counts.entries())
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 7);
+
+    return {
+      totalItems: b3List.length,
+      uniqueChemicalsCount: uniqueChemicals.size,
+      uniqueUnitsCount: uniqueUnits.size,
+      slices,
+    };
+  }, [records]);
   const incidentDist = useMemo(() => computeIncidentCategoryDistribution(incidents), [incidents]);
   const workAccidentSummary = useMemo(() => {
     const raw = computeWorkAccident2026Stats(incidents);
@@ -989,27 +1037,6 @@ export function AnalyticsDashboard({
           })}
         </div>
       </div>
-
-      {/* 1 Key Important Metric per Sidebar Sub-Section (All 18 Modules) */}
-      <DashboardModuleOverviewGrid
-        records={records}
-        incidents={incidents}
-        aparUnits={aparUnits}
-        hydrantUnits={hydrantUnits}
-        kotakK3Units={kotakK3Units}
-        kotakP3kUnits={kotakP3kUnits}
-        eyeWashUnits={eyeWashUnits}
-        domesticWaste={domesticWaste}
-        branchFilter={
-          sectionTab === 'k3'
-            ? 'K3'
-            : sectionTab === 'lingkungan'
-              ? 'LINGKUNGAN'
-              : 'all'
-        }
-        onNavigate={onNavigate}
-        onOpenMasterPreview={handleOpenMasterPreview}
-      />
 
       {/* Checklist Inspection Progress Hub with Radial Rings & Interactive Filter */}
       {showK3 && (
@@ -1865,6 +1892,245 @@ export function AnalyticsDashboard({
             </div>
           </div>
         </section>
+      )}
+
+      {/* Lingkungan Pillar Compliance BarChart + B3 GHS Hazard Distribution Donut */}
+      {showLingkungan && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Lingkungan Pillar Compliance Bar Chart */}
+          <div className="lg:col-span-7 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
+                  Kepatuhan Operasional Lingkungan per Pilar (%)
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Persentase kepatuhan data aktif pada 8 modul kesehatan lingkungan · klik batang untuk detail
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate({ kind: 'module', moduleId: 'ling_laporan_lingkungan' })}
+                className="text-xs font-semibold text-[#00A651] dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Pelaporan →
+              </button>
+            </div>
+
+            <div data-dashboard-tooltip-zone="true" className="relative h-[250px] w-full">
+              {pinnedChartTip?.chartId === 'ling_bar' && (
+                <FloatingGlassBreakdownTooltip
+                  title={pinnedChartTip.title}
+                  subtitle={pinnedChartTip.subtitle}
+                  rows={pinnedChartTip.rows}
+                  footerNote={pinnedChartTip.footerNote}
+                  placement="top-right"
+                  onClose={() => setPinnedChartTip(null)}
+                />
+              )}
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={lingkunganBreakdown}
+                  margin={{ top: 8, right: 10, left: -16, bottom: 4 }}
+                  onClick={(state) => {
+                    const activeLabel = state?.activeLabel;
+                    if (!activeLabel) return;
+                    const item = lingkunganBreakdown.find((b) => b.label === String(activeLabel));
+                    if (!item) return;
+                    setActiveKpiTip(null);
+                    setPinnedChartTip((prev) =>
+                      prev?.chartId === 'ling_bar' && prev.itemKey === item.moduleId
+                        ? null
+                        : {
+                            chartId: 'ling_bar',
+                            itemKey: item.moduleId,
+                            title: `Pilar Lingkungan · ${item.label}`,
+                            subtitle: `Kepatuhan ${item.compliancePct}% (${item.total} catatan)`,
+                            rows: [
+                              {
+                                label: 'Sesuai / Terverifikasi',
+                                value: `${item.compliant} catatan`,
+                                pct: `${item.compliancePct}%`,
+                                accentColor: '#00A651',
+                              },
+                              {
+                                label: 'Total Data Modul',
+                                value: `${item.total} catatan`,
+                                accentColor: '#0054A6',
+                              },
+                            ],
+                            footerNote: 'Ketuk luar untuk menutup',
+                          }
+                    );
+                  }}
+                >
+                  <defs>
+                    <linearGradient id="lingBarGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#00A651" />
+                      <stop offset="100%" stopColor="#0054A6" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 10.5, fill: chartTickColor }}
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11, fill: chartTickColor }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `${v}%`}
+                  />
+                  <Tooltip
+                    cursor={{ fill: isDark ? 'rgba(148,163,184,0.08)' : 'rgba(0,166,81,0.06)' }}
+                    content={<GlassChartTooltip isPercentage valueLabel="Kepatuhan" />}
+                  />
+                  <Bar
+                    dataKey="compliancePct"
+                    name="Kepatuhan"
+                    fill="url(#lingBarGrad)"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={36}
+                    isAnimationActive={false}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* B3 Chemical Hazard Distribution Donut Chart */}
+          <div className="lg:col-span-5 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
+                  Sebaran Bahan B3 per Sifat Bahaya
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {b3HazardStats.uniqueChemicalsCount} jenis bahan di {b3HazardStats.uniqueUnitsCount} unit RS
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate({ kind: 'module', moduleId: 'ling_inventaris' })}
+                className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Peta B3 →
+              </button>
+            </div>
+
+            <div data-dashboard-tooltip-zone="true" className="relative flex-1 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              {pinnedChartTip?.chartId === 'b3_pie' && (
+                <FloatingGlassBreakdownTooltip
+                  title={pinnedChartTip.title}
+                  subtitle={pinnedChartTip.subtitle}
+                  rows={pinnedChartTip.rows}
+                  footerNote={pinnedChartTip.footerNote}
+                  placement="top-right"
+                  onClose={() => setPinnedChartTip(null)}
+                />
+              )}
+
+              <div className="sm:col-span-6 h-[190px] relative">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={b3HazardStats.slices}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={50}
+                      outerRadius={76}
+                      paddingAngle={2}
+                      isAnimationActive={false}
+                      onClick={(entry) => {
+                        if (!entry?.name) return;
+                        const sharePct =
+                          b3HazardStats.totalItems > 0
+                            ? `${Math.round((Number(entry.value) / b3HazardStats.totalItems) * 100)}%`
+                            : '0%';
+                        setActiveKpiTip(null);
+                        setPinnedChartTip((prev) =>
+                          prev?.chartId === 'b3_pie' && prev.itemKey === String(entry.name)
+                            ? null
+                            : {
+                                chartId: 'b3_pie',
+                                itemKey: String(entry.name),
+                                title: `Bahaya GHS · ${entry.name}`,
+                                subtitle: 'Distribusi Inventaris B3 MHKN',
+                                rows: [
+                                  {
+                                    label: 'Jumlah Item B3',
+                                    value: `${entry.value} titik`,
+                                    pct: sharePct,
+                                    accentColor: '#0054A6',
+                                  },
+                                  {
+                                    label: 'Total Inventaris B3',
+                                    value: `${b3HazardStats.totalItems} titik`,
+                                    accentColor: '#00A651',
+                                  },
+                                ],
+                                footerNote: 'Ketuk luar untuk menutup',
+                              }
+                        );
+                      }}
+                    >
+                      {b3HazardStats.slices.map((entry, idx) => (
+                        <Cell
+                          key={entry.name}
+                          fill={B3_GHS_PIE_COLORS[idx % B3_GHS_PIE_COLORS.length]}
+                          cursor="pointer"
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<GlassChartTooltip unit="titik" total={b3HazardStats.totalItems} />} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="font-mono text-lg font-bold text-slate-900 dark:text-white tabular-nums leading-none">
+                    {b3HazardStats.totalItems}
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                    Titik B3
+                  </span>
+                </div>
+              </div>
+
+              <div className="sm:col-span-6 space-y-1.5">
+                {b3HazardStats.slices.map((entry, idx) => {
+                  const color = B3_GHS_PIE_COLORS[idx % B3_GHS_PIE_COLORS.length];
+                  const sharePct =
+                    b3HazardStats.totalItems > 0
+                      ? Math.round((entry.value / b3HazardStats.totalItems) * 100)
+                      : 0;
+                  return (
+                    <div
+                      key={entry.name}
+                      className="flex items-center justify-between gap-2 text-xs px-1.5 py-0.5 rounded"
+                    >
+                      <span className="flex items-center gap-2 min-w-0 text-slate-700 dark:text-slate-300">
+                        <span
+                          className="w-2.5 h-2.5 rounded-xs shrink-0"
+                          style={{ backgroundColor: color }}
+                        />
+                        <span className="truncate">{entry.name}</span>
+                      </span>
+                      <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">
+                        {entry.value}{' '}
+                        <span className="text-[10px] font-normal text-slate-400">({sharePct}%)</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Domestic Waste Monthly Efficiency Card + Recharts Monthly Volume Trend */}

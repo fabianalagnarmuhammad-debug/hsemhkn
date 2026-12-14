@@ -7,9 +7,11 @@ import {
   Droplets,
   FileDown,
   FlaskConical,
+  MapPin,
   PackageCheck,
   Plus,
   ShieldCheck,
+  Table2,
 } from 'lucide-react';
 import {
   buildInventoryMonitoringRows,
@@ -23,6 +25,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { B3MaterialLocationExplorer } from './B3MaterialLocationExplorer';
 import {
   EyeWashSection,
   type EyeWashInspectionSavePayload,
@@ -82,6 +85,7 @@ export function InventoryDataWorkspace({
 }: InventoryDataWorkspaceProps) {
   const isDark = theme === 'dark';
   const [activePillar, setActivePillar] = useState<InventoryPillar>('b3');
+  const [b3ViewMode, setB3ViewMode] = useState<'table' | 'explorer'>('table');
   const [checklistSubTab, setChecklistSubTab] = useState<InventoryChecklistSubTab>('b3_spillkit');
 
   const b3Ref = useRef<InventorySectionHandle | null>(null);
@@ -291,7 +295,7 @@ export function InventoryDataWorkspace({
         }`}
       >
         <span className="font-semibold text-[#0054A6] dark:text-sky-400">Alur Pemeriksaan:</span>
-        <span className="font-medium">1. Pendataan B3 &amp; Spill Kit (18 Item + Stiker Barcode)</span>
+        <span className="font-medium">1. Pendataan B3 &amp; Spill Kit (18 Item + Kartu Gantung Barcode)</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         <span className="font-medium">2. Scan Barcode → Kartu Ceklis Mingguan (FRM/MHG/FGA/014-00) &amp; Checklist B3</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -344,16 +348,60 @@ export function InventoryDataWorkspace({
 
       {/* Active Tab Content */}
       {activePillar === 'b3' && (
-        <B3InventorySection
-          ref={b3Ref}
-          user={user}
-          theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onVerifyRecord={onVerifyRecord}
-          onStartChecklistForItem={handleStartChecklistForItem}
-          onOpenPrintReport={onOpenPrintReport}
-        />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setB3ViewMode('table')}
+                className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                  b3ViewMode === 'table'
+                    ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Table2 className="w-3.5 h-3.5" />
+                <span>Tabel Inventaris B3 (Standar)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setB3ViewMode('explorer')}
+                className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                  b3ViewMode === 'explorer'
+                    ? 'bg-white dark:bg-[#111C2E] text-[#00A651] dark:text-emerald-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Peta Bahan &amp; Sebaran Lokasi B3</span>
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {b3ViewMode === 'table'
+                ? 'Menampilkan tabel resmi Inventaris B3 MHKN tanpa perubahan format.'
+                : 'Tampilan fleksibel: telusuri jenis bahan B3 & lokasi penyimpanannya di seluruh rumah sakit.'}
+            </p>
+          </div>
+
+          {b3ViewMode === 'table' ? (
+            <B3InventorySection
+              ref={b3Ref}
+              user={user}
+              theme={theme}
+              records={records}
+              onCreateRecord={onCreateRecord}
+              onVerifyRecord={onVerifyRecord}
+              onStartChecklistForItem={handleStartChecklistForItem}
+              onOpenPrintReport={onOpenPrintReport}
+            />
+          ) : (
+            <B3MaterialLocationExplorer
+              theme={theme}
+              records={records}
+              onStartChecklistForItem={handleStartChecklistForItem}
+            />
+          )}
+        </div>
       )}
 
       {activePillar === 'spill_kit' && (
