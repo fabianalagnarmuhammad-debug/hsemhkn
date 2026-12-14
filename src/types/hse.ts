@@ -1195,6 +1195,31 @@ export interface DomesticWasteEntry {
   updatedAt?: string;
 }
 
+export interface B3WasteLogbookEntry {
+  id: string;
+  no: number;
+  periodLabel: string; // e.g. 'AGUSTUS 2026', 'SEPTEMBER 2026', 'OKTOBER 2026', 'DESEMBER 2026'
+  jenisLimbah: string; // e.g. 'Medis Padat', 'Medis Tajam', 'Sitotoksik', 'Limbah Lab (B3)', 'Drygen'
+  tanggalMasuk: string; // ISO YYYY-MM-DD
+  sumberLimbah: string; // e.g. 'OT 1', 'OT 2', 'IGD', 'Lantai 6 (Kemoterapi)', 'LAB'
+  jumlahKg: number; // Weight in Kg entered by field officer at TPS
+  jumlahTon: number; // Exact Ton (jumlahKg / 1000) for official Excel logbook
+  maksSimpanHari: number; // 2 (infeksius/tajam/sitotoksik), 90 (lab/kimia/kemasan/elektronik), 180
+  maksSimpanTanggal: string; // ISO YYYY-MM-DD (tanggalMasuk + maksSimpanHari)
+  // Keluarnya Limbah B3 dari TPS (populated upon transporter pickup)
+  pickupBatchId?: string;
+  tanggalKeluar?: string; // ISO YYYY-MM-DD
+  jumlahKeluarTon?: number | null; // Batch total Ton hauled by transporter
+  tujuanPenyerahan?: string; // e.g. 'PT Wastec International'
+  nomorManifest?: string; // e.g. 'HLO20260803-1288'
+  sisaTpsKg?: number; // Sisa di TPS (e.g. 0 Kg when fully hauled)
+  keterangan?: string;
+  // Petugas TPS (Nama & Paraf digital wajib sebelum submit)
+  petugas: string;
+  petugasParaf?: string;
+  updatedAt?: string;
+}
+
 export type SumatoFloorGroup =
   | 'BASEMENT'
   | 'LANTAI 10'
@@ -1524,6 +1549,7 @@ export interface BootstrapPayload {
   apdInventory?: ApdInventoryItem[];
   apdUsages?: ApdUsageRecord[];
   domesticWaste?: DomesticWasteEntry[];
+  b3WasteLogbook?: B3WasteLogbookEntry[];
   tenants?: TenantProfile[];
   archiveFolders?: ArchiveFolder[];
   archiveDocuments?: ArchiveDocument[];

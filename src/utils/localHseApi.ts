@@ -6,6 +6,17 @@ import {
   derivePeriodLabelFromIso,
   formatIsoToExcelDate,
 } from '../data/domesticWasteSeed';
+import {
+  addDaysIso,
+  createInitialB3WasteLogbookSeed,
+  deriveB3PeriodLabelFromIso,
+  inferDefaultStorageDays,
+  kgToTon,
+  normalizeB3JenisLimbah,
+  roundB3Kg,
+  roundTon,
+  tonToKg,
+} from '../data/b3WasteLogbookSeed';
 import { createInitialEvacuationEquipmentSeed } from '../data/evacuationEquipmentSeed';
 import { createInitialEyeWashSeed } from '../data/eyeWashSeed';
 import { MODULE_MAP } from '../data/flowchartCatalog';
@@ -33,6 +44,7 @@ import type {
   ArchiveDocument,
   ArchiveFolder,
   ArchiveFolderColor,
+  B3WasteLogbookEntry,
   BootstrapPayload,
   DomesticWasteEntry,
   EvacuationEquipmentItem,
@@ -175,6 +187,7 @@ function createFreshStore(): PersistedHseStore {
     apdInventory: createInitialApdInventorySeed(),
     apdUsages: [],
     domesticWaste: createInitialDomesticWasteSeed(),
+    b3WasteLogbook: createInitialB3WasteLogbookSeed(),
     tenants: createInitialTenantProfilesSeed(),
     archiveFolders: [],
     archiveDocuments: [],
@@ -237,6 +250,10 @@ function loadStore(): PersistedHseStore {
             Array.isArray(parsed.domesticWaste) && parsed.domesticWaste.length > 0
               ? parsed.domesticWaste
               : fresh.domesticWaste,
+          b3WasteLogbook:
+            Array.isArray(parsed.b3WasteLogbook) && parsed.b3WasteLogbook.length > 0
+              ? parsed.b3WasteLogbook
+              : fresh.b3WasteLogbook,
           tenants: Array.isArray(parsed.tenants) && parsed.tenants.length > 0 ? parsed.tenants : fresh.tenants,
           archiveFolders: Array.isArray(parsed.archiveFolders) ? parsed.archiveFolders : [],
           archiveDocuments: Array.isArray(parsed.archiveDocuments) ? parsed.archiveDocuments : [],
@@ -421,6 +438,7 @@ export function getLocalStoreSnapshot(): BootstrapPayload {
     apdInventory: store.apdInventory,
     apdUsages: store.apdUsages,
     domesticWaste: store.domesticWaste,
+    b3WasteLogbook: store.b3WasteLogbook,
     tenants: store.tenants,
     archiveFolders: store.archiveFolders,
     archiveDocuments: store.archiveDocuments,
@@ -2100,6 +2118,268 @@ export async function handleLocalApiRequest(
     }
     if (method === 'DELETE') {
       store.domesticWaste = list.filter((w) => w.id !== id);
+      persistStore(store);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // 21B. LIMBAH B3 LOGBOOK NERACA (PAPERLESS DAILY INPUT + TRANSPORTER PICKUP)
+  if (pathname === '/api/b3-waste' && method === 'GET') {
+    return jsonResponse({ entries: store.b3WasteLogbook ?? [] });
+  }
+  if (pathname === '/api/b3-waste' && method === 'POST') {
+    const list = store.b3WasteLogbook ?? [];
+    const nextNo = list.reduce((max, w) => Math.max(max, w.no || 0), 0) + 1;
+    const tanggalMasuk = String(body.tanggalMasuk || now.slice(0, 10));
+    const jenisLimbah = normalizeB3JenisLimbah(String(body.jenisLimbah || 'Medis Padat'));
+    const maksSimpanHari =
+      Number(body.maksSimpanHari) > 0
+        ? Math.round(Number(body.maksSimpanHari))
+        : inferDefaultStorageDays(jenisLimbah);
+    const hasKg = body.jumlahKg !== undefined && body.jumlahKg !== null && body.jumlahKg !== '';
+    const hasTon = body.jumlahTon !== undefined && body.jumlahTon !== null && body.jumlahTon !== '';
+    const jumlahKg = hasKg
+      ? roundB3Kg(Number(body.jumlahKg) || 0)
+      : hasTon
+        ? tonToKg(Number(body.jumlahTon) || 0)
+        : 0;
+    const jumlahTon = hasTon ? roundTon(Number(body.jumlahTon) || 0) : kgToTon(jumlahKg);
+    const tanggalKeluar =
+      typeof body.tanggalKeluar === 'string' && body.tanggalKeluar.trim()
+        ? body.tanggalKeluar.trim()
+        : undefined;
+    const entry: B3WasteLogbookEntry = {
+      id: generateId('b3log'),
+      no: Number(body.no) || nextNo,
+      periodLabel: String(body.periodLabel || deriveB3PeriodLabelFromIso(tanggalMasuk)),
+      jenisLimbah,
+      tanggalMasuk,
+      sumberLimbah: String(body.sumberLimbah || 'All Area').trim(),
+      jumlahKg,
+      jumlahTon,
+      maksSimpanHari,
+      maksSimpanTanggal: String(body.maksSimpanTanggal || addDaysIso(tanggalMasuk, maksSimpanHari)),
+      pickupBatchId:
+        typeof body.pickupBatchId === 'string' && body.pickupBatchId.trim()
+          ? body.pickupBatchId.trim()
+          : tanggalKeluar
+            ? `pickup-${tanggalKeluar}`
+            : undefined,
+      tanggalKeluar,
+      jumlahKeluarTon:
+        body.jumlahKeluarTon !== undefined && body.jumlahKeluarTon !== null && body.jumlahKeluarTon !== ''
+          ? roundTon(Number(body.jumlahKeluarTon) || 0)
+          : tanggalKeluar
+            ? jumlahTon
+            : null,
+      tujuanPenyerahan:
+        typeof body.tujuanPenyerahan === 'string' && body.tujuanPenyerahan.trim()
+          ? body.tujuanPenyerahan.trim()
+          : undefined,
+      nomorManifest:
+        typeof body.nomorManifest === 'string' && body.nomorManifest.trim()
+          ? body.nomorManifest.trim()
+          : undefined,
+      sisaTpsKg:
+        body.sisaTpsKg !== undefined && body.sisaTpsKg !== null && body.sisaTpsKg !== ''
+          ? roundB3Kg(Number(body.sisaTpsKg) || 0)
+          : tanggalKeluar
+            ? 0
+            : jumlahKg,
+      keterangan:
+        typeof body.keterangan === 'string' && body.keterangan.trim()
+          ? body.keterangan.trim()
+          : undefined,
+      petugas: String(body.petugas || actor.name).trim(),
+      petugasParaf:
+        typeof body.petugasParaf === 'string' && body.petugasParaf.trim()
+          ? body.petugasParaf.trim()
+          : undefined,
+      updatedAt: now,
+    };
+    store.b3WasteLogbook = [...list, entry];
+    persistStore(store);
+    return jsonResponse({ entry }, 201);
+  }
+  if (pathname === '/api/b3-waste/import' && method === 'POST') {
+    const incoming = Array.isArray(body.entries)
+      ? (body.entries as Partial<B3WasteLogbookEntry>[])
+      : [];
+    const existing = store.b3WasteLogbook ?? [];
+    let nextNo = existing.reduce((max, w) => Math.max(max, w.no || 0), 0) + 1;
+    const created: B3WasteLogbookEntry[] = incoming.map((item) => {
+      const tanggalMasuk = String(item.tanggalMasuk || now.slice(0, 10));
+      const jenisLimbah = normalizeB3JenisLimbah(String(item.jenisLimbah || 'Medis Padat'));
+      const maksSimpanHari =
+        Number(item.maksSimpanHari) > 0
+          ? Math.round(Number(item.maksSimpanHari))
+          : inferDefaultStorageDays(jenisLimbah);
+      const hasKg = item.jumlahKg !== undefined && item.jumlahKg !== null;
+      const hasTon = item.jumlahTon !== undefined && item.jumlahTon !== null;
+      const jumlahKg = hasKg
+        ? roundB3Kg(Number(item.jumlahKg) || 0)
+        : hasTon
+          ? tonToKg(Number(item.jumlahTon) || 0)
+          : 0;
+      const jumlahTon = hasTon ? roundTon(Number(item.jumlahTon) || 0) : kgToTon(jumlahKg);
+      const tanggalKeluar =
+        typeof item.tanggalKeluar === 'string' && item.tanggalKeluar.trim()
+          ? item.tanggalKeluar.trim()
+          : undefined;
+      return {
+        id: generateId('b3log'),
+        no: Number(item.no) || nextNo++,
+        periodLabel: String(item.periodLabel || deriveB3PeriodLabelFromIso(tanggalMasuk)),
+        jenisLimbah,
+        tanggalMasuk,
+        sumberLimbah: String(item.sumberLimbah || 'All Area').trim(),
+        jumlahKg,
+        jumlahTon,
+        maksSimpanHari,
+        maksSimpanTanggal: String(item.maksSimpanTanggal || addDaysIso(tanggalMasuk, maksSimpanHari)),
+        pickupBatchId:
+          typeof item.pickupBatchId === 'string' && item.pickupBatchId.trim()
+            ? item.pickupBatchId.trim()
+            : tanggalKeluar
+              ? `pickup-${tanggalKeluar}`
+              : undefined,
+        tanggalKeluar,
+        jumlahKeluarTon:
+          item.jumlahKeluarTon !== undefined && item.jumlahKeluarTon !== null
+            ? roundTon(Number(item.jumlahKeluarTon) || 0)
+            : tanggalKeluar
+              ? jumlahTon
+              : null,
+        tujuanPenyerahan:
+          typeof item.tujuanPenyerahan === 'string' && item.tujuanPenyerahan.trim()
+            ? item.tujuanPenyerahan.trim()
+            : undefined,
+        nomorManifest:
+          typeof item.nomorManifest === 'string' && item.nomorManifest.trim()
+            ? item.nomorManifest.trim()
+            : undefined,
+        sisaTpsKg:
+          item.sisaTpsKg !== undefined && item.sisaTpsKg !== null
+            ? roundB3Kg(Number(item.sisaTpsKg) || 0)
+            : tanggalKeluar
+              ? 0
+              : jumlahKg,
+        keterangan:
+          typeof item.keterangan === 'string' && item.keterangan.trim()
+            ? item.keterangan.trim()
+            : undefined,
+        petugas: String(item.petugas || actor.name).trim(),
+        petugasParaf:
+          typeof item.petugasParaf === 'string' && item.petugasParaf.trim()
+            ? item.petugasParaf.trim()
+            : undefined,
+        updatedAt: now,
+      };
+    });
+    store.b3WasteLogbook = [...existing, ...created];
+    persistStore(store);
+    return jsonResponse({ entries: created, importedCount: created.length });
+  }
+  if (pathname === '/api/b3-waste/pickup' && method === 'POST') {
+    const entryIds = Array.isArray(body.entryIds)
+      ? body.entryIds.map((id) => String(id))
+      : [];
+    const tanggalKeluar = String(body.tanggalKeluar || now.slice(0, 10)).trim();
+    const tujuanPenyerahan = String(body.tujuanPenyerahan || 'PT Wastec International').trim();
+    const nomorManifest = String(body.nomorManifest || '').trim();
+    const sisaTpsKg =
+      body.sisaTpsKg !== undefined && body.sisaTpsKg !== null && body.sisaTpsKg !== ''
+        ? roundB3Kg(Number(body.sisaTpsKg) || 0)
+        : 0;
+    const keterangan =
+      typeof body.keterangan === 'string' && body.keterangan.trim()
+        ? body.keterangan.trim()
+        : undefined;
+    if (entryIds.length === 0) {
+      return jsonResponse({ error: 'Pilih minimal satu baris limbah B3 untuk diangkut.' }, 400);
+    }
+    const idSet = new Set(entryIds);
+    const list = store.b3WasteLogbook ?? [];
+    const targetRows = list.filter((e) => idSet.has(e.id));
+    if (targetRows.length === 0) {
+      return jsonResponse({ error: 'Baris limbah B3 yang dipilih tidak ditemukan.' }, 404);
+    }
+    const batchId = generateId(`pickup-${tanggalKeluar}`);
+    const totalKeluarTon = roundTon(targetRows.reduce((s, r) => s + (r.jumlahTon || 0), 0));
+    const updatedList = list.map((e) =>
+      idSet.has(e.id)
+        ? {
+            ...e,
+            pickupBatchId: batchId,
+            tanggalKeluar,
+            jumlahKeluarTon: totalKeluarTon,
+            tujuanPenyerahan,
+            nomorManifest: nomorManifest || undefined,
+            sisaTpsKg,
+            keterangan: keterangan ?? e.keterangan,
+            updatedAt: now,
+          }
+        : e
+    );
+    store.b3WasteLogbook = updatedList;
+    persistStore(store);
+    return jsonResponse({
+      entries: updatedList,
+      updatedCount: targetRows.length,
+      pickupBatchId: batchId,
+      totalKeluarTon,
+    });
+  }
+  const b3WasteMatch = pathname.match(/^\/api\/b3-waste\/([^/]+)$/);
+  if (b3WasteMatch) {
+    const id = decodeURIComponent(b3WasteMatch[1]);
+    const list = store.b3WasteLogbook ?? [];
+    const idx = list.findIndex((w) => w.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Data logbook limbah B3 tidak ditemukan.' }, 404);
+    if (method === 'PATCH') {
+      const prev = list[idx];
+      const tanggalMasuk = String(body.tanggalMasuk || prev.tanggalMasuk);
+      const jenisLimbah = body.jenisLimbah
+        ? normalizeB3JenisLimbah(String(body.jenisLimbah))
+        : prev.jenisLimbah;
+      const maksSimpanHari =
+        body.maksSimpanHari !== undefined && Number(body.maksSimpanHari) > 0
+          ? Math.round(Number(body.maksSimpanHari))
+          : prev.maksSimpanHari;
+      const hasKg = body.jumlahKg !== undefined && body.jumlahKg !== null && body.jumlahKg !== '';
+      const hasTon = body.jumlahTon !== undefined && body.jumlahTon !== null && body.jumlahTon !== '';
+      const jumlahKg = hasKg
+        ? roundB3Kg(Number(body.jumlahKg) || 0)
+        : hasTon
+          ? tonToKg(Number(body.jumlahTon) || 0)
+          : prev.jumlahKg;
+      const jumlahTon = hasTon
+        ? roundTon(Number(body.jumlahTon) || 0)
+        : hasKg
+          ? kgToTon(jumlahKg)
+          : prev.jumlahTon;
+      const updated: B3WasteLogbookEntry = {
+        ...prev,
+        ...(body as Partial<B3WasteLogbookEntry>),
+        id,
+        jenisLimbah,
+        tanggalMasuk,
+        periodLabel: String(body.periodLabel || deriveB3PeriodLabelFromIso(tanggalMasuk)),
+        jumlahKg,
+        jumlahTon,
+        maksSimpanHari,
+        maksSimpanTanggal: String(
+          body.maksSimpanTanggal || addDaysIso(tanggalMasuk, maksSimpanHari)
+        ),
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.b3WasteLogbook = list;
+      persistStore(store);
+      return jsonResponse({ entry: updated });
+    }
+    if (method === 'DELETE') {
+      store.b3WasteLogbook = list.filter((w) => w.id !== id);
       persistStore(store);
       return jsonResponse({ ok: true });
     }

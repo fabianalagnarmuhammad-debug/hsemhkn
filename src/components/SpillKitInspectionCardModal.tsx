@@ -261,10 +261,10 @@ export function SpillKitInspectionCardModal({
                 type="button"
                 onClick={() => onOpenBarcodeLabel(spillKitRecord)}
                 className="min-h-[34px] px-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                title="Lihat Kartu Gantung Barcode A6"
+                title="Lihat Barcode A6"
               >
                 <Barcode className="w-4 h-4" />
-                <span className="hidden sm:inline">Kartu Gantung QR</span>
+                <span className="hidden sm:inline">Barcode QR</span>
               </button>
             )}
             <button

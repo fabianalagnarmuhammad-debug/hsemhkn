@@ -33,7 +33,9 @@ import { NotificationCenter } from './components/NotificationCenter';
 import { OccupationalHealthWorkspace } from './components/OccupationalHealthWorkspace';
 import { PestControlWorkspace } from './components/PestControlWorkspace';
 import { ProfileModal } from './components/ProfileModal';
+import { PublicTpsB3InputPage } from './components/PublicTpsB3InputPage';
 import { PublicTpsInputPage } from './components/PublicTpsInputPage';
+import type { B3PickupPayload } from './components/B3WasteLogbookSection';
 import { RecordFormModal } from './components/RecordFormModal';
 import { ReportExportModal } from './components/ReportExportModal';
 import { Sidebar } from './components/Sidebar';
@@ -60,6 +62,7 @@ import type {
   ArchiveDocument,
   ArchiveFolder,
   B3SpillFormData,
+  B3WasteLogbookEntry,
   BootstrapPayload,
   DomesticWasteEntry,
   EvacuationEquipmentItem,
@@ -135,6 +138,13 @@ export default function App() {
       return false;
     }
   });
+  const [tpsB3ScanMode, setTpsB3ScanMode] = useState<boolean>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('mode') === 'tps-b3-input';
+    } catch {
+      return false;
+    }
+  });
 
   // Keep bearer token strictly in React memory (never localStorage)
   const [token, setToken] = useState<string | null>(null);
@@ -156,6 +166,7 @@ export default function App() {
   const [apdInventory, setApdInventory] = useState<ApdInventoryItem[]>([]);
   const [apdUsages, setApdUsages] = useState<ApdUsageRecord[]>([]);
   const [domesticWaste, setDomesticWaste] = useState<DomesticWasteEntry[]>([]);
+  const [b3WasteLogbook, setB3WasteLogbook] = useState<B3WasteLogbookEntry[]>([]);
   const [tenants, setTenants] = useState<TenantProfile[]>([]);
   const [archiveFolders, setArchiveFolders] = useState<ArchiveFolder[]>([]);
   const [archiveDocuments, setArchiveDocuments] = useState<ArchiveDocument[]>([]);
@@ -364,6 +375,7 @@ export default function App() {
       setApdInventory(data.apdInventory ?? []);
       setApdUsages(data.apdUsages ?? []);
       setDomesticWaste(data.domesticWaste ?? []);
+      setB3WasteLogbook(data.b3WasteLogbook ?? []);
       setTenants(data.tenants ?? []);
       setArchiveFolders(data.archiveFolders ?? []);
       setArchiveDocuments(data.archiveDocuments ?? []);
@@ -1788,6 +1800,104 @@ export default function App() {
     return Number(data.importedCount) || 0;
   };
 
+  const handleCreateB3Waste = async (payload: Partial<B3WasteLogbookEntry>) => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch('/api/b3-waste', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal menyimpan catatan limbah B3.');
+    }
+    if (data.entry) {
+      setB3WasteLogbook((prev) =>
+        prev.some((w) => w.id === data.entry.id) ? prev : [...prev, data.entry]
+      );
+    }
+  };
+
+  const handleUpdateB3Waste = async (id: string, payload: Partial<B3WasteLogbookEntry>) => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch(`/api/b3-waste/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal memperbarui catatan limbah B3.');
+    }
+    if (data.entry) {
+      setB3WasteLogbook((prev) => prev.map((w) => (w.id === data.entry.id ? data.entry : w)));
+    }
+  };
+
+  const handleDeleteB3Waste = async (id: string) => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch(`/api/b3-waste/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal menghapus catatan limbah B3.');
+    }
+    setB3WasteLogbook((prev) => prev.filter((w) => w.id !== id));
+  };
+
+  const handleImportB3Waste = async (entries: Partial<B3WasteLogbookEntry>[]): Promise<number> => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch('/api/b3-waste/import', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ entries }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal mengimpor data logbook limbah B3.');
+    }
+    if (Array.isArray(data.entries)) {
+      setB3WasteLogbook((prev) => {
+        const existingIds = new Set(prev.map((w) => w.id));
+        const fresh = (data.entries as B3WasteLogbookEntry[]).filter((w) => !existingIds.has(w.id));
+        return [...prev, ...fresh];
+      });
+    }
+    return Number(data.importedCount) || 0;
+  };
+
+  const handlePickupB3Waste = async (payload: B3PickupPayload) => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch('/api/b3-waste/pickup', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal mencatat pengangkutan transporter limbah B3.');
+    }
+    if (Array.isArray(data.entries)) {
+      setB3WasteLogbook(data.entries);
+    }
+  };
+
   const handleCreateArchiveFolder = async (
     payload: CreateArchiveFolderPayload
   ): Promise<ArchiveFolder> => {
@@ -2045,6 +2155,59 @@ export default function App() {
     setTpsScanMode(false);
     void refreshDomesticWasteFromLocal();
   }, [refreshDomesticWasteFromLocal]);
+
+  const refreshB3WasteFromLocal = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/b3-waste');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.entries)) {
+        setB3WasteLogbook(data.entries);
+      }
+    } catch {
+      // Ignore refresh error
+    }
+  }, []);
+
+  const enterB3TpsScanMode = useCallback(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.set('mode', 'tps-b3-input');
+      const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    } catch {
+      // Ignore history error
+    }
+    setTpsB3ScanMode(true);
+  }, []);
+
+  const exitB3TpsScanMode = useCallback(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('mode');
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    } catch {
+      // Ignore history error
+    }
+    setTpsB3ScanMode(false);
+    void refreshB3WasteFromLocal();
+  }, [refreshB3WasteFromLocal]);
+
+  if (tpsB3ScanMode) {
+    return (
+      <>
+        <PublicTpsB3InputPage
+          theme={theme}
+          customLogoUrl={customLogoUrl}
+          onExitToPortal={exitB3TpsScanMode}
+          onDataSaved={refreshB3WasteFromLocal}
+        />
+        <GlassToastStack />
+      </>
+    );
+  }
 
   if (tpsScanMode) {
     return (
@@ -2470,13 +2633,21 @@ export default function App() {
             <LimbahB3Workspace
               user={user}
               theme={theme}
+              customLogoUrl={customLogoUrl}
               records={records}
+              b3WasteEntries={b3WasteLogbook}
               eyeWashUnits={eyeWashUnits}
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               initialInspectEyeWashId={openInspectEyeWashId}
               onClearInitialEyeWash={() => setOpenInspectEyeWashId(null)}
               onOpenBarcodeScanner={() => setAparScannerOpen(true)}
+              onCreateB3Waste={handleCreateB3Waste}
+              onUpdateB3Waste={handleUpdateB3Waste}
+              onDeleteB3Waste={handleDeleteB3Waste}
+              onImportB3Waste={handleImportB3Waste}
+              onPickupB3Waste={handlePickupB3Waste}
+              onOpenB3TpsScanMode={enterB3TpsScanMode}
               onCreateEyeWash={handleCreateEyeWash}
               onUpdateEyeWash={handleUpdateEyeWash}
               onSaveEyeWashInspection={handleSaveEyeWashInspection}

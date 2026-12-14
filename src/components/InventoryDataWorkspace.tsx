@@ -295,7 +295,7 @@ export function InventoryDataWorkspace({
         }`}
       >
         <span className="font-semibold text-[#0054A6] dark:text-sky-400">Alur Pemeriksaan:</span>
-        <span className="font-medium">1. Pendataan B3 &amp; Spill Kit (18 Item + Kartu Gantung Barcode)</span>
+        <span className="font-medium">1. Pendataan B3 &amp; Spill Kit (18 Item + Kartu Barcode A6)</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         <span className="font-medium">2. Scan Barcode → Kartu Ceklis Mingguan (FRM/MHG/FGA/014-00) &amp; Checklist B3</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />

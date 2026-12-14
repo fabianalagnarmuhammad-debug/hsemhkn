@@ -23,7 +23,7 @@ export function HydrantBarcodeLabelModal({
   return (
     <A6HangingBarcodeCardModal
       themeKey="hydrant"
-      equipmentCategoryTitle="KARTU GANTUNG HYDRANT"
+      equipmentCategoryTitle="HYDRANT"
       headerBadge={unit.tipeBox}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.lokasi}

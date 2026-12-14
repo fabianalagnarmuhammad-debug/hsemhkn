@@ -1009,29 +1009,42 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   position: sticky;
   top: 0;
   z-index: 15;
+  background-color: #00356B !important;
+  background-image: linear-gradient(90deg, #00356B 0%, #004E9A 62%, #006E46 100%) !important;
 }
 
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
-  background: linear-gradient(90deg, #00356B 0%, #004E9A 62%, #006E46 100%) !important;
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead {
+  background-color: #062852 !important;
+  background-image: linear-gradient(90deg, #062852 0%, #0A3A70 62%, #064736 100%) !important;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr {
+  background-color: #00356B !important;
+  background-image: linear-gradient(90deg, #00356B 0%, #004E9A 62%, #006E46 100%) !important;
   border-bottom: none !important;
 }
 
-.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
-  background: linear-gradient(90deg, #062852 0%, #0A3A70 62%, #064736 100%) !important;
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr {
+  background-color: #062852 !important;
+  background-image: linear-gradient(90deg, #062852 0%, #0A3A70 62%, #064736 100%) !important;
   border-bottom: none !important;
 }
 
 /* Second / grouped sub-header rows inside multi-row thead */
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
-  background: linear-gradient(90deg, #002B58 0%, #004182 62%, #005B39 100%) !important;
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2) {
+  background-color: #002B58 !important;
+  background-image: linear-gradient(90deg, #002B58 0%, #004182 62%, #005B39 100%) !important;
 }
 
-.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
-  background: linear-gradient(90deg, #051E3E 0%, #082E5A 62%, #05392B 100%) !important;
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2) {
+  background-color: #051E3E !important;
+  background-image: linear-gradient(90deg, #051E3E 0%, #082E5A 62%, #05392B 100%) !important;
 }
 
 /* Crisp white typography, vertical hairline separators & vivid green bottom edge on primary headers */
 .ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th {
+  background-color: transparent !important;
+  background-image: none !important;
   background-clip: padding-box;
   color: #FFFFFF !important;
   font-size: 0.7rem;
@@ -1039,29 +1052,19 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.35;
-  border-color: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
 }
 
-/* Prevent any pale Tailwind bg-*-50/100 or bg-white class on <th> from washing out white header text */
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th:is(
-  [class*="bg-white"],
-  [class*="-50"],
-  [class*="-100"],
-  [class*="-200"]
-):not([class*="bg-[#00"]):not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]) {
-  background-color: transparent !important;
-}
-
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th :is(span, button, p, small):not([class*="bg-"]) {
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th :is(span, button, p, small, div):not(.excel-th-filter-btn) {
   color: inherit;
 }
 
 .ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th + th {
-  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2) > th {
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
   font-size: 0.67rem;
 }
 
@@ -1088,15 +1091,26 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   color: #FDA4AF !important;
 }
 
-/* Sticky left header column blends seamlessly into the Mayapada Blue start of the header */
+/* Sticky left & right header columns blend seamlessly into the Mayapada Blue-Green header */
 .ios-glass-portal table:not(.print-only-sheet table) > thead th.sticky.left-0 {
-  background-color: #003E7E !important;
+  background-color: #00356B !important;
   color: #FFFFFF !important;
   z-index: 20;
 }
 
 .dark .ios-glass-portal table:not(.print-only-sheet table) > thead th.sticky.left-0 {
   background-color: #062852 !important;
+  color: #FFFFFF !important;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead th.sticky.right-0 {
+  background-color: #006444 !important;
+  color: #FFFFFF !important;
+  z-index: 20;
+}
+
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead th.sticky.right-0 {
+  background-color: #064736 !important;
   color: #FFFFFF !important;
 }
 
@@ -1110,12 +1124,14 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
 }
 
 .ios-glass-portal table:not(.print-only-sheet table) tbody table > thead > tr > th {
+  background-color: transparent !important;
   color: #003B73 !important;
   border-color: rgba(0, 84, 166, 0.14) !important;
   box-shadow: inset 0 -1.5px 0 rgba(0, 84, 166, 0.25) !important;
 }
 
 .dark .ios-glass-portal table:not(.print-only-sheet table) tbody table > thead > tr > th {
+  background-color: transparent !important;
   color: #E0F2FE !important;
   border-color: rgba(56, 189, 248, 0.18) !important;
   box-shadow: inset 0 -1.5px 0 rgba(56, 189, 248, 0.3) !important;

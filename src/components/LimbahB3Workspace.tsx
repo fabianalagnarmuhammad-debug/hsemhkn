@@ -5,17 +5,30 @@ import {
   ClipboardCheck,
   Droplets,
   FileDown,
+  FileSpreadsheet,
   Package,
   Plus,
   ScanLine,
 } from 'lucide-react';
+import { formatB3KgId, formatTonId } from '../data/b3WasteLogbookSeed';
 import {
   computeLimbahB3Summary,
   isLimbahB3ChecklistRecord,
 } from '../data/limbahB3Config';
-import type { EyeWashUnit, HseRecord, RecordStatus, SessionUser } from '../types/hse';
+import type {
+  B3WasteLogbookEntry,
+  EyeWashUnit,
+  HseRecord,
+  RecordStatus,
+  SessionUser,
+} from '../types/hse';
+import { summarizeB3WasteEntries } from '../utils/b3WasteExcelExport';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import {
+  B3WasteLogbookSection,
+  type B3PickupPayload,
+} from './B3WasteLogbookSection';
 import {
   EyeWashSection,
   type EyeWashInspectionSavePayload,
@@ -27,19 +40,27 @@ import {
   type LimbahB3MonitoringHandle,
 } from './LimbahB3Sections';
 
-type LimbahB3Tab = 'monitoring' | 'checklist';
+type LimbahB3Tab = 'logbook' | 'monitoring' | 'checklist';
 type ChecklistSubTab = 'limbah_b3' | 'eye_wash';
 
 interface LimbahB3WorkspaceProps {
   user: SessionUser;
   theme: ThemeMode;
+  customLogoUrl?: string | null;
   records: HseRecord[];
+  b3WasteEntries: B3WasteLogbookEntry[];
   eyeWashUnits: EyeWashUnit[];
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   initialInspectEyeWashId?: string | null;
   onClearInitialEyeWash?: () => void;
   onOpenBarcodeScanner?: () => void;
+  onCreateB3Waste: (payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
+  onUpdateB3Waste: (id: string, payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
+  onDeleteB3Waste: (id: string) => Promise<void>;
+  onImportB3Waste: (entries: Partial<B3WasteLogbookEntry>[]) => Promise<number>;
+  onPickupB3Waste: (payload: B3PickupPayload) => Promise<void>;
+  onOpenB3TpsScanMode?: () => void;
   onCreateEyeWash: (payload: Partial<EyeWashUnit>) => Promise<void>;
   onUpdateEyeWash: (id: string, payload: Partial<EyeWashUnit>) => Promise<void>;
   onSaveEyeWashInspection: (id: string, payload: EyeWashInspectionSavePayload) => Promise<void>;
@@ -56,13 +77,21 @@ interface LimbahB3WorkspaceProps {
 export function LimbahB3Workspace({
   user,
   theme,
+  customLogoUrl,
   records,
+  b3WasteEntries,
   eyeWashUnits,
   initialInspectRecordId,
   onClearInitialInspect,
   initialInspectEyeWashId,
   onClearInitialEyeWash,
   onOpenBarcodeScanner,
+  onCreateB3Waste,
+  onUpdateB3Waste,
+  onDeleteB3Waste,
+  onImportB3Waste,
+  onPickupB3Waste,
+  onOpenB3TpsScanMode,
   onCreateEyeWash,
   onUpdateEyeWash,
   onSaveEyeWashInspection,
@@ -72,7 +101,7 @@ export function LimbahB3Workspace({
   onOpenPrintReport,
 }: LimbahB3WorkspaceProps) {
   const isDark = theme === 'dark';
-  const [activeTab, setActiveTab] = useState<LimbahB3Tab>('monitoring');
+  const [activeTab, setActiveTab] = useState<LimbahB3Tab>('logbook');
   const [checklistSubTab, setChecklistSubTab] = useState<ChecklistSubTab>('limbah_b3');
   const [pendingChecklistArea, setPendingChecklistArea] = useState<
     string | null
@@ -89,6 +118,11 @@ export function LimbahB3Workspace({
   const summary = useMemo(
     () => computeLimbahB3Summary(b3Records),
     [b3Records]
+  );
+
+  const logbookSummary = useMemo(
+    () => summarizeB3WasteEntries(b3WasteEntries),
+    [b3WasteEntries]
   );
 
   // Handoff from Pemantauan -> Checklist pre-filled with chosen unit/TPS area
@@ -178,7 +212,7 @@ export function LimbahB3Workspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {isEyeWashActive ? (
+            {activeTab === 'logbook' ? null : isEyeWashActive ? (
               onOpenBarcodeScanner && (
                 <button
                   type="button"
@@ -229,6 +263,20 @@ export function LimbahB3Workspace({
           </span>
           <button
             type="button"
+            onClick={() => setActiveTab('logbook')}
+            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+              activeTab === 'logbook'
+                ? 'bg-amber-600 text-white'
+                : isDark
+                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Logbook Neraca B3 (Paperless)
+          </button>
+          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <button
+            type="button"
             onClick={() => setActiveTab('monitoring')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'monitoring'
@@ -257,8 +305,59 @@ export function LimbahB3Workspace({
         </div>
       </div>
 
-      {/* 2 Connected Sub-Section Cards (Downward-Wrapping, Zero Horizontal Scroll) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* 3 Connected Sub-Section Cards (Downward-Wrapping, Zero Horizontal Scroll) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('logbook')}
+          className={`text-left rounded-2xl border p-4 transition-all cursor-pointer ${
+            activeTab === 'logbook'
+              ? isDark
+                ? 'bg-amber-500/15 border-amber-500 ring-1 ring-amber-500/40'
+                : 'bg-amber-50/70 border-amber-500 ring-1 ring-amber-500/25'
+              : isDark
+                ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-xs'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`text-[10px] font-bold uppercase tracking-wider ${
+                activeTab === 'logbook'
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              Input Harian · QR TPS · Export Excel Resmi
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-md text-xs font-bold tabular-nums ${
+                activeTab === 'logbook'
+                  ? 'bg-amber-600 text-white'
+                  : isDark
+                    ? 'bg-slate-800 text-slate-300'
+                    : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {formatTonId(logbookSummary.totalMasukTon, true)} Ton
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <FileSpreadsheet
+              className={`w-4 h-4 shrink-0 ${
+                activeTab === 'logbook'
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-slate-400'
+              }`}
+            />
+            <span className="text-sm font-bold">Logbook Neraca B3</span>
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Pencatatan harian tanpa kertas ({logbookSummary.rowCount} baris ·{' '}
+            {formatB3KgId(logbookSummary.totalSisaTpsKg, true)} Kg di TPS), QR Scan TPS B3, dan
+            export Excel resmi per bulan/3 bln/6 bln/tahun.
+          </p>
+        </button>
         <button
           type="button"
           onClick={() => setActiveTab('monitoring')}
@@ -359,7 +458,20 @@ export function LimbahB3Workspace({
       </div>
 
       {/* Active Sub-Section Content */}
-      {activeTab === 'monitoring' ? (
+      {activeTab === 'logbook' ? (
+        <B3WasteLogbookSection
+          user={user}
+          theme={theme}
+          entries={b3WasteEntries}
+          customLogoUrl={customLogoUrl}
+          onCreateEntry={onCreateB3Waste}
+          onUpdateEntry={onUpdateB3Waste}
+          onDeleteEntry={onDeleteB3Waste}
+          onImportEntries={onImportB3Waste}
+          onRecordPickup={onPickupB3Waste}
+          onOpenB3TpsScanMode={onOpenB3TpsScanMode}
+        />
+      ) : activeTab === 'monitoring' ? (
         <LimbahB3MonitoringSection
           ref={monitoringRef}
           user={user}

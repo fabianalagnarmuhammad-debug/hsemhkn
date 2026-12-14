@@ -95,7 +95,7 @@ export function KotakP3kBarcodeLabelModal({
   return (
     <A6HangingBarcodeCardModal
       themeKey="kotak_p3k"
-      equipmentCategoryTitle="KARTU GANTUNG KOTAK P3K"
+      equipmentCategoryTitle="KOTAK P3K"
       headerBadge={`Type ${unit.tipeKotak} · 19 Item`}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.lokasi}

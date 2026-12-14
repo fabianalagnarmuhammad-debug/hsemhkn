@@ -31,7 +31,7 @@ export function SpillKitBarcodeLabelModal({
   return (
     <A6HangingBarcodeCardModal
       themeKey="spill_kit"
-      equipmentCategoryTitle="KARTU GANTUNG SPILL KIT B3"
+      equipmentCategoryTitle="SPILL KIT B3"
       headerBadge={SPILL_KIT_CARD_DOC_CODE}
       unitCode={assetCode}
       unitPrimaryLocation={record.location}

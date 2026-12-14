@@ -1705,7 +1705,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
             <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0054A6] dark:text-sky-400">
               {summary.total}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Dilengkapi Kartu Gantung Barcode A6</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Dilengkapi Barcode A6</p>
           </div>
           <div className={`rounded-xl border p-4 ${surface}`}>
             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -1895,7 +1895,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                               <button
                                 type="button"
                                 onClick={() => onOpenBarcodeLabel(rec)}
-                                title="Cetak / Unduh Kartu Gantung Barcode A6"
+                                title="Cetak / Unduh Barcode A6"
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-800 text-[#0054A6] dark:text-sky-300 hover:bg-[#0054A6]/10 text-[11px] font-semibold cursor-pointer"
                               >
                                 <Barcode className="w-3.5 h-3.5" />
@@ -2337,7 +2337,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                       className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Barcode className="w-4 h-4" />
-                      Lihat &amp; Cetak Kartu Gantung A6
+                      Lihat &amp; Cetak Barcode A6
                     </button>
                   )}
                 </div>

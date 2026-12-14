@@ -22,7 +22,7 @@ export function AparBarcodeLabelModal({
   return (
     <A6HangingBarcodeCardModal
       themeKey="apar"
-      equipmentCategoryTitle="KARTU GANTUNG APAR"
+      equipmentCategoryTitle="APAR"
       headerBadge={`${unit.jenis} ${unit.kapasitasKg} kg`}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.posisi}

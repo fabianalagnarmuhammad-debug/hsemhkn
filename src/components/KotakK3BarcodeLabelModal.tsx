@@ -28,7 +28,7 @@ export function KotakK3BarcodeLabelModal({
   return (
     <A6HangingBarcodeCardModal
       themeKey="kotak_emergency"
-      equipmentCategoryTitle="KARTU GANTUNG KOTAK EMERGENCY"
+      equipmentCategoryTitle="KOTAK EMERGENCY"
       headerBadge={KOTAK_K3_CHECKLIST_DOC_CODE}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.posisi}

@@ -1520,10 +1520,10 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
               <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/70">
                 <div>
                   <p className="text-xs font-semibold text-[#B45309] dark:text-amber-400">
-                    Kartu Gantung Barcode Mika A6 · Kotak Emergency ({KOTAK_K3_CHECKLIST_DOC_CODE})
+                    Barcode Mika A6 · Kotak Emergency ({KOTAK_K3_CHECKLIST_DOC_CODE})
                   </p>
                   <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
-                    Lembar Cetak Kartu Gantung QR A6 ({filteredUnits.length} Kotak Emergency)
+                    Lembar Cetak Barcode QR A6 ({filteredUnits.length} Kotak Emergency)
                   </h3>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1559,7 +1559,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
 
                 {loadingBatchQr ? (
                   <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-                    Menyiapkan Kartu Gantung QR A6 untuk {filteredUnits.length} Kotak Emergency...
+                    Menyiapkan Barcode QR A6 untuk {filteredUnits.length} Kotak Emergency...
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1569,46 +1569,47 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                       return (
                         <div
                           key={unit.id}
-                          className="a6-mika-print-card bg-white text-slate-900 border-[3px] border-[#D97706] rounded-2xl overflow-hidden break-inside-avoid shadow-sm flex flex-col justify-between aspect-[105/148]"
+                          className="a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col min-h-[400px]"
                         >
-                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3 pt-2 pb-2.5 text-center">
-                            <div className="mx-auto mb-1.5 w-10 h-2 rounded-full bg-white/90" />
-                            <p className="text-[8.5px] font-bold tracking-widest uppercase text-amber-100">
-                              Mayapada Hospital Kuningan
-                            </p>
-                            <p className="text-xs font-extrabold tracking-wide uppercase truncate">
-                              KARTU GANTUNG KOTAK EMERGENCY
-                            </p>
+                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
+                              KOTAK EMERGENCY · MHKN
+                            </span>
+                            <span className="font-mono text-[9.5px] font-semibold opacity-95 shrink-0">
+                              A6
+                            </span>
                           </div>
-                          <div className="p-3 flex-1 flex flex-col items-center justify-between gap-2">
-                            <div className="w-full rounded-xl bg-[#FFFBEB] border border-[#D97706] px-2.5 py-1.5 text-center">
-                              <p className="font-mono text-base font-extrabold text-slate-900 truncate">
-                                {unit.nomor}
-                              </p>
-                              <p className="text-[11px] font-bold text-[#00356B] truncate">
-                                {unit.lantai} — {unit.posisi}
-                              </p>
-                            </div>
-                            <div className="border-2 border-[#D97706] rounded-xl p-2 bg-white flex flex-col items-center">
-                              {dataUrl ? (
-                                <img
-                                  src={dataUrl}
-                                  alt={`QR ${unit.nomor}`}
-                                  className="w-40 h-40 object-contain"
-                                />
-                              ) : (
-                                <QrCode className="w-16 h-16 text-slate-300" />
-                              )}
-                              <p className="font-mono text-[10.5px] font-bold text-slate-900 mt-1">
+                          <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                            <div className="flex flex-col items-center justify-center pt-1">
+                              <div className="border border-slate-200 rounded-xl p-2 bg-white">
+                                {dataUrl ? (
+                                  <img
+                                    src={dataUrl}
+                                    alt={`QR ${unit.nomor}`}
+                                    className="w-44 h-44 object-contain"
+                                  />
+                                ) : (
+                                  <QrCode className="w-16 h-16 text-slate-300" />
+                                )}
+                              </div>
+                              <p className="font-mono text-[10.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 mt-1.5 break-all text-center">
                                 {code}
                               </p>
                             </div>
-                            <p className="text-[10px] text-slate-600 truncate text-center">
-                              PIC: <strong>{unit.pic || 'Dedi Handoko'}</strong> · Mika A6
-                            </p>
-                          </div>
-                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white text-center py-1 text-[9px] font-bold uppercase tracking-wide">
-                            {KOTAK_K3_CHECKLIST_DOC_CODE} · SCAN VIA PORTAL HSE
+                            <div className="border-t border-slate-200 pt-2 space-y-0.5">
+                              <p className="font-mono text-base font-bold text-slate-900 leading-tight break-words">
+                                {unit.nomor}
+                              </p>
+                              <p className="text-[11px] font-bold text-[#00356B] leading-snug break-words">
+                                {unit.lantai} · {unit.posisi}
+                              </p>
+                              <p className="text-[10px] text-slate-600 leading-snug break-words">
+                                PIC: <span className="font-semibold">{unit.pic || 'Dedi Handoko'}</span> · {KOTAK_K3_CHECKLIST_DOC_CODE}
+                              </p>
+                              <p className="text-[9px] font-semibold text-slate-400 text-center pt-0.5">
+                                Scan via Portal HSE · Ukuran A6 (105 × 148 mm)
+                              </p>
+                            </div>
                           </div>
                         </div>
                       );

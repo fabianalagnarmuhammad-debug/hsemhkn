@@ -558,7 +558,7 @@ export function B3MaterialLocationExplorer({
           <div className="lg:col-span-5 bg-white dark:bg-[#111C2E] border border-[#DCE7F3] dark:border-slate-800 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-900/60">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                Daftar Bahan B3 di RS ({filteredMaterials.length})
+                Daftar Bahan B3 ({filteredMaterials.length})
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Klik bahan untuk melihat lokasi

@@ -98,7 +98,7 @@ export function EyeWashBarcodeLabelModal({
   return (
     <A6HangingBarcodeCardModal
       themeKey="eye_wash"
-      equipmentCategoryTitle={`KARTU GANTUNG ${unit.equipmentType.toUpperCase()}`}
+      equipmentCategoryTitle={unit.equipmentType.toUpperCase()}
       headerBadge={EYE_WASH_DOC_CODE}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.unitArea}
