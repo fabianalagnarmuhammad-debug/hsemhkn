@@ -697,7 +697,7 @@ export function computeChecklistInspectionProgress(input: {
     },
     {
       id: 'kotak_k3',
-      label: 'Ceklis Kotak K3',
+      label: 'Ceklis Kotak Emergency',
       category: 'K3 Kebakaran',
       inspected: kk3.inspectedCount,
       total: kk3.total,
@@ -720,13 +720,13 @@ export function computeChecklistInspectionProgress(input: {
     {
       id: 'eye_wash',
       label: 'Ceklis Eye Wash & Body Washer',
-      category: 'Keselamatan Kerja',
+      category: 'Pengelolaan B3 & Fasilitas',
       inspected: ew.inspectedCount,
       total: ew.total,
       percentage: ew.percentage,
       issueCount: ew.issueCount,
       unitLabel: 'unit',
-      targetModuleId: 'k3_keselamatan_kerja',
+      targetModuleId: 'ling_limbah_b3',
     },
     {
       id: 'spill_kit',

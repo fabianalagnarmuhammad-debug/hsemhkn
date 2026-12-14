@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Barcode,
   ClipboardCheck,
+  Droplets,
   FileDown,
   FlaskConical,
   PackageCheck,
@@ -16,12 +17,16 @@ import {
   isInventoryChecklistRecord,
   isSpillKitInventoryRecord,
 } from '../data/inventoryConfig';
-import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
+import type { EyeWashUnit, HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import {
   buildInventoryMonitoringReport,
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import {
+  EyeWashSection,
+  type EyeWashInspectionSavePayload,
+} from './EyeWashSection';
 import {
   B3InventorySection,
   SpillKitInventorySection,
@@ -39,33 +44,45 @@ interface InventoryDataWorkspaceProps {
   user: SessionUser;
   theme: ThemeMode;
   records: HseRecord[];
+  eyeWashUnits: EyeWashUnit[];
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   initialCardSpillKitId?: string | null;
   onClearInitialCardSpillKit?: () => void;
   onOpenBarcodeScanner?: () => void;
+  onCreateEyeWash: (payload: Partial<EyeWashUnit>) => Promise<void>;
+  onUpdateEyeWash: (id: string, payload: Partial<EyeWashUnit>) => Promise<void>;
+  onSaveEyeWashInspection: (id: string, payload: EyeWashInspectionSavePayload) => Promise<void>;
+  onDeleteEyeWash: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
 type InventoryPillar = 'b3' | 'spill_kit' | 'checklist' | 'monitoring';
+type InventoryChecklistSubTab = 'b3_spillkit' | 'eye_wash';
 
 export function InventoryDataWorkspace({
   user,
   theme,
   records,
+  eyeWashUnits,
   initialInspectRecordId,
   onClearInitialInspect,
   initialCardSpillKitId,
   onClearInitialCardSpillKit,
   onOpenBarcodeScanner,
+  onCreateEyeWash,
+  onUpdateEyeWash,
+  onSaveEyeWashInspection,
+  onDeleteEyeWash,
   onCreateRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: InventoryDataWorkspaceProps) {
   const isDark = theme === 'dark';
   const [activePillar, setActivePillar] = useState<InventoryPillar>('b3');
+  const [checklistSubTab, setChecklistSubTab] = useState<InventoryChecklistSubTab>('b3_spillkit');
 
   const b3Ref = useRef<InventorySectionHandle | null>(null);
   const spillKitRef = useRef<InventorySectionHandle | null>(null);
@@ -144,9 +161,11 @@ export function InventoryDataWorkspace({
       return;
     }
     if (activePillar === 'checklist') {
-      checklistRef.current?.openCreateModal(inventoryRecord);
+      setChecklistSubTab('b3_spillkit');
+      setTimeout(() => checklistRef.current?.openCreateModal(inventoryRecord), 40);
     } else {
       setPendingChecklistItem(inventoryRecord);
+      setChecklistSubTab('b3_spillkit');
       setActivePillar('checklist');
     }
   };
@@ -227,35 +246,39 @@ export function InventoryDataWorkspace({
               className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008A43] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Barcode className="w-4 h-4" />
-              <span>Scan Barcode Spill Kit</span>
+              <span>Scan Barcode QR</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleQuickExport}
-            className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              isDark
-                ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
-                : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
-            }`}
-          >
-            <FileDown className="w-4 h-4" />
-            <span>Export Laporan</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleQuickCreate}
-            className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>
-              {activePillar === 'b3'
-                ? 'Tambah Inventaris B3'
-                : activePillar === 'spill_kit'
-                  ? 'Tambah Spill Kit'
-                  : 'Isi Checklist Pemeriksaan'}
-            </span>
-          </button>
+          {!(activePillar === 'checklist' && checklistSubTab === 'eye_wash') && (
+            <>
+              <button
+                type="button"
+                onClick={handleQuickExport}
+                className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  isDark
+                    ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
+                    : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
+                }`}
+              >
+                <FileDown className="w-4 h-4" />
+                <span>Export Laporan</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleQuickCreate}
+                className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>
+                  {activePillar === 'b3'
+                    ? 'Tambah Inventaris B3'
+                    : activePillar === 'spill_kit'
+                      ? 'Tambah Spill Kit'
+                      : 'Isi Checklist Pemeriksaan'}
+                </span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -349,16 +372,58 @@ export function InventoryDataWorkspace({
       )}
 
       {activePillar === 'checklist' && (
-        <InventoryChecklistSection
-          ref={checklistRef}
-          user={user}
-          theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-          onOpenSpillKitCard={setInspectionCardRecord}
-        />
+        <div className="space-y-4">
+          <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setChecklistSubTab('b3_spillkit')}
+              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                checklistSubTab === 'b3_spillkit'
+                  ? 'bg-white dark:bg-[#111C2E] text-[#00A651] dark:text-emerald-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              <span>Checklist B3 &amp; Spill Kit ({counts.checklist})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setChecklistSubTab('eye_wash')}
+              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                checklistSubTab === 'eye_wash'
+                  ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Droplets className="w-3.5 h-3.5" />
+              <span>Eye Wash &amp; Body Washer ({eyeWashUnits.length} Unit)</span>
+            </button>
+          </div>
+
+          {checklistSubTab === 'b3_spillkit' ? (
+            <InventoryChecklistSection
+              ref={checklistRef}
+              user={user}
+              theme={theme}
+              records={records}
+              onCreateRecord={onCreateRecord}
+              onVerifyRecord={onVerifyRecord}
+              onOpenPrintReport={onOpenPrintReport}
+              onOpenSpillKitCard={setInspectionCardRecord}
+            />
+          ) : (
+            <EyeWashSection
+              user={user}
+              units={eyeWashUnits}
+              onCreateUnit={onCreateEyeWash}
+              onUpdateUnit={onUpdateEyeWash}
+              onSaveInspection={onSaveEyeWashInspection}
+              onDeleteUnit={onDeleteEyeWash}
+              onOpenScanner={onOpenBarcodeScanner}
+              onOpenPrintReport={onOpenPrintReport}
+            />
+          )}
+        </div>
       )}
 
       {activePillar === 'monitoring' && (

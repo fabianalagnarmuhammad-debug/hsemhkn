@@ -178,13 +178,13 @@ export function IncidentReportingFlowchart() {
           </div>
 
           {/* 4-Stage Vibrant Flowchart Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1.08fr_auto_1.58fr_auto_1.22fr] items-stretch gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1.06fr_auto_1.52fr_auto_1.3fr] items-stretch gap-3">
             {/* STAGE 1: KARYAWAN — ELECTRIC SKY / COBALT */}
             <button
               type="button"
               onClick={() => toggleStep(1)}
               aria-pressed={activeStep === 1}
-              className={`group text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
+              className={`group min-w-0 text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
                 activeStep === 1
                   ? 'border-[#0284C7] bg-gradient-to-b from-sky-100/90 via-sky-50/75 to-white dark:from-sky-900/60 dark:via-sky-950/55 dark:to-[#111C2E] ring-2 ring-[#0284C7]/30 shadow-md'
                   : 'border-sky-200/90 dark:border-sky-800/70 bg-gradient-to-b from-sky-50/95 via-white to-sky-50/40 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E] hover:border-[#0284C7] hover:shadow-md'
@@ -272,7 +272,7 @@ export function IncidentReportingFlowchart() {
               type="button"
               onClick={() => toggleStep(3)}
               aria-pressed={activeStep === 3}
-              className={`group text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
+              className={`group min-w-0 text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
                 activeStep === 3
                   ? 'border-emerald-500 bg-gradient-to-b from-emerald-100/85 via-teal-50/70 to-white dark:from-emerald-900/50 dark:via-emerald-950/45 dark:to-[#111C2E] ring-2 ring-emerald-500/30 shadow-md'
                   : 'border-emerald-200/90 dark:border-emerald-800/70 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E] hover:border-emerald-500 hover:shadow-md'
@@ -340,7 +340,7 @@ export function IncidentReportingFlowchart() {
               type="button"
               onClick={() => toggleStep(4)}
               aria-pressed={activeStep === 4}
-              className={`group text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
+              className={`group min-w-0 text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
                 activeStep === 4
                   ? 'border-indigo-500 bg-gradient-to-b from-indigo-100/90 via-indigo-50/75 to-white dark:from-indigo-900/55 dark:via-indigo-950/50 dark:to-[#111C2E] ring-2 ring-indigo-500/30 shadow-md'
                   : 'border-indigo-200/90 dark:border-indigo-800/70 bg-gradient-to-b from-indigo-50/95 via-white to-blue-50/45 dark:from-indigo-950/50 dark:via-[#161D38] dark:to-[#111C2E] hover:border-indigo-500 hover:shadow-md'
@@ -374,12 +374,16 @@ export function IncidentReportingFlowchart() {
                     <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
                     <span>Koordinasi Klaim JKK</span>
                   </div>
-                  <div className="rounded-xl bg-gradient-to-r from-[#003B73] via-[#0054A6] to-[#008E62] text-white px-3 py-2 flex items-center justify-between gap-2 shadow-xs">
-                    <span className="font-display font-bold text-xs tracking-wide inline-flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
-                      <span>BPJSTK</span>
-                    </span>
-                    <span className="text-[10.5px] font-medium text-sky-100">BPJS Ketenagakerjaan</span>
+                  <div className="rounded-xl bg-gradient-to-r from-[#003B73] via-[#0054A6] to-[#008E62] text-white px-3 py-2 flex items-center gap-2.5 shadow-xs min-w-0 overflow-hidden">
+                    <ShieldCheck className="w-4.5 h-4.5 text-emerald-300 shrink-0" />
+                    <div className="min-w-0 leading-tight">
+                      <span className="block font-display font-bold text-xs tracking-wide">
+                        BPJSTK
+                      </span>
+                      <span className="block text-[10.5px] font-medium text-sky-100 leading-snug break-words">
+                        BPJS Ketenagakerjaan
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

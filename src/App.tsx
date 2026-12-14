@@ -205,6 +205,8 @@ export default function App() {
   const [openCardAparId, setOpenCardAparId] = useState<string | null>(null);
   const [openCardHydrantId, setOpenCardHydrantId] = useState<string | null>(null);
   const [openCardSpillKitId, setOpenCardSpillKitId] = useState<string | null>(null);
+  const [openCardKotakK3Id, setOpenCardKotakK3Id] = useState<string | null>(null);
+  const [openInspectEyeWashId, setOpenInspectEyeWashId] = useState<string | null>(null);
   const [scannedKotakK3Id, setScannedKotakK3Id] = useState<string | null>(null);
   const [scannedKotakK3QrId, setScannedKotakK3QrId] = useState<string | null>(null);
   const [initialSafetyTarget, setInitialSafetyTarget] = useState<{
@@ -434,8 +436,8 @@ export default function App() {
     handledUrlKotakK3Ref.current = true;
     const matched = resolveKotakK3FromBarcode(param, kotakK3Units);
     if (matched) {
-      setInitialSafetyTarget({ pillar: 'inventory_apd', unitId: matched.id });
-      setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
+      setOpenCardKotakK3Id(matched.id);
+      setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
       params.delete('kotakk3');
       params.delete('emergencybox');
       const nextSearch = params.toString();
@@ -477,8 +479,8 @@ export default function App() {
     handledUrlEyeWashRef.current = true;
     const matched = resolveEyeWashFromBarcode(param, eyeWashUnits);
     if (matched) {
-      setInitialSafetyTarget({ pillar: 'eye_wash', unitId: matched.id });
-      setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
+      setOpenInspectEyeWashId(matched.id);
+      setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
       params.delete('eyewash');
       const nextSearch = params.toString();
       window.history.replaceState(
@@ -2214,12 +2216,8 @@ export default function App() {
               user={user}
               theme={theme}
               customLogoUrl={customLogoUrl}
-              apdInventory={apdInventory}
-              apdUsages={apdUsages}
               tenants={tenants}
-              kotakK3Units={kotakK3Units}
               kotakP3kUnits={kotakP3kUnits}
-              eyeWashUnits={eyeWashUnits}
               records={records}
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
@@ -2229,39 +2227,15 @@ export default function App() {
                   ? initialSafetyTarget.unitId ?? null
                   : null
               }
-              initialInspectEyeWashId={
-                initialSafetyTarget?.pillar === 'eye_wash'
-                  ? initialSafetyTarget.unitId ?? null
-                  : null
-              }
-              initialInspectKotakK3Id={
-                initialSafetyTarget?.pillar === 'inventory_apd'
-                  ? initialSafetyTarget.unitId ?? null
-                  : null
-              }
               onClearInitialSafetyTarget={() => setInitialSafetyTarget(null)}
               onOpenBarcodeScanner={() => setAparScannerOpen(true)}
-              onCreateApdItem={handleCreateApdItem}
-              onUpdateApdItem={handleUpdateApdItem}
-              onDeleteApdItem={handleDeleteApdItem}
-              onCreateApdUsage={handleCreateApdUsage}
-              onUpdateApdUsage={handleUpdateApdUsage}
-              onDeleteApdUsage={handleDeleteApdUsage}
               onCreateTenant={handleCreateTenant}
               onUpdateTenant={handleUpdateTenant}
               onDeleteTenant={handleDeleteTenant}
-              onCreateKotakK3={handleCreateKotakK3}
-              onUpdateKotakK3={handleUpdateKotakK3}
-              onSaveKotakK3Inspection={handleSaveKotakK3Inspection}
-              onDeleteKotakK3={handleDeleteKotakK3}
               onCreateKotakP3k={handleCreateKotakP3k}
               onUpdateKotakP3k={handleUpdateKotakP3k}
               onSaveKotakP3kInspection={handleSaveKotakP3kInspection}
               onDeleteKotakP3k={handleDeleteKotakP3k}
-              onCreateEyeWash={handleCreateEyeWash}
-              onUpdateEyeWash={handleUpdateEyeWash}
-              onSaveEyeWashInspection={handleSaveEyeWashInspection}
-              onDeleteEyeWash={handleDeleteEyeWash}
               onCreateRecord={handleCreateRecord}
               onAddRecord={(moduleId, defaultSubCategory) =>
                 setRecordModalState({ open: true, moduleId, defaultSubCategory })
@@ -2291,6 +2265,7 @@ export default function App() {
               hydrantUnits={hydrantUnits}
               sumatoUnits={sumatoUnits}
               kotakK3Units={kotakK3Units}
+              apdInventory={apdInventory}
               fireDrillReports={fireDrillReports}
               records={records}
               initialEditAparId={editAparUnitId}
@@ -2299,6 +2274,8 @@ export default function App() {
               onClearInitialCardApar={() => setOpenCardAparId(null)}
               initialCardHydrantId={openCardHydrantId}
               onClearInitialCardHydrant={() => setOpenCardHydrantId(null)}
+              initialCardKotakK3Id={openCardKotakK3Id}
+              onClearInitialCardKotakK3={() => setOpenCardKotakK3Id(null)}
               onOpenBarcodeScanner={() => setAparScannerOpen(true)}
               onCreateApar={handleCreateApar}
               onUpdateApar={handleUpdateApar}
@@ -2321,6 +2298,9 @@ export default function App() {
               onUpdateKotakK3={handleUpdateKotakK3}
               onSaveKotakK3Inspection={handleSaveKotakK3Inspection}
               onDeleteKotakK3={handleDeleteKotakK3}
+              onCreateApdItem={handleCreateApdItem}
+              onUpdateApdItem={handleUpdateApdItem}
+              onDeleteApdItem={handleDeleteApdItem}
               onCreateFireDrill={handleCreateFireDrill}
               onUpdateFireDrill={handleUpdateFireDrill}
               onDeleteFireDrill={handleDeleteFireDrill}
@@ -2377,11 +2357,16 @@ export default function App() {
               user={user}
               theme={theme}
               records={records}
+              eyeWashUnits={eyeWashUnits}
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               initialCardSpillKitId={openCardSpillKitId}
               onClearInitialCardSpillKit={() => setOpenCardSpillKitId(null)}
               onOpenBarcodeScanner={() => setAparScannerOpen(true)}
+              onCreateEyeWash={handleCreateEyeWash}
+              onUpdateEyeWash={handleUpdateEyeWash}
+              onSaveEyeWashInspection={handleSaveEyeWashInspection}
+              onDeleteEyeWash={handleDeleteEyeWash}
               onCreateRecord={handleCreateRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
@@ -2424,8 +2409,16 @@ export default function App() {
               user={user}
               theme={theme}
               records={records}
+              eyeWashUnits={eyeWashUnits}
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
+              initialInspectEyeWashId={openInspectEyeWashId}
+              onClearInitialEyeWash={() => setOpenInspectEyeWashId(null)}
+              onOpenBarcodeScanner={() => setAparScannerOpen(true)}
+              onCreateEyeWash={handleCreateEyeWash}
+              onUpdateEyeWash={handleUpdateEyeWash}
+              onSaveEyeWashInspection={handleSaveEyeWashInspection}
+              onDeleteEyeWash={handleDeleteEyeWash}
               onCreateRecord={handleCreateRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
@@ -2579,8 +2572,8 @@ export default function App() {
         }}
         onResolvedEyeWash={(unit) => {
           setAparScannerOpen(false);
-          setInitialSafetyTarget({ pillar: 'eye_wash', unitId: unit.id });
-          setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
+          setOpenInspectEyeWashId(unit.id);
+          setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
         }}
         onResolvedSpillKit={(rec) => {
           setAparScannerOpen(false);

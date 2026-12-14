@@ -1,22 +1,41 @@
 import type { DomesticWasteEntry } from '../types/hse';
 
 export const DOMESTIC_WASTE_SOURCES: string[] = [
-  'All Area',
-  'Basement',
-  'Lantai 1',
-  'Lantai 2',
-  'Lantai 3',
-  'Lantai 5',
-  'Lantai 6',
-  'Lantai 7',
-  'Lantai 8',
   'Lantai 9',
-  'Rooftop',
+  'Lantai 8',
+  'Lantai 7',
+  'Lantai 6',
+  'Lantai 5',
+  'Lantai 4',
+  'Lantai 3',
+  'Lantai 2',
+  'Lantai 1',
+  'B1',
+  'Basement',
   'Kafetaria & Dapur Gizi',
   'Area Tenant Lower Ground',
+  'Rooftop',
+  'All Area',
+];
+
+export const DAILY_LOGBOOK_FLOOR_PRESETS: string[] = [
+  'Lantai 9',
+  'Lantai 8',
+  'Lantai 7',
+  'Lantai 6',
+  'Lantai 5',
+  'Lantai 3',
+  'Lantai 2',
+  'Lantai 1',
+  'B1',
+  'Basement',
 ];
 
 export const DOMESTIC_WASTE_OFFICERS: string[] = [
+  'Haikal',
+  'Arif',
+  'Firdaus',
+  'Iqbal',
   'Rudi Hartono',
   'Hendra Wijaya',
   'Agus Prasetyo',

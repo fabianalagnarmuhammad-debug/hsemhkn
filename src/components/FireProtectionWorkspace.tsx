@@ -65,6 +65,7 @@ import type {
   AparMonthlyInspection,
   AparSpareEntry,
   AparUnit,
+  ApdInventoryItem,
   FireDrillReport,
   HseRecord,
   HydrantMonthlyInspection,
@@ -117,6 +118,10 @@ import {
 } from './FireTrainingSection';
 import { HydrantSection, type HydrantSectionHandle } from './HydrantSection';
 import { KotakK3Section, type KotakK3SectionHandle } from './KotakK3Section';
+import {
+  KotakEmergencyHubSection,
+  type KotakEmergencyHubHandle,
+} from './KotakEmergencyHubSection';
 import type { KotakK3InspectionSavePayload } from './KotakK3InspectionCardModal';
 import { SumatoSection, type SumatoSectionHandle } from './SumatoSection';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
@@ -132,6 +137,7 @@ interface FireProtectionWorkspaceProps {
   hydrantUnits: HydrantUnit[];
   sumatoUnits: SumatoUnit[];
   kotakK3Units: KotakK3Unit[];
+  apdInventory: ApdInventoryItem[];
   fireDrillReports: FireDrillReport[];
   records: HseRecord[];
   initialEditAparId?: string | null;
@@ -140,6 +146,8 @@ interface FireProtectionWorkspaceProps {
   onClearInitialCardApar?: () => void;
   initialCardHydrantId?: string | null;
   onClearInitialCardHydrant?: () => void;
+  initialCardKotakK3Id?: string | null;
+  onClearInitialCardKotakK3?: () => void;
   onOpenBarcodeScanner?: () => void;
   onCreateApar: (payload: Partial<AparUnit>) => Promise<void>;
   onUpdateApar: (id: string, payload: Partial<AparUnit>) => Promise<void>;
@@ -170,6 +178,9 @@ interface FireProtectionWorkspaceProps {
   onUpdateKotakK3: (id: string, payload: Partial<KotakK3Unit>) => Promise<void>;
   onSaveKotakK3Inspection?: (id: string, payload: KotakK3InspectionSavePayload) => Promise<void>;
   onDeleteKotakK3: (id: string) => Promise<void>;
+  onCreateApdItem: (payload: Partial<ApdInventoryItem>) => Promise<void>;
+  onUpdateApdItem: (id: string, payload: Partial<ApdInventoryItem>) => Promise<void>;
+  onDeleteApdItem: (id: string) => Promise<void>;
   onCreateFireDrill: (payload: FireDrillSubmitPayload) => Promise<void>;
   onUpdateFireDrill: (id: string, payload: Partial<FireDrillSubmitPayload>) => Promise<void>;
   onDeleteFireDrill: (id: string) => Promise<void>;
@@ -186,7 +197,8 @@ type FirePillar =
   | 'aktif'
   | 'pasif'
   | 'uji_pemeliharaan'
-  | 'mkkg';
+  | 'mkkg'
+  | 'kotak_emergency';
 type AktifSubTab = 'apar' | 'hydrant' | 'sumato' | 'mcfa';
 type PasifSubTab = 'jalur_evakuasi' | 'titik_kumpul' | 'tangga_darurat';
 type UjiSubTab =
@@ -502,6 +514,7 @@ export function FireProtectionWorkspace({
   hydrantUnits,
   sumatoUnits,
   kotakK3Units,
+  apdInventory,
   fireDrillReports,
   records,
   initialEditAparId,
@@ -510,6 +523,8 @@ export function FireProtectionWorkspace({
   onClearInitialCardApar,
   initialCardHydrantId,
   onClearInitialCardHydrant,
+  initialCardKotakK3Id,
+  onClearInitialCardKotakK3,
   onOpenBarcodeScanner,
   onCreateApar,
   onUpdateApar,
@@ -532,6 +547,9 @@ export function FireProtectionWorkspace({
   onUpdateKotakK3,
   onSaveKotakK3Inspection,
   onDeleteKotakK3,
+  onCreateApdItem,
+  onUpdateApdItem,
+  onDeleteApdItem,
   onCreateFireDrill,
   onUpdateFireDrill,
   onDeleteFireDrill,
@@ -543,12 +561,14 @@ export function FireProtectionWorkspace({
   const [aktifTab, setAktifTab] = useState<AktifSubTab>('apar');
   const [pasifTab, setPasifTab] = useState<PasifSubTab>('jalur_evakuasi');
   const [ujiTab, setUjiTab] = useState<UjiSubTab>('apar_check');
+  const [emergencySubTab, setEmergencySubTab] = useState<'boxes' | 'warehouse'>('boxes');
 
   const [aparTab, setAparTab] = useState<AparTab>('inventory');
 
   const hydrantRef = useRef<HydrantSectionHandle | null>(null);
   const sumatoRef = useRef<SumatoSectionHandle | null>(null);
   const kotakK3Ref = useRef<KotakK3SectionHandle | null>(null);
+  const emergencyHubRef = useRef<KotakEmergencyHubHandle | null>(null);
   const fireDrillRef = useRef<FireDrillSectionHandle | null>(null);
   const fireTrainingRef = useRef<FireTrainingSectionHandle | null>(null);
   const checklistRef = useRef<FireChecklistPanelHandle | null>(null);
@@ -874,6 +894,12 @@ export function FireProtectionWorkspace({
     }
   }, [initialCardHydrantId, hydrantUnits, onClearInitialCardHydrant]);
 
+  useEffect(() => {
+    if (!initialCardKotakK3Id) return;
+    setPillar('kotak_emergency');
+    setEmergencySubTab('boxes');
+  }, [initialCardKotakK3Id]);
+
   const handleSaveUnitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     setUnitFormError(null);
@@ -1027,6 +1053,11 @@ export function FireProtectionWorkspace({
       return;
     }
 
+    if (pillar === 'kotak_emergency') {
+      emergencyHubRef.current?.exportCurrent();
+      return;
+    }
+
     if (isKotakK3InventoryVisible) {
       kotakK3Ref.current?.exportCurrent();
       return;
@@ -1101,7 +1132,10 @@ export function FireProtectionWorkspace({
     if (isAparVisible) return 'Tambah APAR';
     if (isHydrantVisible) return 'Tambah Hydrant';
     if (isSumatoVisible) return 'Tambah Sumato';
-    if (isKotakK3InventoryVisible) return 'Tambah Kotak K3';
+    if (pillar === 'kotak_emergency') {
+      return emergencySubTab === 'boxes' ? 'Tambah Kotak Emergency' : 'Tambah Stok Cadangan';
+    }
+    if (isKotakK3InventoryVisible) return 'Tambah Kotak Emergency';
     if (pillar === 'aktif' && aktifTab === 'mcfa') return 'Input Checklist MCFA';
     if (pillar === 'pasif') {
       if (pasifTab === 'jalur_evakuasi') return 'Input Jalur Evakuasi';
@@ -1119,6 +1153,7 @@ export function FireProtectionWorkspace({
     aktifTab,
     pasifTab,
     ujiTab,
+    emergencySubTab,
     isAparVisible,
     isHydrantVisible,
     isSumatoVisible,
@@ -1126,6 +1161,10 @@ export function FireProtectionWorkspace({
   ]);
 
   const handlePrimaryAction = () => {
+    if (pillar === 'kotak_emergency') {
+      emergencyHubRef.current?.openCreateModal();
+      return;
+    }
     if (isAparVisible) {
       openCreateAparModal();
       return;
@@ -1338,6 +1377,13 @@ export function FireProtectionWorkspace({
               count: pillarCounts.mkkg,
               Icon: Award,
             },
+            {
+              id: 'kotak_emergency' as const,
+              num: '8',
+              label: 'Kotak Emergency',
+              count: kotakK3Units.length,
+              Icon: BriefcaseMedical,
+            },
           ].map(({ id, num, label, count, Icon }) => {
             const active = pillar === id;
             return (
@@ -1470,7 +1516,7 @@ export function FireProtectionWorkspace({
               { id: 'emergency_call_lift' as const, label: 'Emergency Call Lift', count: pillarCounts.emergencyCallLift, Icon: PhoneCall },
               {
                 id: 'kotak_k3' as const,
-                label: 'Inventaris & Checklist Kotak K3',
+                label: 'Checklist Kotak Emergency',
                 count: kotakK3Units.length,
                 Icon: BriefcaseMedical,
               },
@@ -3408,6 +3454,26 @@ export function FireProtectionWorkspace({
           records={records}
           onCreateRecord={onCreateRecord}
           onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      ) : pillar === 'kotak_emergency' ? (
+        <KotakEmergencyHubSection
+          ref={emergencyHubRef}
+          user={user}
+          theme={theme}
+          kotakK3Units={kotakK3Units}
+          apdInventory={apdInventory}
+          initialInspectUnitId={initialCardKotakK3Id}
+          onClearInitialInspect={onClearInitialCardKotakK3}
+          onSubTabChange={setEmergencySubTab}
+          onCreateKotakK3={onCreateKotakK3}
+          onUpdateKotakK3={onUpdateKotakK3}
+          onSaveKotakK3Inspection={onSaveKotakK3Inspection}
+          onDeleteKotakK3={onDeleteKotakK3}
+          onCreateApdItem={onCreateApdItem}
+          onUpdateApdItem={onUpdateApdItem}
+          onDeleteApdItem={onDeleteApdItem}
+          onOpenScanner={onOpenBarcodeScanner}
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : (
