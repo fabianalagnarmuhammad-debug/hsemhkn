@@ -180,7 +180,7 @@ export function filterDomesticWasteBySelection(
     });
 }
 
-function formatIsoToScreenshotDate(isoDate: string): string {
+export function formatIsoToScreenshotDate(isoDate: string): string {
   const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return isoDate;
   const yy = m[1].slice(-2);
@@ -188,6 +188,15 @@ function formatIsoToScreenshotDate(isoDate: string): string {
   const dd = m[3];
   const mon = EXCEL_DATE_MONTHS_EN[monthIdx] ?? 'Dec';
   return `${dd}-${mon}-${yy}`;
+}
+
+export function formatScreenshotNumber(value: number | null | undefined, showZero = false): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return showZero ? '0' : '';
+  }
+  const rounded = roundKg(value);
+  if (rounded === 0) return showZero ? '0' : '';
+  return String(rounded).replace('.', ',');
 }
 
 async function resolveLogoBase64Png(customLogoUrl?: string | null): Promise<string | null> {
@@ -264,19 +273,19 @@ function buildMonthlyWorksheet(
     },
   });
 
-  // Exact column geometry matching Screenshot 2 & 3 (Cols A..N, with Col K as narrow separator 'S')
+  // Exact column geometry matching Screenshot (125) & (126) (Cols A..N, with Col K as narrow separator 'S')
   sheet.columns = [
     { key: 'no', width: 5.5 }, // A: No
     { key: 'date', width: 17.5 }, // B: Hari dan Tanggal Masuk Sampah ke TPS
-    { key: 'source', width: 20 }, // C: Sumber Sampah
+    { key: 'source', width: 20.5 }, // C: Sumber Sampah
     { key: 'kardus', width: 10.5 }, // D: Kardus
     { key: 'botol', width: 10.5 }, // E: Botol
     { key: 'kertas', width: 10.5 }, // F: Kertas
     { key: 'lainnya', width: 13 }, // G: Daur Ulang Lainnya
     { key: 'residu', width: 11.5 }, // H: Residu (Kg)
     { key: 'mudah', width: 12.5 }, // I: Mudah Terurai (Kg)
-    { key: 'petugas', width: 16.5 }, // J: Nama & Paraf Petugas Pencatat Sampah
-    { key: 'spacer', width: 2.6 }, // K: Narrow spacer 'S'
+    { key: 'petugas', width: 15.5 }, // J: Nama & Paraf Petugas Pencatat Sampah
+    { key: 'spacer', width: 2.3 }, // K: Narrow spacer 'S'
     { key: 'olahDU', width: 15.5 }, // L: Pengolahan Sampah Daur Ulang (Kg)
     { key: 'olahRes', width: 11.5 }, // M: Pengolahan Residu (Kg)
     { key: 'olahMT', width: 12.5 }, // N: Pengolahan Mudah Terurai (Kg)
@@ -294,7 +303,7 @@ function buildMonthlyWorksheet(
 
   // Row 3: Official Centered Title (A3:N3)
   sheet.mergeCells('A3:N3');
-  sheet.getRow(3).height = 26;
+  sheet.getRow(3).height = 25;
   const titleCell = sheet.getCell('A3');
   titleCell.value = 'Formulir Pencatatan Harian Pengelolaan Sampah di TPS';
   titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF000000' } };
@@ -302,10 +311,10 @@ function buildMonthlyWorksheet(
 
   sheet.getRow(4).height = 8;
 
-  // Rows 5-7: Metadata block (matching Screenshot 3 verbatim)
+  // Rows 5-7: Metadata block (matching Screenshot 126 verbatim)
   const metaRows: Array<[number, string, string]> = [
-    [5, 'Nama Perusahaan', options.namaPerusahaan || 'Mayapada Hospital Kuningan'],
-    [6, 'Penanggung Jawab TPS', options.penanggungJawabTps || ''],
+    [5, 'Nama Perusahaan', options.namaPerusahaan.trim()],
+    [6, 'Penanggung Jawab TPS', options.penanggungJawabTps.trim()],
     [7, 'Bulan dan Tahun', slot.periodLabel],
   ];
 
@@ -326,10 +335,10 @@ function buildMonthlyWorksheet(
 
   sheet.getRow(8).height = 8;
 
-  // Rows 9-12: Exact Multi-Tier Table Header matching Screenshot 3
+  // Rows 9-12: Exact Multi-Tier Table Header matching Screenshot (126)
   sheet.getRow(9).height = 20;
-  sheet.getRow(10).height = 34;
-  sheet.getRow(11).height = 38;
+  sheet.getRow(10).height = 36;
+  sheet.getRow(11).height = 42;
   sheet.getRow(12).height = 16;
 
   // Vertical & horizontal merges for header
@@ -346,36 +355,62 @@ function buildMonthlyWorksheet(
   sheet.mergeCells('M10:M11');
   sheet.mergeCells('N10:N11');
 
-  const headerCells: Array<{ ref: string; text: string; bold?: boolean; size?: number }> = [
-    { ref: 'A9', text: 'No', size: 11 },
-    { ref: 'B9', text: 'Hari dan Tanggal\nMasuk Sampah ke\nTPS', size: 11 },
-    { ref: 'C9', text: 'Sumber Sampah', size: 11 },
-    { ref: 'D9', text: 'Sampah Masuk / di-angkut ke TPS', bold: true, size: 11 },
+  const headerCells: Array<{
+    ref: string;
+    text: string;
+    bold?: boolean;
+    size?: number;
+    vertical?: 'top' | 'middle';
+  }> = [
+    { ref: 'A9', text: 'No', size: 11, vertical: 'top' },
+    {
+      ref: 'B9',
+      text: 'Hari dan Tanggal\nMasuk Sampah ke\nTPS',
+      size: 11,
+      vertical: 'top',
+    },
+    { ref: 'C9', text: 'Sumber Sampah', size: 11, vertical: 'top' },
+    {
+      ref: 'D9',
+      text: 'Sampah Masuk / di-angkut ke TPS',
+      bold: true,
+      size: 11,
+      vertical: 'middle',
+    },
     {
       ref: 'D10',
       text: 'Sampah Daur Ulang / Dapat digunakan Kembali\n(Kg)',
-      size: 10.5,
+      size: 11,
+      vertical: 'middle',
     },
-    { ref: 'D11', text: 'Kardus', size: 10.5 },
-    { ref: 'E11', text: 'Botol', size: 10.5 },
-    { ref: 'F11', text: 'Kertas', size: 10.5 },
-    { ref: 'G11', text: 'Daur Ulang\nLainnya', size: 10.5 },
-    { ref: 'H10', text: 'Residu\n(Kg)', size: 10.5 },
-    { ref: 'I10', text: 'Mudah\nTerurai (Kg)', size: 10.5 },
+    { ref: 'D11', text: 'Kardus', size: 11, vertical: 'middle' },
+    { ref: 'E11', text: 'Botol', size: 11, vertical: 'middle' },
+    { ref: 'F11', text: 'Kertas', size: 11, vertical: 'middle' },
+    { ref: 'G11', text: 'Daur Ulang\nLainnya', size: 11, vertical: 'middle' },
+    { ref: 'H10', text: 'Residu\n(Kg)', size: 11, vertical: 'top' },
+    { ref: 'I10', text: 'Mudah\nTerurai (Kg)', size: 11, vertical: 'top' },
     {
       ref: 'J10',
       text: 'Nama &\nParaf\nPetugas\nPencatat\nSampah',
-      size: 10.5,
+      size: 11,
+      vertical: 'top',
     },
-    { ref: 'K9', text: 'S', bold: true, size: 10 },
-    { ref: 'L9', text: 'Pengolahan Sampah', bold: true, size: 11 },
+    { ref: 'K9', text: 'S', bold: true, size: 10, vertical: 'middle' },
+    {
+      ref: 'L9',
+      text: 'Pengolahan Sampah',
+      bold: true,
+      size: 11,
+      vertical: 'middle',
+    },
     {
       ref: 'L10',
       text: 'Sampah Daur\nUlang / Dapat\ndigunakan\nKembali (Kg)',
-      size: 10.5,
+      size: 11,
+      vertical: 'top',
     },
-    { ref: 'M10', text: 'Residu (Kg)', size: 10.5 },
-    { ref: 'N10', text: 'Mudah\nTerurai (Kg)', size: 10.5 },
+    { ref: 'M10', text: 'Residu (Kg)', size: 11, vertical: 'top' },
+    { ref: 'N10', text: 'Mudah\nTerurai (Kg)', size: 11, vertical: 'top' },
   ];
 
   for (const h of headerCells) {
@@ -383,14 +418,18 @@ function buildMonthlyWorksheet(
     cell.value = h.text;
     cell.font = {
       name: 'Calibri',
-      size: h.size ?? 10.5,
+      size: h.size ?? 11,
       bold: Boolean(h.bold),
       color: { argb: 'FF000000' },
     };
-    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    cell.alignment = {
+      vertical: h.vertical ?? 'middle',
+      horizontal: 'center',
+      wrapText: true,
+    };
   }
 
-  // Row 12: Column Letters (A) through (M) (exact labels from Screenshot 3)
+  // Row 12: Column Letters (A) through (M) (exact labels from Screenshot 126)
   const colMarkers: Record<number, string> = {
     1: '(A)',
     2: '(B)',
@@ -415,22 +454,14 @@ function buildMonthlyWorksheet(
     cell.alignment = { vertical: 'middle', horizontal: 'center' };
   }
 
-  // Apply crisp thin black borders to Header rows 9..12 (excluding spacer interior K10..K12)
+  // Apply crisp thin black borders to Header rows 9..12; Col K (11) has ONLY left & right borders (no top/bottom) matching Screenshot 126
   for (let r = 9; r <= 12; r++) {
     for (let c = 1; c <= 14; c++) {
       if (c === 11) {
-        if (r === 9) {
-          sheet.getCell(r, c).border = {
-            top: THIN_BLACK,
-            left: THIN_BLACK,
-            right: THIN_BLACK,
-          };
-        } else {
-          sheet.getCell(r, c).border = {
-            left: THIN_BLACK,
-            right: THIN_BLACK,
-          };
-        }
+        sheet.getCell(r, c).border = {
+          left: THIN_BLACK,
+          right: THIN_BLACK,
+        };
       } else {
         sheet.getCell(r, c).border = FULL_THIN_BORDER;
       }
@@ -439,7 +470,7 @@ function buildMonthlyWorksheet(
 
   // Data rows starting at Row 13
   const DATA_START_ROW = 13;
-  // Pad at least 15 visible rows (or +5 blank trailing rows when populated) to match official form
+  // Pad at least 15 visible rows (or +5 blank trailing rows when populated) matching Screenshot 125
   const totalGridRows = Math.max(15, sorted.length + 5);
 
   let sumKardus = 0;
@@ -514,21 +545,21 @@ function buildMonthlyWorksheet(
       cell.border = FULL_THIN_BORDER;
       cell.font = {
         name: 'Calibri',
-        size: 10.5,
-        bold: c === 10, // Petugas name bold matching Screenshot 3 ("Arif")
+        size: 11,
+        bold: c === 10, // Petugas name bold matching Screenshot 126 ("Arif")
         color: { argb: 'FF000000' },
       };
       cell.alignment = { vertical: 'middle', horizontal: 'center' };
       if ((c >= 4 && c <= 9) || (c >= 12 && c <= 14)) {
-        cell.numFmt = '#,##0.##';
+        cell.numFmt = '0.##';
       }
     }
   }
 
-  // Total Row (matching Screenshot 2 Row 527: A:C merged "Total Sampah" right-aligned bold)
+  // Total Row (matching Screenshot 125 Row 527: A:C merged "Total Sampah" right-aligned bold)
   const lastDataRow = DATA_START_ROW + totalGridRows - 1;
   const totalRowIdx = lastDataRow + 1;
-  sheet.getRow(totalRowIdx).height = 22;
+  sheet.getRow(totalRowIdx).height = 20;
   sheet.mergeCells(totalRowIdx, 1, totalRowIdx, 3);
 
   const totalLabelCell = sheet.getCell(totalRowIdx, 1);
@@ -536,16 +567,16 @@ function buildMonthlyWorksheet(
   totalLabelCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
   totalLabelCell.alignment = { vertical: 'middle', horizontal: 'right' };
 
-  const sumCols: Array<{ col: number; letter: string; val: number }> = [
+  const sumCols: Array<{ col: number; letter: string; val: number; hideZero?: boolean }> = [
     { col: 4, letter: 'D', val: roundKg(sumKardus) },
     { col: 5, letter: 'E', val: roundKg(sumBotol) },
     { col: 6, letter: 'F', val: roundKg(sumKertas) },
     { col: 7, letter: 'G', val: roundKg(sumLainnya) },
     { col: 8, letter: 'H', val: roundKg(sumResidu) },
     { col: 9, letter: 'I', val: roundKg(sumMudah) },
-    { col: 12, letter: 'L', val: roundKg(sumOlahDU) },
-    { col: 13, letter: 'M', val: roundKg(sumOlahRes) },
-    { col: 14, letter: 'N', val: roundKg(sumOlahMT) },
+    { col: 12, letter: 'L', val: roundKg(sumOlahDU), hideZero: true },
+    { col: 13, letter: 'M', val: roundKg(sumOlahRes), hideZero: true },
+    { col: 14, letter: 'N', val: roundKg(sumOlahMT), hideZero: true },
   ];
 
   for (const sc of sumCols) {
@@ -554,8 +585,9 @@ function buildMonthlyWorksheet(
       formula: `SUM(${sc.letter}${DATA_START_ROW}:${sc.letter}${lastDataRow})`,
       result: sc.val,
     };
-    cell.numFmt = '#,##0.##;-#,##0.##;0';
-    cell.font = { name: 'Calibri', size: 10.5, bold: false, color: { argb: 'FF000000' } };
+    // Exact match to Screenshot 125: D..I show "0" or "263,19" / "1418,94" (no thousands separator); L..N stay clean blank if 0
+    cell.numFmt = sc.hideZero ? '0.##;-0.##;""' : '0.##;-0.##;0';
+    cell.font = { name: 'Calibri', size: 11, bold: false, color: { argb: 'FF000000' } };
     cell.alignment = { vertical: 'middle', horizontal: 'center' };
   }
 
@@ -568,7 +600,7 @@ function buildMonthlyWorksheet(
     }
   }
 
-  // Signature Footer matching Screenshot 2 Rows 529-532 (Cols L..N)
+  // Signature Footer matching Screenshot 125 Rows 529-532 (Cols L..N) verbatim
   const sigTopRow = totalRowIdx + 2;
   sheet.getRow(sigTopRow).height = 19;
   sheet.mergeCells(sigTopRow, 12, sigTopRow, 14);
@@ -587,16 +619,6 @@ function buildMonthlyWorksheet(
   pjCell.value = 'Penanggung Jawab TPS';
   pjCell.font = { name: 'Calibri', size: 11, color: { argb: 'FF000000' } };
   pjCell.alignment = { vertical: 'middle', horizontal: 'left' };
-
-  if (options.penanggungJawabTps?.trim()) {
-    const pjNameRow = sigBottomRow + 1;
-    sheet.getRow(pjNameRow).height = 18;
-    sheet.mergeCells(pjNameRow, 12, pjNameRow, 14);
-    const pjNameCell = sheet.getCell(pjNameRow, 12);
-    pjNameCell.value = `(${options.penanggungJawabTps.trim()})`;
-    pjNameCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF334155' } };
-    pjNameCell.alignment = { vertical: 'middle', horizontal: 'left' };
-  }
 
   return {
     entryCount: sorted.length,
@@ -846,7 +868,7 @@ export async function exportDomesticWasteOfficialExcel(
     return { slot, ...stats };
   });
 
-  if (options.selection.mode !== 'monthly' && options.includeSummarySheet !== false) {
+  if (options.selection.mode !== 'monthly' && options.includeSummarySheet === true) {
     buildPeriodSummarySheet(workbook, logoImageId, options.selection, monthlyStats, {
       namaPerusahaan: options.namaPerusahaan,
       penanggungJawabTps: options.penanggungJawabTps,
