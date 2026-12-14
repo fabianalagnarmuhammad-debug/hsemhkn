@@ -1996,6 +1996,9 @@ export async function handleLocalApiRequest(
   }
 
   // 21. DOMESTIC WASTE
+  if (pathname === '/api/domestic-waste' && method === 'GET') {
+    return jsonResponse({ entries: store.domesticWaste ?? [] });
+  }
   if (pathname === '/api/domestic-waste' && method === 'POST') {
     const list = store.domesticWaste ?? [];
     const nextNo = list.reduce((max, w) => Math.max(max, w.no || 0), 0) + 1;
@@ -2016,6 +2019,10 @@ export async function handleLocalApiRequest(
       residuKg: toNullableNum(body.residuKg),
       mudahTeruraiKg: toNullableNum(body.mudahTeruraiKg),
       petugas: String(body.petugas || actor.name).trim(),
+      petugasParaf:
+        typeof body.petugasParaf === 'string' && body.petugasParaf.trim()
+          ? body.petugasParaf.trim()
+          : undefined,
       olahDaurUlangKg: toNullableNum(body.olahDaurUlangKg),
       olahResiduKg: toNullableNum(body.olahResiduKg),
       olahMudahTeruraiKg: toNullableNum(body.olahMudahTeruraiKg),
@@ -2051,6 +2058,10 @@ export async function handleLocalApiRequest(
         residuKg: toNullableNum(item.residuKg),
         mudahTeruraiKg: toNullableNum(item.mudahTeruraiKg),
         petugas: String(item.petugas || actor.name).trim(),
+        petugasParaf:
+          typeof item.petugasParaf === 'string' && item.petugasParaf.trim()
+            ? item.petugasParaf.trim()
+            : undefined,
         olahDaurUlangKg: toNullableNum(item.olahDaurUlangKg),
         olahResiduKg: toNullableNum(item.olahResiduKg),
         olahMudahTeruraiKg: toNullableNum(item.olahMudahTeruraiKg),

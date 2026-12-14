@@ -32,6 +32,7 @@ import { NotificationCenter } from './components/NotificationCenter';
 import { OccupationalHealthWorkspace } from './components/OccupationalHealthWorkspace';
 import { PestControlWorkspace } from './components/PestControlWorkspace';
 import { ProfileModal } from './components/ProfileModal';
+import { PublicTpsInputPage } from './components/PublicTpsInputPage';
 import { RecordFormModal } from './components/RecordFormModal';
 import { ReportExportModal } from './components/ReportExportModal';
 import { Sidebar } from './components/Sidebar';
@@ -126,6 +127,13 @@ function playAlertChime() {
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
+  const [tpsScanMode, setTpsScanMode] = useState<boolean>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('mode') === 'tps-input';
+    } catch {
+      return false;
+    }
+  });
 
   // Keep bearer token strictly in React memory (never localStorage)
   const [token, setToken] = useState<string | null>(null);
@@ -1998,6 +2006,59 @@ export default function App() {
     [notifications, user]
   );
 
+  const refreshDomesticWasteFromLocal = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/domestic-waste');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.entries)) {
+        setDomesticWaste(data.entries);
+      }
+    } catch {
+      // Ignore refresh error
+    }
+  }, []);
+
+  const enterTpsScanMode = useCallback(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.set('mode', 'tps-input');
+      const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    } catch {
+      // Ignore history error
+    }
+    setTpsScanMode(true);
+  }, []);
+
+  const exitTpsScanMode = useCallback(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('mode');
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    } catch {
+      // Ignore history error
+    }
+    setTpsScanMode(false);
+    void refreshDomesticWasteFromLocal();
+  }, [refreshDomesticWasteFromLocal]);
+
+  if (tpsScanMode) {
+    return (
+      <>
+        <PublicTpsInputPage
+          theme={theme}
+          customLogoUrl={customLogoUrl}
+          onExitToPortal={exitTpsScanMode}
+          onDataSaved={refreshDomesticWasteFromLocal}
+        />
+        <GlassToastStack />
+      </>
+    );
+  }
+
   if (!token || !user) {
     return (
       <>
@@ -2446,6 +2507,7 @@ export default function App() {
               onDeleteEntry={handleDeleteDomesticWaste}
               onImportEntries={handleImportDomesticWaste}
               onOpenPrintReport={setPrintReport}
+              onOpenTpsScanMode={enterTpsScanMode}
             />
           ) : (
             <ModuleWorkspace

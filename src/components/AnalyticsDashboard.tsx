@@ -36,7 +36,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { FLOWCHART_BRANCHES, MODULE_CATALOG } from '../data/flowchartCatalog';
+import { MODULE_CATALOG } from '../data/flowchartCatalog';
+import { DashboardModuleOverviewGrid } from './DashboardModuleOverviewGrid';
 import { DomesticWasteDashboardSection } from './DomesticWasteDashboardSection';
 import {
   FloatingGlassBreakdownTooltip,
@@ -988,6 +989,27 @@ export function AnalyticsDashboard({
           })}
         </div>
       </div>
+
+      {/* 1 Key Important Metric per Sidebar Sub-Section (All 18 Modules) */}
+      <DashboardModuleOverviewGrid
+        records={records}
+        incidents={incidents}
+        aparUnits={aparUnits}
+        hydrantUnits={hydrantUnits}
+        kotakK3Units={kotakK3Units}
+        kotakP3kUnits={kotakP3kUnits}
+        eyeWashUnits={eyeWashUnits}
+        domesticWaste={domesticWaste}
+        branchFilter={
+          sectionTab === 'k3'
+            ? 'K3'
+            : sectionTab === 'lingkungan'
+              ? 'LINGKUNGAN'
+              : 'all'
+        }
+        onNavigate={onNavigate}
+        onOpenMasterPreview={handleOpenMasterPreview}
+      />
 
       {/* Checklist Inspection Progress Hub with Radial Rings & Interactive Filter */}
       {showK3 && (
@@ -2127,89 +2149,6 @@ export function AnalyticsDashboard({
             </div>
           </div>
         </div>
-      )}
-
-      {/* Complete Flowchart Index Matrix */}
-      {showModul && (
-        <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
-            <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
-              Peta Modul Operasional HSE
-            </h3>
-            <button
-              type="button"
-              onClick={handleOpenMasterPreview}
-              className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Pratinjau &amp; Export Semua Modul</span>
-            </button>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FLOWCHART_BRANCHES.map((branch) => {
-              const mods = MODULE_CATALOG.filter((m) => m.branch === branch.id).sort((a, b) => a.order - b.order);
-              return (
-                <div key={branch.id} className="space-y-2">
-                  <div className="pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
-                    <img
-                      src={
-                        branch.id === 'TATA_KELOLA'
-                          ? '/assets/logo-tata-kelola.svg?v=3'
-                          : branch.id === 'K3'
-                            ? '/assets/logo-k3-transparent.png'
-                            : '/assets/logo-kesling.png?v=2'
-                      }
-                      alt={`Logo ${branch.label}`}
-                      referrerPolicy="no-referrer"
-                      className={`w-5 h-5 object-contain shrink-0 ${
-                        branch.id === 'K3' || branch.id === 'TATA_KELOLA' ? 'dark:brightness-125' : ''
-                      }`}
-                    />
-                    <p className="font-display font-semibold text-sm text-slate-900 dark:text-white truncate">
-                      {branch.label}
-                    </p>
-                  </div>
-                  <ul className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                    {mods.map((mod) => {
-                      const count =
-                        mod.id === 'k3_pelaporan_insiden'
-                          ? incidents.length
-                          : mod.id === 'k3_proteksi_kebakaran' && aparUnits.length > 0
-                            ? aparUnits.length
-                            : mod.id === 'ling_sampah_domestik' && domesticWaste.length > 0
-                              ? domesticWaste.length
-                              : records.filter((r) => r.moduleId === mod.id).length;
-                      const alertFlag =
-                        (mod.id === 'k3_pelaporan_insiden' && summary.openIncidents > 0) ||
-                        (mod.id === 'k3_laporan_p2k3' && p2k3Pending.length > 0);
-
-                      return (
-                        <li key={mod.id}>
-                          <button
-                            type="button"
-                            onClick={() => onNavigate({ kind: 'module', moduleId: mod.id })}
-                            className="group w-full py-2 px-2 -mx-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
-                          >
-                            <span className="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-[#0054A6] dark:group-hover:text-sky-300 truncate">
-                              {mod.shortTitle}
-                            </span>
-                            <span className="flex items-center gap-1.5 shrink-0">
-                              {alertFlag && <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />}
-                              <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                                {count} data
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        </section>
       )}
     </div>
   );

@@ -505,7 +505,7 @@ export function DomesticWasteExportModal({
 
         {/* Live Exact-Format Spreadsheet Preview (matches Screenshots 126 & 125 verbatim) */}
         <div className="bg-slate-200/75 dark:bg-slate-950/80 p-3 sm:p-5">
-          <div className="max-h-[46vh] overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm bg-white">
+          <div className="print-only-sheet max-h-[46vh] overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm bg-white">
             {activeSlotObj && (
               <DomesticWasteOfficialSheet
                 ref={previewSheetRef}

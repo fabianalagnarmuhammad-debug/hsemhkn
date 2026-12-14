@@ -1185,6 +1185,7 @@ export interface DomesticWasteEntry {
   residuKg: number | null; // (H)
   mudahTeruraiKg: number | null; // (I)
   petugas: string; // (J) Nama & Paraf Petugas Pencatat Sampah
+  petugasParaf?: string; // Digital paraf data URL drawn by petugas before submitting
   // Pengolahan Sampah
   olahDaurUlangKg: number | null; // (K)
   olahResiduKg: number | null; // (L)

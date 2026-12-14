@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   Pencil,
   Plus,
+  QrCode,
   Recycle,
   RotateCcw,
   Search,
@@ -16,6 +17,7 @@ import {
   Table2,
   Trash2,
   Upload,
+  UserPlus,
   X,
 } from 'lucide-react';
 import {
@@ -44,10 +46,18 @@ import {
   sortPeriodLabelsChronologically,
 } from '../data/domesticWasteSeed';
 import type { DomesticWasteEntry, SessionUser } from '../types/hse';
+import {
+  addCustomTpsOfficer,
+  getCombinedTpsQuickOfficers,
+  loadCustomTpsOfficers,
+  removeCustomTpsOfficer,
+} from '../utils/domesticWasteOfficers';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import { DomesticWasteExportModal } from './DomesticWasteExportModal';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import { TpsInlineParafPad } from './TpsInlineParafPad';
+import { TpsQrPosterModal } from './TpsQrPosterModal';
 
 interface DomesticWasteWorkspaceProps {
   user: SessionUser;
@@ -59,6 +69,7 @@ interface DomesticWasteWorkspaceProps {
   onDeleteEntry: (id: string) => Promise<void>;
   onImportEntries: (entries: Partial<DomesticWasteEntry>[]) => Promise<number>;
   onOpenPrintReport: (report: PrintableReportData) => void;
+  onOpenTpsScanMode?: () => void;
 }
 
 type WasteTab = 'logbook' | 'quick_entry' | 'analytics';
@@ -397,6 +408,7 @@ export function DomesticWasteWorkspace({
   onDeleteEntry,
   onImportEntries,
   onOpenPrintReport,
+  onOpenTpsScanMode,
 }: DomesticWasteWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<WasteTab>('logbook');
   const [entryInputMode, setEntryInputMode] = useState<EntryInputMode>('sheet');
@@ -406,12 +418,19 @@ export function DomesticWasteWorkspace({
   const [searchQuery, setSearchQuery] = useState('');
   const [penanggungJawabTps, setPenanggungJawabTps] = useState('Unit Lingkungan (HSE)');
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   const defaultOfficer = user.name.split(' ')[0] || 'Haikal';
 
+  // Self-add custom officer quick-pick state (persisted in localStorage)
+  const [customOfficers, setCustomOfficers] = useState<string[]>(() => loadCustomTpsOfficers());
+  const [addingOfficer, setAddingOfficer] = useState(false);
+  const [newOfficerDraft, setNewOfficerDraft] = useState('');
+
   // Paperless Multi-Floor Daily Sheet State (replaces paper form)
   const [sheetDate, setSheetDate] = useState<string>(() => getTodayIso());
-  const [sheetPetugas, setSheetPetugas] = useState<string>(defaultOfficer);
+  const [sheetPetugas, setSheetPetugas] = useState<string>('');
+  const [sheetParaf, setSheetParaf] = useState<string>('');
   const [showProcessingCols, setShowProcessingCols] = useState<boolean>(false);
   const [dailyRows, setDailyRows] = useState<DailySheetRow[]>(() =>
     createInitialDailySheetRows()
@@ -424,8 +443,9 @@ export function DomesticWasteWorkspace({
 
   // Single-row Quick Entry form state
   const [quickForm, setQuickForm] = useState<WasteFormState>(() =>
-    createEmptyWasteForm(defaultOfficer)
+    createEmptyWasteForm('')
   );
+  const [quickParaf, setQuickParaf] = useState<string>('');
   const [quickSaving, setQuickSaving] = useState(false);
   const [quickFeedback, setQuickFeedback] = useState<{
     type: 'ok' | 'err';
@@ -479,14 +499,37 @@ export function DomesticWasteWorkspace({
     return Array.from(set);
   }, [entries]);
 
+  const quickOfficerButtons = useMemo(
+    () => getCombinedTpsQuickOfficers(customOfficers),
+    [customOfficers]
+  );
+
   const availableOfficers = useMemo(() => {
     const set = new Set<string>(DOMESTIC_WASTE_OFFICERS);
+    for (const c of customOfficers) set.add(c);
     if (defaultOfficer) set.add(defaultOfficer);
     for (const e of entries) {
       if (e.petugas) set.add(e.petugas);
     }
     return Array.from(set);
-  }, [entries, defaultOfficer]);
+  }, [entries, defaultOfficer, customOfficers]);
+
+  const handleAddQuickOfficer = (target: 'sheet' | 'single') => {
+    const { customOfficers: nextList, addedName } = addCustomTpsOfficer(newOfficerDraft);
+    if (!addedName) return;
+    setCustomOfficers(nextList);
+    if (target === 'sheet') {
+      setSheetPetugas(addedName);
+    } else {
+      setQuickForm((f) => ({ ...f, petugas: addedName }));
+    }
+    setNewOfficerDraft('');
+    setAddingOfficer(false);
+  };
+
+  const handleRemoveQuickOfficer = (name: string) => {
+    setCustomOfficers(removeCustomTpsOfficer(name));
+  };
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -837,7 +880,15 @@ export function DomesticWasteWorkspace({
     if (!officerName) {
       setSheetFeedback({
         type: 'err',
-        text: 'Nama Petugas Pencatat wajib diisi sebelum menyimpan.',
+        text: 'Nama Petugas Pencatat wajib diisi sebelum submit.',
+      });
+      return;
+    }
+
+    if (!sheetParaf.trim()) {
+      setSheetFeedback({
+        type: 'err',
+        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum submit.',
       });
       return;
     }
@@ -861,6 +912,7 @@ export function DomesticWasteWorkspace({
         residuKg: parseInputKg(row.residuKg),
         mudahTeruraiKg: parseInputKg(row.mudahTeruraiKg),
         petugas: officerName,
+        petugasParaf: sheetParaf,
         olahDaurUlangKg: parseInputKg(row.olahDaurUlangKg),
         olahResiduKg: parseInputKg(row.olahResiduKg),
         olahMudahTeruraiKg: parseInputKg(row.olahMudahTeruraiKg),
@@ -883,6 +935,10 @@ export function DomesticWasteWorkspace({
       } else {
         await onImportEntries(batch);
       }
+      // Remember officer in quick-pick list automatically for next-day use
+      const { customOfficers: syncedList } = addCustomTpsOfficer(officerName);
+      setCustomOfficers(syncedList);
+
       const totalSavedKg = roundKg(
         batch.reduce((acc, item) => {
           return (
@@ -898,10 +954,11 @@ export function DomesticWasteWorkspace({
       );
       setSheetFeedback({
         type: 'ok',
-        text: `Berhasil menyimpan ${batch.length} baris logbook (${formatKgId(totalSavedKg, false)} kg) untuk tanggal ${dateLabel} oleh ${officerName}. Data otomatis masuk ke sheet DOMESTIK ${periodLabel}.`,
+        text: `Berhasil menyimpan ${batch.length} baris logbook (${formatKgId(totalSavedKg, false)} kg) untuk tanggal ${dateLabel} oleh ${officerName} (paraf tersimpan). Data otomatis masuk ke sheet DOMESTIK ${periodLabel}.`,
       });
       setSelectedPeriod(periodLabel);
       setDailyRows(createInitialDailySheetRows());
+      setSheetParaf('');
     } catch (err) {
       setSheetFeedback({
         type: 'err',
@@ -918,7 +975,26 @@ export function DomesticWasteWorkspace({
   const handleQuickSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setQuickFeedback(null);
-    const payload = buildPayloadFromForm(quickForm);
+    const officerName = quickForm.petugas.trim();
+    if (!officerName) {
+      setQuickFeedback({
+        type: 'err',
+        text: 'Nama Petugas Pencatat wajib diisi sebelum submit.',
+      });
+      return;
+    }
+    if (!quickParaf.trim()) {
+      setQuickFeedback({
+        type: 'err',
+        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum submit.',
+      });
+      return;
+    }
+    const payload = {
+      ...buildPayloadFromForm(quickForm),
+      petugas: officerName,
+      petugasParaf: quickParaf,
+    };
     if (!payload.sumberSampah) {
       setQuickFeedback({
         type: 'err',
@@ -948,10 +1024,12 @@ export function DomesticWasteWorkspace({
     setQuickSaving(true);
     try {
       await onCreateEntry(payload);
+      const { customOfficers: syncedList } = addCustomTpsOfficer(officerName);
+      setCustomOfficers(syncedList);
       if (payload.periodLabel) setSelectedPeriod(payload.periodLabel);
       setQuickFeedback({
         type: 'ok',
-        text: `Tersimpan: ${payload.dateLabel} · ${payload.sumberSampah} (${payload.petugas}). Siap input baris berikutnya.`,
+        text: `Tersimpan: ${payload.dateLabel} · ${payload.sumberSampah} (${officerName} · paraf terverifikasi). Siap input baris berikutnya.`,
       });
       setQuickForm((prev) => ({
         ...prev,
@@ -965,6 +1043,7 @@ export function DomesticWasteWorkspace({
         olahResiduKg: '',
         olahMudahTeruraiKg: '',
       }));
+      setQuickParaf('');
     } catch (err) {
       setQuickFeedback({
         type: 'err',
@@ -1035,6 +1114,15 @@ export function DomesticWasteWorkspace({
             onChange={handleExcelImport}
             className="hidden"
           />
+          <button
+            type="button"
+            onClick={() => setQrModalOpen(true)}
+            className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-sky-50/75 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[#003B73] dark:text-sky-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-300" />
+            <span>QR Barcode TPS</span>
+          </button>
+
           <button
             type="button"
             disabled={importing}
@@ -1355,114 +1443,114 @@ export function DomesticWasteWorkspace({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse min-w-[1180px] text-xs">
               <thead>
-                {/* Tier 1 Group Headers */}
-                <tr className="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+                {/* Tier 1 Group Headers — High-contrast dark Mayapada header */}
+                <tr className="bg-[#00356B] text-white border-b border-white/20 text-[11px] font-bold">
                   <th
                     rowSpan={3}
-                    className="py-2 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-10"
+                    className="py-2.5 px-2 text-center border-r border-white/20 w-10 bg-[#00356B]"
                   >
                     No
                   </th>
                   <th
                     rowSpan={3}
-                    className="py-2 px-2.5 text-center border-r border-slate-200 dark:border-slate-700 w-28"
+                    className="py-2.5 px-2.5 text-center border-r border-white/20 w-28 bg-[#00356B]"
                   >
                     Hari dan Tanggal Masuk Sampah ke TPS
                   </th>
                   <th
                     rowSpan={3}
-                    className="py-2 px-2.5 text-center border-r border-slate-200 dark:border-slate-700 w-28"
+                    className="py-2.5 px-2.5 text-center border-r border-white/20 w-28 bg-[#00356B]"
                   >
                     Sumber Sampah
                   </th>
                   <th
                     colSpan={7}
-                    className="py-2 px-2 text-center border-r border-slate-200 dark:border-slate-700 bg-sky-50/90 dark:bg-sky-950/40 text-[#003B73] dark:text-sky-200"
+                    className="py-2.5 px-2 text-center border-r border-white/20 bg-[#004B91] text-white"
                   >
                     Sampah Masuk / di-angkut ke TPS
                   </th>
                   <th
                     rowSpan={3}
-                    className="py-2 px-1 text-center border-r border-slate-200 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-950 text-slate-500 dark:text-slate-400 w-6 text-[10px]"
+                    className="py-2.5 px-1 text-center border-r border-white/20 bg-[#002447] text-sky-200 w-6 text-[10px]"
                     title="Pemisah Kolom Masuk & Pengolahan (Format Resmi)"
                   >
                     S
                   </th>
                   <th
                     colSpan={3}
-                    className="py-2 px-2 text-center border-r border-slate-200 dark:border-slate-700 bg-emerald-50/90 dark:bg-emerald-950/40 text-[#006B34] dark:text-emerald-200"
+                    className="py-2.5 px-2 text-center border-r border-white/20 bg-[#006B34] text-white"
                   >
                     Pengolahan Sampah
                   </th>
-                  <th rowSpan={3} className="py-2 px-2 text-center w-14">
+                  <th rowSpan={3} className="py-2.5 px-2 text-center w-14 bg-[#00356B]">
                     Aksi
                   </th>
                 </tr>
 
                 {/* Tier 2 Sub-Group Headers */}
-                <tr className="bg-slate-50 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold">
+                <tr className="bg-[#002B58] text-white border-b border-white/20 text-[11px] font-semibold">
                   <th
                     colSpan={4}
-                    className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 bg-emerald-50/50 dark:bg-emerald-950/25 text-emerald-900 dark:text-emerald-200"
+                    className="py-2 px-2 text-center border-r border-white/20 bg-[#006B34] text-white"
                   >
                     Sampah Daur Ulang / Dapat digunakan Kembali (Kg)
                   </th>
                   <th
                     rowSpan={2}
-                    className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-20"
+                    className="py-2 px-2 text-center border-r border-white/20 w-20 bg-[#004080]"
                   >
                     Residu (Kg)
                   </th>
                   <th
                     rowSpan={2}
-                    className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-20"
+                    className="py-2 px-2 text-center border-r border-white/20 w-20 bg-[#004080]"
                   >
                     Mudah Terurai (Kg)
                   </th>
                   <th
                     rowSpan={2}
-                    className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-28"
+                    className="py-2 px-2 text-center border-r border-white/20 w-32 bg-[#004080]"
                   >
                     Nama &amp; Paraf Petugas Pencatat Sampah
                   </th>
                   <th
                     rowSpan={2}
-                    className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-24"
+                    className="py-2 px-2 text-center border-r border-white/20 w-24 bg-[#00582B]"
                   >
                     Sampah Daur Ulang / Dapat digunakan Kembali (Kg)
                   </th>
                   <th
                     rowSpan={2}
-                    className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-20"
+                    className="py-2 px-2 text-center border-r border-white/20 w-20 bg-[#00582B]"
                   >
                     Residu (Kg)
                   </th>
                   <th
                     rowSpan={2}
-                    className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-20"
+                    className="py-2 px-2 text-center border-r border-white/20 w-20 bg-[#00582B]"
                   >
                     Mudah Terurai (Kg)
                   </th>
                 </tr>
 
                 {/* Tier 3 Leaf Columns for Daur Ulang */}
-                <tr className="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold">
-                  <th className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-18">
+                <tr className="bg-[#00582B] text-white border-b border-white/20 text-[11px] font-semibold">
+                  <th className="py-1.5 px-2 text-center border-r border-white/20 w-18 bg-[#00582B]">
                     Kardus
                   </th>
-                  <th className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-18">
+                  <th className="py-1.5 px-2 text-center border-r border-white/20 w-18 bg-[#00582B]">
                     Botol
                   </th>
-                  <th className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-18">
+                  <th className="py-1.5 px-2 text-center border-r border-white/20 w-18 bg-[#00582B]">
                     Kertas
                   </th>
-                  <th className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-700 w-24">
+                  <th className="py-1.5 px-2 text-center border-r border-white/20 w-24 bg-[#00582B]">
                     Daur Ulang Lainnya
                   </th>
                 </tr>
 
                 {/* Column Reference Letters Row (A) - (M) matching official Excel form */}
-                <tr className="bg-slate-100/70 dark:bg-slate-950/60 text-[10px] font-mono text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr className="bg-[#002447] text-[10px] font-mono text-sky-100 border-b border-[#00A651]">
                   {[
                     '(A)',
                     '(B)',
@@ -1482,9 +1570,7 @@ export function DomesticWasteWorkspace({
                   ].map((col, i) => (
                     <th
                       key={i}
-                      className={`py-1 px-1 text-center font-medium border-r border-slate-200 dark:border-slate-800 last:border-r-0 ${
-                        i === 10 ? 'bg-slate-100/90 dark:bg-slate-950' : ''
-                      }`}
+                      className="py-1 px-1 text-center font-semibold border-r border-white/15 last:border-r-0 bg-[#002447]"
                     >
                       {col}
                     </th>
@@ -1536,7 +1622,16 @@ export function DomesticWasteWorkspace({
                         {formatKgId(entry.mudahTeruraiKg)}
                       </td>
                       <td className="py-2 px-2.5 text-center font-bold text-slate-900 dark:text-white whitespace-nowrap border-r border-slate-100 dark:border-slate-800">
-                        {entry.petugas}
+                        <div className="inline-flex flex-col items-center gap-1">
+                          <span>{entry.petugas}</span>
+                          {entry.petugasParaf && entry.petugasParaf.startsWith('data:image/') && (
+                            <img
+                              src={entry.petugasParaf}
+                              alt={`Paraf ${entry.petugas}`}
+                              className="h-5 w-12 object-contain bg-white rounded border border-slate-200 px-0.5"
+                            />
+                          )}
+                        </div>
                       </td>
                       <td className="bg-slate-50/90 dark:bg-slate-950/70 border-r border-slate-200/80 dark:border-slate-800" />
                       <td className="py-2 px-2 text-center font-mono text-emerald-700 dark:text-emerald-300 tabular-nums border-r border-slate-100 dark:border-slate-800">
@@ -1801,29 +1896,95 @@ export function DomesticWasteWorkspace({
                   </div>
                 </div>
 
-                {/* Quick 1-Tap Officer Picker */}
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">
+                {/* Quick 1-Tap Officer Picker with Self-Add */}
+                <div className="rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 p-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-slate-600 dark:text-slate-300 font-semibold mr-1">
                     Pilih cepat petugas:
                   </span>
-                  {['Haikal', 'Arif', 'Firdaus', 'Iqbal'].map((name) => {
+                  {quickOfficerButtons.map(({ name, isCustom }) => {
                     const active =
                       sheetPetugas.trim().toLowerCase() === name.toLowerCase();
                     return (
-                      <button
+                      <span
                         key={name}
-                        type="button"
-                        onClick={() => setSheetPetugas(name)}
-                        className={`px-2.5 py-1 rounded-md border font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center rounded-md border overflow-hidden transition-colors ${
                           active
                             ? 'bg-[#0054A6] text-white border-[#0054A6]'
-                            : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#0054A6]/50'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#0054A6]/50'
                         }`}
                       >
-                        {name}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setSheetPetugas(name)}
+                          className="px-2.5 py-1 font-semibold cursor-pointer"
+                        >
+                          {name}
+                        </button>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveQuickOfficer(name)}
+                            title={`Hapus ${name} dari pilih cepat`}
+                            aria-label={`Hapus ${name}`}
+                            className={`pr-1.5 pl-0.5 py-1 cursor-pointer ${
+                              active
+                                ? 'text-sky-100 hover:text-white'
+                                : 'text-slate-400 hover:text-red-500'
+                            }`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </span>
                     );
                   })}
+
+                  {!addingOfficer ? (
+                    <button
+                      type="button"
+                      onClick={() => setAddingOfficer(true)}
+                      className="px-2.5 py-1 rounded-md border border-dashed border-[#00A651] bg-emerald-50/70 dark:bg-emerald-950/30 text-[#007A3D] dark:text-emerald-300 font-semibold inline-flex items-center gap-1 hover:bg-emerald-100/70 cursor-pointer"
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      <span>Tambah Nama Sendiri</span>
+                    </button>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={newOfficerDraft}
+                        onChange={(e) => setNewOfficerDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddQuickOfficer('sheet');
+                          }
+                        }}
+                        placeholder="Ketik nama Anda..."
+                        autoFocus
+                        className="h-7 px-2.5 w-36 rounded-md border border-[#00A651] bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAddQuickOfficer('sheet')}
+                        className="h-7 px-2.5 rounded-md bg-[#00A651] hover:bg-[#008A43] text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddingOfficer(false);
+                          setNewOfficerDraft('');
+                        }}
+                        aria-label="Batal tambah petugas"
+                        className="h-7 px-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+
                   <span className="ml-auto font-mono font-semibold text-[#00A651] dark:text-emerald-400">
                     Target Sheet: DOMESTIK {derivePeriodLabelFromIso(sheetDate)}
                   </span>
@@ -1834,48 +1995,51 @@ export function DomesticWasteWorkspace({
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-xs min-w-[820px]">
                       <thead>
-                        <tr className="bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold">
-                          <th className="py-2.5 px-2 text-center w-9 border-r border-slate-200 dark:border-slate-700">
+                        <tr className="bg-[#00356B] text-white border-b border-white/20 text-[11px] font-bold">
+                          <th className="py-2.5 px-2 text-center w-9 border-r border-white/20 bg-[#00356B]">
                             No
                           </th>
-                          <th className="py-2.5 px-2.5 text-left w-36 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2.5 text-left w-36 border-r border-white/20 bg-[#00356B]">
                             Sumber / Lantai (C)
                           </th>
-                          <th className="py-2.5 px-2 text-center bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2 text-center bg-[#006B34] text-white border-r border-white/20">
                             Kardus (D)
                           </th>
-                          <th className="py-2.5 px-2 text-center bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2 text-center bg-[#006B34] text-white border-r border-white/20">
                             Botol (E)
                           </th>
-                          <th className="py-2.5 px-2 text-center bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2 text-center bg-[#006B34] text-white border-r border-white/20">
                             Kertas (F)
                           </th>
-                          <th className="py-2.5 px-2 text-center bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2 text-center bg-[#006B34] text-white border-r border-white/20">
                             Daur Lain (G)
                           </th>
-                          <th className="py-2.5 px-2 text-center bg-sky-50/80 dark:bg-sky-950/40 text-[#003B73] dark:text-sky-200 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2 text-center bg-[#004B91] text-white border-r border-white/20">
                             Residu (H)
                           </th>
-                          <th className="py-2.5 px-2 text-center bg-sky-50/80 dark:bg-sky-950/40 text-[#003B73] dark:text-sky-200 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2 text-center bg-[#004B91] text-white border-r border-white/20">
                             Organik (I)
                           </th>
                           {showProcessingCols && (
                             <>
-                              <th className="py-2.5 px-2 text-center bg-emerald-50/50 dark:bg-emerald-950/20 text-[#006B34] dark:text-emerald-300 border-r border-slate-200 dark:border-slate-700">
+                              <th className="py-2.5 px-2 text-center bg-[#00582B] text-white border-r border-white/20">
                                 Olah DU (K)
                               </th>
-                              <th className="py-2.5 px-2 text-center bg-emerald-50/50 dark:bg-emerald-950/20 text-[#006B34] dark:text-emerald-300 border-r border-slate-200 dark:border-slate-700">
+                              <th className="py-2.5 px-2 text-center bg-[#00582B] text-white border-r border-white/20">
                                 Olah Res (L)
                               </th>
-                              <th className="py-2.5 px-2 text-center bg-emerald-50/50 dark:bg-emerald-950/20 text-[#006B34] dark:text-emerald-300 border-r border-slate-200 dark:border-slate-700">
+                              <th className="py-2.5 px-2 text-center bg-[#00582B] text-white border-r border-white/20">
                                 Olah Org (M)
                               </th>
                             </>
                           )}
-                          <th className="py-2.5 px-2 text-right w-20 border-r border-slate-200 dark:border-slate-700">
+                          <th className="py-2.5 px-2 text-right w-20 border-r border-white/20 bg-[#00356B]">
                             Total (Kg)
                           </th>
-                          <th className="py-2.5 px-1.5 text-center w-9" aria-label="Hapus baris" />
+                          <th
+                            className="py-2.5 px-1.5 text-center w-9 bg-[#00356B]"
+                            aria-label="Hapus baris"
+                          />
                         </tr>
                       </thead>
 
@@ -2043,6 +2207,16 @@ export function DomesticWasteWorkspace({
                   </datalist>
                 </div>
 
+                {/* Mandatory Officer Paraf before Submit */}
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <TpsInlineParafPad
+                    value={sheetParaf}
+                    onChange={setSheetParaf}
+                    officerName={sheetPetugas}
+                    height={120}
+                  />
+                </div>
+
                 {/* Bottom Action Strip */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -2066,7 +2240,7 @@ export function DomesticWasteWorkspace({
 
                   <button
                     type="submit"
-                    disabled={sheetSaving || dailySheetSummary.filledCount === 0}
+                    disabled={sheetSaving}
                     className="min-h-[42px] px-5 rounded-lg bg-[#00A651] hover:bg-[#008A43] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
                   >
                     <ClipboardCheck className="w-4 h-4" />
@@ -2168,6 +2342,94 @@ export function DomesticWasteWorkspace({
                   </div>
                 </div>
 
+                {/* Quick 1-Tap Officer Picker with Self-Add (Single Mode) */}
+                <div className="rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 p-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-slate-600 dark:text-slate-300 font-semibold mr-1">
+                    Pilih cepat petugas:
+                  </span>
+                  {quickOfficerButtons.map(({ name, isCustom }) => {
+                    const active =
+                      quickForm.petugas.trim().toLowerCase() === name.toLowerCase();
+                    return (
+                      <span
+                        key={name}
+                        className={`inline-flex items-center rounded-md border overflow-hidden transition-colors ${
+                          active
+                            ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#0054A6]/50'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setQuickForm((f) => ({ ...f, petugas: name }))}
+                          className="px-2.5 py-1 font-semibold cursor-pointer"
+                        >
+                          {name}
+                        </button>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveQuickOfficer(name)}
+                            aria-label={`Hapus ${name}`}
+                            className={`pr-1.5 pl-0.5 py-1 cursor-pointer ${
+                              active
+                                ? 'text-sky-100 hover:text-white'
+                                : 'text-slate-400 hover:text-red-500'
+                            }`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </span>
+                    );
+                  })}
+                  {!addingOfficer ? (
+                    <button
+                      type="button"
+                      onClick={() => setAddingOfficer(true)}
+                      className="px-2.5 py-1 rounded-md border border-dashed border-[#00A651] bg-emerald-50/70 dark:bg-emerald-950/30 text-[#007A3D] dark:text-emerald-300 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      <span>Tambah Nama Sendiri</span>
+                    </button>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={newOfficerDraft}
+                        onChange={(e) => setNewOfficerDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddQuickOfficer('single');
+                          }
+                        }}
+                        placeholder="Ketik nama Anda..."
+                        autoFocus
+                        className="h-7 px-2.5 w-36 rounded-md border border-[#00A651] bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAddQuickOfficer('single')}
+                        className="h-7 px-2.5 rounded-md bg-[#00A651] hover:bg-[#008A43] text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddingOfficer(false);
+                          setNewOfficerDraft('');
+                        }}
+                        aria-label="Batal tambah petugas"
+                        className="h-7 px-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 {/* Quick 1-Tap Floor Buttons */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
@@ -2260,6 +2522,16 @@ export function DomesticWasteWorkspace({
                   </div>
                 </div>
 
+                {/* Mandatory Officer Paraf (Single Row Mode) */}
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                  <TpsInlineParafPad
+                    value={quickParaf}
+                    onChange={setQuickParaf}
+                    officerName={quickForm.petugas}
+                    height={116}
+                  />
+                </div>
+
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
@@ -2318,17 +2590,17 @@ export function DomesticWasteWorkspace({
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-xs min-w-[700px]">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                      <th className="py-2 px-3 text-center w-10">No</th>
-                      <th className="py-2 px-3 text-left">Sumber Sampah</th>
-                      <th className="py-2 px-2 text-center">Kardus</th>
-                      <th className="py-2 px-2 text-center">Botol</th>
-                      <th className="py-2 px-2 text-center">Kertas</th>
-                      <th className="py-2 px-2 text-center">Daur Lain</th>
-                      <th className="py-2 px-2 text-center">Residu</th>
-                      <th className="py-2 px-2 text-center">Organik</th>
-                      <th className="py-2 px-3 text-center">Petugas</th>
-                      <th className="py-2 px-2 text-center w-14">Edit</th>
+                    <tr className="bg-[#00356B] text-white border-b border-[#00A651] text-[11px] font-bold">
+                      <th className="py-2.5 px-3 text-center w-10">No</th>
+                      <th className="py-2.5 px-3 text-left">Sumber Sampah</th>
+                      <th className="py-2.5 px-2 text-center bg-[#006B34]">Kardus</th>
+                      <th className="py-2.5 px-2 text-center bg-[#006B34]">Botol</th>
+                      <th className="py-2.5 px-2 text-center bg-[#006B34]">Kertas</th>
+                      <th className="py-2.5 px-2 text-center bg-[#006B34]">Daur Lain</th>
+                      <th className="py-2.5 px-2 text-center bg-[#004B91]">Residu</th>
+                      <th className="py-2.5 px-2 text-center bg-[#004B91]">Organik</th>
+                      <th className="py-2.5 px-3 text-center">Petugas &amp; Paraf</th>
+                      <th className="py-2.5 px-2 text-center w-14">Edit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2362,7 +2634,16 @@ export function DomesticWasteWorkspace({
                           {formatKgId(entry.mudahTeruraiKg)}
                         </td>
                         <td className="py-2 px-3 text-center font-bold text-slate-900 dark:text-white">
-                          {entry.petugas}
+                          <div className="inline-flex items-center gap-1.5">
+                            <span>{entry.petugas}</span>
+                            {entry.petugasParaf && entry.petugasParaf.startsWith('data:image/') && (
+                              <img
+                                src={entry.petugasParaf}
+                                alt={`Paraf ${entry.petugas}`}
+                                className="h-5 w-10 object-contain bg-white rounded border border-slate-200 px-0.5"
+                              />
+                            )}
+                          </div>
                         </td>
                         <td className="py-2 px-2 text-center">
                           <button
@@ -2565,14 +2846,14 @@ export function DomesticWasteWorkspace({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[640px] text-xs">
                 <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  <tr className="bg-[#00356B] text-white border-b border-[#00A651] text-[11px] font-bold uppercase tracking-wide">
                     <th className="py-3 px-4">Sumber Sampah</th>
                     <th className="py-3 px-3 text-center">Jumlah Entri</th>
-                    <th className="py-3 px-3 text-right">Daur Ulang (Kg)</th>
-                    <th className="py-3 px-3 text-right">Residu (Kg)</th>
-                    <th className="py-3 px-3 text-right">Mudah Terurai (Kg)</th>
+                    <th className="py-3 px-3 text-right bg-[#006B34]">Daur Ulang (Kg)</th>
+                    <th className="py-3 px-3 text-right bg-[#004B91]">Residu (Kg)</th>
+                    <th className="py-3 px-3 text-right bg-[#004B91]">Mudah Terurai (Kg)</th>
                     <th className="py-3 px-3 text-right">Total Masuk (Kg)</th>
-                    <th className="py-3 px-4 text-right">Pengolahan (Kg)</th>
+                    <th className="py-3 px-4 text-right bg-[#00582B]">Pengolahan (Kg)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2646,6 +2927,14 @@ export function DomesticWasteWorkspace({
         customLogoUrl={customLogoUrl}
         onOpenPrintReport={onOpenPrintReport}
         onExportSuccess={(msg) => setBannerFeedback({ type: 'ok', text: msg })}
+      />
+
+      {/* TPS QR BARCODE WALL POSTER MODAL */}
+      <TpsQrPosterModal
+        open={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        customLogoUrl={customLogoUrl}
+        onOpenScanPage={onOpenTpsScanMode}
       />
 
       {/* CREATE / EDIT MODAL */}

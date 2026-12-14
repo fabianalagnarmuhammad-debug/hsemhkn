@@ -1011,27 +1011,27 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   z-index: 15;
 }
 
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
-  background: linear-gradient(90deg, #003E7E 0%, #0054A6 62%, #007E50 100%) !important;
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
+  background: linear-gradient(90deg, #00356B 0%, #004E9A 62%, #006E46 100%) !important;
   border-bottom: none !important;
 }
 
-.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
   background: linear-gradient(90deg, #062852 0%, #0A3A70 62%, #064736 100%) !important;
   border-bottom: none !important;
 }
 
 /* Second / grouped sub-header rows inside multi-row thead */
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
-  background: linear-gradient(90deg, #003165 0%, #00468D 62%, #006942 100%) !important;
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
+  background: linear-gradient(90deg, #002B58 0%, #004182 62%, #005B39 100%) !important;
 }
 
-.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) {
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]):not([class*="bg-[#00"]) {
   background: linear-gradient(90deg, #051E3E 0%, #082E5A 62%, #05392B 100%) !important;
 }
 
 /* Crisp white typography, vertical hairline separators & vivid green bottom edge on primary headers */
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th {
   background-clip: padding-box;
   color: #FFFFFF !important;
   font-size: 0.7rem;
@@ -1039,29 +1039,39 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.35;
-  border-color: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
 }
 
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th :is(span, button, p, small):not([class*="bg-"]) {
+/* Prevent any pale Tailwind bg-*-50/100 or bg-white class on <th> from washing out white header text */
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th:is(
+  [class*="bg-white"],
+  [class*="-50"],
+  [class*="-100"],
+  [class*="-200"]
+):not([class*="bg-[#00"]):not([class*="-700"]):not([class*="-800"]):not([class*="-900"]):not([class*="-950"]) {
+  background-color: transparent !important;
+}
+
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th :is(span, button, p, small):not([class*="bg-"]) {
   color: inherit;
 }
 
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th + th {
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr > th + th {
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2):not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:nth-child(n+2) > th {
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
   font-size: 0.67rem;
 }
 
-.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:last-child:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
+.ios-glass-portal table:not(.print-only-sheet table) > thead > tr:last-child > th {
   box-shadow:
     inset 0 -2.5px 0 #00A651,
-    0 3px 10px -4px rgba(0, 59, 115, 0.25);
+    0 3px 10px -4px rgba(0, 59, 115, 0.28);
 }
 
-.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:last-child:not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-teal"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-indigo"]) > th {
+.dark .ios-glass-portal table:not(.print-only-sheet table) > thead > tr:last-child > th {
   box-shadow:
     inset 0 -2.5px 0 #10B981,
     0 4px 12px -4px rgba(0, 0, 0, 0.55);
