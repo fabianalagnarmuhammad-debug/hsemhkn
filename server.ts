@@ -3588,6 +3588,350 @@ async function startServer() {
     }
   });
 
+  // On-demand AI Assistant for Ronde Fasilitas: supports mode='checklist' (Bantu Isi Ceklis Inspeksi dengan AI)
+  // and mode='notulen' (Bantu Susun Formulir Notulen MFK dengan AI) using photos + notes/findings
+  app.post('/api/ai/assist-facility-round', async (req: Request, res: Response) => {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      res.status(503).json({
+        error: 'Layanan AI belum aktif karena GEMINI_API_KEY belum terkonfigurasi di server.',
+      });
+      return;
+    }
+
+    const mode = cleanText(req.body?.mode, 24);
+    if (mode !== 'checklist' && mode !== 'notulen') {
+      res.status(400).json({ error: 'Mode bantuan AI tidak valid (harus checklist atau notulen).' });
+      return;
+    }
+
+    const areaName = cleanText(req.body?.areaName, 160) || 'Area Rumah Sakit';
+    const inspectionDate = cleanText(req.body?.inspectionDate, 30) || new Date().toISOString().slice(0, 10);
+    const inspectorName = cleanText(req.body?.inspectorName, 120) || 'Tim K3 / HSE';
+    const notesText = cleanText(req.body?.notesText, 2500);
+    const customInstruction = cleanText(req.body?.customInstruction, 600);
+
+    // Extract up to 6 validated raster images (dataUrl)
+    const allowedImageMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    const imageParts: Array<{ inlineData: { mimeType: string; data: string } }> = [];
+    const imageCaptions: string[] = [];
+    const rawImages = Array.isArray(req.body?.images) ? req.body.images : [];
+    for (const item of rawImages) {
+      if (imageParts.length >= 6) break;
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as { dataUrl?: unknown; caption?: unknown };
+      if (typeof obj.dataUrl !== 'string') continue;
+      const m = obj.dataUrl.trim().match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\r\n]+)$/);
+      if (!m) continue;
+      const mimeType = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
+      if (!allowedImageMimes.has(mimeType)) continue;
+      const b64 = m[2].replace(/\s+/g, '');
+      if (b64.length < 40 || b64.length > 10_000_000) continue;
+      imageParts.push({ inlineData: { mimeType, data: b64 } });
+      const cap = cleanText(obj.caption, 140);
+      if (cap) imageCaptions.push(cap);
+    }
+
+    const findingsList = (Array.isArray(req.body?.findings) ? req.body.findings : [])
+      .map((f: unknown) => cleanText(f, 320))
+      .filter(Boolean)
+      .slice(0, 40);
+
+    const nonCompliantList = (Array.isArray(req.body?.nonCompliantItems) ? req.body.nonCompliantItems : [])
+      .map((item: unknown) => {
+        if (!item || typeof item !== 'object') return '';
+        const obj = item as { label?: unknown; lokasiArea?: unknown; keterangan?: unknown };
+        const label = cleanText(obj.label, 180);
+        if (!label) return '';
+        const loc = cleanText(obj.lokasiArea, 100);
+        const ket = cleanText(obj.keterangan, 220);
+        return `${label}${loc ? ` [${loc}]` : ''}${ket ? `: ${ket}` : ''}`;
+      })
+      .filter(Boolean)
+      .slice(0, 55);
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    try {
+      if (mode === 'checklist') {
+        if (imageParts.length === 0 && !notesText && findingsList.length === 0) {
+          res.status(400).json({
+            error: 'Unggah minimal 1 foto lapangan atau tuliskan catatan temuan singkat agar AI dapat membantu mengisi Ceklis Inspeksi.',
+          });
+          return;
+        }
+
+        const checklistCatalogText = FACILITY_TOUR_TEMPLATE_ITEMS.map(
+          (tpl) =>
+            `- ${tpl.id} | ${formatFacilityTourItemFullLabel(tpl)} | Standar aman="${tpl.safeAnswer}"`
+        ).join('\n');
+
+        const promptText = [
+          'Anda membantu petugas HSE mengisi Formulir Ceklis Inspeksi Keselamatan Ronde Fasilitas (55 indikator A–D) di Mayapada Hospital Kuningan (MHKN).',
+          `Area / Ruangan Ronde: ${areaName} | Tanggal: ${inspectionDate}`,
+          notesText ? `\nCatatan / Deskripsi Temuan dari Petugas:\n${notesText}` : '',
+          findingsList.length > 0
+            ? `\nDaftar Temuan Lapangan yang Sudah Tercatat:\n${findingsList.map((f: string, i: number) => `${i + 1}. ${f}`).join('\n')}`
+            : '',
+          imageCaptions.length > 0
+            ? `\nFoto Lapangan Terlampir (${imageParts.length} gambar): ${imageCaptions.join('; ')}`
+            : '',
+          '',
+          'DAFTAR 55 INDIKATOR RESMI CEKLIS INSPEKSI (MHKN/K3/032/2025-00):',
+          checklistCatalogText,
+          '',
+          'INSTRUKSI:',
+          '1. Petakan setiap temuan/kondisi dari foto terlampir dan/atau catatan petugas ke itemId yang tepat pada daftar 55 indikator di atas.',
+          '2. Hanya sertakan indikator yang memang memiliki bukti nyata pada foto atau catatan (1 sampai 15 indikator).',
+          '3. Tetapkan isCompliant=false untuk kondisi tidak sesuai/rusak/berbahaya/kurang, dan isCompliant=true bila terbukti aman/sesuai standar.',
+          '4. Isi keterangan singkat & jelas untuk setiap item ceklis, serta ringkas temuan tambahan (suggestedFindings) jika ada.',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const contents =
+          imageParts.length > 0
+            ? [{ role: 'user' as const, parts: [{ text: promptText }, ...imageParts] }]
+            : promptText;
+
+        const aiResponse = await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents,
+          config: {
+            systemInstruction:
+              'Anda adalah Auditor Senior K3RS & MFK Mayapada Hospital Kuningan. Analisis foto dan catatan lapangan secara objektif lalu petakan secara tepat ke item Ceklis Inspeksi Keselamatan (MHKN/K3/032/2025-00) dalam format JSON valid Bahasa Indonesia.',
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                summaryNote: {
+                  type: Type.STRING,
+                  description: 'Ringkasan singkat (1-2 kalimat) hasil penyesuaian ceklis oleh AI.',
+                },
+                checklistUpdates: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      itemId: { type: Type.STRING },
+                      isCompliant: { type: Type.BOOLEAN },
+                      lokasiArea: { type: Type.STRING },
+                      keterangan: { type: Type.STRING },
+                    },
+                    required: ['itemId', 'isCompliant', 'lokasiArea', 'keterangan'],
+                  },
+                },
+                suggestedFindings: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Daftar ringkas temuan lapangan (opsional) untuk ditambahkan ke Hasil Temuan.',
+                },
+              },
+              required: ['summaryNote', 'checklistUpdates', 'suggestedFindings'],
+            },
+          },
+        });
+
+        const rawText = aiResponse.text?.trim() || '';
+        if (!rawText) {
+          res.status(502).json({ error: 'AI tidak mengembalikan hasil penyesuaian ceklis. Silakan coba lagi.' });
+          return;
+        }
+
+        const parsed = JSON.parse(rawText) as Partial<{
+          summaryNote: string;
+          checklistUpdates: Array<{
+            itemId?: string;
+            isCompliant?: boolean;
+            lokasiArea?: string;
+            keterangan?: string;
+          }>;
+          suggestedFindings: string[];
+        }>;
+
+        const seenIds = new Set<string>();
+        const checklistUpdates: Array<{
+          itemId: string;
+          section: 'A' | 'B' | 'C' | 'D';
+          itemLabel: string;
+          isCompliant: boolean;
+          answer: 'Ya' | 'Tidak';
+          lokasiArea: string;
+          keterangan: string;
+        }> = [];
+
+        for (const rawUpd of Array.isArray(parsed.checklistUpdates) ? parsed.checklistUpdates : []) {
+          if (!rawUpd || typeof rawUpd !== 'object') continue;
+          const itemId = cleanText(rawUpd.itemId, 32);
+          const tpl = FACILITY_TOUR_TEMPLATE_MAP[itemId];
+          if (!tpl || seenIds.has(itemId)) continue;
+          seenIds.add(itemId);
+          const isCompliant = Boolean(rawUpd.isCompliant);
+          const answer: 'Ya' | 'Tidak' = isCompliant
+            ? tpl.safeAnswer
+            : tpl.safeAnswer === 'Ya'
+              ? 'Tidak'
+              : 'Ya';
+          checklistUpdates.push({
+            itemId,
+            section: tpl.section,
+            itemLabel: formatFacilityTourItemFullLabel(tpl),
+            isCompliant,
+            answer,
+            lokasiArea: cleanText(rawUpd.lokasiArea, 140) || areaName,
+            keterangan: cleanText(rawUpd.keterangan, 280),
+          });
+        }
+
+        const suggestedFindings = (Array.isArray(parsed.suggestedFindings) ? parsed.suggestedFindings : [])
+          .map((s) => cleanText(s, 280))
+          .filter(Boolean)
+          .slice(0, 15);
+
+        res.json({
+          mode: 'checklist',
+          summaryNote:
+            cleanText(parsed.summaryNote, 360) ||
+            `${checklistUpdates.length} indikator ceklis berhasil disesuaikan berdasarkan foto/catatan lapangan.`,
+          checklistUpdates,
+          suggestedFindings,
+          analyzedImagesCount: imageParts.length,
+          model: 'gemini-4-hydrogen',
+        });
+        return;
+      }
+
+      // mode === 'notulen': Draft complete 5-row Formulir Notulen MFK (FRM/MHG/QRM/003-00)
+      const notulenTopicsText = MFK_MINUTES_DEFAULT_TOPICS.map(
+        (t) => `- Baris ${t.no}: ${t.topikIssue}`
+      ).join('\n');
+
+      const complianceSummaryText = cleanText(req.body?.complianceSummary, 300);
+
+      const promptText = [
+        'Susun draf lengkap 5 butir Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) untuk laporan Ronde Fasilitas di Mayapada Hospital Kuningan (MHKN) dalam Bahasa Indonesia formal standar akreditasi STARKES / K3RS.',
+        `Area / Ruangan: ${areaName}`,
+        `Tanggal Inspeksi: ${inspectionDate} | Pelaksana: ${inspectorName}`,
+        complianceSummaryText ? `Ringkasan Skor Ceklis A–D: ${complianceSummaryText}` : '',
+        nonCompliantList.length > 0
+          ? `\nIndikator Ceklis Tidak Sesuai (${nonCompliantList.length} item):\n${nonCompliantList.map((x: string, i: number) => `${i + 1}. ${x}`).join('\n')}`
+          : '\nIndikator Ceklis Tidak Sesuai: Nihil (seluruh indikator ceklis saat ini sesuai).',
+        findingsList.length > 0
+          ? `\nDaftar Hasil Temuan Lapangan (${findingsList.length} poin):\n${findingsList.map((f: string, i: number) => `${i + 1}. ${f}`).join('\n')}`
+          : '',
+        imageCaptions.length > 0
+          ? `\nFoto Dokumentasi Lapangan Terlampir (${imageParts.length} gambar): ${imageCaptions.join('; ')}`
+          : '',
+        customInstruction ? `\nArahan / Catatan Tambahan Petugas: ${customInstruction}` : '',
+        '',
+        '5 BUTIR RESMI FORMULIR NOTULEN MFK YANG WAJIB DIISI (rowNo 1 sampai 5):',
+        notulenTopicsText,
+        '',
+        'INSTRUKSI:',
+        '- Isi SEMUA 5 baris (rowNo 1, 2, 3, 4, 5) dengan uraian Keterangan / Action Plan yang konkret, operasional, terhubung langsung dengan temuan foto/ceklis di atas, dan tidak mengarang nama pegawai di luar data.',
+        '- Tentukan PIC unit rumah sakit yang relevan (misal FMSGA / Engineering, HSE / K3, Housekeeping, Sanitarian, Unit Ruangan, QRM / PPI) dan status singkat (misal On Progress Perbaikan, Perlu Perbaikan Segera, Dijadwalkan, atau Sesuai Standar).',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const contents =
+        imageParts.length > 0
+          ? [{ role: 'user' as const, parts: [{ text: promptText }, ...imageParts] }]
+          : promptText;
+
+      const aiResponse = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents,
+        config: {
+          systemInstruction:
+            'Anda adalah Sekretaris & Auditor Senior Komite MFK / K3RS Mayapada Hospital Kuningan yang berpengalaman menyusun Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) sesuai standar K3RS dan STARKES. Jawab selalu dalam format JSON valid Bahasa Indonesia.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              rows: {
+                type: Type.ARRAY,
+                description: 'Tepat 5 baris Notulen MFK (rowNo 1 sampai 5).',
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    rowNo: { type: Type.INTEGER },
+                    keteranganActionPlan: { type: Type.STRING },
+                    pic: { type: Type.STRING },
+                    ket: { type: Type.STRING },
+                  },
+                  required: ['rowNo', 'keteranganActionPlan', 'pic', 'ket'],
+                },
+              },
+            },
+            required: ['rows'],
+          },
+        },
+      });
+
+      const rawText = aiResponse.text?.trim() || '';
+      if (!rawText) {
+        res.status(502).json({ error: 'AI tidak mengembalikan draf Notulen MFK. Silakan coba lagi.' });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as Partial<{
+        rows: Array<{
+          rowNo?: number;
+          keteranganActionPlan?: string;
+          pic?: string;
+          ket?: string;
+        }>;
+      }>;
+
+      const seenRows = new Set<number>();
+      const rows: Array<{
+        rowNo: number;
+        keteranganActionPlan: string;
+        pic: string;
+        ket: string;
+      }> = [];
+
+      for (const item of Array.isArray(parsed.rows) ? parsed.rows : []) {
+        if (!item || typeof item !== 'object') continue;
+        const rowNo = Math.round(Number(item.rowNo));
+        if (!Number.isFinite(rowNo) || rowNo < 1 || rowNo > 5 || seenRows.has(rowNo)) continue;
+        const keteranganActionPlan = cleanText(item.keteranganActionPlan, 1500);
+        if (!keteranganActionPlan) continue;
+        seenRows.add(rowNo);
+        rows.push({
+          rowNo,
+          keteranganActionPlan,
+          pic: cleanText(item.pic, 180) || 'FMSGA / HSE',
+          ket: cleanText(item.ket, 80) || 'On Progress Perbaikan',
+        });
+      }
+
+      if (rows.length === 0) {
+        res.status(502).json({ error: 'Draf Notulen MFK dari AI belum lengkap. Silakan coba ulang.' });
+        return;
+      }
+
+      res.json({
+        mode: 'notulen',
+        rows,
+        analyzedImagesCount: imageParts.length,
+        model: 'gemini-4-hydrogen',
+      });
+    } catch (err) {
+      console.error('[Facility Round AI Assist] Gemini generation failed:', err);
+      res.status(502).json({
+        error:
+          err instanceof Error && err.message
+            ? `Gagal menjalankan bantuan AI: ${err.message}`
+            : 'Gagal menghubungi layanan AI. Silakan coba lagi.',
+      });
+    }
+  });
+
   // Create new HSE operational record / uploaded report / checklist for any flowchart module
   app.post('/api/records', requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;

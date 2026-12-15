@@ -118,7 +118,7 @@ interface FieldPhotoEntry {
   dataUrl: string;
   specificLocation: string;
   officerNote: string;
-  status: 'analyzing' | 'done' | 'error';
+  status: 'manual' | 'analyzing' | 'done' | 'error';
   error?: string;
   analysis?: FacilityPhotoAnalysisResult;
   appliedFindingText?: string;
@@ -220,8 +220,25 @@ export const FacilityRoundSection = forwardRef<
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [fieldPhotos, setFieldPhotos] = useState<FieldPhotoEntry[]>([]);
+  const [autoAiOnPhoto, setAutoAiOnPhoto] = useState(true);
   const [photoLocationHint, setPhotoLocationHint] = useState('');
   const [photoNoteHint, setPhotoNoteHint] = useState('');
+  // On-demand AI Assist state for Ceklis Inspeksi & Formulir Notulen MFK
+  const [aiChecklistOpen, setAiChecklistOpen] = useState(false);
+  const [aiChecklistNotes, setAiChecklistNotes] = useState('');
+  const [aiChecklistLoading, setAiChecklistLoading] = useState(false);
+  const [aiChecklistBanner, setAiChecklistBanner] = useState<{
+    tone: 'success' | 'error';
+    text: string;
+    items?: PhotoChecklistUpdate[];
+  } | null>(null);
+  const [aiNotulenOpen, setAiNotulenOpen] = useState(false);
+  const [aiNotulenInstruction, setAiNotulenInstruction] = useState('');
+  const [aiNotulenLoading, setAiNotulenLoading] = useState(false);
+  const [aiNotulenBanner, setAiNotulenBanner] = useState<{
+    tone: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const cameraCaptureInputRef = useRef<HTMLInputElement | null>(null);
@@ -290,8 +307,15 @@ export const FacilityRoundSection = forwardRef<
     setBulkPasteOpen(false);
     setAttachment(undefined);
     setFieldPhotos([]);
+    setAutoAiOnPhoto(true);
     setPhotoLocationHint('');
     setPhotoNoteHint('');
+    setAiChecklistOpen(false);
+    setAiChecklistNotes('');
+    setAiChecklistBanner(null);
+    setAiNotulenOpen(false);
+    setAiNotulenInstruction('');
+    setAiNotulenBanner(null);
     setFormError('');
     setFormOpen(true);
   };
@@ -650,7 +674,7 @@ export const FacilityRoundSection = forwardRef<
           dataUrl: compressedUrl,
           specificLocation: locHint,
           officerNote: noteHint,
-          status: 'analyzing',
+          status: autoAiOnPhoto ? 'analyzing' : 'manual',
         });
       } catch (err) {
         setFormError(err instanceof Error ? err.message : `Gagal memproses foto "${file.name}".`);
@@ -676,9 +700,25 @@ export const FacilityRoundSection = forwardRef<
       })),
     }));
 
-    // Analyze each uploaded photo in parallel (max 3 concurrent smoothly via Promise.all)
+    if (autoAiOnPhoto) {
+      await Promise.all(
+        createdEntries.map((entry) => analyzeSingleFieldPhoto(entry, mergedEntries))
+      );
+    }
+  };
+
+  const handleAnalyzeAllPendingPhotos = async () => {
+    const targets = fieldPhotos.filter((p) => p.status === 'manual' || p.status === 'error');
+    if (targets.length === 0) return;
+    const targetIds = new Set(targets.map((t) => t.id));
+    const updatedList: FieldPhotoEntry[] = fieldPhotos.map((p) =>
+      targetIds.has(p.id) ? { ...p, status: 'analyzing', error: undefined } : p
+    );
+    setFieldPhotos(updatedList);
     await Promise.all(
-      createdEntries.map((entry) => analyzeSingleFieldPhoto(entry, mergedEntries))
+      targets.map((t) =>
+        analyzeSingleFieldPhoto({ ...t, status: 'analyzing', error: undefined }, updatedList)
+      )
     );
   };
 
@@ -690,6 +730,167 @@ export const FacilityRoundSection = forwardRef<
     );
     setFieldPhotos(updatedList);
     await analyzeSingleFieldPhoto({ ...target, status: 'analyzing', error: undefined }, updatedList);
+  };
+
+  // On-demand AI Assist for Tab 2: Ceklis Inspeksi (55 items)
+  const handleRunAiChecklistAssist = async () => {
+    setAiChecklistLoading(true);
+    setAiChecklistBanner(null);
+    try {
+      const images = (formData.documentationPhotos ?? []).slice(0, 6).map((p) => ({
+        dataUrl: p.dataUrl,
+        caption: p.caption,
+      }));
+      const res = await window.fetch('/api/ai/assist-facility-round', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'checklist',
+          areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
+          inspectionDate: formData.gambaranUmum.tanggalInspeksi,
+          notesText: aiChecklistNotes.trim(),
+          findings: formData.temuanLainnya,
+          images,
+        }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        summaryNote?: string;
+        checklistUpdates?: PhotoChecklistUpdate[];
+        suggestedFindings?: string[];
+        error?: string;
+      };
+      if (!res.ok || !Array.isArray(payload.checklistUpdates)) {
+        throw new Error(payload.error || `Gagal menjalankan bantuan AI Ceklis (Kode ${res.status}).`);
+      }
+
+      const updates = payload.checklistUpdates;
+      const updateMap = new Map(updates.map((u) => [u.itemId, u]));
+      const suggestedFindings = Array.isArray(payload.suggestedFindings) ? payload.suggestedFindings : [];
+
+      setFormData((prev) => {
+        const areaFallback = prev.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit';
+        const nextItems = prev.items.map((item) => {
+          const upd = updateMap.get(item.id);
+          if (!upd) return item;
+          return {
+            ...item,
+            answer: upd.answer,
+            lokasiArea: upd.lokasiArea || item.lokasiArea || areaFallback,
+            keterangan: upd.keterangan || item.keterangan,
+          };
+        });
+        const nextFindings = [...prev.temuanLainnya];
+        for (const f of suggestedFindings) {
+          if (f && !nextFindings.includes(f)) nextFindings.push(f);
+        }
+        return {
+          ...prev,
+          items: nextItems,
+          temuanLainnya: nextFindings,
+        };
+      });
+
+      setAiChecklistBanner({
+        tone: 'success',
+        text:
+          payload.summaryNote ||
+          `${updates.length} indikator Ceklis Inspeksi berhasil disesuaikan oleh AI.`,
+        items: updates,
+      });
+    } catch (err) {
+      setAiChecklistBanner({
+        tone: 'error',
+        text:
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal membantu pengisian Ceklis Inspeksi dengan AI.',
+      });
+    } finally {
+      setAiChecklistLoading(false);
+    }
+  };
+
+  // On-demand AI Assist for Tab 5: Formulir Notulen MFK (5 official rows)
+  const handleRunAiNotulenAssist = async () => {
+    setAiNotulenLoading(true);
+    setAiNotulenBanner(null);
+    try {
+      const comp = computeFacilityTourCompliance(formData.items);
+      const nonCompliantItems = comp.nonCompliantItems.map(({ template, entry }) => ({
+        label: `${template.section}.${template.groupNo} ${template.groupTitle} — ${template.conditionLabel}`,
+        lokasiArea: entry.lokasiArea,
+        keterangan: entry.keterangan,
+      }));
+      const images = (formData.documentationPhotos ?? []).slice(0, 6).map((p) => ({
+        dataUrl: p.dataUrl,
+        caption: p.caption,
+      }));
+      const res = await window.fetch('/api/ai/assist-facility-round', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'notulen',
+          areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
+          inspectionDate: formData.gambaranUmum.tanggalInspeksi,
+          inspectorName: formData.gambaranUmum.pelaksanaInspeksi || user.name,
+          complianceSummary: `${comp.compliant}/${comp.applicable} sesuai (${comp.pct}%), ${comp.nonCompliant} temuan ceklis, ${comp.naCount} NA`,
+          nonCompliantItems,
+          findings: formData.temuanLainnya,
+          images,
+          customInstruction: aiNotulenInstruction.trim(),
+        }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        rows?: Array<{
+          rowNo: number;
+          keteranganActionPlan: string;
+          pic: string;
+          ket: string;
+        }>;
+        analyzedImagesCount?: number;
+        error?: string;
+      };
+      if (!res.ok || !Array.isArray(payload.rows)) {
+        throw new Error(payload.error || `Gagal menyusun Notulen MFK dengan AI (Kode ${res.status}).`);
+      }
+
+      const rowMap = new Map(payload.rows.map((r) => [r.rowNo, r]));
+      setFormData((prev) => ({
+        ...prev,
+        notulen: prev.notulen
+          ? {
+              ...prev.notulen,
+              rows: prev.notulen.rows.map((row) => {
+                const draft = rowMap.get(row.no);
+                if (!draft) return row;
+                return {
+                  ...row,
+                  keteranganActionPlan: draft.keteranganActionPlan,
+                  pic: draft.pic || row.pic,
+                  ket: draft.ket || row.ket,
+                };
+              }),
+            }
+          : prev.notulen,
+      }));
+
+      setAiNotulenBanner({
+        tone: 'success',
+        text: `Berhasil menyusun ${payload.rows.length} butir Formulir Notulen MFK dengan AI${
+          payload.analyzedImagesCount ? ` (termasuk analisis ${payload.analyzedImagesCount} foto lapangan)` : ''
+        }. Silakan tinjau atau sesuaikan sebelum menyimpan.`,
+      });
+    } catch (err) {
+      setAiNotulenBanner({
+        tone: 'error',
+        text:
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal menyusun Formulir Notulen MFK dengan AI.',
+      });
+    } finally {
+      setAiNotulenLoading(false);
+    }
   };
 
   const handleRemoveFieldPhoto = (photoId: string) => {
@@ -1386,6 +1587,30 @@ export const FacilityRoundSection = forwardRef<
                         </div>
                       </div>
 
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+                        <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={autoAiOnPhoto}
+                            onChange={(e) => setAutoAiOnPhoto(e.target.checked)}
+                            className="w-4 h-4 rounded accent-[#00A651] cursor-pointer"
+                          />
+                          <span>
+                            Bantu isi Ceklis Inspeksi &amp; Notulen MFK otomatis dengan AI saat foto diunggah
+                          </span>
+                        </label>
+                        {fieldPhotos.some((p) => p.status === 'manual' || p.status === 'error') && (
+                          <button
+                            type="button"
+                            onClick={() => void handleAnalyzeAllPendingPhotos()}
+                            className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Bantu Analisis Semua Foto dengan AI</span>
+                          </button>
+                        )}
+                      </div>
+
                       <div className="flex flex-wrap items-center gap-2.5">
                         <input
                           ref={cameraCaptureInputRef}
@@ -1428,7 +1653,7 @@ export const FacilityRoundSection = forwardRef<
                         </button>
 
                         <span className={`text-[11px] ${subtleText}`}>
-                          Maks. 12 foto · Otomatis menyesuaikan Ceklis Inspeksi &amp; Notulen MFK
+                          Maks. 12 foto · {autoAiOnPhoto ? 'Mode Bantuan AI Aktif' : 'Mode Manual (AI bisa dijalankan kapan saja)'}
                         </span>
                       </div>
                     </div>
@@ -1519,6 +1744,27 @@ export const FacilityRoundSection = forwardRef<
 
                               {/* Analysis Result & Synced Targets */}
                               <div className="md:col-span-8 lg:col-span-9 p-3.5 space-y-2.5">
+                                {entry.status === 'manual' && (
+                                  <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+                                    <div>
+                                      <p className="text-xs font-bold">
+                                        {entry.officerNote || entry.fileName.replace(/\.[^.]+$/, '')}
+                                      </p>
+                                      <p className={`text-[11px] mt-0.5 ${subtleText}`}>
+                                        Foto tersimpan sebagai dokumentasi (mode manual). Klik tombol di samping bila ingin dibantu AI untuk menyesuaikan Ceklis &amp; Notulen MFK.
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleRetryPhotoAnalysis(entry.id)}
+                                      className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                                    >
+                                      <Sparkles className="w-3.5 h-3.5" />
+                                      <span>Bantu Analisis dengan AI</span>
+                                    </button>
+                                  </div>
+                                )}
+
                                 {entry.status === 'analyzing' && (
                                   <div className="flex items-center gap-2.5 py-6 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
                                     <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -1814,6 +2060,18 @@ export const FacilityRoundSection = forwardRef<
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
+                          onClick={() => setAiChecklistOpen((v) => !v)}
+                          className={`h-8 px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                            aiChecklistOpen
+                              ? 'bg-[#0054A6] text-white'
+                              : 'bg-[#0054A6]/10 hover:bg-[#0054A6]/20 text-[#0054A6] dark:bg-sky-950/60 dark:text-sky-300 border border-[#0054A6]/35'
+                          }`}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Bantu Isi Ceklis dengan AI</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={applyLocationToAllRows}
                           className={`h-8 px-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
                             isDark
@@ -1836,6 +2094,96 @@ export const FacilityRoundSection = forwardRef<
                         </button>
                       </div>
                     </div>
+
+                    {/* Optional AI Assist Panel for Ceklis Inspeksi */}
+                    {aiChecklistOpen && (
+                      <div
+                        className={`rounded-xl border p-4 space-y-3 ${
+                          isDark
+                            ? 'bg-sky-950/25 border-sky-800/70'
+                            : 'bg-[#EFF6FC] border-[#B8D4EE]'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-[#00356B] dark:text-sky-200 flex items-center gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5 text-[#00A651]" />
+                              <span>Opsi Bantuan AI — Penyesuaian Ceklis Inspeksi (55 Indikator)</span>
+                            </p>
+                            <p className={`text-[11px] mt-0.5 ${subtleText}`}>
+                              AI membaca {formData.documentationPhotos?.length ?? 0} foto lapangan yang sudah diunggah dan/atau catatan singkat di bawah untuk otomatis menandai indikator yang sesuai atau temuan.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setFormTab('photo')}
+                            className="h-7 px-2.5 rounded-lg border border-[#0054A6]/35 bg-white dark:bg-slate-900 text-[#0054A6] dark:text-sky-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Camera className="w-3 h-3" />
+                            <span>Tambah / Kelola Foto ({formData.documentationPhotos?.length ?? 0})</span>
+                          </button>
+                        </div>
+
+                        <textarea
+                          rows={2}
+                          value={aiChecklistNotes}
+                          onChange={(e) => setAiChecklistNotes(e.target.value)}
+                          placeholder="Opsional: ketik ringkasan kondisi/temuan lapangan (misal: plafon bocor di ruang RM, kabel panel berantakan, APAR dekat lift terhalang troli)..."
+                          className={`w-full p-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className={`text-[11px] ${subtleText}`}>
+                            Seluruh hasil penyesuaian AI tetap dapat Anda ubah manual di tabel ceklis.
+                          </span>
+                          <button
+                            type="button"
+                            disabled={aiChecklistLoading}
+                            onClick={() => void handleRunAiChecklistAssist()}
+                            className="h-8 px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {aiChecklistLoading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {aiChecklistLoading
+                                ? 'Menyesuaikan Ceklis dengan AI...'
+                                : 'Sesuaikan Ceklis dengan AI'}
+                            </span>
+                          </button>
+                        </div>
+
+                        {aiChecklistBanner && (
+                          <div
+                            className={`rounded-lg border px-3 py-2 text-[11.5px] space-y-1.5 ${
+                              aiChecklistBanner.tone === 'error'
+                                ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                                : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                            }`}
+                          >
+                            <p className="font-semibold">{aiChecklistBanner.text}</p>
+                            {aiChecklistBanner.items && aiChecklistBanner.items.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {aiChecklistBanner.items.map((upd) => (
+                                  <span
+                                    key={upd.itemId}
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                                      upd.isCompliant
+                                        ? 'bg-white/80 dark:bg-slate-900/60 border-emerald-300 text-emerald-800 dark:text-emerald-300'
+                                        : 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 text-amber-900 dark:text-amber-200'
+                                    }`}
+                                  >
+                                    {upd.itemLabel} → {upd.answer}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Checklist Tables by Section (A, B, C, D) */}
                     {visibleSectionsInForm.map((sec) => {
@@ -2539,15 +2887,89 @@ export const FacilityRoundSection = forwardRef<
                           5 butir evaluasi resmi program Manajemen Fasilitas dan Keselamatan (MFK) MHKN.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={autoFillMinutesFromFindings}
-                        className="h-8 px-3 rounded-lg border border-[#0054A6]/40 bg-[#EFF6FC] dark:bg-sky-950/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Salin Ringkasan Ceklis &amp; Temuan ke Notulen</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setAiNotulenOpen((v) => !v)}
+                          className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                            aiNotulenOpen
+                              ? 'bg-[#00A651] text-white'
+                              : 'bg-[#00A651] hover:bg-[#008C44] text-white shadow-xs'
+                          }`}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Bantu Susun Notulen dengan AI</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={autoFillMinutesFromFindings}
+                          className="h-8 px-3 rounded-lg border border-[#0054A6]/40 bg-[#EFF6FC] dark:bg-sky-950/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Salin Ringkasan Ceklis &amp; Temuan</span>
+                        </button>
+                      </div>
                     </div>
+
+                    {/* Optional AI Assist Panel for Formulir Notulen MFK */}
+                    {aiNotulenOpen && (
+                      <div
+                        className={`rounded-xl border p-4 space-y-3 ${
+                          isDark
+                            ? 'bg-emerald-950/20 border-emerald-800/70'
+                            : 'bg-emerald-50/70 border-[#00A651]/40'
+                        }`}
+                      >
+                        <div>
+                          <p className="text-xs font-bold text-[#0054A6] dark:text-emerald-300 flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[#00A651]" />
+                            <span>Opsi Bantuan AI — Penyusunan 5 Butir Formulir Notulen MFK</span>
+                          </p>
+                          <p className={`text-[11px] mt-0.5 ${subtleText}`}>
+                            AI otomatis merangkum {formCompliance.nonCompliant} temuan ceklis, {formData.temuanLainnya.length} temuan lapangan, dan {formData.documentationPhotos?.length ?? 0} foto dokumentasi ke dalam seluruh 5 butir Notulen MFK lengkap dengan Action Plan, PIC unit, dan status.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={aiNotulenInstruction}
+                            onChange={(e) => setAiNotulenInstruction(e.target.value)}
+                            placeholder="Opsional: arahan tambahan untuk AI (misal: prioritaskan perbaikan plafon & kelistrikan dalam 7 hari)..."
+                            className={`flex-1 h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                          <button
+                            type="button"
+                            disabled={aiNotulenLoading}
+                            onClick={() => void handleRunAiNotulenAssist()}
+                            className="h-9 px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                          >
+                            {aiNotulenLoading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {aiNotulenLoading
+                                ? 'Menyusun Notulen MFK...'
+                                : 'Susun 5 Butir Notulen dengan AI'}
+                            </span>
+                          </button>
+                        </div>
+
+                        {aiNotulenBanner && (
+                          <div
+                            className={`rounded-lg border px-3 py-2 text-[11.5px] font-semibold ${
+                              aiNotulenBanner.tone === 'error'
+                                ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                                : 'bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                            }`}
+                          >
+                            {aiNotulenBanner.text}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
