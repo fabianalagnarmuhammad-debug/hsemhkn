@@ -2,7 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { ClipboardCheck, Download, Printer, QrCode, X } from 'lucide-react';
 import { resolvePngLogoDataUrl } from '../utils/exportHelpers';
-import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import { OFFICIAL_MAYAPADA_DARK_LOGO_URL } from './MayapadaLogo';
+
+export const OFFICIAL_K3_LOGO_URL = '/assets/logo-k3-transparent.png';
 
 export type BarcodeEquipmentThemeKey =
   | 'apar'
@@ -110,98 +112,55 @@ interface A6HangingBarcodeCardModalProps {
 }
 
 /**
- * Official Indonesian K3 Emblem (11-tooth green cogwheel + green safety cross on white).
+ * User-uploaded official K3 logo rendered either in original green or crisp pure white
+ * (for placement directly inside colored barcode headers).
  */
-export function K3LogoMark({ className = 'w-9 h-9' }: { className?: string }) {
-  const teeth = Array.from({ length: 11 }, (_, idx) => (idx * 360) / 11);
+export function K3LogoMark({
+  className = 'w-9 h-9',
+  white = false,
+}: {
+  className?: string;
+  white?: boolean;
+}) {
   return (
-    <svg
-      viewBox="0 0 100 100"
-      className={className}
-      role="img"
-      aria-label="Logo K3 (Keselamatan dan Kesehatan Kerja)"
-    >
-      <circle cx="50" cy="50" r="48" fill="#FFFFFF" />
-      <g fill="#00A651">
-        {teeth.map((deg) => (
-          <rect
-            key={deg}
-            x="44.5"
-            y="3.5"
-            width="11"
-            height="14"
-            rx="2"
-            transform={`rotate(${deg} 50 50)`}
-          />
-        ))}
-        <circle cx="50" cy="50" r="39" />
-      </g>
-      <circle cx="50" cy="50" r="30.5" fill="#FFFFFF" />
-      <circle cx="50" cy="50" r="27" fill="none" stroke="#00A651" strokeWidth="2.4" />
-      {/* Bold K3 Green Cross */}
-      <rect x="43" y="29" width="14" height="42" rx="1.8" fill="#00A651" />
-      <rect x="29" y="43" width="42" height="14" rx="1.8" fill="#00A651" />
-    </svg>
+    <img
+      src={OFFICIAL_K3_LOGO_URL}
+      alt="Logo K3 (Keselamatan dan Kesehatan Kerja)"
+      className={`${className} object-contain select-none ${white ? 'brightness-0 invert' : ''}`}
+    />
   );
 }
 
-export function drawK3LogoOnCanvas(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number
-) {
-  ctx.save();
-  ctx.translate(cx, cy);
-
-  // White backing circle
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-
-  // 11 green gear teeth
-  ctx.fillStyle = '#00A651';
-  const toothCount = 11;
-  const toothW = radius * 0.22;
-  const toothH = radius * 0.28;
-  for (let i = 0; i < toothCount; i++) {
-    ctx.save();
-    ctx.rotate((i * Math.PI * 2) / toothCount);
-    drawRoundedRect(ctx, -toothW / 2, -radius * 0.94, toothW, toothH, radius * 0.04);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Outer green gear ring
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2);
-  ctx.fillStyle = '#00A651';
-  ctx.fill();
-
-  // Inner white circle
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.61, 0, Math.PI * 2);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-
-  // Subtle green inner ring
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.54, 0, Math.PI * 2);
-  ctx.lineWidth = Math.max(2, radius * 0.048);
-  ctx.strokeStyle = '#00A651';
-  ctx.stroke();
-
-  // Green safety cross
-  ctx.fillStyle = '#00A651';
-  const crossArmW = radius * 0.28;
-  const crossArmL = radius * 0.84;
-  drawRoundedRect(ctx, -crossArmW / 2, -crossArmL / 2, crossArmW, crossArmL, radius * 0.035);
-  ctx.fill();
-  drawRoundedRect(ctx, -crossArmL / 2, -crossArmW / 2, crossArmL, crossArmW, radius * 0.035);
-  ctx.fill();
-
-  ctx.restore();
+/**
+ * Loads an image data URL and tints all opaque pixels pure white on an offscreen canvas
+ * so the user's K3 logo renders crisp pure white over colored gradients in PNG exports.
+ */
+async function createWhiteTintedImage(srcUrl: string): Promise<HTMLCanvasElement | null> {
+  const dataUrl = await resolvePngLogoDataUrl(srcUrl);
+  if (!dataUrl) return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const w = Math.max(1, img.naturalWidth || 256);
+      const h = Math.max(1, img.naturalHeight || 256);
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const offCtx = off.getContext('2d');
+      if (!offCtx) {
+        resolve(null);
+        return;
+      }
+      offCtx.drawImage(img, 0, 0, w, h);
+      offCtx.globalCompositeOperation = 'source-in';
+      offCtx.fillStyle = '#FFFFFF';
+      offCtx.fillRect(0, 0, w, h);
+      resolve(off);
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
 }
 
 function drawRoundedRect(
@@ -253,8 +212,6 @@ export function A6HangingBarcodeCardModal({
   unitSubLocation,
   barcodeValue,
   metadataItems,
-  hangingInstructionTarget,
-  inspectionCardTitle,
   openInspectionLabel = 'Buka Kartu Pemeriksaan',
   downloadFileSlug,
   icon,
@@ -265,7 +222,7 @@ export function A6HangingBarcodeCardModal({
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [downloading, setDownloading] = useState(false);
 
-  // Never show "Inspeksi Terakhir" / "Ceklis Terakhir" on printed A6 cards
+  // Never show "Inspeksi Terakhir" / "Ceklis Terakhir" on printed barcode cards
   const visibleMetadata = metadataItems
     .filter((item) => !/inspeksi\s*terakhir|ceklis\s*terakhir/i.test(item.label))
     .slice(0, 4);
@@ -292,10 +249,10 @@ export function A6HangingBarcodeCardModal({
     };
   }, [barcodeValue, palette.qrDarkHex]);
 
-  const handleDownloadA6Png = async () => {
+  const handleDownloadCardPng = async () => {
     setDownloading(true);
     try {
-      // Exact A6 Portrait (105mm × 148mm) at crisp 300 DPI print resolution
+      // Portrait 105mm × 148mm at crisp 300 DPI print resolution
       const W = 1240;
       const H = 1748;
       const canvas = document.createElement('canvas');
@@ -304,10 +261,13 @@ export function A6HangingBarcodeCardModal({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Resolve official Mayapada PNG logo for crisp canvas drawing
-      const mayapadaLogoDataUrl = await resolvePngLogoDataUrl(OFFICIAL_MAYAPADA_LOGO_URL);
+      // Load White Mayapada Logo & White-Tinted User K3 Logo
+      const [whiteMayapadaDataUrl, whiteK3Canvas] = await Promise.all([
+        resolvePngLogoDataUrl(OFFICIAL_MAYAPADA_DARK_LOGO_URL),
+        createWhiteTintedImage(OFFICIAL_K3_LOGO_URL),
+      ]);
 
-      // 1. Clean white A6 card with subtle slate border
+      // 1. Clean white card canvas with subtle outer frame
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, W, H);
 
@@ -318,47 +278,67 @@ export function A6HangingBarcodeCardModal({
       ctx.strokeStyle = '#CBD5E1';
       ctx.stroke();
 
-      // 2. Top Brand Strip: Logo Mayapada (Left) + Logo K3 (Right) on crisp white
-      const logoStripBottom = 166;
-      if (mayapadaLogoDataUrl) {
-        await new Promise<void>((resolve) => {
-          const logoImg = new Image();
-          logoImg.onload = () => {
-            const targetH = 88;
-            const ratio = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
-            const targetW = Math.min(430, targetH * ratio);
-            ctx.drawImage(logoImg, 64, 52, targetW, targetH);
-            resolve();
-          };
-          logoImg.onerror = () => resolve();
-          logoImg.src = mayapadaLogoDataUrl;
-        });
-      }
-
-      // Draw crisp K3 Logo on top-right
-      drawK3LogoOnCanvas(ctx, W - 114, 96, 48);
-
-      // 3. Equipment-colored gradient header band right below logo strip
-      const bandY = logoStripBottom;
-      const bandH = 148;
+      // 2. Unified Equipment-Colored Gradient Header containing White Logo Mayapada + White Logo K3 + Equipment Title
+      const bandTop = 27;
+      const bandH = 268;
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(27, bandY, W - 54, bandH);
+      drawRoundedRect(ctx, 27, bandTop, W - 54, bandH, 24);
       ctx.clip();
-      const grad = ctx.createLinearGradient(27, bandY, W - 27, bandY);
+      const grad = ctx.createLinearGradient(27, bandTop, W - 27, bandTop + bandH);
       grad.addColorStop(0, palette.gradientStops[0]);
       grad.addColorStop(0.55, palette.gradientStops[1]);
       grad.addColorStop(1, palette.gradientStops[2]);
       ctx.fillStyle = grad;
-      ctx.fillRect(27, bandY, W - 54, bandH);
+      ctx.fillRect(27, bandTop, W - 54, bandH);
       ctx.restore();
+
+      // Square off bottom corners of gradient header so it sits flush with white body
+      ctx.save();
+      const flatGrad = ctx.createLinearGradient(27, bandTop, W - 27, bandTop + bandH);
+      flatGrad.addColorStop(0, palette.gradientStops[0]);
+      flatGrad.addColorStop(0.55, palette.gradientStops[1]);
+      flatGrad.addColorStop(1, palette.gradientStops[2]);
+      ctx.fillStyle = flatGrad;
+      ctx.fillRect(27, bandTop + bandH - 28, W - 54, 28);
+      ctx.restore();
+
+      // Top row INSIDE colored header: White Logo Mayapada (Left) + White Logo K3 (Right)
+      if (whiteMayapadaDataUrl) {
+        await new Promise<void>((resolve) => {
+          const logoImg = new Image();
+          logoImg.onload = () => {
+            const targetH = 82;
+            const ratio = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
+            const targetW = Math.min(390, targetH * ratio);
+            ctx.drawImage(logoImg, 64, bandTop + 26, targetW, targetH);
+            resolve();
+          };
+          logoImg.onerror = () => resolve();
+          logoImg.src = whiteMayapadaDataUrl;
+        });
+      }
+
+      if (whiteK3Canvas) {
+        const k3TargetH = 88;
+        const k3Ratio = whiteK3Canvas.width / Math.max(1, whiteK3Canvas.height);
+        const k3TargetW = k3TargetH * k3Ratio;
+        ctx.drawImage(whiteK3Canvas, W - 64 - k3TargetW, bandTop + 22, k3TargetW, k3TargetH);
+      }
+
+      // Subtle translucent divider inside colored header
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(64, bandTop + 128);
+      ctx.lineTo(W - 64, bandTop + 128);
+      ctx.stroke();
 
       // Right-aligned badge (auto-fitted)
       ctx.textAlign = 'right';
       ctx.fillStyle = '#FFFFFF';
       fitSingleLineFont(ctx, headerBadge, 'bold', 28, 19, 'monospace', 340);
       const badgeWidth = ctx.measureText(headerBadge).width;
-      ctx.fillText(headerBadge, W - 64, bandY + 68);
+      ctx.fillText(headerBadge, W - 64, bandTop + 190);
 
       // Left-aligned title + subtitle auto-fitted to available space
       const fullHeaderTitle = `${equipmentCategoryTitle} · MHKN`;
@@ -366,9 +346,9 @@ export function A6HangingBarcodeCardModal({
       ctx.textAlign = 'left';
       ctx.fillStyle = '#FFFFFF';
       fitSingleLineFont(ctx, fullHeaderTitle, 'bold', 42, 24, 'sans-serif', maxTitleWidth);
-      ctx.fillText(fullHeaderTitle, 64, bandY + 68);
+      ctx.fillText(fullHeaderTitle, 64, bandTop + 190);
 
-      ctx.fillStyle = '#E2E8F0';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
       fitSingleLineFont(
         ctx,
         'Mayapada Hospital Kuningan · Health Safety Environment',
@@ -381,13 +361,13 @@ export function A6HangingBarcodeCardModal({
       ctx.fillText(
         'Mayapada Hospital Kuningan · Health Safety Environment',
         64,
-        bandY + 116
+        bandTop + 236
       );
 
-      // 4. Large Dominant Square QR Code in the center of the white canvas
-      const qrSize = 780;
+      // 3. Large Dominant Square QR Code in the center of the white canvas
+      const qrSize = 800;
       const qrX = (W - qrSize) / 2;
-      const qrY = bandY + bandH + 46;
+      const qrY = bandTop + bandH + 46;
 
       drawRoundedRect(ctx, qrX - 22, qrY - 22, qrSize + 44, qrSize + 44, 24);
       ctx.fillStyle = '#FFFFFF';
@@ -430,7 +410,7 @@ export function A6HangingBarcodeCardModal({
       ctx.lineTo(W - 72, dividerY);
       ctx.stroke();
 
-      // 5. Clean Unit Identity & Info Lines (auto-fitted so zero clipping)
+      // 4. Clean Unit Identity & Info Lines (auto-fitted so zero clipping)
       ctx.textAlign = 'left';
       ctx.fillStyle = '#0F172A';
       fitSingleLineFont(ctx, unitCode, 'bold', 58, 32, 'monospace', W - 152);
@@ -461,7 +441,7 @@ export function A6HangingBarcodeCardModal({
       });
 
       const link = document.createElement('a');
-      link.download = `kartu-barcode-a6-${downloadFileSlug}.png`;
+      link.download = `kartu-barcode-${downloadFileSlug}.png`;
       link.href = canvas.toDataURL('image/png');
       document.body.appendChild(link);
       link.click();
@@ -476,7 +456,7 @@ export function A6HangingBarcodeCardModal({
       className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={`Kartu Barcode A6 ${unitCode}`}
+      aria-label={`Kartu Barcode ${unitCode}`}
     >
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl my-auto overflow-hidden">
         {/* Modal Header */}
@@ -485,7 +465,7 @@ export function A6HangingBarcodeCardModal({
             <QrCode className="w-5 h-5 shrink-0" style={{ color: palette.borderHex }} />
             <div className="min-w-0">
               <p className="text-[11px] font-semibold" style={{ color: palette.borderHex }}>
-                Barcode A6 ({palette.colorName})
+                Barcode ({palette.colorName})
               </p>
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white leading-snug">
                 {unitCode} — {unitPrimaryLocation}
@@ -495,7 +475,7 @@ export function A6HangingBarcodeCardModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup modal Barcode A6"
+            aria-label="Tutup modal Barcode"
             className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -503,37 +483,40 @@ export function A6HangingBarcodeCardModal({
         </div>
 
         <div className="p-4 sm:p-5 space-y-4">
-          {/* Clean Portrait A6 (105 × 148 mm) Card with Logo Mayapada + Logo K3 + LARGE QR Code */}
+          {/* Portrait Hanging Card with White Logo Mayapada + White Logo K3 inside Colored Header + LARGE QR Code */}
           <div className="flex justify-center">
             <div className="print-only-sheet a6-mika-print-card w-full max-w-[386px] min-h-[540px] rounded-xl border-2 border-slate-300 bg-white text-slate-900 overflow-hidden shadow-sm flex flex-col">
-              {/* Top Brand Strip: Logo Mayapada + Logo K3 */}
-              <div className="bg-white px-3.5 py-2 flex items-center justify-between gap-3 border-b border-slate-200">
-                <img
-                  src={OFFICIAL_MAYAPADA_LOGO_URL}
-                  alt="Logo Mayapada Hospital"
-                  className="h-8 w-auto max-w-[165px] object-contain"
-                />
-                <K3LogoMark className="w-9 h-9 shrink-0" />
-              </div>
-
-              {/* Sleek Gradient Header Bar — Full Title Visible, Zero Clipping */}
+              {/* Unified Colored Gradient Header: White Logos (Mayapada + K3) + Title */}
               <div
-                className={`bg-gradient-to-r ${palette.headerGradientClass} px-3.5 py-2.5 flex items-start justify-between gap-2 text-white`}
+                className={`bg-gradient-to-r ${palette.headerGradientClass} px-3.5 pt-2.5 pb-3 text-white space-y-2`}
               >
-                <div className="flex items-start gap-2 min-w-0 flex-1">
-                  <span className="shrink-0 mt-0.5">{icon}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display font-bold text-[11.5px] leading-tight tracking-wide uppercase break-words">
-                      {equipmentCategoryTitle} · MHKN
-                    </p>
-                    <p className="text-[9.5px] text-white/85 leading-tight mt-0.5">
-                      Mayapada Hospital Kuningan · HSE
-                    </p>
-                  </div>
+                {/* White Brand Logos Inside Colored Header */}
+                <div className="flex items-center justify-between gap-3 pb-2 border-b border-white/20">
+                  <img
+                    src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
+                    alt="Logo Mayapada Hospital"
+                    className="h-7 w-auto max-w-[155px] object-contain"
+                  />
+                  <K3LogoMark white className="w-8 h-8 shrink-0" />
                 </div>
-                <span className="font-mono text-[9.5px] font-semibold opacity-95 shrink-0 text-right leading-tight max-w-[118px] break-words">
-                  {headerBadge}
-                </span>
+
+                {/* Equipment Title + Badge — Zero Clipping */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <span className="shrink-0 mt-0.5">{icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display font-bold text-[11.5px] leading-tight tracking-wide uppercase break-words">
+                        {equipmentCategoryTitle} · MHKN
+                      </p>
+                      <p className="text-[9.5px] text-white/85 leading-tight mt-0.5">
+                        Mayapada Hospital Kuningan · HSE
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[9.5px] font-semibold opacity-95 shrink-0 text-right leading-tight max-w-[118px] break-words">
+                    {headerBadge}
+                  </span>
+                </div>
               </div>
 
               {/* Airy White Body: Big Scannable QR Code + Complete Info */}
@@ -591,15 +574,6 @@ export function A6HangingBarcodeCardModal({
             </div>
           </div>
 
-          {/* Instruction Copy */}
-          <p className="no-print text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Cetak kartu ini pada kertas ukuran <strong className="text-slate-700 dark:text-slate-200">A6 (105 × 148 mm)</strong>,
-            masukkan ke dalam <strong className="text-slate-700 dark:text-slate-200">plastik mika</strong>, lalu gantungkan pada{' '}
-            {hangingInstructionTarget}. Saat petugas memindai QR Code melalui fitur{' '}
-            <strong className="text-slate-700 dark:text-slate-200">Scan QR</strong>, sistem langsung membuka{' '}
-            <strong className="text-slate-700 dark:text-slate-200">{inspectionCardTitle}</strong>.
-          </p>
-
           {/* Footer Action Buttons */}
           <div className="no-print flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
             {onOpenInspectionCard ? (
@@ -625,16 +599,16 @@ export function A6HangingBarcodeCardModal({
                 className="min-h-[38px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Cetak A6</span>
+                <span>Cetak</span>
               </button>
               <button
                 type="button"
                 disabled={downloading}
-                onClick={handleDownloadA6Png}
+                onClick={handleDownloadCardPng}
                 className={`min-h-[38px] px-4 rounded-lg ${palette.primaryButtonClass} disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer`}
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>{downloading ? 'Menyiapkan A6...' : 'Unduh Kartu A6 (PNG)'}</span>
+                <span>{downloading ? 'Menyiapkan...' : 'Unduh Kartu (PNG)'}</span>
               </button>
             </div>
           </div>

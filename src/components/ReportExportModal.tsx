@@ -290,11 +290,23 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
               )}
             </div>
 
-            {/* Data Table */}
-            <div className="overflow-x-auto">
+            {/* Data Table — Spacious horizontal slide/scroll for multi-column reports */}
+            {finalReport.headers.length >= 6 && (
+              <div className="no-print flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>Total {finalReport.headers.length} kolom</span>
+                <span>← Geser tabel ke samping untuk melihat seluruh kolom →</span>
+              </div>
+            )}
+            <div className="overflow-x-auto pb-2 preview-horizontal-scroll">
               <table
                 className={`w-full text-left border-collapse border border-slate-400 ${
-                  finalReport.headers.length > 9 ? 'text-[10px]' : 'text-[11px]'
+                  finalReport.headers.length >= 11
+                    ? 'min-w-[1380px] print:min-w-0 text-[10.5px]'
+                    : finalReport.headers.length >= 9
+                      ? 'min-w-[1160px] print:min-w-0 text-[10.5px]'
+                      : finalReport.headers.length >= 6
+                        ? 'min-w-[920px] print:min-w-0 text-[11px]'
+                        : 'text-[11px]'
                 }`}
               >
                 <thead>
@@ -302,9 +314,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
                     {finalReport.headers.map((h) => (
                       <th
                         key={h}
-                        className={`py-1.5 font-semibold text-[#003B73] border border-slate-400 border-b-2 border-b-[#0054A6] ${
-                          finalReport.headers.length > 9 ? 'px-1.5 leading-tight' : 'px-2 whitespace-nowrap'
-                        }`}
+                        className="py-1.5 px-2 font-semibold text-[#003B73] border border-slate-400 border-b-2 border-b-[#0054A6] whitespace-nowrap"
                       >
                         {h}
                       </th>
@@ -319,11 +329,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
                         return (
                           <td
                             key={cIdx}
-                            className={`py-1.5 align-top text-slate-800 whitespace-pre-line border border-slate-300 ${
-                              finalReport.headers.length > 9 ? 'px-1.5 leading-snug' : 'px-2'
-                            } ${cIdx === 0 ? 'font-mono font-medium whitespace-nowrap' : ''} ${
-                              isCompactDate ? 'font-mono whitespace-nowrap tabular-nums' : ''
-                            }`}
+                            className={`py-1.5 px-2 align-top text-slate-800 whitespace-pre-line border border-slate-300 leading-snug ${
+                              cIdx === 0 ? 'font-mono font-medium whitespace-nowrap' : ''
+                            } ${isCompactDate ? 'font-mono whitespace-nowrap tabular-nums' : ''}`}
                           >
                             {cell}
                           </td>

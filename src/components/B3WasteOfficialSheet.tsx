@@ -41,7 +41,7 @@ export function B3WasteOfficialSheet({
         fontFamily: 'Calibri, Arial, Helvetica, sans-serif',
         fontSize: '10.5px',
         lineHeight: 1.25,
-        minWidth: '1020px',
+        minWidth: '1220px',
       }}
     >
       {/* Title Block */}
@@ -64,7 +64,7 @@ export function B3WasteOfficialSheet({
 
       {/* Official Table (with narrow blank white gap column I between Masuk & Keluar) */}
       <table
-        className="w-full border-collapse text-black"
+        className="w-full min-w-[1176px] print:min-w-0 border-collapse text-black"
         style={{ tableLayout: 'fixed', fontSize: '10px' }}
       >
         <colgroup>

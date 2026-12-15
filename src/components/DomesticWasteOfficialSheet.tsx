@@ -88,7 +88,7 @@ export const DomesticWasteOfficialSheet = forwardRef<
   return (
     <div
       ref={ref}
-      className="bg-white text-black p-4 sm:p-6 font-[Calibri,'Segoe_UI',Arial,sans-serif]"
+      className="bg-white text-black p-4 sm:p-6 min-w-[1140px] print:min-w-0 font-[Calibri,'Segoe_UI',Arial,sans-serif]"
     >
       {/* Rows 1-2: Mayapada Hospital Logo (top-left) */}
       <div data-pdf-block="logo" className="mb-1">
@@ -137,7 +137,7 @@ export const DomesticWasteOfficialSheet = forwardRef<
 
       {/* Rows 9-end: Exact Multi-Tier Black-Bordered Table matching Screenshots (126) & (125) */}
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse min-w-[980px] text-[11.5px] text-black bg-white">
+        <table className="w-full border-collapse min-w-[1100px] print:min-w-0 text-[11.5px] text-black bg-white">
           <colgroup>
             <col className="w-[34px]" />
             <col className="w-[106px]" />

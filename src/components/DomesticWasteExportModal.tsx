@@ -505,7 +505,15 @@ export function DomesticWasteExportModal({
 
         {/* Live Exact-Format Spreadsheet Preview (matches Screenshots 126 & 125 verbatim) */}
         <div className="bg-slate-200/75 dark:bg-slate-950/80 p-3 sm:p-5">
-          <div className="print-only-sheet max-h-[46vh] overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm bg-white">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+            <span className="font-semibold">
+              Pratinjau Sheet: {activeSlotObj?.slot.sheetName} ({activeSlotObj?.entries.length ?? 0} baris)
+            </span>
+            <span className="text-slate-500 dark:text-slate-400">
+              ← Geser ke samping untuk melihat seluruh kolom A–L →
+            </span>
+          </div>
+          <div className="print-only-sheet max-h-[46vh] overflow-auto rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm bg-white">
             {activeSlotObj && (
               <DomesticWasteOfficialSheet
                 ref={previewSheetRef}

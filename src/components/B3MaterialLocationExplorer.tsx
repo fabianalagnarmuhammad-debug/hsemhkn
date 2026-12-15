@@ -15,6 +15,7 @@ import {
 import {
   GHS_PICTOGRAM_META,
   OFFICIAL_B3_UNIT_LIST,
+  canonicalizeB3MaterialName,
   isB3InventoryRecord,
 } from '../data/inventoryConfig';
 import type { GhsPictogramKey, HseRecord } from '../types/hse';
@@ -85,7 +86,7 @@ const GHS_BADGE_COLORS: Record<GhsPictogramKey, string> = {
 };
 
 function normalizeMaterialKey(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return canonicalizeB3MaterialName(name).trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 export function B3MaterialLocationExplorer({
@@ -116,7 +117,9 @@ export function B3MaterialLocationExplorer({
 
     for (const rec of b3Records) {
       const inv = rec.inventoryData;
-      const rawName = (inv?.itemName || rec.title || 'Bahan B3').trim();
+      const rawName = canonicalizeB3MaterialName(
+        (inv?.itemName || rec.title || 'Bahan B3').trim()
+      );
       const key = normalizeMaterialKey(rawName);
       const unitName = (inv?.unitLocation || rec.location || 'Unit RS').trim();
       const ghsList: GhsPictogramKey[] =
@@ -196,7 +199,9 @@ export function B3MaterialLocationExplorer({
 
       const itemEntry = {
         record: rec,
-        materialName: (inv?.itemName || rec.title || 'Bahan B3').trim(),
+        materialName: canonicalizeB3MaterialName(
+          (inv?.itemName || rec.title || 'Bahan B3').trim()
+        ),
         activeIngredient: inv?.activeIngredient || '-',
         stockQty: inv?.stockQty ?? rec.numericValue ?? 1,
         stockUnit: inv?.stockUnit || rec.numericUnit || 'Botol',

@@ -613,7 +613,7 @@ export function AparBarcodeScannerModal({
 
         <div className="p-5 space-y-4">
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Arahkan kamera ke kartu gantung <strong>QR A6 APAR, Hydrant, Kotak Emergency, Kotak P3K, Eye Wash/Body Washer, atau Spill Kit B3</strong> atau pindai memakai
+            Arahkan kamera ke kartu <strong>Barcode QR APAR, Hydrant, Kotak Emergency, Kotak P3K, Eye Wash/Body Washer, atau Spill Kit B3</strong> atau pindai memakai
             scanner USB untuk langsung membuka <strong>Kartu Pemeriksaan / Checklist</strong> unit tersebut.
           </p>
 

@@ -1258,10 +1258,14 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                   </div>
 
                   {/* Official 15-Column Matrix Table matching uploaded PDF */}
-                  <div className="overflow-x-auto">
+                  <div className="no-print flex items-center justify-between gap-2 text-[11px] text-slate-500 mb-1">
+                    <span>Matriks Penilaian Risiko (15 Kolom)</span>
+                    <span>← Geser ke samping untuk melihat seluruh kolom →</span>
+                  </div>
+                  <div className="overflow-x-auto pb-2 preview-horizontal-scroll">
                     <table
                       data-excel-filter-ignore="true"
-                      className="w-full min-w-[1260px] border-collapse border border-slate-800 text-[11px] leading-snug text-slate-900"
+                      className="w-full min-w-[1320px] print:min-w-0 border-collapse border border-slate-800 text-[11px] leading-snug text-slate-900"
                     >
                       <thead>
                         <tr className="bg-[#1F4E78] text-white text-center font-bold">

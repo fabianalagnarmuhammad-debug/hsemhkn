@@ -16,6 +16,7 @@ import {
   B3_STOCK_UNITS,
   GHS_PICTOGRAM_META,
   OFFICIAL_B3_UNIT_LIST,
+  canonicalizeB3MaterialName,
   createOfficialB3InventorySeed,
 } from './b3OfficialSeed';
 
@@ -25,6 +26,7 @@ export {
   B3_STOCK_UNITS,
   GHS_PICTOGRAM_META,
   OFFICIAL_B3_UNIT_LIST,
+  canonicalizeB3MaterialName,
   createOfficialB3InventorySeed,
 };
 

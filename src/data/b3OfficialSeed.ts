@@ -136,6 +136,132 @@ const P3K_FORMALIN =
 const P3K_DENTAL_STD =
   'Mata: Bilas dengan air selama 15 menit. Kulit: Lepas pakaian terkontaminasi, segera bilas dengan air dan sabun selama 20 menit. Tertelan: Bersihkan mulut, minum air 240–330 ml. Terhirup: Berbaring, pindahkan ke udara segar.';
 
+/**
+ * Canonical mapping for merging duplicate/synonym/inconsistently-named B3 chemicals
+ * into a single consistent hospital naming standard across tables, explorer, and saved records.
+ */
+const B3_CANONICAL_NAME_MAP: Record<string, string> = {
+  'power lime': 'Power Lime',
+  'hoffman handsoap buble gum': 'Hoffman Handsoap Bubble Gum',
+  'hoffman handsoap bubble gum': 'Hoffman Handsoap Bubble Gum',
+  'ci dezyme': 'CI Dezyme',
+  'rinse aid': 'Rinse Aid',
+  'enzymatic plus': 'Getinge Clean Enzymatic Plus',
+  'getting clean enzymatic plus': 'Getinge Clean Enzymatic Plus',
+  'getinge clean enzymatic plus': 'Getinge Clean Enzymatic Plus',
+  'giga sept': 'Gigasept',
+  'gigasept': 'Gigasept',
+  'gigasept paa': 'Gigasept PAA',
+  'handrub': 'SOS Handrub',
+  'sos handrub': 'SOS Handrub',
+  'oil spray aesculap sterilt': 'Oil Spray Aesculap Sterilit',
+  'oil spray aesculap sterilit': 'Oil Spray Aesculap Sterilit',
+  'lila instrument stain remover': 'Lila Instrument Stain Remover',
+  'alkohol 70%': 'Alkohol 70%',
+  'alcohol 70%': 'Alkohol 70%',
+  'alkohol 96%': 'Alkohol 96%',
+  'alcohol 96%': 'Alkohol 96%',
+  'alcohol 96% vol': 'Alkohol 96%',
+  'alkohol 96% vol': 'Alkohol 96%',
+  'deconex prozyme alka-x (enzymatic alkaline detergent)': 'Deconex Prozyme Alka-X',
+  'deconex prozyme alka-x': 'Deconex Prozyme Alka-X',
+  'frics manual enzyme disinfectant': 'FRICS Manual Enzyme Disinfectant',
+  'alkessi glu': 'Alkessi Glu',
+  'sterlad a 30-day glutaraldehyde': 'Sterlad 30-Day Glutaraldehyde',
+  'sterlad 30-day glutaraldehyde': 'Sterlad 30-Day Glutaraldehyde',
+  'alkessi rinse aid': 'Alkessi Rinse Aid',
+  'florex cairan pembersih lantai': 'Florex Cairan Pembersih Lantai',
+  'gentle gen deterjen tumbuhan': 'Gentle Gen Deterjen Tumbuhan',
+  'dishwashing liquid (prima professionals)': 'Prima Professionals Dishwashing Liquid',
+  'floor cleaner herbal (prima professionals)': 'Prima Professionals Floor Cleaner Herbal',
+  'glass cleaner (xyz)': 'XYZ Glass Cleaner',
+  'xyz glass cleaner': 'XYZ Glass Cleaner',
+  'hand sanitizer prima protect+': 'Prima Protect+ Hand Sanitizer',
+  'pledge furniture spray (lemon clean)': 'Pledge Furniture Spray (Lemon Clean)',
+  'drain opener / oxford chem': 'Drain Cleaner (Oxford Chem)',
+  'drain cleaner / oxford chem': 'Drain Cleaner (Oxford Chem)',
+  'drain cleaner (oxford chem)': 'Drain Cleaner (Oxford Chem)',
+  'oxcunne': 'Oxcunne',
+  'handsoap lemon': 'Handsoap Lemon',
+  'cidex opa solution': 'Cidex OPA Solution',
+  'formalin': 'Formalin',
+  'dermanios': 'Dermanios Scrub',
+  'dermanios scrub': 'Dermanios Scrub',
+  'terralin': 'Terralin',
+  'bayclean': 'Bayclean',
+  'betadine': 'Betadine',
+  'acetone': 'Acetone',
+  'sunlight': 'Sunlight',
+  'flusher rinse': 'Flusher Rinse',
+  'getinge clean': 'Getinge Clean',
+  'aica aibon rq 651': 'Aica Aibon RQ 651',
+  'cat besi': 'Cat Besi',
+  'contac cleaner': 'Contact Cleaner',
+  'contact cleaner': 'Contact Cleaner',
+  'freon r32': 'Freon R32',
+  'freon r32 (tabung)': 'Freon R32',
+  'gas (n-butane)': 'Gas Butana (N-Butane)',
+  'gas butana (n-butane)': 'Gas Butana (N-Butane)',
+  'grease': 'Grease',
+  'lem pipa': 'Lem Pipa',
+  'r-410a': 'Freon R-410A',
+  'freon r-410a': 'Freon R-410A',
+  'r-407c': 'Freon R-407C',
+  'freon r-407c': 'Freon R-407C',
+  'sealant': 'Sealant',
+  'wd': 'WD-40',
+  'wd-40': 'WD-40',
+  'biosolar': 'Biosolar',
+  'spirtus': 'Spiritus',
+  'spiritus': 'Spiritus',
+  'ds diluent': 'DS Diluent',
+  'o2 oksigen': 'Oksigen Medis (O2)',
+  'oksigen medis (o2)': 'Oksigen Medis (O2)',
+  'udara tekan': 'Udara Tekan Medis',
+  'udara tekan medis': 'Udara Tekan Medis',
+  'aquaproof': 'Aquaproof',
+  'birlasulf sm': 'Birlasulf SM',
+  'h2o2 (hydrogen peroxide)': 'Hydrogen Peroxide (H2O2)',
+  'hydrogen peroxide h2o2': 'Hydrogen Peroxide (H2O2)',
+  'hydrogen peroxide (h2o2)': 'Hydrogen Peroxide (H2O2)',
+  'h2o2': 'Hydrogen Peroxide (H2O2)',
+  'hydrogen peroxide h2o2 50%': 'Hydrogen Peroxide (H2O2) 50%',
+  'hydrogen peroxide (h2o2) 50%': 'Hydrogen Peroxide (H2O2) 50%',
+  'asam asetat': 'Asam Asetat',
+  'hydrochloric acid 32%': 'Hydrochloric Acid (HCl) 32%',
+  'hydrochloric acid (hcl) 32%': 'Hydrochloric Acid (HCl) 32%',
+  'nuvet plus 600 ec': 'Nuvet Plus 600 EC',
+  'k-othrine 25 ec': 'K-Othrine 25 EC',
+  'quickbayt 10 wg': 'Quickbayt 10 WG',
+  'maxforce quantum 0.03 rb': 'Maxforce Quantum 0.03 RB',
+  'maxforce forte 0.05 gel': 'Maxforce Forte 0.05 Gel',
+  'odex': 'Odex',
+  'wipol': 'Wipol',
+  'alproject': 'Alproject',
+  'pro solid super yellow / pro dental': 'Pro Solid Super Yellow (Pro Dental)',
+  'pro solid super yellow (pro dental)': 'Pro Solid Super Yellow (Pro Dental)',
+};
+
+export function canonicalizeB3MaterialName(rawName: string): string {
+  const cleaned = rawName.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return '';
+  const lookupKey = cleaned
+    .toLowerCase()
+    .replace(/[®™]/g, '')
+    .replace(/\s*[–—-]\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Also try with hyphen preserved for codes like R-410A, WD-40, Alka-X, 30-Day
+  const hyphenKey = cleaned
+    .toLowerCase()
+    .replace(/[®™]/g, '')
+    .replace(/\s*[–—]\s*/g, ' ')
+    .replace(/\s+-\s+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return B3_CANONICAL_NAME_MAP[hyphenKey] ?? B3_CANONICAL_NAME_MAP[lookupKey] ?? cleaned;
+}
+
 const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
   power_lime: {
     name: 'Power Lime',
@@ -149,7 +275,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_POWER_LIME,
   },
   hoffman_handsoap: {
-    name: 'Hoffman Handsoap Buble Gum',
+    name: 'Hoffman Handsoap Bubble Gum',
     activeIngredient: 'Surfactant, Antibakteri, Sodium Chloride',
     usage: 'Sebagai Cairan Pencuci / Pembersih Tangan',
     ghs: ['exclamation'],
@@ -1692,7 +1818,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     items: [
       { profile: 'ci_dezyme', qty: 5, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'rinse_aid', qty: 8, satuan: 'Deligen', expiry: 'Feb 2027' },
-      { profile: 'enzymatic_plus', qty: 8, satuan: 'Deligen', expiry: 'Feb 2027' },
+      { profile: 'enzymatic_plus', qty: 9, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'giga_sept', qty: 1, satuan: 'Tube', expiry: 'Feb 2027' },
       { profile: 'handrub_cssd', qty: 8, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'oil_spray_aesculap', qty: 3, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -1708,7 +1834,6 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
       { profile: 'frics_dtt', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'alkessi_cleanzyme', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'alkessi_rinse_aid', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
-      { profile: 'getting_clean_enzymatic', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
     ],
   },
   {
@@ -1807,7 +1932,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     pic: 'PIC Aerofood ACS Lantai 9',
     storageContainer: 'Rak Kimia Dapur ACS Lt 9 (Terpisah dari Bahan Makanan + MSDS)',
     items: [
-      { profile: 'drain_opener_oxford', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
+      { profile: 'drain_cleaner_oxford', qty: 4, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'oxfruits_veggies', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'oxcut_clean', qty: 2, satuan: 'Pack', expiry: 'Feb 2027' },
       { profile: 'oxgrease_cutter', qty: 5, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1817,7 +1942,6 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
       { profile: 'oxcunne', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'handsoap_lemon', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'ox_dsf', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
-      { profile: 'drain_cleaner_oxford', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'b29', qty: 1, satuan: 'Botol', expiry: 'Feb 2027' },
     ],
   },
@@ -1827,7 +1951,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     pic: 'PIC Gudang Aerofood ACS',
     storageContainer: 'Gudang Kimia ACS Basement · Palet Secondary Containment',
     items: [
-      { profile: 'drain_opener_oxford', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
+      { profile: 'drain_cleaner_oxford', qty: 4, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'oxfruits_veggies', qty: 5, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'oxcut_clean', qty: 2, satuan: 'Pack', expiry: 'Feb 2027' },
       { profile: 'oxgrease_cutter', qty: 7, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1837,7 +1961,6 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
       { profile: 'oxcunne', qty: 7, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'handsoap_lemon', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'ox_dsf', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
-      { profile: 'drain_cleaner_oxford', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
     ],
   },
   {
@@ -1941,7 +2064,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
       { profile: 'r407c', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'biosolar', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'adl_insulflex', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
-      { profile: 'freon_r32', qty: 2, satuan: 'Tabung', expiry: 'Feb 2026', nameOverride: 'FREON R32 (Tabung)' },
+      { profile: 'freon_r32', qty: 2, satuan: 'Tabung', expiry: 'Feb 2026' },
     ],
   },
   {
@@ -2146,7 +2269,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
       { profile: 'formalin', qty: 2, satuan: 'Galon', expiry: 'Feb 2027' },
       { profile: 'gigasept_paa', qty: 3, satuan: 'Galon', expiry: 'Feb 2027' },
       { profile: 'gigazyme', qty: 3, satuan: 'Galon', expiry: 'Feb 2027' },
-      { profile: 'h2o2', qty: 2, satuan: 'Botol', expiry: 'Feb 2027', nameOverride: 'Hydrogen Peroxide H2O2' },
+      { profile: 'h2o2', qty: 2, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'sos_handrub', qty: 20, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'dermanios_scrub', qty: 120, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'terralin', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2182,7 +2305,7 @@ export function createOfficialB3InventorySeed(): HseRecord[] {
   for (const section of OFFICIAL_B3_SECTIONS) {
     section.items.forEach((entry, idx) => {
       const profile = CHEMICAL_PROFILES[entry.profile];
-      const itemName = entry.nameOverride ?? profile.name;
+      const itemName = canonicalizeB3MaterialName(entry.nameOverride ?? profile.name);
       const itemNum = String(idx + 1).padStart(2, '0');
       const code = `MHKN-B3-${section.codePrefix}-${itemNum}`;
       const id = `rec-inv-b3-${String(seq).padStart(3, '0')}`;

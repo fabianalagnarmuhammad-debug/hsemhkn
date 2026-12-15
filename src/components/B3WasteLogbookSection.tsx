@@ -249,7 +249,8 @@ export function B3WasteLogbookSection({
   const [singleKeterangan, setSingleKeterangan] = useState<string>('');
   const [savingInput, setSavingInput] = useState(false);
 
-  // Pickup modal state
+  // Pickup modal & quick table-selection state
+  const [tableSelectedPendingIds, setTableSelectedPendingIds] = useState<Set<string>>(new Set());
   const [pickupSelectedIds, setPickupSelectedIds] = useState<Set<string>>(new Set());
   const [pickupDate, setPickupDate] = useState<string>(() => getTodayIso());
   const [pickupTransporter, setPickupTransporter] = useState<string>(DEFAULT_B3_TRANSPORTER);
@@ -340,6 +341,17 @@ export function B3WasteLogbookSection({
         .filter((e) => !e.tanggalKeluar)
         .sort((a, b) => a.tanggalMasuk.localeCompare(b.tanggalMasuk)),
     [entries]
+  );
+
+  const totalPendingKg = useMemo(
+    () =>
+      roundB3Kg(
+        pendingEntries.reduce(
+          (sum, e) => sum + (e.sisaTpsKg ?? e.jumlahKg ?? tonToKg(e.jumlahTon || 0)),
+          0
+        )
+      ),
+    [pendingEntries]
   );
 
   const nearestDeadline = useMemo(() => {
@@ -639,9 +651,14 @@ export function B3WasteLogbookSection({
     }
   };
 
-  // Handler: Open Pickup Modal
-  const openPickupModal = () => {
-    setPickupSelectedIds(new Set(pendingEntries.map((e) => e.id)));
+  // Handler: Open Pickup Modal (supports 1-click single row, selected rows, or all pending TPS entries)
+  const openPickupModal = (presetIds?: string[]) => {
+    const validPendingIds = new Set(pendingEntries.map((e) => e.id));
+    const initialIds =
+      presetIds && presetIds.length > 0
+        ? presetIds.filter((id) => validPendingIds.has(id))
+        : pendingEntries.map((e) => e.id);
+    setPickupSelectedIds(new Set(initialIds));
     setPickupDate(getTodayIso());
     setPickupTransporter(DEFAULT_B3_TRANSPORTER);
     const todaySlug = getTodayIso().replace(/-/g, '');
@@ -661,6 +678,16 @@ export function B3WasteLogbookSection({
     [pendingEntries, pickupSelectedIds]
   );
 
+  const visiblePendingEntries = useMemo(
+    () => filteredEntries.filter((e) => !e.tanggalKeluar),
+    [filteredEntries]
+  );
+
+  const activeTableSelectedIds = useMemo(() => {
+    const pendingSet = new Set(pendingEntries.map((e) => e.id));
+    return Array.from(tableSelectedPendingIds).filter((id) => pendingSet.has(id));
+  }, [pendingEntries, tableSelectedPendingIds]);
+
   const handleSubmitPickup = async () => {
     if (pickupSelectedIds.size === 0) return;
     setSavingPickup(true);
@@ -675,9 +702,14 @@ export function B3WasteLogbookSection({
         keterangan: pickupKeterangan.trim() || undefined,
       });
       setPickupModalOpen(false);
+      setTableSelectedPendingIds((prev) => {
+        const next = new Set(prev);
+        pickupSelectedIds.forEach((id) => next.delete(id));
+        return next;
+      });
       setBanner({
         type: 'ok',
-        text: `Pengangkutan dicatat untuk ${pickupSelectedIds.size} baris limbah B3 (${formatTonId(kgToTon(selectedPickupTotalKg), true)} Ton) · Manifest ${pickupManifest.trim() || 'tercatat'}.`,
+        text: `Sudah ditandai diangkut: ${pickupSelectedIds.size} baris limbah B3 (${formatTonId(kgToTon(selectedPickupTotalKg), true)} Ton) · Tgl Keluar ${formatIsoToB3ShortDate(pickupDate)}.`,
       });
     } catch (err) {
       setBanner({
@@ -801,11 +833,11 @@ export function B3WasteLogbookSection({
 
             <button
               type="button"
-              onClick={openPickupModal}
+              onClick={() => openPickupModal()}
               className="h-9 px-3 rounded-xl border border-emerald-600/40 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Truck className="w-3.5 h-3.5" />
-              <span>Catat Pengangkutan ({pendingEntries.length})</span>
+              <span>Tandai Sudah Diangkut ({pendingEntries.length})</span>
             </button>
 
             <button
@@ -1039,12 +1071,70 @@ export function B3WasteLogbookSection({
             </div>
           </div>
 
+          {/* Contextual Quick Pickup Bar for Pending Waste in TPS */}
+          {pendingEntries.length > 0 && (
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-200">
+                <Truck className="w-4 h-4 text-[#00A651] shrink-0" />
+                <span>
+                  <strong>{pendingEntries.length} catatan limbah B3</strong> sedang tersimpan di TPS (
+                  <strong>{formatB3KgId(totalPendingKg, true)} Kg</strong> /{' '}
+                  <strong>{formatTonId(kgToTon(totalPendingKg), true)} Ton</strong>) menunggu pengangkutan pihak ketiga.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {activeTableSelectedIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openPickupModal(activeTableSelectedIds)}
+                    className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003F7D] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Tandai {activeTableSelectedIds.length} Terpilih Diangkut</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => openPickupModal()}
+                  className="h-8 px-3 rounded-lg bg-[#00A651] hover:bg-[#008C45] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Truck className="w-3.5 h-3.5" />
+                  <span>Tandai Semua di TPS Sudah Diangkut</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Data Table */}
           <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-xs">
+            <table className="w-full min-w-[1040px] text-xs">
               <thead>
                 <tr className="bg-slate-800 text-white">
-                  <th className="px-2.5 py-2.5 text-center font-bold w-10">No</th>
+                  <th className="px-2.5 py-2.5 text-center font-bold w-10">
+                    {visiblePendingEntries.length > 0 ? (
+                      <input
+                        type="checkbox"
+                        aria-label="Pilih semua baris yang masih di TPS"
+                        title="Pilih semua baris di TPS untuk ditandai diangkut"
+                        checked={
+                          visiblePendingEntries.length > 0 &&
+                          visiblePendingEntries.every((e) => tableSelectedPendingIds.has(e.id))
+                        }
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setTableSelectedPendingIds(
+                              new Set(visiblePendingEntries.map((item) => item.id))
+                            );
+                          } else {
+                            setTableSelectedPendingIds(new Set());
+                          }
+                        }}
+                        className="rounded border-slate-400 text-[#00A651] cursor-pointer"
+                      />
+                    ) : (
+                      'No'
+                    )}
+                  </th>
                   <th className="px-3 py-2.5 text-left font-bold whitespace-nowrap">Tgl Masuk</th>
                   <th className="px-3 py-2.5 text-left font-bold">Jenis Limbah B3</th>
                   <th className="px-3 py-2.5 text-left font-bold">Sumber Limbah</th>
@@ -1055,7 +1145,7 @@ export function B3WasteLogbookSection({
                     Keluar TPS &amp; Manifest
                   </th>
                   <th className="px-3 py-2.5 text-left font-bold">Petugas &amp; Paraf</th>
-                  <th className="px-2.5 py-2.5 text-center font-bold w-20">Aksi</th>
+                  <th className="px-2.5 py-2.5 text-center font-bold w-24">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -1069,92 +1159,131 @@ export function B3WasteLogbookSection({
                     </td>
                   </tr>
                 ) : (
-                  filteredEntries.map((entry, idx) => (
-                    <tr
-                      key={entry.id}
-                      className="bg-white dark:bg-slate-900/40 hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                    >
-                      <td className="px-2.5 py-2 text-center font-bold text-slate-400">
-                        {idx + 1}
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap font-semibold">
-                        {formatIsoToB3ShortDate(entry.tanggalMasuk)}
-                      </td>
-                      <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
-                        {entry.jenisLimbah}
-                      </td>
-                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
-                        {entry.sumberLimbah}
-                      </td>
-                      <td className="px-3 py-2 text-right font-bold tabular-nums">
-                        {formatB3KgId(entry.jumlahKg, true)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
-                        {formatTonId(entry.jumlahTon, true)}
-                      </td>
-                      <td className="px-3 py-2 text-center whitespace-nowrap">
-                        <span className="font-semibold">
-                          {formatIsoToB3ShortDate(entry.maksSimpanTanggal)}
-                        </span>
-                        <span className="block text-[10px] text-slate-400">
-                          +{entry.maksSimpanHari} hari
-                        </span>
-                      </td>
-                      <td className="px-3 py-2">
-                        {entry.tanggalKeluar ? (
-                          <div className="space-y-0.5">
-                            <div className="font-bold text-[#008C45] dark:text-emerald-400">
-                              {formatIsoToB3ShortDate(entry.tanggalKeluar)} ·{' '}
-                              {entry.tujuanPenyerahan || DEFAULT_B3_TRANSPORTER}
-                            </div>
-                            {entry.nomorManifest && (
-                              <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                                Manifest: {entry.nomorManifest}
+                  filteredEntries.map((entry, idx) => {
+                    const isPending = !entry.tanggalKeluar;
+                    const isChecked = isPending && tableSelectedPendingIds.has(entry.id);
+                    return (
+                      <tr
+                        key={entry.id}
+                        className={`${
+                          isChecked
+                            ? 'bg-emerald-50/60 dark:bg-emerald-950/25'
+                            : 'bg-white dark:bg-slate-900/40'
+                        } hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                      >
+                        <td className="px-2.5 py-2 text-center font-bold text-slate-400">
+                          {isPending ? (
+                            <input
+                              type="checkbox"
+                              aria-label={`Pilih ${entry.jenisLimbah} ${entry.sumberLimbah}`}
+                              checked={isChecked}
+                              onChange={() => {
+                                setTableSelectedPendingIds((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(entry.id)) next.delete(entry.id);
+                                  else next.add(entry.id);
+                                  return next;
+                                });
+                              }}
+                              className="rounded border-slate-300 text-[#00A651] cursor-pointer"
+                            />
+                          ) : (
+                            idx + 1
+                          )}
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap font-semibold">
+                          {formatIsoToB3ShortDate(entry.tanggalMasuk)}
+                        </td>
+                        <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
+                          {entry.jenisLimbah}
+                        </td>
+                        <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
+                          {entry.sumberLimbah}
+                        </td>
+                        <td className="px-3 py-2 text-right font-bold tabular-nums">
+                          {formatB3KgId(entry.jumlahKg, true)}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
+                          {formatTonId(entry.jumlahTon, true)}
+                        </td>
+                        <td className="px-3 py-2 text-center whitespace-nowrap">
+                          <span className="font-semibold">
+                            {formatIsoToB3ShortDate(entry.maksSimpanTanggal)}
+                          </span>
+                          <span className="block text-[10px] text-slate-400">
+                            +{entry.maksSimpanHari} hari
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {entry.tanggalKeluar ? (
+                            <div className="space-y-0.5">
+                              <div className="font-bold text-[#008C45] dark:text-emerald-400 inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>
+                                  {formatIsoToB3ShortDate(entry.tanggalKeluar)} ·{' '}
+                                  {entry.tujuanPenyerahan || DEFAULT_B3_TRANSPORTER}
+                                </span>
                               </div>
+                              {entry.nomorManifest && (
+                                <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                  Manifest: {entry.nomorManifest}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
+                                Di TPS ({formatB3KgId(entry.sisaTpsKg ?? entry.jumlahKg, true)} Kg)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openPickupModal([entry.id])}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#00A651] hover:bg-[#008C45] text-white text-[10.5px] font-bold transition-colors cursor-pointer shadow-2xs"
+                                title="Tandai limbah B3 ini sudah diangkut transporter pihak ketiga"
+                              >
+                                <Truck className="w-3 h-3" />
+                                <span>Tandai Diangkut</span>
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-slate-700 dark:text-slate-200">
+                              {entry.petugas}
+                            </span>
+                            {entry.petugasParaf && (
+                              <img
+                                src={entry.petugasParaf}
+                                alt={`Paraf ${entry.petugas}`}
+                                className="h-6 w-12 object-contain rounded border border-slate-200 bg-white px-0.5"
+                              />
                             )}
                           </div>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
-                            Di TPS ({formatB3KgId(entry.sisaTpsKg ?? entry.jumlahKg, true)} Kg)
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">
-                            {entry.petugas}
-                          </span>
-                          {entry.petugasParaf && (
-                            <img
-                              src={entry.petugasParaf}
-                              alt={`Paraf ${entry.petugas}`}
-                              className="h-6 w-12 object-contain rounded border border-slate-200 bg-white px-0.5"
-                            />
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-2.5 py-2 text-center">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(entry)}
-                            aria-label="Edit baris"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#0054A6] hover:bg-sky-50 dark:hover:bg-sky-950/40 cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void onDeleteEntry(entry.id)}
-                            aria-label="Hapus baris"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td className="px-2.5 py-2 text-center">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(entry)}
+                              aria-label="Edit baris"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#0054A6] hover:bg-sky-50 dark:hover:bg-sky-950/40 cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void onDeleteEntry(entry.id)}
+                              aria-label="Hapus baris"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -1681,11 +1810,11 @@ export function B3WasteLogbookSection({
                 <Truck className="w-5 h-5 text-[#00A651]" />
                 <div>
                   <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                    Catat Pengangkutan Limbah B3 (Keluar TPS)
+                    Tandai Limbah B3 Sudah Diangkut (Keluar TPS)
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Pilih baris limbah B3 di TPS yang diangkut transporter — otomatis tergabung
-                    pada kolom Keluar &amp; Manifest di Excel.
+                    Centang baris limbah B3 di TPS yang sudah diangkut transporter — otomatis masuk
+                    kolom Keluar &amp; Manifest dengan rapi saat ditarik ke Excel.
                   </p>
                 </div>
               </div>
@@ -1730,13 +1859,13 @@ export function B3WasteLogbookSection({
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                    Nomor Manifest (Festronik)
+                    Nomor Manifest (Festronik · Opsional)
                   </label>
                   <input
                     type="text"
                     value={pickupManifest}
                     onChange={(e) => setPickupManifest(e.target.value)}
-                    placeholder="Contoh: HLO20261214-1288"
+                    placeholder="Contoh: HLO20261214-1288 (boleh kosong)"
                     className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
                   />
                 </div>
@@ -1864,9 +1993,10 @@ export function B3WasteLogbookSection({
                   type="button"
                   disabled={savingPickup || pickupSelectedIds.size === 0}
                   onClick={() => void handleSubmitPickup()}
-                  className="h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008C45] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                  className="h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008C45] disabled:opacity-50 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  {savingPickup ? 'Menyimpan...' : 'Simpan Pengangkutan'}
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{savingPickup ? 'Menyimpan...' : 'Konfirmasi Sudah Diangkut'}</span>
                 </button>
               </div>
             </div>

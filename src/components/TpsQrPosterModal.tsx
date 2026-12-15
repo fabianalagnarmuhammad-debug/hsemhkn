@@ -14,7 +14,7 @@ import {
 import { getTpsQrInputUrl } from '../utils/domesticWasteOfficers';
 import { downloadPdfFromPreviewElement, resolvePngLogoDataUrl } from '../utils/exportHelpers';
 import { K3LogoMark } from './A6HangingBarcodeCardModal';
-import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import { OFFICIAL_MAYAPADA_DARK_LOGO_URL } from './MayapadaLogo';
 
 interface TpsQrPosterModalProps {
   open: boolean;
@@ -33,7 +33,7 @@ export function TpsQrPosterModal({
   const [targetUrl, setTargetUrl] = useState<string>(defaultUrl);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [resolvedLogoUrl, setResolvedLogoUrl] = useState<string>(
-    customLogoUrl || OFFICIAL_MAYAPADA_LOGO_URL
+    customLogoUrl || OFFICIAL_MAYAPADA_DARK_LOGO_URL
   );
   const [copied, setCopied] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -46,7 +46,7 @@ export function TpsQrPosterModal({
 
   useEffect(() => {
     let active = true;
-    const src = customLogoUrl || OFFICIAL_MAYAPADA_LOGO_URL;
+    const src = customLogoUrl || OFFICIAL_MAYAPADA_DARK_LOGO_URL;
     resolvePngLogoDataUrl(src).then((png) => {
       if (active) setResolvedLogoUrl(png);
     });
@@ -162,24 +162,21 @@ export function TpsQrPosterModal({
             >
               {/* Top Brand Banner */}
               <div className="bg-gradient-to-r from-[#00356B] via-[#0054A6] to-[#008C45] px-5 py-4 text-white">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="bg-white rounded-lg px-2.5 py-1.5 inline-flex items-center gap-2">
-                    <img
-                      src={resolvedLogoUrl}
-                      alt="Mayapada Hospital Kuningan"
-                      className="h-7 w-auto object-contain"
-                    />
-                    <span className="h-5 w-px bg-slate-200" />
-                    <K3LogoMark className="w-7 h-7 shrink-0" />
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-bold tracking-wider uppercase text-sky-100">
-                      Unit Lingkungan &amp; HSE
-                    </p>
-                    <p className="text-xs font-bold text-white">TPS Sampah Domestik</p>
-                  </div>
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-white/20">
+                  <img
+                    src={resolvedLogoUrl}
+                    alt="Mayapada Hospital Kuningan"
+                    className="h-8 w-auto max-w-[165px] object-contain"
+                  />
+                  <K3LogoMark white className="w-8 h-8 shrink-0" />
                 </div>
-                <h4 className="mt-3 text-lg font-extrabold tracking-tight leading-snug text-white">
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-bold tracking-wider uppercase text-sky-100">
+                    Unit Lingkungan &amp; HSE
+                  </p>
+                  <p className="text-xs font-bold text-white">TPS Sampah Domestik</p>
+                </div>
+                <h4 className="mt-2 text-lg font-extrabold tracking-tight leading-snug text-white">
                   SCAN QR UNTUK INPUT LOG BOOK SAMPAH DOMESTIK
                 </h4>
               </div>

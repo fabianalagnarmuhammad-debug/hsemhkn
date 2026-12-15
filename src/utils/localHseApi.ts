@@ -17,6 +17,7 @@ import {
   roundTon,
   tonToKg,
 } from '../data/b3WasteLogbookSeed';
+import { canonicalizeB3MaterialName } from '../data/b3OfficialSeed';
 import { createInitialEvacuationEquipmentSeed } from '../data/evacuationEquipmentSeed';
 import { createInitialEyeWashSeed } from '../data/eyeWashSeed';
 import { MODULE_MAP } from '../data/flowchartCatalog';
@@ -271,6 +272,47 @@ function loadStore(): PersistedHseStore {
         if (cssdPcraSeed && !hydrated.records.some((r) => r.id === 'rec-pcra-cssd-2025')) {
           hydrated.records = [cssdPcraSeed, ...hydrated.records];
         }
+        // Normalize & merge duplicate B3 chemical names across persisted inventory_b3 records
+        const b3DedupeIndex = new Map<string, number>();
+        const normalizedRecords: HseRecord[] = [];
+        for (const rec of hydrated.records) {
+          if (rec.inventoryData?.kind === 'inventory_b3') {
+            const canonicalName = canonicalizeB3MaterialName(
+              rec.inventoryData.itemName || rec.title
+            );
+            const unitKey = `${(rec.location || rec.inventoryData.unitLocation || '').trim().toLowerCase()}||${canonicalName.toLowerCase()}||${(rec.inventoryData.stockUnit || rec.numericUnit || '').trim().toLowerCase()}`;
+            const existingIdx = b3DedupeIndex.get(unitKey);
+            if (existingIdx !== undefined) {
+              const target = normalizedRecords[existingIdx];
+              const mergedQty =
+                (target.inventoryData?.stockQty ?? target.numericValue ?? 0) +
+                (rec.inventoryData.stockQty ?? rec.numericValue ?? 0);
+              normalizedRecords[existingIdx] = {
+                ...target,
+                numericValue: mergedQty,
+                inventoryData: target.inventoryData
+                  ? { ...target.inventoryData, stockQty: mergedQty }
+                  : target.inventoryData,
+              };
+              continue;
+            }
+            const updatedRec: HseRecord = {
+              ...rec,
+              title: canonicalName,
+              reportTitle: `Daftar B3 2026 (${rec.location}) — ${canonicalName}`,
+              inventoryData: {
+                ...rec.inventoryData,
+                itemName: canonicalName,
+              },
+            };
+            b3DedupeIndex.set(unitKey, normalizedRecords.length);
+            normalizedRecords.push(updatedRec);
+          } else {
+            normalizedRecords.push(rec);
+          }
+        }
+        hydrated.records = normalizedRecords;
+
         const expirySync = syncAparExpiryNotificationList(
           hydrated.aparUnits ?? [],
           hydrated.notifications

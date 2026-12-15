@@ -40,6 +40,7 @@ import {
   SPILL_KIT_STANDARD_CONTENTS,
   SPILL_KIT_TYPES,
   buildInventoryMonitoringRows,
+  canonicalizeB3MaterialName,
   createSpillKitBoxContents,
   isB3InventoryRecord,
   isSpillKitInventoryRecord,
@@ -487,12 +488,13 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
             : 'Sedang';
       setSubmitting(true);
       setFormError('');
+      const canonicalItemName = canonicalizeB3MaterialName(itemName.trim());
       try {
         await onCreateRecord({
           moduleId: 'ling_inventaris',
           subCategory: INVENTORY_B3_SUBCATEGORY,
-          title: `${itemName.trim()} — ${resolvedLocation}`,
-          reportTitle: `Daftar B3 MHKN 2026 — ${itemName.trim()} (${resolvedLocation})`,
+          title: `${canonicalItemName} — ${resolvedLocation}`,
+          reportTitle: `Daftar B3 MHKN 2026 — ${canonicalItemName} (${resolvedLocation})`,
           location: resolvedLocation,
           date: new Date().toISOString().slice(0, 10),
           dueDate: expiryDate.trim() || undefined,
@@ -511,7 +513,7 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
             category: 'B3',
             b3Category: b3Category.trim() || 'KIMIA (CHEMICAL)',
             assetCode: assetCode.trim().toUpperCase(),
-            itemName: itemName.trim(),
+            itemName: canonicalItemName,
             unitLocation: resolvedLocation,
             activeIngredient: activeIngredient.trim() || undefined,
             usage: usage.trim() || undefined,
@@ -737,7 +739,7 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
                         </td>
                         <td className="py-3 px-3 align-top">
                           <div className="font-semibold text-slate-900 dark:text-slate-100 leading-snug">
-                            {d?.itemName || rec.title}
+                            {canonicalizeB3MaterialName(d?.itemName || rec.title)}
                           </div>
                           <div className="font-mono text-[10px] text-[#0054A6] dark:text-sky-400 mt-0.5">
                             {d?.assetCode || rec.code}
@@ -1705,7 +1707,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
             <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0054A6] dark:text-sky-400">
               {summary.total}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Dilengkapi Barcode A6</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Dilengkapi Barcode QR</p>
           </div>
           <div className={`rounded-xl border p-4 ${surface}`}>
             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -1895,7 +1897,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                               <button
                                 type="button"
                                 onClick={() => onOpenBarcodeLabel(rec)}
-                                title="Cetak / Unduh Barcode A6"
+                                title="Cetak / Unduh Barcode QR"
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-800 text-[#0054A6] dark:text-sky-300 hover:bg-[#0054A6]/10 text-[11px] font-semibold cursor-pointer"
                               >
                                 <Barcode className="w-3.5 h-3.5" />
@@ -2337,7 +2339,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                       className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Barcode className="w-4 h-4" />
-                      Lihat &amp; Cetak Barcode A6
+                      Lihat &amp; Cetak Barcode QR
                     </button>
                   )}
                 </div>

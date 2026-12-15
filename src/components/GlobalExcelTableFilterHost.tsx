@@ -400,6 +400,8 @@ export function GlobalExcelTableFilterHost() {
   const statesRef = useRef<WeakMap<HTMLTableElement, TableFilterState>>(new WeakMap());
   const trackedTablesRef = useRef<Set<HTMLTableElement>>(new Set());
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const observerRef = useRef<MutationObserver | null>(null);
+  const isApplyingRef = useRef(false);
 
   const [activeDropdown, setActiveDropdown] = useState<ActiveDropdownState | null>(null);
   const [searchInput, setSearchInput] = useState('');
@@ -447,12 +449,23 @@ export function GlobalExcelTableFilterHost() {
       }
     }
 
-    setStatusSnapshot({
-      activeTables,
-      activeFilterCols,
-      activeSorts,
-      visibleRows,
-      totalRows,
+    setStatusSnapshot((prev) => {
+      if (
+        prev.activeTables === activeTables &&
+        prev.activeFilterCols === activeFilterCols &&
+        prev.activeSorts === activeSorts &&
+        prev.visibleRows === visibleRows &&
+        prev.totalRows === totalRows
+      ) {
+        return prev;
+      }
+      return {
+        activeTables,
+        activeFilterCols,
+        activeSorts,
+        visibleRows,
+        totalRows,
+      };
     });
   }, []);
 
@@ -507,40 +520,75 @@ export function GlobalExcelTableFilterHost() {
       const { dataGroups, footerRows } = getLogicalRowGroups(tbody);
 
       // Stamp original row order indices once so reset restores exact source ordering
+      const hasMergedRowSpan = Array.from(tbody.querySelectorAll(':scope > tr > td[rowspan], :scope > tr > th[rowspan]')).some(
+        (cell) => Number(cell.getAttribute('rowspan') || '1') > 1
+      );
+
       dataGroups.forEach((group, idx) => {
         if (!group.primary.dataset.excelOrigIdx) {
           group.primary.dataset.excelOrigIdx = String(idx);
         }
       });
 
-      // 1. Apply sorting (only reorder DOM nodes when sort is active or restoring order)
-      if (state.sort) {
-        const { colIndex, dir } = state.sort;
-        const sorted = [...dataGroups].sort((a, b) => {
-          const valA = getRowCellTextAtVisualCol(a.primary, colIndex);
-          const valB = getRowCellTextAtVisualCol(b.primary, colIndex);
-          const cmp = compareExcelValues(valA, valB, dir);
-          if (cmp !== 0) return cmp;
-          return Number(a.primary.dataset.excelOrigIdx || 0) - Number(b.primary.dataset.excelOrigIdx || 0);
-        });
+      const applyRowOrderSafely = (orderedRows: HTMLTableRowElement[]) => {
+        const currentRows = Array.from(tbody.children);
+        if (
+          currentRows.length === orderedRows.length &&
+          currentRows.every((node, i) => node === orderedRows[i])
+        ) {
+          return; // Already in exact target order — perform ZERO DOM writes!
+        }
 
-        sorted.forEach((group) => {
-          tbody.appendChild(group.primary);
-          group.companions.forEach((c) => tbody.appendChild(c));
-        });
-        footerRows.forEach((fr) => tbody.appendChild(fr));
-        table.dataset.excelWasSorted = 'true';
-      } else if (table.dataset.excelWasSorted === 'true') {
-        const restored = [...dataGroups].sort(
-          (a, b) =>
-            Number(a.primary.dataset.excelOrigIdx || 0) - Number(b.primary.dataset.excelOrigIdx || 0)
-        );
-        restored.forEach((group) => {
-          tbody.appendChild(group.primary);
-          group.companions.forEach((c) => tbody.appendChild(c));
-        });
-        footerRows.forEach((fr) => tbody.appendChild(fr));
-        delete table.dataset.excelWasSorted;
+        const prevApplying = isApplyingRef.current;
+        isApplyingRef.current = true;
+        try {
+          const frag = document.createDocumentFragment();
+          for (const row of orderedRows) {
+            frag.appendChild(row);
+          }
+          tbody.appendChild(frag);
+        } finally {
+          observerRef.current?.takeRecords();
+          isApplyingRef.current = prevApplying;
+        }
+      };
+
+      // 1. Apply sorting (skip DOM reordering on tables with multi-row rowspan cells)
+      if (!hasMergedRowSpan) {
+        if (state.sort) {
+          const { colIndex, dir } = state.sort;
+          const sorted = [...dataGroups].sort((a, b) => {
+            const valA = getRowCellTextAtVisualCol(a.primary, colIndex);
+            const valB = getRowCellTextAtVisualCol(b.primary, colIndex);
+            const cmp = compareExcelValues(valA, valB, dir);
+            if (cmp !== 0) return cmp;
+            return Number(a.primary.dataset.excelOrigIdx || 0) - Number(b.primary.dataset.excelOrigIdx || 0);
+          });
+
+          const desiredOrder: HTMLTableRowElement[] = [];
+          for (const group of sorted) {
+            desiredOrder.push(group.primary);
+            for (const c of group.companions) desiredOrder.push(c);
+          }
+          for (const fr of footerRows) desiredOrder.push(fr);
+
+          applyRowOrderSafely(desiredOrder);
+          table.dataset.excelWasSorted = 'true';
+        } else if (table.dataset.excelWasSorted === 'true') {
+          const restored = [...dataGroups].sort(
+            (a, b) =>
+              Number(a.primary.dataset.excelOrigIdx || 0) - Number(b.primary.dataset.excelOrigIdx || 0)
+          );
+          const desiredOrder: HTMLTableRowElement[] = [];
+          for (const group of restored) {
+            desiredOrder.push(group.primary);
+            for (const c of group.companions) desiredOrder.push(c);
+          }
+          for (const fr of footerRows) desiredOrder.push(fr);
+
+          applyRowOrderSafely(desiredOrder);
+          delete table.dataset.excelWasSorted;
+        }
       }
 
       // 2. Apply column filters safely via data attribute (never detaches React nodes)
@@ -562,12 +610,22 @@ export function GlobalExcelTableFilterHost() {
         }
 
         if (matchesAll) {
-          group.primary.removeAttribute('data-excel-hidden');
-          group.companions.forEach((c) => c.removeAttribute('data-excel-hidden'));
+          if (group.primary.hasAttribute('data-excel-hidden')) {
+            group.primary.removeAttribute('data-excel-hidden');
+          }
+          group.companions.forEach((c) => {
+            if (c.hasAttribute('data-excel-hidden')) c.removeAttribute('data-excel-hidden');
+          });
           visibleCount += 1;
         } else {
-          group.primary.setAttribute('data-excel-hidden', 'true');
-          group.companions.forEach((c) => c.setAttribute('data-excel-hidden', 'true'));
+          if (group.primary.getAttribute('data-excel-hidden') !== 'true') {
+            group.primary.setAttribute('data-excel-hidden', 'true');
+          }
+          group.companions.forEach((c) => {
+            if (c.getAttribute('data-excel-hidden') !== 'true') {
+              c.setAttribute('data-excel-hidden', 'true');
+            }
+          });
         }
       });
 
@@ -640,77 +698,83 @@ export function GlobalExcelTableFilterHost() {
     let rafId: number | null = null;
 
     const enhanceTables = () => {
-      const tables = document.querySelectorAll<HTMLTableElement>(
-        '.ios-glass-portal table, [data-excel-filter-scope="true"] table'
-      );
+      if (isApplyingRef.current) return;
+      isApplyingRef.current = true;
+      try {
+        const tables = document.querySelectorAll<HTMLTableElement>(
+          '.ios-glass-portal table, [data-excel-filter-scope="true"] table'
+        );
 
-      tables.forEach((table) => {
-        if (!isTableEligible(table)) return;
+        tables.forEach((table) => {
+          if (!isTableEligible(table)) return;
 
-        trackedTablesRef.current.add(table);
-        const headers = resolveFilterableHeaders(table);
+          trackedTablesRef.current.add(table);
+          const headers = resolveFilterableHeaders(table);
 
-        headers.forEach(({ th, colIndex, label }) => {
-          th.dataset.excelHasFilter = 'true';
-          const existingBtn = th.querySelector<HTMLButtonElement>(
-            ':scope > .excel-th-filter-wrap > button[data-excel-filter-btn="true"]'
-          );
-          if (existingBtn) {
-            existingBtn.dataset.excelColIndex = String(colIndex);
-            existingBtn.dataset.excelColLabel = label;
-            return;
-          }
+          headers.forEach(({ th, colIndex, label }) => {
+            th.dataset.excelHasFilter = 'true';
+            const existingBtn = th.querySelector<HTMLButtonElement>(
+              ':scope > .excel-th-filter-wrap > button[data-excel-filter-btn="true"]'
+            );
+            if (existingBtn) {
+              existingBtn.dataset.excelColIndex = String(colIndex);
+              existingBtn.dataset.excelColLabel = label;
+              return;
+            }
 
-          const wrap = document.createElement('span');
-          wrap.className = 'excel-th-filter-wrap no-print';
-          wrap.dataset.excelFilterUi = 'true';
+            const wrap = document.createElement('span');
+            wrap.className = 'excel-th-filter-wrap no-print';
+            wrap.dataset.excelFilterUi = 'true';
 
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'excel-th-filter-btn';
-          btn.dataset.excelFilterBtn = 'true';
-          btn.dataset.excelColIndex = String(colIndex);
-          btn.dataset.excelColLabel = label;
-          btn.setAttribute('aria-label', `Sort dan filter kolom ${label}`);
-          btn.title = 'Sort & Filter kolom';
-          btn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'excel-th-filter-btn';
+            btn.dataset.excelFilterBtn = 'true';
+            btn.dataset.excelColIndex = String(colIndex);
+            btn.dataset.excelColLabel = label;
+            btn.setAttribute('aria-label', `Sort dan filter kolom ${label}`);
+            btn.title = 'Sort & Filter kolom';
+            btn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
 
-          btn.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            const cIdx = Number(btn.dataset.excelColIndex ?? '0');
-            const cLabel = btn.dataset.excelColLabel || label;
-            openColumnMenu(table, th, cIdx, cLabel);
+            btn.addEventListener('click', (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              const cIdx = Number(btn.dataset.excelColIndex ?? '0');
+              const cLabel = btn.dataset.excelColLabel || label;
+              openColumnMenu(table, th, cIdx, cLabel);
+            });
+
+            wrap.appendChild(btn);
+            th.appendChild(wrap);
           });
 
-          wrap.appendChild(btn);
-          th.appendChild(wrap);
+          // Re-apply active filters/sort if tbody rows updated from React state
+          const existingState = statesRef.current.get(table);
+          if (existingState && (existingState.filters.size > 0 || existingState.sort !== null)) {
+            applyTableState(table);
+          } else {
+            updateHeaderButtonVisuals(table);
+          }
         });
 
-        // Re-apply active filters automatically if tbody rows updated from React state
-        const existingState = statesRef.current.get(table);
-        if (existingState && (existingState.filters.size > 0 || existingState.sort !== null)) {
-          applyTableState(table);
-        } else {
-          updateHeaderButtonVisuals(table);
-        }
-      });
-
-      refreshStatusSnapshot();
+        refreshStatusSnapshot();
+      } finally {
+        observerRef.current?.takeRecords();
+        isApplyingRef.current = false;
+      }
     };
 
     const scheduleEnhance = () => {
-      if (rafId !== null) return;
+      if (isApplyingRef.current || rafId !== null) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = null;
         enhanceTables();
       });
     };
 
-    enhanceTables();
-
     const observer = new MutationObserver((mutations) => {
-      // Ignore mutations caused solely by our own filter button/attribute updates
+      if (isApplyingRef.current) return;
+      // Ignore mutations caused solely by our own filter UI or dropdown portal
       const meaningful = mutations.some((m) => {
         if (m.type === 'attributes') return false;
         const target = m.target as HTMLElement | null;
@@ -721,6 +785,9 @@ export function GlobalExcelTableFilterHost() {
       if (meaningful) scheduleEnhance();
     });
 
+    observerRef.current = observer;
+    enhanceTables();
+
     observer.observe(document.body, {
       childList: true,
       subtree: true,
@@ -728,6 +795,7 @@ export function GlobalExcelTableFilterHost() {
 
     return () => {
       observer.disconnect();
+      observerRef.current = null;
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
   }, [applyTableState, openColumnMenu, refreshStatusSnapshot, updateHeaderButtonVisuals]);

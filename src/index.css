@@ -1213,15 +1213,44 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   color: #E0F2FE;
 }
 
-/* 6. Never clip, re-theme, or pin tables inside official A4 print preview sheets */
+/* 6. Never clip, re-theme, or pin tables inside official A4 print preview sheets, while keeping horizontal scroll smooth */
 .ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto, div.overflow-hidden):has(> table) {
   max-height: none;
+  overflow-x: auto;
   overflow-y: visible;
   overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 0;
   border: none;
   background-color: transparent;
   box-shadow: none;
+}
+
+.ios-glass-portal .print-only-sheet::-webkit-scrollbar,
+.ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto)::-webkit-scrollbar,
+.preview-horizontal-scroll::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.ios-glass-portal .print-only-sheet::-webkit-scrollbar-track,
+.ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto)::-webkit-scrollbar-track,
+.preview-horizontal-scroll::-webkit-scrollbar-track {
+  background: rgba(226, 232, 240, 0.75);
+  border-radius: 999px;
+}
+
+.ios-glass-portal .print-only-sheet::-webkit-scrollbar-thumb,
+.ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto)::-webkit-scrollbar-thumb,
+.preview-horizontal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 84, 166, 0.45);
+  border-radius: 999px;
+}
+
+.ios-glass-portal .print-only-sheet::-webkit-scrollbar-thumb:hover,
+.ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto)::-webkit-scrollbar-thumb:hover,
+.preview-horizontal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 84, 166, 0.72);
 }
 
 .ios-glass-portal .print-only-sheet table thead,

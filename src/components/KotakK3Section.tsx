@@ -39,7 +39,7 @@ import {
   YAxis,
 } from 'recharts';
 import { K3LogoMark } from './A6HangingBarcodeCardModal';
-import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import {
   KOTAK_K3_BOX_TYPES,
   KOTAK_K3_FLOORS_ORDER,
@@ -1522,10 +1522,10 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
               <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/70">
                 <div>
                   <p className="text-xs font-semibold text-[#B45309] dark:text-amber-400">
-                    Barcode Mika A6 · Kotak Emergency ({KOTAK_K3_CHECKLIST_DOC_CODE})
+                    Barcode · Kotak Emergency ({KOTAK_K3_CHECKLIST_DOC_CODE})
                   </p>
                   <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
-                    Lembar Cetak Barcode QR A6 ({filteredUnits.length} Kotak Emergency)
+                    Lembar Cetak Barcode QR ({filteredUnits.length} Kotak Emergency)
                   </h3>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1536,7 +1536,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                     className="h-9 px-3.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    <span>Cetak Semua Kartu A6</span>
+                    <span>Cetak Semua Kartu</span>
                   </button>
                   <button
                     type="button"
@@ -1550,18 +1550,9 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
               </div>
 
               <div className="p-4 sm:p-5 overflow-y-auto print-only-sheet bg-slate-50/50 dark:bg-slate-950/30">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
-                  <span>
-                    Cetak setiap kartu pada ukuran <strong>A6 (105 × 148 mm)</strong>, masukkan ke plastik mika, lalu gantung pada Kotak Emergency. Scan melalui tombol <strong>Scan Barcode QR</strong> untuk langsung mengisi Kartu Pemeriksaan 9 Item.
-                  </span>
-                  <span className="font-mono text-[11px] font-semibold text-[#B45309] dark:text-amber-400">
-                    MHKN · {filteredUnits.length} Unit
-                  </span>
-                </div>
-
                 {loadingBatchQr ? (
                   <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-                    Menyiapkan Barcode QR A6 untuk {filteredUnits.length} Kotak Emergency...
+                    Menyiapkan Barcode QR untuk {filteredUnits.length} Kotak Emergency...
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1573,21 +1564,23 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                           key={unit.id}
                           className="a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col min-h-[420px]"
                         >
-                          <div className="bg-white px-3 py-1.5 flex items-center justify-between gap-2 border-b border-slate-200">
-                            <img
-                              src={OFFICIAL_MAYAPADA_LOGO_URL}
-                              alt="Logo Mayapada Hospital"
-                              className="h-6 w-auto max-w-[120px] object-contain"
-                            />
-                            <K3LogoMark className="w-7 h-7 shrink-0" />
-                          </div>
-                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 py-2 flex items-center justify-between gap-2">
-                            <span className="text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
-                              KOTAK EMERGENCY · MHKN
-                            </span>
-                            <span className="font-mono text-[9px] font-semibold opacity-95 shrink-0">
-                              {KOTAK_K3_CHECKLIST_DOC_CODE}
-                            </span>
+                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 pt-2.5 pb-2.5 space-y-2">
+                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/20">
+                              <img
+                                src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
+                                alt="Logo Mayapada Hospital"
+                                className="h-6 w-auto max-w-[125px] object-contain"
+                              />
+                              <K3LogoMark white className="w-7 h-7 shrink-0" />
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
+                                KOTAK EMERGENCY · MHKN
+                              </span>
+                              <span className="font-mono text-[9px] font-semibold opacity-95 shrink-0">
+                                {KOTAK_K3_CHECKLIST_DOC_CODE}
+                              </span>
+                            </div>
                           </div>
                           <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
                             <div className="flex flex-col items-center justify-center pt-1">

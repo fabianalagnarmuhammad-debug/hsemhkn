@@ -1218,7 +1218,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                     </p>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                       Tambahkan unit Hydrant pertama agar petugas dapat mengisi checklist bulanan, mengunggah bukti
-                      foto, membubuhkan TTD digital, dan mencetak kartu gantung Barcode Hydrant (Mika A6).
+                      foto, membubuhkan TTD digital, dan mencetak Barcode Hydrant.
                     </p>
                   </div>
                   <button
