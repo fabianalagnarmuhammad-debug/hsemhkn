@@ -39,6 +39,10 @@ import {
   getEyeWashLatestInspection,
 } from '../utils/eyeWashBarcode';
 import { A6HangingBarcodeCardModal } from './A6HangingBarcodeCardModal';
+import {
+  BatchBarcodeExportModal,
+  type BatchBarcodeCardItem,
+} from './BatchBarcodeExportModal';
 import { DigitalSignatureField } from './DigitalSignaturePad';
 
 export interface EyeWashInspectionSavePayload {
@@ -530,6 +534,7 @@ export function EyeWashSection({
   const [typeFilter, setTypeFilter] = useState<'ALL' | EyeWashEquipmentType>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [qrUnitId, setQrUnitId] = useState<string | null>(null);
+  const [batchQrOpen, setBatchQrOpen] = useState(false);
   const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
   const [formModal, setFormModal] = useState<'closed' | 'create' | 'edit'>('closed');
   const [editingUnit, setEditingUnit] = useState<EyeWashUnit | null>(null);
@@ -710,6 +715,15 @@ export function EyeWashSection({
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              disabled={units.length === 0}
+              onClick={() => setBatchQrOpen(true)}
+              className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            >
+              <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
+              <span>Export Semua Barcode ({units.length})</span>
+            </button>
             <div className="relative w-full sm:w-56">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -960,6 +974,29 @@ export function EyeWashSection({
         unit={qrUnit}
         onClose={() => setQrUnitId(null)}
         onOpenInspectionCard={(u) => setInspectUnitId(u.id)}
+      />
+
+      <BatchBarcodeExportModal
+        open={batchQrOpen}
+        themeKey="eye_wash"
+        categoryLabel="Eye Wash & Body Washer"
+        fileSlug="eye-wash-body-washer"
+        items={units.map<BatchBarcodeCardItem>((u) => ({
+          id: u.id,
+          equipmentCategoryTitle: u.equipmentType.toUpperCase(),
+          headerBadge: EYE_WASH_DOC_CODE,
+          unitCode: u.nomor,
+          unitPrimaryLocation: u.unitArea,
+          unitSubLocation: u.lantai,
+          barcodeValue: getEyeWashBarcodeValue(u),
+          metadataItems: [
+            { label: 'Jenis Alat', value: u.equipmentType },
+            { label: 'Area / Lantai', value: u.lantai },
+            { label: 'Lokasi Detail', value: u.lokasiDetail },
+            { label: 'PIC / PJ', value: u.pic || 'Dedi Handoko' },
+          ],
+        }))}
+        onClose={() => setBatchQrOpen(false)}
       />
 
       <EyeWashInspectionCardModal

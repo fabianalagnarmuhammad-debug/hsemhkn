@@ -26,6 +26,7 @@ import {
   PhoneCall,
   Plus,
   Printer,
+  QrCode,
   Radio,
   RotateCcw,
   Route,
@@ -101,7 +102,13 @@ import {
   matchesFireChecklistCategory,
 } from '../data/fireProtectionConfig';
 import type { ThemeMode } from '../utils/theme';
+import { getHydrantBarcodeValue } from '../utils/hydrantBarcode';
+import { HYDRANT_DEFAULT_DEPARTMENT, HYDRANT_DOCUMENT_CODE } from '../data/hydrantConfig';
 import { AparBarcodeLabelModal } from './AparBarcodeLabelModal';
+import {
+  BatchBarcodeExportModal,
+  type BatchBarcodeCardItem,
+} from './BatchBarcodeExportModal';
 import { AparSpareSection } from './AparSpareSection';
 import {
   FireChecklistPanel,
@@ -564,6 +571,8 @@ export function FireProtectionWorkspace({
   const [emergencySubTab, setEmergencySubTab] = useState<'boxes' | 'warehouse'>('boxes');
 
   const [aparTab, setAparTab] = useState<AparTab>('inventory');
+  const [pendingHydrantCardId, setPendingHydrantCardId] = useState<string | null>(null);
+  const [batchBarcodeCategory, setBatchBarcodeCategory] = useState<'apar' | 'hydrant' | null>(null);
 
   const hydrantRef = useRef<HydrantSectionHandle | null>(null);
   const sumatoRef = useRef<SumatoSectionHandle | null>(null);
@@ -887,12 +896,32 @@ export function FireProtectionWorkspace({
     if (target) {
       setPillar('aktif');
       setAktifTab('hydrant');
-      window.requestAnimationFrame(() => {
-        hydrantRef.current?.openCardByUnitId(target.id, true);
-      });
+      setPendingHydrantCardId(target.id);
       onClearInitialCardHydrant?.();
     }
   }, [initialCardHydrantId, hydrantUnits, onClearInitialCardHydrant]);
+
+  useEffect(() => {
+    if (!pendingHydrantCardId) return;
+    if (pillar !== 'aktif' || aktifTab !== 'hydrant') return;
+    let rafId = 0;
+    let attempts = 0;
+    const tryOpen = () => {
+      if (hydrantRef.current) {
+        hydrantRef.current.openCardByUnitId(pendingHydrantCardId, true);
+        setPendingHydrantCardId(null);
+        return;
+      }
+      if (attempts < 10) {
+        attempts += 1;
+        rafId = window.requestAnimationFrame(tryOpen);
+      }
+    };
+    rafId = window.requestAnimationFrame(tryOpen);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [pendingHydrantCardId, pillar, aktifTab]);
 
   useEffect(() => {
     if (!initialCardKotakK3Id) return;
@@ -1250,6 +1279,22 @@ export function FireProtectionWorkspace({
         </div>
 
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          {(isAparVisible || isHydrantVisible) && (
+            <button
+              type="button"
+              disabled={isHydrantVisible ? hydrantUnits.length === 0 : aparUnits.length === 0}
+              onClick={() => setBatchBarcodeCategory(isHydrantVisible ? 'hydrant' : 'apar')}
+              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <QrCode className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+              <span>
+                {isHydrantVisible
+                  ? `Export Semua Barcode (${hydrantUnits.length})`
+                  : `Export Semua Barcode (${aparUnits.length})`}
+              </span>
+            </button>
+          )}
+
           {(isAparVisible || isHydrantVisible) && onOpenBarcodeScanner && (
             <button
               type="button"
@@ -3721,6 +3766,53 @@ export function FireProtectionWorkspace({
           setBarcodeLabelUnit(null);
           openInspectionCard(unit);
         }}
+      />
+
+      {/* Batch 4-Per-Page Barcode PDF/Print Export for APAR & Hydrant */}
+      <BatchBarcodeExportModal
+        open={batchBarcodeCategory === 'apar'}
+        themeKey="apar"
+        categoryLabel="APAR"
+        fileSlug="apar"
+        items={aparUnits.map<BatchBarcodeCardItem>((u) => ({
+          id: u.id,
+          equipmentCategoryTitle: 'APAR',
+          headerBadge: `${u.jenis} ${u.kapasitasKg} kg`,
+          unitCode: u.nomor,
+          unitPrimaryLocation: u.posisi,
+          unitSubLocation: u.lantai,
+          barcodeValue: getAparBarcodeValue(u),
+          metadataItems: [
+            { label: 'Area / Lantai', value: u.lantai },
+            { label: 'Media & Kapasitas', value: `${u.jenis} (${u.kapasitasKg} kg)` },
+            { label: 'Tanggal Refill', value: u.refillDate || '-' },
+            { label: 'Exp Date', value: u.expDate || '-' },
+          ],
+        }))}
+        onClose={() => setBatchBarcodeCategory(null)}
+      />
+
+      <BatchBarcodeExportModal
+        open={batchBarcodeCategory === 'hydrant'}
+        themeKey="hydrant"
+        categoryLabel="Hydrant"
+        fileSlug="hydrant"
+        items={hydrantUnits.map<BatchBarcodeCardItem>((u) => ({
+          id: u.id,
+          equipmentCategoryTitle: 'HYDRANT',
+          headerBadge: u.tipeBox,
+          unitCode: u.nomor,
+          unitPrimaryLocation: u.lokasi,
+          unitSubLocation: u.lantai,
+          barcodeValue: getHydrantBarcodeValue(u),
+          metadataItems: [
+            { label: 'Area / Lantai', value: u.lantai },
+            { label: 'Tipe Hydrant', value: u.tipeBox },
+            { label: 'Departemen', value: u.departemen || HYDRANT_DEFAULT_DEPARTMENT },
+            { label: 'Kode Dokumen', value: u.documentCode || HYDRANT_DOCUMENT_CODE },
+          ],
+        }))}
+        onClose={() => setBatchBarcodeCategory(null)}
       />
 
       {/* Full-Size Evidence Photo Lightbox */}

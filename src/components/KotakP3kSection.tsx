@@ -35,6 +35,10 @@ import {
   getKotakP3kLatestMonth,
 } from '../utils/kotakP3kBarcode';
 import { A6HangingBarcodeCardModal } from './A6HangingBarcodeCardModal';
+import {
+  BatchBarcodeExportModal,
+  type BatchBarcodeCardItem,
+} from './BatchBarcodeExportModal';
 import { DigitalSignatureField, SignatureImageOrText } from './DigitalSignaturePad';
 
 export interface KotakP3kInspectionSavePayload {
@@ -535,6 +539,7 @@ export function KotakP3kSection({
 }: KotakP3kSectionProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [qrUnitId, setQrUnitId] = useState<string | null>(null);
+  const [batchQrOpen, setBatchQrOpen] = useState(false);
   const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
   const [formModal, setFormModal] = useState<'closed' | 'create' | 'edit'>('closed');
   const [editingUnit, setEditingUnit] = useState<KotakP3kUnit | null>(null);
@@ -685,15 +690,26 @@ export function KotakP3kSection({
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">{KOTAK_P3K_DOC_SUBTITLE}</p>
           </div>
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kode (P3K-A-01), lantai, lokasi..."
-              className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={units.length === 0}
+              onClick={() => setBatchQrOpen(true)}
+              className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            >
+              <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
+              <span>Export Semua Barcode ({units.length})</span>
+            </button>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari kode (P3K-A-01), lantai, lokasi..."
+                className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+              />
+            </div>
           </div>
         </div>
 
@@ -910,6 +926,29 @@ export function KotakP3kSection({
         unit={qrUnit}
         onClose={() => setQrUnitId(null)}
         onOpenInspectionCard={(u) => setInspectUnitId(u.id)}
+      />
+
+      <BatchBarcodeExportModal
+        open={batchQrOpen}
+        themeKey="kotak_p3k"
+        categoryLabel="Kotak P3K"
+        fileSlug="kotak-p3k"
+        items={units.map<BatchBarcodeCardItem>((u) => ({
+          id: u.id,
+          equipmentCategoryTitle: 'KOTAK P3K',
+          headerBadge: `Type ${u.tipeKotak} · 19 Item`,
+          unitCode: u.nomor,
+          unitPrimaryLocation: u.lokasi,
+          unitSubLocation: u.lantai,
+          barcodeValue: getKotakP3kBarcodeValue(u),
+          metadataItems: [
+            { label: 'Area / Lantai', value: u.lantai },
+            { label: 'Unit / Ruangan', value: u.unitRuangan },
+            { label: 'Tipe Standar', value: `Kotak P3K ${u.tipeKotak} (19 Item)` },
+            { label: 'PIC / PJ', value: u.pic || 'Dedi Handoko' },
+          ],
+        }))}
+        onClose={() => setBatchQrOpen(false)}
       />
 
       <KotakP3kInspectionCardModal

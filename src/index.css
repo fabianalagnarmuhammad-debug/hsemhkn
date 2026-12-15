@@ -2887,6 +2887,124 @@ th[data-excel-has-filter="true"]:hover .excel-th-filter-btn,
     font-size: 10pt !important;
     flex-shrink: 0 !important;
   }
+
+  /* Multi-page 4-barcode-per-sheet (2x2 grid) batch print pages */
+  .barcode-print-portal .barcode-batch-4up-page {
+    width: 210mm !important;
+    height: 296mm !important;
+    padding: 7mm !important;
+    margin: 0 auto !important;
+    background: #FFFFFF !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5mm !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-page-last {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card {
+    width: 100% !important;
+    height: 100% !important;
+    border: 1.5px solid #0F172A !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    background: #FFFFFF !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-header {
+    padding: 2.5mm 3.5mm 2.8mm !important;
+    flex-shrink: 0 !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-logo-mayapada {
+    height: 7.5mm !important;
+    max-width: 38mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-logo-k3 {
+    width: 8mm !important;
+    height: 8mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-title {
+    font-size: 9pt !important;
+    line-height: 1.15 !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-subtitle {
+    font-size: 6.5pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-badge {
+    font-size: 7pt !important;
+    max-width: 34mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-body {
+    padding: 3mm 3.5mm 3.2mm !important;
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 2mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-qr-frame {
+    padding: 2.2mm !important;
+    border-radius: 6px !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-qr-img {
+    width: 52mm !important;
+    height: 52mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-code-pill {
+    margin-top: 2mm !important;
+    padding: 1mm 3.5mm !important;
+    font-size: 8.5pt !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-info {
+    padding-top: 2mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-unit-code {
+    font-size: 13pt !important;
+    line-height: 1.15 !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-location {
+    font-size: 8.5pt !important;
+    margin-top: 0.6mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-meta-grid {
+    margin-top: 2mm !important;
+    gap: 1.5mm 3mm !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-meta-label {
+    font-size: 6.5pt !important;
+  }
+
+  .barcode-print-portal .barcode-batch-4up-card .barcode-batch-meta-value {
+    font-size: 8pt !important;
+  }
 }
 
 

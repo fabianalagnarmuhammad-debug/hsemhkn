@@ -6,7 +6,6 @@ import {
   useMemo,
   useState,
 } from 'react';
-import QRCode from 'qrcode';
 import {
   AlertTriangle,
   BarChart3,
@@ -19,7 +18,6 @@ import {
   Package,
   Pencil,
   Plus,
-  Printer,
   QrCode,
   ScanLine,
   Search,
@@ -38,9 +36,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { K3LogoMark } from './A6HangingBarcodeCardModal';
-import { BarcodePrintPortal } from './BarcodePrintPortal';
-import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import {
+  BatchBarcodeExportModal,
+  type BatchBarcodeCardItem,
+} from './BatchBarcodeExportModal';
 import {
   KOTAK_K3_BOX_TYPES,
   KOTAK_K3_FLOORS_ORDER,
@@ -211,8 +210,6 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
     const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
     const [expandedUnitId, setExpandedUnitId] = useState<string | null>(null);
     const [batchQrOpen, setBatchQrOpen] = useState(false);
-    const [batchQrMap, setBatchQrMap] = useState<Record<string, string>>({});
-    const [loadingBatchQr, setLoadingBatchQr] = useState(false);
     const [formState, setFormState] = useState<KotakK3FormState>(() => createEmptyKotakK3Form('BASEMENT'));
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -309,37 +306,6 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
         return true;
       });
     }, [sortedUnits, selectedFloor, selectedBoxType, conditionFilter, searchQuery]);
-
-    useEffect(() => {
-      if (!batchQrOpen) return;
-      let cancelled = false;
-      setLoadingBatchQr(true);
-      Promise.all(
-        filteredUnits.map(async (u) => {
-          const url = await QRCode.toDataURL(getKotakK3BarcodeValue(u), {
-            width: 220,
-            margin: 1,
-            color: { dark: '#0F172A', light: '#FFFFFF' },
-            errorCorrectionLevel: 'M',
-          });
-          return [u.id, url] as const;
-        })
-      )
-        .then((entries) => {
-          if (!cancelled) {
-            setBatchQrMap(Object.fromEntries(entries));
-          }
-        })
-        .catch(() => {
-          // ignore QR generation errors
-        })
-        .finally(() => {
-          if (!cancelled) setLoadingBatchQr(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [batchQrOpen, filteredUnits]);
 
     const floorChartData = useMemo(() => {
       return activeFloors.map((floor) => {
@@ -680,11 +646,11 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
             <button
               type="button"
               onClick={() => setBatchQrOpen(true)}
-              disabled={filteredUnits.length === 0}
+              disabled={sortedUnits.length === 0}
               className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
             >
               <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-              <span>Cetak Semua QR ({filteredUnits.length})</span>
+              <span>Export Semua Barcode ({sortedUnits.length})</span>
             </button>
             {onOpenScanner && (
               <button
@@ -1511,178 +1477,31 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
           }
         />
 
-        {/* Batch Printable QR Sticker Sheet Modal */}
-        {batchQrOpen && (
-          <>
-            <div
-              className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Cetak Massal Label QR Kotak Emergency"
-            >
-              <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-5xl max-h-[92vh] shadow-2xl overflow-hidden flex flex-col">
-                <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/70">
-                  <div>
-                    <p className="text-xs font-semibold text-[#B45309] dark:text-amber-400">
-                      Barcode · Kotak Emergency ({KOTAK_K3_CHECKLIST_DOC_CODE})
-                    </p>
-                    <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
-                      Lembar Cetak Barcode QR ({filteredUnits.length} Kotak Emergency)
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      disabled={loadingBatchQr}
-                      className="h-9 px-3.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>Cetak Semua Kartu</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBatchQrOpen(false)}
-                      aria-label="Tutup lembar cetak QR"
-                      className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-4 sm:p-5 overflow-y-auto bg-slate-50/50 dark:bg-slate-950/30">
-                  {loadingBatchQr ? (
-                    <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-                      Menyiapkan Barcode QR untuk {filteredUnits.length} Kotak Emergency...
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {filteredUnits.map((unit) => {
-                        const code = getKotakK3BarcodeValue(unit);
-                        const dataUrl = batchQrMap[unit.id];
-                        return (
-                          <div
-                            key={unit.id}
-                            className="barcode-a4-print-card a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col aspect-[210/297]"
-                          >
-                            <div className="barcode-a4-header bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 pt-2.5 pb-2.5 space-y-2">
-                              <div className="barcode-a4-logo-row flex items-center justify-between gap-2 pb-1.5 border-b border-white/20">
-                                <img
-                                  src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
-                                  alt="Logo Mayapada Hospital"
-                                  className="barcode-a4-logo-mayapada h-6 w-auto max-w-[125px] object-contain"
-                                />
-                                <K3LogoMark white className="barcode-a4-logo-k3 w-7 h-7 shrink-0" />
-                              </div>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="barcode-a4-title text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
-                                  KOTAK EMERGENCY · MHKN
-                                </span>
-                                <span className="barcode-a4-badge font-mono text-[9px] font-semibold opacity-95 shrink-0">
-                                  {KOTAK_K3_CHECKLIST_DOC_CODE}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="barcode-a4-body p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-                              <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
-                                <div className="barcode-a4-qr-frame border border-slate-200 rounded-xl p-2 bg-white">
-                                  {dataUrl ? (
-                                    <img
-                                      src={dataUrl}
-                                      alt={`QR ${unit.nomor}`}
-                                      className="barcode-a4-qr-img w-44 h-44 object-contain"
-                                    />
-                                  ) : (
-                                    <QrCode className="w-16 h-16 text-slate-300" />
-                                  )}
-                                </div>
-                                <p className="barcode-a4-code-pill font-mono text-[10.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 mt-1.5 break-all text-center">
-                                  {code}
-                                </p>
-                              </div>
-                              <div className="barcode-a4-info border-t border-slate-200 pt-2 space-y-0.5">
-                                <p className="barcode-a4-unit-code font-mono text-base font-bold text-slate-900 leading-tight break-words">
-                                  {unit.nomor}
-                                </p>
-                                <p className="barcode-a4-location text-[11px] font-bold text-[#00356B] leading-snug break-words">
-                                  {unit.lantai} · {unit.posisi}
-                                </p>
-                                <p className="barcode-a4-meta-value text-[10px] text-slate-600 leading-snug break-words">
-                                  PIC: <span className="font-semibold">{unit.pic || 'Dedi Handoko'}</span>
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <BarcodePrintPortal active={!loadingBatchQr}>
-              {filteredUnits.map((unit) => {
-                const code = getKotakK3BarcodeValue(unit);
-                const dataUrl = batchQrMap[unit.id];
-                return (
-                  <div key={unit.id} className="barcode-print-page">
-                    <div className="barcode-a4-print-card a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden flex flex-col">
-                      <div className="barcode-a4-header bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 pt-2.5 pb-2.5 space-y-2">
-                        <div className="barcode-a4-logo-row flex items-center justify-between gap-2 pb-1.5 border-b border-white/20">
-                          <img
-                            src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
-                            alt="Logo Mayapada Hospital"
-                            className="barcode-a4-logo-mayapada h-6 w-auto max-w-[125px] object-contain"
-                          />
-                          <K3LogoMark white className="barcode-a4-logo-k3 w-7 h-7 shrink-0" />
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="barcode-a4-title text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
-                            KOTAK EMERGENCY · MHKN
-                          </span>
-                          <span className="barcode-a4-badge font-mono text-[9px] font-semibold opacity-95 shrink-0">
-                            {KOTAK_K3_CHECKLIST_DOC_CODE}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="barcode-a4-body p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-                        <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
-                          <div className="barcode-a4-qr-frame border border-slate-200 rounded-xl p-2 bg-white">
-                            {dataUrl ? (
-                              <img
-                                src={dataUrl}
-                                alt={`QR ${unit.nomor}`}
-                                className="barcode-a4-qr-img w-44 h-44 object-contain"
-                              />
-                            ) : (
-                              <QrCode className="w-16 h-16 text-slate-300" />
-                            )}
-                          </div>
-                          <p className="barcode-a4-code-pill font-mono text-[10.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 mt-1.5 break-all text-center">
-                            {code}
-                          </p>
-                        </div>
-                        <div className="barcode-a4-info border-t border-slate-200 pt-2 space-y-0.5">
-                          <p className="barcode-a4-unit-code font-mono text-base font-bold text-slate-900 leading-tight break-words">
-                            {unit.nomor}
-                          </p>
-                          <p className="barcode-a4-location text-[11px] font-bold text-[#00356B] leading-snug break-words">
-                            {unit.lantai} · {unit.posisi}
-                          </p>
-                          <p className="barcode-a4-meta-value text-[10px] text-slate-600 leading-snug break-words">
-                            PIC: <span className="font-semibold">{unit.pic || 'Dedi Handoko'}</span>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </BarcodePrintPortal>
-          </>
-        )}
+        {/* Batch 4-Per-Page Barcode PDF/Print Export for Kotak Emergency */}
+        <BatchBarcodeExportModal
+          open={batchQrOpen}
+          themeKey="kotak_emergency"
+          categoryLabel="Kotak Emergency"
+          fileSlug="kotak-emergency"
+          items={sortedUnits.map<BatchBarcodeCardItem>((u) => {
+            const totalQty = u.items.reduce((sum, i) => sum + i.jumlah, 0);
+            return {
+              id: u.id,
+              equipmentCategoryTitle: 'KOTAK EMERGENCY',
+              headerBadge: KOTAK_K3_CHECKLIST_DOC_CODE,
+              unitCode: u.nomor,
+              unitPrimaryLocation: u.posisi,
+              unitSubLocation: u.lantai,
+              barcodeValue: getKotakK3BarcodeValue(u),
+              metadataItems: [
+                { label: 'Klasifikasi Box', value: u.jenisBox },
+                { label: 'PIC / PJ', value: u.pic || 'Dedi Handoko' },
+                { label: 'Total Isi', value: `${totalQty} pcs (${u.items.length} alat)` },
+              ],
+            };
+          })}
+          onClose={() => setBatchQrOpen(false)}
+        />
       </div>
     );
   }

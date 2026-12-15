@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { ClipboardCheck, Download, Printer, QrCode, X } from 'lucide-react';
 import { resolvePngLogoDataUrl } from '../utils/exportHelpers';
+import { buildEquipmentQrScanUrl } from '../utils/equipmentQrUrl';
 import { BarcodePrintPortal } from './BarcodePrintPortal';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL } from './MayapadaLogo';
 
@@ -231,11 +232,12 @@ export function A6HangingBarcodeCardModal({
   useEffect(() => {
     if (!barcodeValue) return;
     let active = true;
+    const qrPayload = buildEquipmentQrScanUrl(themeKey, barcodeValue);
 
-    QRCode.toDataURL(barcodeValue, {
+    QRCode.toDataURL(qrPayload, {
       width: 860,
       margin: 2,
-      errorCorrectionLevel: 'H',
+      errorCorrectionLevel: 'M',
       color: { dark: palette.qrDarkHex, light: '#FFFFFF' },
     })
       .then((url) => {
@@ -248,7 +250,7 @@ export function A6HangingBarcodeCardModal({
     return () => {
       active = false;
     };
-  }, [barcodeValue, palette.qrDarkHex]);
+  }, [themeKey, barcodeValue, palette.qrDarkHex]);
 
   const handlePrintBarcode = () => {
     window.print();

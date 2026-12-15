@@ -22,6 +22,7 @@ import type { HseRecord, ModuleId } from '../types/hse';
 
 interface QrEquipmentScannerProps {
   records: HseRecord[];
+  onResolveEquipmentQr?: (rawQr: string) => boolean;
   onStartChecklist: (params: {
     moduleId: ModuleId;
     subCategory: string;
@@ -33,6 +34,7 @@ interface QrEquipmentScannerProps {
 
 export function QrEquipmentScanner({
   records,
+  onResolveEquipmentQr,
   onStartChecklist,
   onOpenModule,
 }: QrEquipmentScannerProps) {
@@ -71,11 +73,16 @@ export function QrEquipmentScanner({
     (rawValue: string) => {
       const cleaned = rawValue.trim();
       if (!cleaned) return;
+      stopCamera();
+      if (onResolveEquipmentQr && onResolveEquipmentQr(cleaned)) {
+        setManualInput('');
+        setLastRawQr(null);
+        return;
+      }
       setLastRawQr(cleaned);
       setManualInput(cleaned);
-      stopCamera();
     },
-    [stopCamera]
+    [onResolveEquipmentQr, stopCamera]
   );
 
   const startCamera = async () => {
@@ -137,8 +144,14 @@ export function QrEquipmentScanner({
 
   const handleManualLookup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!manualInput.trim()) return;
-    setLastRawQr(manualInput.trim());
+    const cleaned = manualInput.trim();
+    if (!cleaned) return;
+    if (onResolveEquipmentQr && onResolveEquipmentQr(cleaned)) {
+      setManualInput('');
+      setLastRawQr(null);
+      return;
+    }
+    setLastRawQr(cleaned);
   };
 
   const resolution: QrResolutionResult | null = lastRawQr

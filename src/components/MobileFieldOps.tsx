@@ -44,6 +44,7 @@ interface MobileFieldOpsProps {
     defaultTitle?: string
   ) => void;
   onOpenModule: (moduleId: ModuleId, recordId?: string) => void;
+  onResolveEquipmentQr?: (rawQr: string) => boolean;
 }
 
 const FIELD_CHECKLIST_SHORTCUTS: {
@@ -105,6 +106,7 @@ export function MobileFieldOps({
   onSubmitIncident,
   onOpenQuickChecklist,
   onOpenModule,
+  onResolveEquipmentQr,
 }: MobileFieldOpsProps) {
   const [activeTab, setActiveTab] = useState<MobileOpsTab>(initialTab);
 
@@ -244,6 +246,7 @@ export function MobileFieldOps({
       {activeTab === 'qr_scan' ? (
         <QrEquipmentScanner
           records={records}
+          onResolveEquipmentQr={onResolveEquipmentQr}
           onStartChecklist={({ moduleId, subCategory, location: assetLoc, title: assetTitle }) =>
             onOpenQuickChecklist(moduleId, subCategory, assetLoc, assetTitle)
           }

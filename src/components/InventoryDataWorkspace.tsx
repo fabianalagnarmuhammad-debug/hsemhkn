@@ -10,15 +10,19 @@ import {
   MapPin,
   PackageCheck,
   Plus,
+  QrCode,
   ShieldCheck,
   Table2,
 } from 'lucide-react';
 import {
+  SPILL_KIT_CARD_DOC_CODE,
   buildInventoryMonitoringRows,
+  createSpillKitBoxContents,
   isB3InventoryRecord,
   isInventoryChecklistRecord,
   isSpillKitInventoryRecord,
 } from '../data/inventoryConfig';
+import { getSpillKitBarcodeValue } from '../utils/spillKitBarcode';
 import type { EyeWashUnit, HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import {
   buildInventoryMonitoringReport,
@@ -41,6 +45,10 @@ import {
   type InventoryChecklistHandle,
 } from './InventoryChecklistMonitoringSections';
 import { SpillKitBarcodeLabelModal } from './SpillKitBarcodeLabelModal';
+import {
+  BatchBarcodeExportModal,
+  type BatchBarcodeCardItem,
+} from './BatchBarcodeExportModal';
 import { SpillKitInspectionCardModal } from './SpillKitInspectionCardModal';
 
 interface InventoryDataWorkspaceProps {
@@ -97,7 +105,13 @@ export function InventoryDataWorkspace({
 
   // Barcode sticker & Official FRM/MHG/FGA/014-00 Spill Kit Inspection Card modals
   const [barcodeLabelRecord, setBarcodeLabelRecord] = useState<HseRecord | null>(null);
+  const [batchSpillKitQrOpen, setBatchSpillKitQrOpen] = useState(false);
   const [inspectionCardRecord, setInspectionCardRecord] = useState<HseRecord | null>(null);
+
+  const spillKitRecords = useMemo(
+    () => records.filter(isSpillKitInventoryRecord),
+    [records]
+  );
 
   const counts = useMemo(() => {
     const b3 = records.filter(isB3InventoryRecord).length;
@@ -243,6 +257,21 @@ export function InventoryDataWorkspace({
         </div>
 
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          {activePillar === 'spill_kit' && (
+            <button
+              type="button"
+              disabled={spillKitRecords.length === 0}
+              onClick={() => setBatchSpillKitQrOpen(true)}
+              className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+                isDark
+                  ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
+                  : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
+              }`}
+            >
+              <QrCode className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+              <span>Export Semua Barcode ({spillKitRecords.length})</span>
+            </button>
+          )}
           {onOpenBarcodeScanner && (
             <button
               type="button"
@@ -492,6 +521,39 @@ export function InventoryDataWorkspace({
           setBarcodeLabelRecord(null);
           setInspectionCardRecord(rec);
         }}
+      />
+
+      {/* Batch 4-Per-Page Barcode PDF/Print Export for Spill Kit B3 */}
+      <BatchBarcodeExportModal
+        open={batchSpillKitQrOpen}
+        themeKey="spill_kit"
+        categoryLabel="Spill Kit B3"
+        fileSlug="spill-kit-b3"
+        items={spillKitRecords.map<BatchBarcodeCardItem>((rec) => {
+          const inv = rec.inventoryData;
+          const boxContents =
+            inv?.boxContents && inv.boxContents.length > 0
+              ? inv.boxContents
+              : createSpillKitBoxContents();
+          const availableCount = boxContents.filter((c) => c.available).length;
+          const assetCode = inv?.assetCode || rec.code;
+          return {
+            id: rec.id,
+            equipmentCategoryTitle: 'SPILL KIT B3',
+            headerBadge: SPILL_KIT_CARD_DOC_CODE,
+            unitCode: assetCode,
+            unitPrimaryLocation: rec.location,
+            unitSubLocation: inv?.itemName || rec.title,
+            barcodeValue: getSpillKitBarcodeValue(rec),
+            metadataItems: [
+              { label: 'Unit / Area', value: rec.location },
+              { label: 'Jenis Kit', value: inv?.spillKitType || 'Spill Kit B3 & Infeksius' },
+              { label: 'Isi Standar', value: `${availableCount}/${boxContents.length} Komponen` },
+              { label: 'Kode Dokumen', value: SPILL_KIT_CARD_DOC_CODE },
+            ],
+          };
+        })}
+        onClose={() => setBatchSpillKitQrOpen(false)}
       />
 
       {/* Official FRM/MHG/FGA/014-00 Weekly Spill Kit Inspection Card Modal */}

@@ -89,12 +89,14 @@ export function extractKotakP3kCodeFromScan(rawPayload: string): string {
 
   if (
     /^https?:\/\//i.test(trimmed) ||
-    trimmed.includes('?p3k=') ||
-    trimmed.includes('&p3k=')
+    /[?&](kotakp3k|p3k)=/i.test(trimmed)
   ) {
     try {
       const url = new URL(trimmed, 'https://mhkn.local');
-      const param = url.searchParams.get('p3k') || url.searchParams.get('code');
+      const param =
+        url.searchParams.get('kotakp3k') ||
+        url.searchParams.get('p3k') ||
+        url.searchParams.get('code');
       if (param && param.trim()) {
         return param.trim().toUpperCase();
       }

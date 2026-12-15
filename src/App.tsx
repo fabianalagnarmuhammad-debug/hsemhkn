@@ -98,6 +98,8 @@ import { resolveHydrantFromBarcode } from './utils/hydrantBarcode';
 import { resolveKotakK3FromBarcode } from './utils/kotakK3Barcode';
 import { resolveKotakP3kFromBarcode } from './utils/kotakP3kBarcode';
 import { resolveSpillKitFromBarcode } from './utils/spillKitBarcode';
+import { hasEquipmentDeepLinkParam } from './utils/equipmentQrUrl';
+import { enterLocalSession } from './utils/localHseApi';
 import {
   buildKotakK3InspectionCardReport,
   type PrintableReportData,
@@ -146,9 +148,21 @@ export default function App() {
     }
   });
 
+  // Auto-enter local session immediately when opened via an equipment QR deep-link on a phone
+  const initialDeepLinkSession = useMemo(() => {
+    try {
+      if (hasEquipmentDeepLinkParam(window.location.search)) {
+        return enterLocalSession();
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }, []);
+
   // Keep bearer token strictly in React memory (never localStorage)
-  const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<SessionUser | null>(null);
+  const [token, setToken] = useState<string | null>(() => initialDeepLinkSession?.token ?? null);
+  const [user, setUser] = useState<SessionUser | null>(() => initialDeepLinkSession?.user ?? null);
   const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(null);
 
   const [records, setRecords] = useState<HseRecord[]>([]);
@@ -470,11 +484,11 @@ export default function App() {
     }
   }, [token, kotakK3Units]);
 
-  // Deep-link support: ?kotakp3k=<CODE>
+  // Deep-link support: ?kotakp3k=<CODE> or ?p3k=<CODE>
   useEffect(() => {
     if (!token || kotakP3kUnits.length === 0 || handledUrlKotakP3kRef.current) return;
     const params = new URLSearchParams(window.location.search);
-    const param = params.get('kotakp3k');
+    const param = params.get('kotakp3k') ?? params.get('p3k');
     if (!param) return;
     handledUrlKotakP3kRef.current = true;
     const matched = resolveKotakP3kFromBarcode(param, kotakP3kUnits);
@@ -482,6 +496,7 @@ export default function App() {
       setInitialSafetyTarget({ pillar: 'kotak_p3k', unitId: matched.id });
       setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
       params.delete('kotakp3k');
+      params.delete('p3k');
       const nextSearch = params.toString();
       window.history.replaceState(
         {},
@@ -491,11 +506,11 @@ export default function App() {
     }
   }, [token, kotakP3kUnits]);
 
-  // Deep-link support: ?eyewash=<CODE>
+  // Deep-link support: ?eyewash=<CODE> or ?bw=<CODE>
   useEffect(() => {
     if (!token || eyeWashUnits.length === 0 || handledUrlEyeWashRef.current) return;
     const params = new URLSearchParams(window.location.search);
-    const param = params.get('eyewash');
+    const param = params.get('eyewash') ?? params.get('bw');
     if (!param) return;
     handledUrlEyeWashRef.current = true;
     const matched = resolveEyeWashFromBarcode(param, eyeWashUnits);
@@ -503,6 +518,7 @@ export default function App() {
       setOpenInspectEyeWashId(matched.id);
       setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
       params.delete('eyewash');
+      params.delete('bw');
       const nextSearch = params.toString();
       window.history.replaceState(
         {},
@@ -511,6 +527,106 @@ export default function App() {
       );
     }
   }, [token, eyeWashUnits]);
+
+  // Unified QR resolver for MobileFieldOps "Scan QR" tab so scanning any equipment QR opens its exact checklist
+  const handleResolveEquipmentQr = useCallback(
+    (rawValue: string): boolean => {
+      const cleaned = rawValue.trim();
+      if (!cleaned) return false;
+
+      if (
+        /^MHKN-(KK3|KOTAK-?K3|EB|EMERGENCY-?BOX)/i.test(cleaned) ||
+        /^K?K3[\s-]+/i.test(cleaned) ||
+        /(kotakk3|emergencybox)=/i.test(cleaned)
+      ) {
+        const matched = resolveKotakK3FromBarcode(cleaned, kotakK3Units);
+        if (matched) {
+          setScannedKotakK3Id(matched.id);
+          return true;
+        }
+      }
+
+      if (/^MHKN-P3K/i.test(cleaned) || /^P3K-/i.test(cleaned) || /(kotakp3k|p3k)=/i.test(cleaned)) {
+        const matched = resolveKotakP3kFromBarcode(cleaned, kotakP3kUnits);
+        if (matched) {
+          setInitialSafetyTarget({ pillar: 'kotak_p3k', unitId: matched.id });
+          setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
+          return true;
+        }
+      }
+
+      if (/^MHKN-(EW|BW)/i.test(cleaned) || /^(EW|BW)-/i.test(cleaned) || /(eyewash|bw)=/i.test(cleaned)) {
+        const matched = resolveEyeWashFromBarcode(cleaned, eyeWashUnits);
+        if (matched) {
+          setOpenInspectEyeWashId(matched.id);
+          setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
+          return true;
+        }
+      }
+
+      if (/^MHKN-(SPK|SPILLKIT|SPILL-KIT)/i.test(cleaned) || /spillkit=/i.test(cleaned)) {
+        const matched = resolveSpillKitFromBarcode(cleaned, spillKitRecords);
+        if (matched) {
+          setOpenCardSpillKitId(matched.id);
+          setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
+          return true;
+        }
+      }
+
+      if (/^MHKN-HYDRANT/i.test(cleaned) || /^HYDRANT-/i.test(cleaned) || /hydrant=/i.test(cleaned)) {
+        const matched = resolveHydrantFromBarcode(cleaned, hydrantUnits);
+        if (matched) {
+          setOpenCardHydrantId(matched.id);
+          setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+          return true;
+        }
+      }
+
+      const aparMatch = resolveAparFromBarcode(cleaned, aparUnits);
+      if (aparMatch) {
+        setOpenCardAparId(aparMatch.id);
+        setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+        return true;
+      }
+
+      const hydrantFallback = resolveHydrantFromBarcode(cleaned, hydrantUnits);
+      if (hydrantFallback) {
+        setOpenCardHydrantId(hydrantFallback.id);
+        setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+        return true;
+      }
+
+      const kotakK3Fallback = resolveKotakK3FromBarcode(cleaned, kotakK3Units);
+      if (kotakK3Fallback) {
+        setScannedKotakK3Id(kotakK3Fallback.id);
+        return true;
+      }
+
+      const p3kFallback = resolveKotakP3kFromBarcode(cleaned, kotakP3kUnits);
+      if (p3kFallback) {
+        setInitialSafetyTarget({ pillar: 'kotak_p3k', unitId: p3kFallback.id });
+        setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
+        return true;
+      }
+
+      const eyeWashFallback = resolveEyeWashFromBarcode(cleaned, eyeWashUnits);
+      if (eyeWashFallback) {
+        setOpenInspectEyeWashId(eyeWashFallback.id);
+        setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
+        return true;
+      }
+
+      const spillKitFallback = resolveSpillKitFromBarcode(cleaned, spillKitRecords);
+      if (spillKitFallback) {
+        setOpenCardSpillKitId(spillKitFallback.id);
+        setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
+        return true;
+      }
+
+      return false;
+    },
+    [aparUnits, eyeWashUnits, hydrantUnits, kotakK3Units, kotakP3kUnits, spillKitRecords]
+  );
 
   // Client-side local state mode (no backend WebSocket needed for static Vercel deployment)
   useEffect(() => {
@@ -2311,7 +2427,7 @@ export default function App() {
 
           <div
             ref={viewStageRef}
-            key={`${activeViewKey}-${viewAnimCycle}`}
+            key={activeViewKey}
             className={`mhkn-view-stage ${
               viewTransitioning && !(loadingData && records.length === 0) && !loadError
                 ? 'mhkn-view-stage-loading'
@@ -2415,6 +2531,7 @@ export default function App() {
                 setInspectRecordId(recordId ?? null);
                 setActiveView({ kind: 'module', moduleId });
               }}
+              onResolveEquipmentQr={handleResolveEquipmentQr}
             />
           ) : activeView.moduleId === 'k3_pelaporan_insiden' ? (
             <IncidentPortal

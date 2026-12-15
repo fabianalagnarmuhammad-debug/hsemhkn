@@ -139,8 +139,8 @@ export function AparBarcodeScannerModal({
       const looksLikeKotakP3k =
         /^MHKN-P3K/i.test(cleaned) ||
         /^P3K-/i.test(cleaned) ||
-        /kotakp3k=/i.test(cleaned) ||
-        /"kotakp3k"\s*:/i.test(cleaned);
+        /(kotakp3k|p3k)=/i.test(cleaned) ||
+        /"(kotakp3k|p3k)"\s*:/i.test(cleaned);
 
       if (looksLikeKotakP3k && onResolvedKotakP3k && kotakP3kUnits.length > 0) {
         const matched = resolveKotakP3kFromBarcode(cleaned, kotakP3kUnits);
@@ -156,8 +156,8 @@ export function AparBarcodeScannerModal({
       const looksLikeEyeWash =
         /^MHKN-(EW|BW)/i.test(cleaned) ||
         /^(EW|BW)-/i.test(cleaned) ||
-        /eyewash=/i.test(cleaned) ||
-        /"eyewash"\s*:/i.test(cleaned);
+        /(eyewash|bw)=/i.test(cleaned) ||
+        /"(eyewash|bw)"\s*:/i.test(cleaned);
 
       if (looksLikeEyeWash && onResolvedEyeWash && eyeWashUnits.length > 0) {
         const matched = resolveEyeWashFromBarcode(cleaned, eyeWashUnits);
