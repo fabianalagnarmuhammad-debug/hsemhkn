@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
-import QRCode from 'qrcode';
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,16 +10,16 @@ import {
   Printer,
   X,
 } from 'lucide-react';
-import { resolvePngLogoDataUrl } from '../utils/exportHelpers';
-import { buildEquipmentQrScanUrl } from '../utils/equipmentQrUrl';
+import {
+  BARCODE_BATCH_CANVAS_HEIGHT,
+  BARCODE_BATCH_CANVAS_WIDTH,
+  renderEquipmentBarcodeCardImage,
+} from '../utils/barcodeCardRenderer';
 import {
   BARCODE_EQUIPMENT_THEMES,
-  K3LogoMark,
-  OFFICIAL_K3_LOGO_URL,
   type BarcodeEquipmentThemeKey,
 } from './A6HangingBarcodeCardModal';
 import { BarcodePrintPortal } from './BarcodePrintPortal';
-import { OFFICIAL_MAYAPADA_DARK_LOGO_URL } from './MayapadaLogo';
 
 export interface BatchBarcodeCardItem {
   id: string;
@@ -44,259 +43,6 @@ interface BatchBarcodeExportModalProps {
 
 const CARDS_PER_PAGE = 4;
 
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
-function fitSingleLineFont(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  weight: string,
-  maxSize: number,
-  minSize: number,
-  family: string,
-  maxWidth: number
-): number {
-  let size = maxSize;
-  while (size > minSize) {
-    ctx.font = `${weight} ${size}px ${family}`;
-    if (ctx.measureText(text).width <= maxWidth) return size;
-    size -= 1;
-  }
-  ctx.font = `${weight} ${minSize}px ${family}`;
-  return minSize;
-}
-
-async function createWhiteTintedImage(src: string): Promise<HTMLCanvasElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const w = img.naturalWidth || 256;
-        const h = img.naturalHeight || 256;
-        const off = document.createElement('canvas');
-        off.width = w;
-        off.height = h;
-        const octx = off.getContext('2d');
-        if (!octx) {
-          resolve(null);
-          return;
-        }
-        octx.drawImage(img, 0, 0, w, h);
-        octx.globalCompositeOperation = 'source-in';
-        octx.fillStyle = '#FFFFFF';
-        octx.fillRect(0, 0, w, h);
-        resolve(off);
-      } catch {
-        resolve(null);
-      }
-    };
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
-
-async function loadImageElement(src: string): Promise<HTMLImageElement | null> {
-  if (!src) return null;
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
-
-function filterCardMetadata(items: { label: string; value: string }[]) {
-  return items
-    .filter((m) => !/inspeksi\s*terakhir|ceklis\s*terakhir/i.test(m.label))
-    .slice(0, 4);
-}
-
-/**
- * Draws a single crisp equipment barcode card onto a reusable 740x1046 canvas
- * for embedding into a 2x2 (4 cards per page) multi-page PDF.
- */
-async function renderCardToCanvas(
-  canvas: HTMLCanvasElement,
-  item: BatchBarcodeCardItem,
-  themeKey: BarcodeEquipmentThemeKey,
-  qrDataUrl: string,
-  mayapadaImg: HTMLImageElement | null,
-  whiteK3Canvas: HTMLCanvasElement | null
-): Promise<string> {
-  const palette = BARCODE_EQUIPMENT_THEMES[themeKey];
-  const W = canvas.width; // 740
-  const H = canvas.height; // 1046
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-
-  const visibleMetadata = filterCardMetadata(item.metadataItems);
-
-  // Clean white background + crisp outer border (matches 4-up printable card sheet)
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
-
-  // Equipment-colored gradient header containing White Mayapada Logo + White K3 Logo + Title
-  const bandX = 6;
-  const bandY = 6;
-  const bandW = W - 12;
-  const bandH = 166;
-  const grad = ctx.createLinearGradient(bandX, bandY, bandX + bandW, bandY + bandH);
-  grad.addColorStop(0, palette.gradientStops[0]);
-  grad.addColorStop(0.55, palette.gradientStops[1]);
-  grad.addColorStop(1, palette.gradientStops[2]);
-  ctx.fillStyle = grad;
-  ctx.fillRect(bandX, bandY, bandW, bandH);
-
-  // Top row inside colored header: White Mayapada Logo (left) + White K3 Logo (right)
-  if (mayapadaImg) {
-    const targetH = 50;
-    const ratio = mayapadaImg.naturalWidth / Math.max(1, mayapadaImg.naturalHeight);
-    const targetW = Math.min(235, targetH * ratio);
-    ctx.drawImage(mayapadaImg, 28, bandY + 14, targetW, targetH);
-  }
-
-  if (whiteK3Canvas) {
-    const k3H = 54;
-    const k3Ratio = whiteK3Canvas.width / Math.max(1, whiteK3Canvas.height);
-    const k3W = k3H * k3Ratio;
-    ctx.drawImage(whiteK3Canvas, W - 28 - k3W, bandY + 12, k3W, k3H);
-  }
-
-  // Translucent divider inside header
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(28, bandY + 76);
-  ctx.lineTo(W - 28, bandY + 76);
-  ctx.stroke();
-
-  // Right-aligned badge (auto-fitted)
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#FFFFFF';
-  fitSingleLineFont(ctx, item.headerBadge, 'bold', 18, 12, 'monospace', 220);
-  const badgeW = ctx.measureText(item.headerBadge).width;
-  ctx.fillText(item.headerBadge, W - 28, bandY + 114);
-
-  // Left-aligned title + subtitle (auto-fitted so zero clipping)
-  const fullTitle = `${item.equipmentCategoryTitle} · MHKN`;
-  const maxTitleW = Math.max(280, W - 56 - badgeW - 18);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#FFFFFF';
-  fitSingleLineFont(ctx, fullTitle, 'bold', 26, 15, 'sans-serif', maxTitleW);
-  ctx.fillText(fullTitle, 28, bandY + 114);
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-  fitSingleLineFont(
-    ctx,
-    'Mayapada Hospital Kuningan · Health Safety Environment',
-    '600',
-    14,
-    11,
-    'sans-serif',
-    W - 56
-  );
-  ctx.fillText(
-    'Mayapada Hospital Kuningan · Health Safety Environment',
-    28,
-    bandY + 144
-  );
-
-  // Centered dominant scannable QR Code
-  const qrSize = 468;
-  const qrX = (W - qrSize) / 2;
-  const qrY = bandY + bandH + 26;
-
-  drawRoundedRect(ctx, qrX - 14, qrY - 14, qrSize + 28, qrSize + 28, 16);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#CBD5E1';
-  ctx.stroke();
-
-  const qrImg = await loadImageElement(qrDataUrl);
-  if (qrImg) {
-    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
-  }
-
-  // Monospace Barcode Pill directly below QR
-  const pillW = 460;
-  const pillH = 40;
-  const pillY = qrY + qrSize + 24;
-  drawRoundedRect(ctx, (W - pillW) / 2, pillY, pillW, pillH, 10);
-  ctx.fillStyle = '#F1F5F9';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = '#CBD5E1';
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#0F172A';
-  fitSingleLineFont(ctx, item.barcodeValue, 'bold', 21, 13, 'monospace', pillW - 28);
-  ctx.fillText(item.barcodeValue, W / 2, pillY + 27);
-
-  // Divider line
-  const dividerY = pillY + pillH + 22;
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(32, dividerY);
-  ctx.lineTo(W - 32, dividerY);
-  ctx.stroke();
-
-  // Unit Code + Primary/Sub Location
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#0F172A';
-  fitSingleLineFont(ctx, item.unitCode, 'bold', 36, 20, 'monospace', W - 68);
-  ctx.fillText(item.unitCode, 34, dividerY + 46);
-
-  ctx.fillStyle = palette.accentHex;
-  const locText = item.unitSubLocation
-    ? `${item.unitPrimaryLocation} · ${item.unitSubLocation}`
-    : item.unitPrimaryLocation;
-  fitSingleLineFont(ctx, locText, 'bold', 20, 13, 'sans-serif', W - 68);
-  ctx.fillText(locText, 34, dividerY + 78);
-
-  // 2-Column Metadata Grid
-  const colLeftX = 34;
-  const colRightX = W / 2 + 12;
-  const maxColW = W / 2 - 54;
-  visibleMetadata.forEach((meta, idx) => {
-    const x = idx % 2 === 0 ? colLeftX : colRightX;
-    const y = dividerY + 122 + Math.floor(idx / 2) * 54;
-
-    ctx.fillStyle = '#64748B';
-    ctx.font = '600 13px sans-serif';
-    ctx.fillText(meta.label, x, y);
-
-    ctx.fillStyle = '#0F172A';
-    fitSingleLineFont(ctx, meta.value || '-', 'bold', 17, 11, 'sans-serif', maxColW);
-    ctx.fillText(meta.value || '-', x, y + 22);
-  });
-
-  return canvas.toDataURL('image/jpeg', 0.93);
-}
-
 export function BatchBarcodeExportModal({
   open,
   themeKey,
@@ -307,11 +53,12 @@ export function BatchBarcodeExportModal({
 }: BatchBarcodeExportModalProps) {
   const palette = BARCODE_EQUIPMENT_THEMES[themeKey];
   const [currentPage, setCurrentPage] = useState(0);
-  const [qrMap, setQrMap] = useState<Record<string, string>>({});
+  const [cardImageMap, setCardImageMap] = useState<Record<string, string>>({});
   const [exportingPdf, setExportingPdf] = useState(false);
   const [preparingPrint, setPreparingPrint] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [printAllReady, setPrintAllReady] = useState(false);
+  const cardCacheRef = useRef<Record<string, string>>({});
 
   const pages = useMemo(() => {
     const chunked: BatchBarcodeCardItem[][] = [];
@@ -325,48 +72,102 @@ export function BatchBarcodeExportModal({
   const safePage = Math.min(currentPage, totalPages - 1);
   const visiblePageItems = pages[safePage] ?? [];
 
-  // Reset pagination when modal opens or item list changes
+  // Reset pagination & cache when modal switches category or opens fresh
   useEffect(() => {
     if (open) {
       setCurrentPage(0);
       setPrintAllReady(false);
+    } else {
+      cardCacheRef.current = {};
+      setCardImageMap({});
     }
-  }, [open, items.length, themeKey]);
+  }, [open, themeKey, items.length]);
 
-  // Generate QR codes lazily for the currently viewed 4-card page so preview opens instantaneously
+  // Render the exact 4 printable card bitmaps for the currently previewed page
   useEffect(() => {
     if (!open || visiblePageItems.length === 0) return;
     let cancelled = false;
-    const missing = visiblePageItems.filter((it) => !qrMap[it.id]);
+    const missing = visiblePageItems.filter((it) => !cardCacheRef.current[it.id]);
     if (missing.length === 0) return;
 
-    Promise.all(
-      missing.map(async (it) => {
-        const urlPayload = buildEquipmentQrScanUrl(themeKey, it.barcodeValue);
-        const dataUrl = await QRCode.toDataURL(urlPayload, {
-          width: 460,
-          margin: 1,
-          errorCorrectionLevel: 'M',
-          color: { dark: palette.qrDarkHex, light: '#FFFFFF' },
-        });
-        return [it.id, dataUrl] as const;
-      })
-    )
-      .then((entries) => {
-        if (!cancelled) {
-          setQrMap((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+    const canvas = document.createElement('canvas');
+    canvas.width = BARCODE_BATCH_CANVAS_WIDTH;
+    canvas.height = BARCODE_BATCH_CANVAS_HEIGHT;
+
+    (async () => {
+      const generated: Record<string, string> = {};
+      for (const it of missing) {
+        if (cancelled) return;
+        const dataUrl = await renderEquipmentBarcodeCardImage(
+          {
+            themeKey,
+            equipmentCategoryTitle: it.equipmentCategoryTitle,
+            headerBadge: it.headerBadge,
+            unitCode: it.unitCode,
+            unitPrimaryLocation: it.unitPrimaryLocation,
+            unitSubLocation: it.unitSubLocation,
+            barcodeValue: it.barcodeValue,
+            metadataItems: it.metadataItems,
+            variant: 'batch',
+          },
+          canvas
+        );
+        if (dataUrl) {
+          generated[it.id] = dataUrl;
+          cardCacheRef.current[it.id] = dataUrl;
         }
-      })
-      .catch(() => {
-        // ignore QR generation errors
-      });
+      }
+      if (!cancelled && Object.keys(generated).length > 0) {
+        setCardImageMap((prev) => ({ ...prev, ...generated }));
+      }
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [open, visiblePageItems, qrMap, themeKey, palette.qrDarkHex]);
+  }, [open, visiblePageItems, themeKey]);
 
   if (!open) return null;
+
+  const ensureAllCardImages = async (
+    onStep?: (done: number, total: number) => void
+  ): Promise<Record<string, string>> => {
+    const nextMap: Record<string, string> = { ...cardCacheRef.current };
+    const canvas = document.createElement('canvas');
+    canvas.width = BARCODE_BATCH_CANVAS_WIDTH;
+    canvas.height = BARCODE_BATCH_CANVAS_HEIGHT;
+
+    for (let i = 0; i < items.length; i += 1) {
+      const it = items[i];
+      if (!nextMap[it.id]) {
+        const dataUrl = await renderEquipmentBarcodeCardImage(
+          {
+            themeKey,
+            equipmentCategoryTitle: it.equipmentCategoryTitle,
+            headerBadge: it.headerBadge,
+            unitCode: it.unitCode,
+            unitPrimaryLocation: it.unitPrimaryLocation,
+            unitSubLocation: it.unitSubLocation,
+            barcodeValue: it.barcodeValue,
+            metadataItems: it.metadataItems,
+            variant: 'batch',
+          },
+          canvas
+        );
+        if (dataUrl) {
+          nextMap[it.id] = dataUrl;
+          cardCacheRef.current[it.id] = dataUrl;
+        }
+      }
+      onStep?.(i + 1, items.length);
+      if ((i + 1) % 4 === 0 || i === items.length - 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+      }
+    }
+
+    setCardImageMap({ ...nextMap });
+    return nextMap;
+  };
 
   const handleDownloadPdf = async () => {
     if (items.length === 0 || exportingPdf) return;
@@ -374,11 +175,9 @@ export function BatchBarcodeExportModal({
     setProgress({ done: 0, total: items.length });
 
     try {
-      const [mayapadaDataUrl, whiteK3Canvas] = await Promise.all([
-        resolvePngLogoDataUrl(OFFICIAL_MAYAPADA_DARK_LOGO_URL),
-        createWhiteTintedImage(OFFICIAL_K3_LOGO_URL),
-      ]);
-      const mayapadaImg = mayapadaDataUrl ? await loadImageElement(mayapadaDataUrl) : null;
+      const allImages = await ensureAllCardImages((done, total) => {
+        setProgress({ done, total });
+      });
 
       const pdf = new jsPDF({
         orientation: 'portrait',
@@ -387,6 +186,7 @@ export function BatchBarcodeExportModal({
         compress: true,
       });
 
+      // Exact same page margins (8mm) & 2×2 grid gap (5mm) as Preview and Print Portal
       const marginX = 8;
       const marginY = 8;
       const gapX = 5;
@@ -394,50 +194,19 @@ export function BatchBarcodeExportModal({
       const cardW = (210 - marginX * 2 - gapX) / 2; // 94.5 mm
       const cardH = (297 - marginY * 2 - gapY) / 2; // 138 mm
 
-      const canvas = document.createElement('canvas');
-      canvas.width = 740;
-      canvas.height = 1046;
-
       for (let i = 0; i < items.length; i += 1) {
         const item = items[i];
         const slot = i % CARDS_PER_PAGE;
         if (i > 0 && slot === 0) {
           pdf.addPage();
         }
-
-        const urlPayload = buildEquipmentQrScanUrl(themeKey, item.barcodeValue);
-        const qrDataUrl =
-          qrMap[item.id] ||
-          (await QRCode.toDataURL(urlPayload, {
-            width: 460,
-            margin: 1,
-            errorCorrectionLevel: 'M',
-            color: { dark: palette.qrDarkHex, light: '#FFFFFF' },
-          }));
-
-        const cardImg = await renderCardToCanvas(
-          canvas,
-          item,
-          themeKey,
-          qrDataUrl,
-          mayapadaImg,
-          whiteK3Canvas
-        );
-
-        const col = slot % 2;
-        const row = Math.floor(slot / 2);
-        const x = marginX + col * (cardW + gapX);
-        const y = marginY + row * (cardH + gapY);
-
-        if (cardImg) {
-          pdf.addImage(cardImg, 'JPEG', x, y, cardW, cardH, undefined, 'FAST');
-        }
-
-        setProgress({ done: i + 1, total: items.length });
-
-        // Yield every 4 cards to keep browser UI responsive
-        if (slot === CARDS_PER_PAGE - 1) {
-          await new Promise((resolve) => window.setTimeout(resolve, 0));
+        const imgData = allImages[item.id];
+        if (imgData) {
+          const col = slot % 2;
+          const row = Math.floor(slot / 2);
+          const x = marginX + col * (cardW + gapX);
+          const y = marginY + row * (cardH + gapY);
+          pdf.addImage(imgData, 'JPEG', x, y, cardW, cardH, undefined, 'FAST');
         }
       }
 
@@ -455,123 +224,18 @@ export function BatchBarcodeExportModal({
     setProgress({ done: 0, total: items.length });
 
     try {
-      const nextMap: Record<string, string> = { ...qrMap };
-      for (let i = 0; i < items.length; i += 1) {
-        const it = items[i];
-        if (!nextMap[it.id]) {
-          const urlPayload = buildEquipmentQrScanUrl(themeKey, it.barcodeValue);
-          nextMap[it.id] = await QRCode.toDataURL(urlPayload, {
-            width: 420,
-            margin: 1,
-            errorCorrectionLevel: 'M',
-            color: { dark: palette.qrDarkHex, light: '#FFFFFF' },
-          });
-        }
-        if ((i + 1) % 8 === 0 || i === items.length - 1) {
-          setProgress({ done: i + 1, total: items.length });
-          await new Promise((resolve) => window.setTimeout(resolve, 0));
-        }
-      }
-      setQrMap(nextMap);
+      await ensureAllCardImages((done, total) => {
+        setProgress({ done, total });
+      });
       setPrintAllReady(true);
 
-      // Give React + browser one frame to paint all QR images into BarcodePrintPortal before window.print()
-      await new Promise((resolve) => window.setTimeout(resolve, 140));
+      // Give React + browser paint frames to decode all card images inside BarcodePrintPortal
+      await new Promise((resolve) => window.setTimeout(resolve, 220));
       window.print();
     } finally {
       setPreparingPrint(false);
       setProgress(null);
     }
-  };
-
-  const renderSheetCard = (item: BatchBarcodeCardItem, compactForPrint = false) => {
-    const visibleMeta = filterCardMetadata(item.metadataItems);
-    const qrSrc = qrMap[item.id];
-    const locationStr = item.unitSubLocation
-      ? `${item.unitPrimaryLocation} · ${item.unitSubLocation}`
-      : item.unitPrimaryLocation;
-
-    return (
-      <div
-        key={item.id}
-        className={`barcode-batch-4up-card bg-white text-slate-900 border-[1.5px] border-slate-900 overflow-hidden flex flex-col ${
-          compactForPrint ? '' : 'rounded-sm shadow-2xs'
-        }`}
-      >
-        {/* Colored Gradient Header with White Mayapada + White K3 Logos */}
-        <div
-          className={`barcode-batch-header bg-gradient-to-r ${palette.headerGradientClass} px-2.5 pt-1.5 pb-2 text-white shrink-0`}
-        >
-          <div className="flex items-center justify-between gap-2 pb-1 border-b border-white/25">
-            <img
-              src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
-              alt="Logo Mayapada Hospital"
-              className="barcode-batch-logo-mayapada h-4 w-auto max-w-[92px] object-contain"
-            />
-            <K3LogoMark white className="barcode-batch-logo-k3 w-4.5 h-4.5 shrink-0" />
-          </div>
-          <div className="flex items-start justify-between gap-1.5 pt-1">
-            <div className="min-w-0 flex-1">
-              <p className="barcode-batch-title font-display font-bold text-[8.5px] leading-tight uppercase tracking-wide truncate">
-                {item.equipmentCategoryTitle} · MHKN
-              </p>
-              <p className="barcode-batch-subtitle text-[6.5px] text-white/85 leading-tight truncate">
-                Mayapada Hospital Kuningan · HSE
-              </p>
-            </div>
-            <span className="barcode-batch-badge font-mono text-[7px] font-semibold opacity-95 shrink-0 text-right leading-tight max-w-[82px] truncate">
-              {item.headerBadge}
-            </span>
-          </div>
-        </div>
-
-        {/* Body: QR Code + Barcode Pill + Unit Details */}
-        <div className="barcode-batch-body p-2.5 flex-1 flex flex-col justify-between gap-1.5 min-h-0">
-          <div className="flex-1 flex flex-col items-center justify-center min-h-0">
-            <div className="barcode-batch-qr-frame rounded-md border border-slate-300 bg-white p-1.5">
-              {qrSrc ? (
-                <img
-                  src={qrSrc}
-                  alt={`QR ${item.unitCode}`}
-                  className="barcode-batch-qr-img w-32 h-32 sm:w-36 sm:h-36 object-contain"
-                />
-              ) : (
-                <div className="barcode-batch-qr-img w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center text-[10px] text-slate-400">
-                  Menyiapkan QR...
-                </div>
-              )}
-            </div>
-            <div className="barcode-batch-code-pill mt-1.5 px-2.5 py-0.5 rounded border border-slate-300 bg-slate-100 font-mono text-[8.5px] font-bold text-slate-900 tracking-wide max-w-full truncate">
-              {item.barcodeValue}
-            </div>
-          </div>
-
-          <div className="barcode-batch-info pt-1.5 border-t border-slate-200 shrink-0">
-            <p className="barcode-batch-unit-code font-mono font-bold text-[12px] text-slate-900 leading-tight truncate">
-              {item.unitCode}
-            </p>
-            <p
-              className="barcode-batch-location text-[8.5px] font-semibold leading-tight mt-0.5 truncate"
-              style={{ color: palette.accentHex }}
-            >
-              {locationStr}
-            </p>
-            <div className="barcode-batch-meta-grid grid grid-cols-2 gap-x-2 gap-y-1 mt-1.5">
-              {visibleMeta.map((meta) => (
-                <div key={meta.label} className="min-w-0">
-                  <p className="barcode-batch-meta-label text-[6.5px] text-slate-500 font-medium leading-tight truncate">
-                    {meta.label}
-                  </p>
-                  <p className="barcode-batch-meta-value text-[8px] font-semibold text-slate-900 leading-tight truncate">
-                    {meta.value || '-'}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -660,7 +324,8 @@ export function BatchBarcodeExportModal({
                     : 'Menyiapkan seluruh halaman cetak...'}
                 </span>
                 <span className="font-mono font-bold">
-                  {progress.done} / {progress.total} ({Math.round((progress.done / Math.max(1, progress.total)) * 100)}%)
+                  {progress.done} / {progress.total} (
+                  {Math.round((progress.done / Math.max(1, progress.total)) * 100)}%)
                 </span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
@@ -724,15 +389,43 @@ export function BatchBarcodeExportModal({
             )}
           </div>
 
-          {/* Live 4-Up Sheet Preview */}
+          {/* Exact 1:1 4-Up Sheet Preview (exact 210:296 sheet, 8mm margins & 5mm grid gap) */}
           <div className="p-4 sm:p-6 bg-slate-200/80 dark:bg-slate-950/90 overflow-y-auto flex-1 flex justify-center">
             {items.length === 0 ? (
               <div className="text-center py-14 text-sm text-slate-500 dark:text-slate-400">
                 Belum ada unit {categoryLabel} yang tersedia untuk diekspor.
               </div>
             ) : (
-              <div className="w-full max-w-[660px] aspect-[210/297] bg-white shadow-xl border border-slate-300 p-4 sm:p-5 grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4 shrink-0 self-start">
-                {visiblePageItems.map((item) => renderSheetCard(item, false))}
+              <div
+                className="w-full max-w-[660px] aspect-[210/296] bg-white shadow-xl border border-slate-300 grid grid-cols-2 grid-rows-2 shrink-0 self-start box-border"
+                style={{
+                  padding: '2.703% 3.81%',
+                  columnGap: '2.381%',
+                  rowGap: '1.689%',
+                }}
+              >
+                {visiblePageItems.map((item) => {
+                  const imgSrc = cardImageMap[item.id];
+                  return (
+                    <div
+                      key={item.id}
+                      className="w-full h-full overflow-hidden bg-white flex items-center justify-center"
+                    >
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={`Kartu Barcode ${item.unitCode}`}
+                          className="w-full h-full block object-contain select-none"
+                        />
+                      ) : (
+                        <div className="w-full h-full border border-slate-200 flex flex-col items-center justify-center gap-1.5 text-[11px] text-slate-400">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Memuat {item.unitCode}...</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -755,7 +448,7 @@ export function BatchBarcodeExportModal({
         </div>
       </div>
 
-      {/* Dedicated multi-page 4-per-page print portal rendered at document.body */}
+      {/* Dedicated multi-page 4-per-page print portal using the EXACT same rendered card bitmaps */}
       {printAllReady && pages.length > 0 && (
         <BarcodePrintPortal active={printAllReady}>
           {pages.map((pageItems, pageIdx) => (
@@ -765,7 +458,17 @@ export function BatchBarcodeExportModal({
                 pageIdx === pages.length - 1 ? 'barcode-batch-4up-page-last' : ''
               }`}
             >
-              {pageItems.map((item) => renderSheetCard(item, true))}
+              {pageItems.map((item) => (
+                <div key={item.id} className="barcode-batch-4up-slot">
+                  {cardImageMap[item.id] && (
+                    <img
+                      src={cardImageMap[item.id]}
+                      alt={`Kartu Barcode ${item.unitCode}`}
+                      className="barcode-sheet-img"
+                    />
+                  )}
+                </div>
+              ))}
             </div>
           ))}
         </BarcodePrintPortal>

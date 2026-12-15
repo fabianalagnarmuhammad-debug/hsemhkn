@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import {
   Check,
@@ -13,10 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { getTpsQrInputUrl } from '../utils/domesticWasteOfficers';
-import { downloadPdfFromPreviewElement, resolvePngLogoDataUrl } from '../utils/exportHelpers';
-import { K3LogoMark } from './A6HangingBarcodeCardModal';
+import { renderTpsPosterImage } from '../utils/barcodeCardRenderer';
 import { BarcodePrintPortal } from './BarcodePrintPortal';
-import { OFFICIAL_MAYAPADA_DARK_LOGO_URL } from './MayapadaLogo';
 
 interface TpsQrPosterModalProps {
   open: boolean;
@@ -34,12 +33,10 @@ export function TpsQrPosterModal({
   const defaultUrl = getTpsQrInputUrl();
   const [targetUrl, setTargetUrl] = useState<string>(defaultUrl);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [resolvedLogoUrl, setResolvedLogoUrl] = useState<string>(
-    customLogoUrl || OFFICIAL_MAYAPADA_DARK_LOGO_URL
-  );
+  const [posterImageUrl, setPosterImageUrl] = useState<string>('');
+  const [renderingPoster, setRenderingPoster] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const posterRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -47,39 +44,46 @@ export function TpsQrPosterModal({
   }, [open]);
 
   useEffect(() => {
-    let active = true;
-    const src = customLogoUrl || OFFICIAL_MAYAPADA_DARK_LOGO_URL;
-    resolvePngLogoDataUrl(src).then((png) => {
-      if (active) setResolvedLogoUrl(png);
-    });
-    return () => {
-      active = false;
-    };
-  }, [customLogoUrl]);
-
-  useEffect(() => {
     if (!open) return;
     let active = true;
     const urlToEncode = targetUrl.trim() || defaultUrl;
-    QRCode.toDataURL(urlToEncode, {
-      width: 420,
-      margin: 2,
-      errorCorrectionLevel: 'H',
-      color: {
-        dark: '#00356B',
-        light: '#FFFFFF',
-      },
-    })
-      .then((dataUrl) => {
-        if (active) setQrDataUrl(dataUrl);
+    setRenderingPoster(true);
+
+    Promise.all([
+      QRCode.toDataURL(urlToEncode, {
+        width: 560,
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: {
+          dark: '#00356B',
+          light: '#FFFFFF',
+        },
+      }),
+      renderTpsPosterImage({
+        variant: 'domestic',
+        targetUrl: urlToEncode,
+        customLogoUrl,
+      }),
+    ])
+      .then(([rawQr, posterUrl]) => {
+        if (active) {
+          setQrDataUrl(rawQr);
+          setPosterImageUrl(posterUrl);
+          setRenderingPoster(false);
+        }
       })
       .catch(() => {
-        if (active) setQrDataUrl('');
+        if (active) {
+          setQrDataUrl('');
+          setPosterImageUrl('');
+          setRenderingPoster(false);
+        }
       });
+
     return () => {
       active = false;
     };
-  }, [open, targetUrl, defaultUrl]);
+  }, [open, targetUrl, defaultUrl, customLogoUrl]);
 
   if (!open) return null;
 
@@ -103,105 +107,27 @@ export function TpsQrPosterModal({
     document.body.removeChild(link);
   };
 
-  const handleDownloadPosterPdf = async () => {
-    if (!posterRef.current) return;
+  const handleDownloadPosterPdf = () => {
+    if (!posterImageUrl) return;
     setDownloadingPdf(true);
     try {
-      await downloadPdfFromPreviewElement(
-        posterRef.current,
-        'POSTER-QR-TPS-SAMPAH-DOMESTIK-MHKN',
-        1
-      );
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true,
+      });
+      pdf.addImage(posterImageUrl, 'PNG', 8, 8, 194, 280, undefined, 'FAST');
+      pdf.save('POSTER-QR-TPS-SAMPAH-DOMESTIK-MHKN.pdf');
     } finally {
       setDownloadingPdf(false);
     }
   };
 
   const handlePrintPoster = () => {
+    if (!posterImageUrl) return;
     window.print();
   };
-
-  const renderPosterCard = (attachRef: boolean) => (
-    <div
-      ref={attachRef ? posterRef : undefined}
-      className="barcode-a4-print-card w-full max-w-[440px] bg-white text-slate-900 rounded-2xl border-2 border-[#00356B] overflow-hidden shadow-md flex flex-col"
-    >
-      {/* Top Brand Banner */}
-      <div className="barcode-a4-header bg-gradient-to-r from-[#00356B] via-[#0054A6] to-[#008C45] px-5 py-4 text-white">
-        <div className="barcode-a4-logo-row flex items-center justify-between gap-3 pb-2.5 border-b border-white/20">
-          <img
-            src={resolvedLogoUrl}
-            alt="Mayapada Hospital Kuningan"
-            className="barcode-a4-logo-mayapada h-8 w-auto max-w-[165px] object-contain"
-          />
-          <K3LogoMark white className="barcode-a4-logo-k3 w-8 h-8 shrink-0" />
-        </div>
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <p className="barcode-a4-subtitle text-[10px] font-bold tracking-wider uppercase text-sky-100">
-            Unit Lingkungan &amp; HSE
-          </p>
-          <p className="barcode-a4-badge text-xs font-bold text-white">TPS Sampah Domestik</p>
-        </div>
-        <h4 className="barcode-a4-title mt-2 text-lg font-extrabold tracking-tight leading-snug text-white">
-          SCAN QR UNTUK INPUT LOG BOOK SAMPAH DOMESTIK
-        </h4>
-      </div>
-
-      {/* QR Center Frame */}
-      <div className="barcode-a4-body px-6 py-5 flex-1 flex flex-col items-center justify-between text-center bg-white">
-        <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
-          <div className="barcode-a4-qr-frame p-3.5 rounded-2xl border-2 border-[#0054A6]/25 bg-white shadow-sm">
-            {qrDataUrl ? (
-              <img
-                src={qrDataUrl}
-                alt="QR Code Input Sampah Domestik TPS"
-                className="barcode-a4-qr-img w-56 h-56 object-contain block"
-              />
-            ) : (
-              <div className="barcode-a4-qr-img w-56 h-56 flex items-center justify-center text-slate-400 text-xs">
-                Membuat QR Code...
-              </div>
-            )}
-          </div>
-
-          <p className="barcode-a4-location mt-3 text-xs font-bold text-[#00356B]">
-            Arahkan kamera HP atau pemindai QR ke kode di atas
-          </p>
-          <p className="barcode-a4-url mt-0.5 text-[10px] font-mono text-slate-500 break-all max-w-[340px]">
-            {targetUrl.trim() || defaultUrl}
-          </p>
-        </div>
-
-        {/* 4 Simple Field Steps */}
-        <div className="barcode-a4-steps-grid mt-4 w-full grid grid-cols-2 gap-2 text-left">
-          {[
-            { num: '1', text: 'Scan QR Code di dinding TPS' },
-            { num: '2', text: 'Isi berat sampah (Kg) per lantai' },
-            { num: '3', text: 'Pilih/ketik Nama & goreskan Paraf' },
-            { num: '4', text: 'Klik Simpan — otomatis terekap' },
-          ].map((step) => (
-            <div
-              key={step.num}
-              className="barcode-a4-step-card flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2"
-            >
-              <span className="barcode-a4-step-num w-5 h-5 rounded-full bg-[#00A651] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                {step.num}
-              </span>
-              <span className="barcode-a4-meta-value text-[11px] font-semibold text-slate-700 leading-tight">
-                {step.text}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Bottom Footer Strip */}
-      <div className="barcode-a4-footer px-5 py-2.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-[10px] font-semibold text-slate-600">
-        <span>Mayapada Hospital Kuningan (MHKN)</span>
-        <span className="text-[#007A3D]">Pencatatan Harian Tanpa Kertas</span>
-      </div>
-    </div>
-  );
 
   return (
     <div
@@ -242,8 +168,26 @@ export function TpsQrPosterModal({
 
         {/* Body */}
         <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Printable Wall Poster Preview */}
-          <div className="lg:col-span-7 flex justify-center">{renderPosterCard(true)}</div>
+          {/* Exact 1:1 Printable Wall Poster Sheet Preview */}
+          <div className="lg:col-span-7 flex justify-center rounded-xl bg-slate-200/75 dark:bg-slate-950/80 p-3 sm:p-4">
+            <div
+              className="w-full max-w-[420px] aspect-[210/296] bg-white shadow-lg border border-slate-300 box-border flex items-center justify-center"
+              style={{ padding: '2.703% 3.81%' }}
+            >
+              {posterImageUrl && !renderingPoster ? (
+                <img
+                  src={posterImageUrl}
+                  alt="Poster QR Input Sampah Domestik TPS"
+                  className="w-full h-full block object-contain select-none"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Menyiapkan pratinjau cetak...</span>
+                </div>
+              )}
+            </div>
+          </div>
 
           {/* Right Column: Link Settings & Download / Test Controls */}
           <div className="lg:col-span-5 space-y-4">
@@ -319,7 +263,7 @@ export function TpsQrPosterModal({
               </p>
               <button
                 type="button"
-                disabled={!qrDataUrl}
+                disabled={renderingPoster || !posterImageUrl}
                 onClick={handlePrintPoster}
                 className="w-full min-h-[42px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
@@ -329,7 +273,7 @@ export function TpsQrPosterModal({
 
               <button
                 type="button"
-                disabled={downloadingPdf}
+                disabled={downloadingPdf || renderingPoster || !posterImageUrl}
                 onClick={handleDownloadPosterPdf}
                 className="w-full min-h-[42px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008A43] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
@@ -359,8 +303,16 @@ export function TpsQrPosterModal({
         </div>
       </div>
 
-      <BarcodePrintPortal active={open}>
-        <div className="barcode-print-page">{renderPosterCard(false)}</div>
+      <BarcodePrintPortal active={open && Boolean(posterImageUrl)}>
+        <div className="barcode-print-page">
+          {posterImageUrl && (
+            <img
+              src={posterImageUrl}
+              alt="Poster QR Input Sampah Domestik TPS"
+              className="barcode-sheet-img"
+            />
+          )}
+        </div>
       </BarcodePrintPortal>
     </div>
   );
