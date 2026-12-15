@@ -16,6 +16,7 @@ import {
 import { getB3TpsQrInputUrl } from '../data/b3WasteLogbookSeed';
 import { downloadPdfFromPreviewElement, resolvePngLogoDataUrl } from '../utils/exportHelpers';
 import { K3LogoMark } from './A6HangingBarcodeCardModal';
+import { BarcodePrintPortal } from './BarcodePrintPortal';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL } from './MayapadaLogo';
 
 interface B3TpsQrPosterModalProps {
@@ -110,7 +111,7 @@ export function B3TpsQrPosterModal({
       await downloadPdfFromPreviewElement(
         posterRef.current,
         'POSTER-QR-TPS-LIMBAH-B3-MHKN',
-        12
+        1
       );
     } finally {
       setDownloadingPdf(false);
@@ -118,15 +119,91 @@ export function B3TpsQrPosterModal({
   };
 
   const handlePrintPoster = () => {
-    const cleanup = () => {
-      document.body.classList.remove('printing-barcode-sheet');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    document.body.classList.add('printing-barcode-sheet');
-    window.addEventListener('afterprint', cleanup);
     window.print();
-    window.setTimeout(cleanup, 1500);
   };
+
+  const renderPosterCard = (attachRef: boolean) => (
+    <div
+      ref={attachRef ? posterRef : undefined}
+      className="barcode-a4-print-card w-full max-w-[440px] bg-white text-slate-900 rounded-2xl border-2 border-amber-700 overflow-hidden shadow-md flex flex-col"
+    >
+      {/* Top Brand Banner */}
+      <div className="barcode-a4-header bg-gradient-to-r from-[#7C2D12] via-[#B45309] to-[#D97706] px-5 py-4 text-white">
+        <div className="barcode-a4-logo-row flex items-center justify-between gap-3 pb-2.5 border-b border-white/20">
+          <img
+            src={resolvedLogoUrl}
+            alt="Mayapada Hospital Kuningan"
+            className="barcode-a4-logo-mayapada h-8 w-auto max-w-[165px] object-contain"
+          />
+          <K3LogoMark white className="barcode-a4-logo-k3 w-8 h-8 shrink-0" />
+        </div>
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <p className="barcode-a4-subtitle text-[10px] font-bold tracking-wider uppercase text-amber-100 inline-flex items-center gap-1">
+            <Biohazard className="w-3 h-3" />
+            Unit Lingkungan &amp; HSE
+          </p>
+          <p className="barcode-a4-badge text-xs font-bold text-white">TPS Limbah B3</p>
+        </div>
+        <h4 className="barcode-a4-title mt-2 text-lg font-extrabold tracking-tight leading-snug text-white">
+          SCAN QR UNTUK INPUT LOGBOOK LIMBAH B3 HARIAN
+        </h4>
+      </div>
+
+      {/* QR Center Frame */}
+      <div className="barcode-a4-body px-6 py-5 flex-1 flex flex-col items-center justify-between text-center bg-white">
+        <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
+          <div className="barcode-a4-qr-frame p-3.5 rounded-2xl border-2 border-amber-500/40 bg-white shadow-sm">
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt="QR Code Input Limbah B3 TPS"
+                className="barcode-a4-qr-img w-56 h-56 object-contain block"
+              />
+            ) : (
+              <div className="barcode-a4-qr-img w-56 h-56 flex items-center justify-center text-slate-400 text-xs">
+                Membuat QR Code...
+              </div>
+            )}
+          </div>
+
+          <p className="barcode-a4-location mt-3 text-xs font-bold text-[#7C2D12]">
+            Arahkan kamera HP ke kode QR di atas sebelum menaruh limbah B3
+          </p>
+          <p className="barcode-a4-url mt-0.5 text-[10px] font-mono text-slate-500 break-all max-w-[340px]">
+            {targetUrl.trim() || defaultUrl}
+          </p>
+        </div>
+
+        {/* 4 Simple Field Steps */}
+        <div className="barcode-a4-steps-grid mt-4 w-full grid grid-cols-2 gap-2 text-left">
+          {[
+            { num: '1', text: 'Scan QR Code di area TPS B3' },
+            { num: '2', text: 'Pilih jenis, sumber & berat (Kg)' },
+            { num: '3', text: 'Isi Nama & goreskan Paraf petugas' },
+            { num: '4', text: 'Simpan — otomatis masuk neraca Ton' },
+          ].map((step) => (
+            <div
+              key={step.num}
+              className="barcode-a4-step-card flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2"
+            >
+              <span className="barcode-a4-step-num w-5 h-5 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                {step.num}
+              </span>
+              <span className="barcode-a4-meta-value text-[11px] font-semibold text-slate-800 leading-tight">
+                {step.text}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom Footer Strip */}
+      <div className="barcode-a4-footer px-5 py-2.5 bg-amber-50 border-t border-amber-200 flex items-center justify-between text-[10px] font-semibold text-slate-700">
+        <span>Mayapada Hospital Kuningan (MHKN)</span>
+        <span className="text-amber-800">Logbook B3 Tanpa Kertas</span>
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -168,88 +245,7 @@ export function B3TpsQrPosterModal({
         {/* Body */}
         <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Printable Wall Poster Preview */}
-          <div className="lg:col-span-7 flex justify-center barcode-a4-print-root">
-            <div
-              ref={posterRef}
-              className="print-only-sheet barcode-a4-print-card w-full max-w-[440px] bg-white text-slate-900 rounded-2xl border-2 border-amber-700 overflow-hidden shadow-md flex flex-col"
-            >
-              {/* Top Brand Banner */}
-              <div className="barcode-a4-header bg-gradient-to-r from-[#7C2D12] via-[#B45309] to-[#D97706] px-5 py-4 text-white">
-                <div className="barcode-a4-logo-row flex items-center justify-between gap-3 pb-2.5 border-b border-white/20">
-                  <img
-                    src={resolvedLogoUrl}
-                    alt="Mayapada Hospital Kuningan"
-                    className="barcode-a4-logo-mayapada h-8 w-auto max-w-[165px] object-contain"
-                  />
-                  <K3LogoMark white className="barcode-a4-logo-k3 w-8 h-8 shrink-0" />
-                </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <p className="barcode-a4-subtitle text-[10px] font-bold tracking-wider uppercase text-amber-100 inline-flex items-center gap-1">
-                    <Biohazard className="w-3 h-3" />
-                    Unit Lingkungan &amp; HSE
-                  </p>
-                  <p className="barcode-a4-badge text-xs font-bold text-white">TPS Limbah B3</p>
-                </div>
-                <h4 className="barcode-a4-title mt-2 text-lg font-extrabold tracking-tight leading-snug text-white">
-                  SCAN QR UNTUK INPUT LOGBOOK LIMBAH B3 HARIAN
-                </h4>
-              </div>
-
-              {/* QR Center Frame */}
-              <div className="barcode-a4-body px-6 py-5 flex-1 flex flex-col items-center justify-between text-center bg-white">
-                <div className="flex flex-col items-center justify-center flex-1">
-                  <div className="barcode-a4-qr-frame p-3.5 rounded-2xl border-2 border-amber-500/40 bg-white shadow-sm">
-                    {qrDataUrl ? (
-                      <img
-                        src={qrDataUrl}
-                        alt="QR Code Input Limbah B3 TPS"
-                        className="barcode-a4-qr-img w-56 h-56 object-contain block"
-                      />
-                    ) : (
-                      <div className="barcode-a4-qr-img w-56 h-56 flex items-center justify-center text-slate-400 text-xs">
-                        Membuat QR Code...
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="barcode-a4-location mt-3 text-xs font-bold text-[#7C2D12]">
-                    Arahkan kamera HP ke kode QR di atas sebelum menaruh limbah B3
-                  </p>
-                  <p className="mt-0.5 text-[10px] font-mono text-slate-500 break-all max-w-[340px]">
-                    {targetUrl.trim() || defaultUrl}
-                  </p>
-                </div>
-
-                {/* 4 Simple Field Steps */}
-                <div className="mt-4 w-full grid grid-cols-2 gap-2 text-left">
-                  {[
-                    { num: '1', text: 'Scan QR Code di area TPS B3' },
-                    { num: '2', text: 'Pilih jenis, sumber & berat (Kg)' },
-                    { num: '3', text: 'Isi Nama & goreskan Paraf petugas' },
-                    { num: '4', text: 'Simpan — otomatis masuk neraca Ton' },
-                  ].map((step) => (
-                    <div
-                      key={step.num}
-                      className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2"
-                    >
-                      <span className="w-5 h-5 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                        {step.num}
-                      </span>
-                      <span className="barcode-a4-meta-value text-[11px] font-semibold text-slate-800 leading-tight">
-                        {step.text}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Bottom Footer Strip */}
-              <div className="px-5 py-2.5 bg-amber-50 border-t border-amber-200 flex items-center justify-between text-[10px] font-semibold text-slate-700">
-                <span>Mayapada Hospital Kuningan (MHKN)</span>
-                <span className="text-amber-800">Logbook B3 Tanpa Kertas</span>
-              </div>
-            </div>
-          </div>
+          <div className="lg:col-span-7 flex justify-center">{renderPosterCard(true)}</div>
 
           {/* Right Column: Link Settings & Download / Test Controls */}
           <div className="lg:col-span-5 space-y-4">
@@ -325,8 +321,9 @@ export function B3TpsQrPosterModal({
               </p>
               <button
                 type="button"
+                disabled={!qrDataUrl}
                 onClick={handlePrintPoster}
-                className="w-full min-h-[42px] px-4 rounded-lg bg-[#7C2D12] hover:bg-[#60210D] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[42px] px-4 rounded-lg bg-[#7C2D12] hover:bg-[#60210D] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Cetak Poster QR</span>
@@ -363,6 +360,10 @@ export function B3TpsQrPosterModal({
           </div>
         </div>
       </div>
+
+      <BarcodePrintPortal active={open}>
+        <div className="barcode-print-page">{renderPosterCard(false)}</div>
+      </BarcodePrintPortal>
     </div>
   );
 }

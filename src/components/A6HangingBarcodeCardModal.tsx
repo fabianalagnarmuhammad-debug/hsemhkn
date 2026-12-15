@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { ClipboardCheck, Download, Printer, QrCode, X } from 'lucide-react';
 import { resolvePngLogoDataUrl } from '../utils/exportHelpers';
+import { BarcodePrintPortal } from './BarcodePrintPortal';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL } from './MayapadaLogo';
 
 export const OFFICIAL_K3_LOGO_URL = '/assets/logo-k3-transparent.png';
@@ -250,14 +251,7 @@ export function A6HangingBarcodeCardModal({
   }, [barcodeValue, palette.qrDarkHex]);
 
   const handlePrintBarcode = () => {
-    const cleanup = () => {
-      document.body.classList.remove('printing-barcode-sheet');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    document.body.classList.add('printing-barcode-sheet');
-    window.addEventListener('afterprint', cleanup);
     window.print();
-    window.setTimeout(cleanup, 1500);
   };
 
   const handleDownloadCardPng = async () => {
@@ -462,169 +456,178 @@ export function A6HangingBarcodeCardModal({
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Kartu Barcode ${unitCode}`}
-    >
-      <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl my-auto overflow-hidden">
-        {/* Modal Header */}
-        <div className="no-print px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <QrCode className="w-5 h-5 shrink-0" style={{ color: palette.borderHex }} />
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold" style={{ color: palette.borderHex }}>
-                Barcode ({palette.colorName})
-              </p>
-              <h3 className="font-display font-bold text-base text-slate-900 dark:text-white leading-snug">
-                {unitCode} — {unitPrimaryLocation}
-              </h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup modal Barcode"
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+  const barcodeCardNode = (
+    <div className="barcode-a4-print-card a6-mika-print-card w-full max-w-[396px] aspect-[210/297] rounded-xl border-2 border-slate-300 bg-white text-slate-900 overflow-hidden shadow-sm flex flex-col">
+      {/* Unified Colored Gradient Header: White Logos (Mayapada + K3) + Title */}
+      <div
+        className={`barcode-a4-header bg-gradient-to-r ${palette.headerGradientClass} px-4 pt-3 pb-3.5 text-white space-y-2.5`}
+      >
+        {/* White Brand Logos Inside Colored Header */}
+        <div className="barcode-a4-logo-row flex items-center justify-between gap-3 pb-2 border-b border-white/20">
+          <img
+            src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
+            alt="Logo Mayapada Hospital"
+            className="barcode-a4-logo-mayapada h-7 w-auto max-w-[155px] object-contain"
+          />
+          <K3LogoMark white className="barcode-a4-logo-k3 w-8 h-8 shrink-0" />
         </div>
 
-        <div className="p-4 sm:p-5 space-y-4">
-          {/* Portrait Card with White Logo Mayapada + White Logo K3 inside Colored Header + LARGE QR Code */}
-          <div className="flex justify-center barcode-a4-print-root">
-            <div className="print-only-sheet barcode-a4-print-card a6-mika-print-card w-full max-w-[396px] aspect-[210/297] rounded-xl border-2 border-slate-300 bg-white text-slate-900 overflow-hidden shadow-sm flex flex-col">
-              {/* Unified Colored Gradient Header: White Logos (Mayapada + K3) + Title */}
-              <div
-                className={`barcode-a4-header bg-gradient-to-r ${palette.headerGradientClass} px-4 pt-3 pb-3.5 text-white space-y-2.5`}
-              >
-                {/* White Brand Logos Inside Colored Header */}
-                <div className="barcode-a4-logo-row flex items-center justify-between gap-3 pb-2 border-b border-white/20">
-                  <img
-                    src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
-                    alt="Logo Mayapada Hospital"
-                    className="barcode-a4-logo-mayapada h-7 w-auto max-w-[155px] object-contain"
-                  />
-                  <K3LogoMark white className="barcode-a4-logo-k3 w-8 h-8 shrink-0" />
-                </div>
-
-                {/* Equipment Title + Badge — Zero Clipping */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <span className="barcode-a4-icon shrink-0 mt-0.5">{icon}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="barcode-a4-title font-display font-bold text-[11.5px] leading-tight tracking-wide uppercase break-words">
-                        {equipmentCategoryTitle} · MHKN
-                      </p>
-                      <p className="barcode-a4-subtitle text-[9.5px] text-white/85 leading-tight mt-0.5">
-                        Mayapada Hospital Kuningan · HSE
-                      </p>
-                    </div>
-                  </div>
-                  <span className="barcode-a4-badge font-mono text-[9.5px] font-semibold opacity-95 shrink-0 text-right leading-tight max-w-[118px] break-words">
-                    {headerBadge}
-                  </span>
-                </div>
-              </div>
-
-              {/* Airy White Body: Big Scannable QR Code + Complete Info */}
-              <div className="barcode-a4-body p-4 flex-1 flex flex-col justify-between gap-3">
-                {/* LARGE Dominant QR Code */}
-                <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
-                  <div className="barcode-a4-qr-frame rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs">
-                    {qrDataUrl ? (
-                      <img
-                        src={qrDataUrl}
-                        alt={`QR Code ${unitCode}`}
-                        className="barcode-a4-qr-img w-56 h-56 sm:w-60 sm:h-60 object-contain"
-                      />
-                    ) : (
-                      <div className="barcode-a4-qr-img w-56 h-56 sm:w-60 sm:h-60 flex items-center justify-center text-xs text-slate-400">
-                        Menyiapkan QR...
-                      </div>
-                    )}
-                  </div>
-                  <p className="barcode-a4-code-pill mt-2.5 inline-block font-mono text-[11.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-3 py-0.5 break-all text-center">
-                    {barcodeValue}
-                  </p>
-                </div>
-
-                {/* Clean Horizontal Divider + Full Info Block */}
-                <div className="barcode-a4-info border-t border-slate-200 pt-3 space-y-2">
-                  <div>
-                    <p className="barcode-a4-unit-code font-mono text-lg sm:text-xl font-bold text-slate-900 leading-tight break-words">
-                      {unitCode}
-                    </p>
-                    <p
-                      className="barcode-a4-location text-xs font-bold leading-snug mt-0.5 break-words"
-                      style={{ color: palette.accentHex }}
-                    >
-                      {unitSubLocation
-                        ? `${unitPrimaryLocation} · ${unitSubLocation}`
-                        : unitPrimaryLocation}
-                    </p>
-                  </div>
-
-                  <div className="barcode-a4-meta-grid grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
-                    {visibleMetadata.map((item) => (
-                      <div key={item.label} className="min-w-0">
-                        <span className="barcode-a4-meta-label text-[9.5px] text-slate-500 block leading-tight">
-                          {item.label}
-                        </span>
-                        <span className="barcode-a4-meta-value font-semibold text-slate-800 leading-snug break-words block">
-                          {item.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+        {/* Equipment Title + Badge — Zero Clipping */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <span className="barcode-a4-icon shrink-0 mt-0.5">{icon}</span>
+            <div className="min-w-0 flex-1">
+              <p className="barcode-a4-title font-display font-bold text-[11.5px] leading-tight tracking-wide uppercase break-words">
+                {equipmentCategoryTitle} · MHKN
+              </p>
+              <p className="barcode-a4-subtitle text-[9.5px] text-white/85 leading-tight mt-0.5">
+                Mayapada Hospital Kuningan · HSE
+              </p>
             </div>
           </div>
+          <span className="barcode-a4-badge font-mono text-[9.5px] font-semibold opacity-95 shrink-0 text-right leading-tight max-w-[118px] break-words">
+            {headerBadge}
+          </span>
+        </div>
+      </div>
 
-          {/* Footer Action Buttons */}
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            {onOpenInspectionCard ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onOpenInspectionCard();
-                  onClose();
-                }}
-                className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <ClipboardCheck className="w-4 h-4" />
-                <span>{openInspectionLabel}</span>
-              </button>
+      {/* Airy White Body: Big Scannable QR Code + Complete Info */}
+      <div className="barcode-a4-body p-4 flex-1 flex flex-col justify-between gap-3">
+        {/* LARGE Dominant QR Code */}
+        <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
+          <div className="barcode-a4-qr-frame rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs">
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt={`QR Code ${unitCode}`}
+                className="barcode-a4-qr-img w-56 h-56 sm:w-60 sm:h-60 object-contain"
+              />
             ) : (
-              <div />
+              <div className="barcode-a4-qr-img w-56 h-56 sm:w-60 sm:h-60 flex items-center justify-center text-xs text-slate-400">
+                Menyiapkan QR...
+              </div>
             )}
+          </div>
+          <p className="barcode-a4-code-pill mt-2.5 inline-block font-mono text-[11.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-3 py-0.5 break-all text-center">
+            {barcodeValue}
+          </p>
+        </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handlePrintBarcode}
-                className="min-h-[38px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Cetak</span>
-              </button>
-              <button
-                type="button"
-                disabled={downloading}
-                onClick={handleDownloadCardPng}
-                className={`min-h-[38px] px-4 rounded-lg ${palette.primaryButtonClass} disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer`}
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{downloading ? 'Menyiapkan...' : 'Unduh Kartu (PNG)'}</span>
-              </button>
-            </div>
+        {/* Clean Horizontal Divider + Full Info Block */}
+        <div className="barcode-a4-info border-t border-slate-200 pt-3 space-y-2">
+          <div>
+            <p className="barcode-a4-unit-code font-mono text-lg sm:text-xl font-bold text-slate-900 leading-tight break-words">
+              {unitCode}
+            </p>
+            <p
+              className="barcode-a4-location text-xs font-bold leading-snug mt-0.5 break-words"
+              style={{ color: palette.accentHex }}
+            >
+              {unitSubLocation
+                ? `${unitPrimaryLocation} · ${unitSubLocation}`
+                : unitPrimaryLocation}
+            </p>
+          </div>
+
+          <div className="barcode-a4-meta-grid grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+            {visibleMetadata.map((item) => (
+              <div key={item.label} className="min-w-0">
+                <span className="barcode-a4-meta-label text-[9.5px] text-slate-500 block leading-tight">
+                  {item.label}
+                </span>
+                <span className="barcode-a4-meta-value font-semibold text-slate-800 leading-snug break-words block">
+                  {item.value}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Kartu Barcode ${unitCode}`}
+      >
+        <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl my-auto overflow-hidden">
+          {/* Modal Header */}
+          <div className="no-print px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <QrCode className="w-5 h-5 shrink-0" style={{ color: palette.borderHex }} />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold" style={{ color: palette.borderHex }}>
+                  Barcode ({palette.colorName})
+                </p>
+                <h3 className="font-display font-bold text-base text-slate-900 dark:text-white leading-snug">
+                  {unitCode} — {unitPrimaryLocation}
+                </h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup modal Barcode"
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-4 sm:p-5 space-y-4">
+            {/* Portrait Card Preview */}
+            <div className="flex justify-center">{barcodeCardNode}</div>
+
+            {/* Footer Action Buttons */}
+            <div className="no-print flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {onOpenInspectionCard ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenInspectionCard();
+                    onClose();
+                  }}
+                  className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ClipboardCheck className="w-4 h-4" />
+                  <span>{openInspectionLabel}</span>
+                </button>
+              ) : (
+                <div />
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!qrDataUrl}
+                  onClick={handlePrintBarcode}
+                  className="min-h-[38px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Cetak</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={downloading || !qrDataUrl}
+                  onClick={handleDownloadCardPng}
+                  className={`min-h-[38px] px-4 rounded-lg ${palette.primaryButtonClass} disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{downloading ? 'Menyiapkan...' : 'Unduh Kartu (PNG)'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <BarcodePrintPortal active>
+        <div className="barcode-print-page">{barcodeCardNode}</div>
+      </BarcodePrintPortal>
+    </>
   );
 }

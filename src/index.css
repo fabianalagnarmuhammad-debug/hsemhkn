@@ -2653,6 +2653,11 @@ th[data-excel-has-filter="true"]:hover .excel-th-filter-btn,
   background: rgba(56, 189, 248, 0.16);
 }
 
+/* Hidden on screen; rendered cleanly as a direct child of document.body during print */
+.barcode-print-portal {
+  display: none !important;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -2663,74 +2668,67 @@ th[data-excel-has-filter="true"]:hover .excel-th-filter-btn,
     display: none !important;
   }
 
-  /* Isolate single barcode card or TPS poster so ONLY the barcode prints at full A4 dimensions */
-  body.printing-barcode-sheet * {
-    visibility: hidden !important;
-  }
-
-  body.printing-barcode-sheet .barcode-a4-print-root,
-  body.printing-barcode-sheet .barcode-a4-print-root * {
-    visibility: visible !important;
-  }
-
-  body.printing-barcode-sheet .barcode-a4-print-root {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 190mm !important;
-    height: 277mm !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: stretch !important;
-    justify-content: center !important;
-    background: #ffffff !important;
-  }
-
-  /* Isolate batch barcode cards so each card prints cleanly at full A4 page dimensions */
-  body.printing-barcode-batch * {
-    visibility: hidden !important;
-  }
-
-  body.printing-barcode-batch .barcode-a4-batch-root,
-  body.printing-barcode-batch .barcode-a4-batch-root * {
-    visibility: visible !important;
-  }
-
-  body.printing-barcode-batch .barcode-a4-batch-root {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 190mm !important;
-    padding: 0 !important;
+  /* When any barcode preview modal is open, isolate the dedicated print portal directly
+     under document.body so modal backdrops, overflow-hidden, and page height never clip
+     or misalign the printed sheet. */
+  html.barcode-print-portal-active,
+  body.barcode-print-portal-active {
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
     background: #ffffff !important;
   }
 
-  body.printing-barcode-batch .barcode-a4-batch-grid {
-    display: block !important;
+  body.barcode-print-portal-active > *:not(.barcode-print-portal) {
+    display: none !important;
   }
 
-  body.printing-barcode-batch .barcode-a4-print-card {
+  body.barcode-print-portal-active > .barcode-print-portal {
+    display: block !important;
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* Exact A4 portrait page box (210mm × 296mm with 8mm uniform safe margins -> 194mm × 280mm card) */
+  .barcode-print-portal .barcode-print-page {
+    width: 210mm !important;
+    height: 296mm !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
     break-after: page !important;
     page-break-after: always !important;
   }
 
-  body.printing-barcode-batch .barcode-a4-print-card:last-child {
+  .barcode-print-portal .barcode-print-page:last-child {
     break-after: auto !important;
     page-break-after: auto !important;
   }
 
-  /* Full A4 Auto-Fit Barcode Card Layout (190mm × 276mm inside 10mm A4 margins) */
-  .barcode-a4-print-card,
-  .a6-mika-print-card {
-    width: 190mm !important;
-    max-width: 190mm !important;
-    height: 276mm !important;
-    min-height: 276mm !important;
+  /* Full-page Auto-Fit Barcode Card / Poster inside .barcode-print-page */
+  .barcode-print-portal .barcode-a4-print-card,
+  .barcode-print-portal .a6-mika-print-card {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
     aspect-ratio: auto !important;
-    margin: 0 auto !important;
-    border: 2.5px solid #cbd5e1 !important;
+    margin: 0 !important;
+    border-width: 2.5px !important;
+    border-style: solid !important;
     border-radius: 14px !important;
     box-shadow: none !important;
     overflow: hidden !important;
@@ -2742,105 +2740,152 @@ th[data-excel-has-filter="true"]:hover .excel-th-filter-btn,
     -webkit-print-color-adjust: exact !important;
   }
 
-  .barcode-a4-print-card *,
-  .a6-mika-print-card * {
+  .barcode-print-portal .barcode-a4-print-card *,
+  .barcode-print-portal .a6-mika-print-card * {
+    box-sizing: border-box !important;
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-header {
-    padding: 8mm 10mm 9mm !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-header {
+    padding: 7mm 9mm 8mm !important;
+    flex-shrink: 0 !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-logo-row {
-    padding-bottom: 5mm !important;
-    margin-bottom: 4mm !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-logo-row {
+    padding-bottom: 4.5mm !important;
+    margin-bottom: 3.5mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-logo-mayapada {
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-logo-mayapada {
+    height: 14mm !important;
+    max-width: 68mm !important;
+  }
+
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-logo-k3 {
+    width: 15mm !important;
     height: 15mm !important;
-    max-width: 72mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-logo-k3 {
-    width: 16mm !important;
-    height: 16mm !important;
-  }
-
-  .barcode-a4-print-card .barcode-a4-icon svg {
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-icon svg {
     width: 7mm !important;
     height: 7mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-title {
-    font-size: 19pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-title {
+    font-size: 18pt !important;
     line-height: 1.2 !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-subtitle {
-    font-size: 11pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-subtitle {
+    font-size: 10.5pt !important;
     margin-top: 1.5mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-badge {
-    font-size: 11pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-badge {
+    font-size: 10.5pt !important;
     max-width: 55mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-body {
-    padding: 10mm 12mm 11mm !important;
-    gap: 6mm !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-body {
+    padding: 8mm 11mm 9mm !important;
+    gap: 5mm !important;
     flex: 1 1 auto !important;
+    min-height: 0 !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-qr-frame {
-    padding: 5mm !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-qr-section {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-qr-frame {
+    padding: 4.5mm !important;
     border-radius: 14px !important;
     border-width: 2px !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-qr-img {
-    width: 116mm !important;
-    height: 116mm !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-qr-img {
+    width: 108mm !important;
+    height: 108mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-code-pill {
-    margin-top: 6mm !important;
-    padding: 2.5mm 8mm !important;
-    font-size: 15pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-code-pill {
+    margin-top: 5mm !important;
+    padding: 2mm 7mm !important;
+    font-size: 14pt !important;
     border-radius: 8px !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-info {
-    padding-top: 6mm !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-info {
+    padding-top: 5mm !important;
     border-top-width: 2px !important;
+    flex-shrink: 0 !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-unit-code {
-    font-size: 26pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-unit-code {
+    font-size: 24pt !important;
     line-height: 1.15 !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-location {
-    font-size: 15pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-location {
+    font-size: 13.5pt !important;
+    line-height: 1.3 !important;
     margin-top: 2mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-meta-grid {
-    margin-top: 5mm !important;
-    gap: 4mm 8mm !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-meta-grid {
+    margin-top: 4.5mm !important;
+    gap: 3.5mm 7mm !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-meta-label {
-    font-size: 10pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-meta-label {
+    font-size: 9.5pt !important;
   }
 
-  .barcode-a4-print-card .barcode-a4-meta-value {
-    font-size: 13pt !important;
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-meta-value {
+    font-size: 12pt !important;
+    line-height: 1.25 !important;
     margin-top: 0.5mm !important;
+  }
+
+  /* TPS QR Poster specific print scaling so steps, URL, and footer strip fit cleanly */
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-url {
+    margin-top: 1.5mm !important;
+    font-size: 9.5pt !important;
+    line-height: 1.3 !important;
+    max-width: 165mm !important;
+  }
+
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-steps-grid {
+    margin-top: 4mm !important;
+    gap: 3.5mm !important;
+    flex-shrink: 0 !important;
+  }
+
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-step-card {
+    padding: 3.5mm 4mm !important;
+    gap: 3mm !important;
+    border-radius: 10px !important;
+  }
+
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-step-num {
+    width: 7mm !important;
+    height: 7mm !important;
+    font-size: 11pt !important;
+  }
+
+  .barcode-print-portal .barcode-a4-print-card .barcode-a4-footer {
+    padding: 3.5mm 9mm !important;
+    font-size: 10pt !important;
+    flex-shrink: 0 !important;
   }
 }
 
