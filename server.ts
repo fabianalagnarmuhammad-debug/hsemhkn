@@ -3290,7 +3290,16 @@ async function startServer() {
 
     const areaName = cleanText(req.body?.areaName, 160) || 'Area Rumah Sakit';
     const specificLocation = cleanText(req.body?.specificLocation, 160);
-    const officerNote = cleanText(req.body?.officerNote, 360);
+    const officerCaption =
+      cleanText(req.body?.photoCaption, 400) || cleanText(req.body?.officerNote, 400);
+
+    if (!officerCaption) {
+      res.status(400).json({
+        error:
+          'Caption foto dokumentasi wajib diisi agar AI tetap dapat membaca temuan apabila kondisi pada foto kurang jelas.',
+      });
+      return;
+    }
 
     const checklistCatalogText = FACILITY_TOUR_TEMPLATE_ITEMS.map(
       (tpl) =>
@@ -3302,10 +3311,10 @@ async function startServer() {
     ).join('\n');
 
     const promptText = [
-      'Analisis foto dokumentasi lapangan dari kegiatan Ronde Fasilitas (Facility Tour) di Mayapada Hospital Kuningan (MHKN).',
+      'Analisis dokumentasi lapangan (FOTO + CAPTION PETUGAS) dari kegiatan Ronde Fasilitas (Facility Tour) di Mayapada Hospital Kuningan (MHKN).',
       `Area / Satker Ronde: ${areaName}`,
       specificLocation ? `Titik / Ruangan Spesifik dari Petugas: ${specificLocation}` : '',
-      officerNote ? `Catatan Singkat Petugas Lapangan: ${officerNote}` : '',
+      `Caption Dokumentasi dari Petugas (WAJIB DIPERHATIKAN): ${officerCaption}`,
       '',
       'DAFTAR 55 INDIKATOR RESMI CEKLIS INSPEKSI (MHKN/K3/032/2025-00):',
       checklistCatalogText,
@@ -3314,11 +3323,12 @@ async function startServer() {
       notulenTopicsText,
       '',
       'ATURAN ANALISIS:',
-      '1. Amati objek dan kondisi nyata pada foto secara objektif (misalnya kondisi lantai, dinding retak/berjamur/bocor, plafon bolong/bocor, kabel/saklar/stop kontak, AC, kebersihan/5R, APAR, hydrant, sprinkler, rambu evakuasi, pintu darurat, tabung oksigen, toilet, APD, tempat sampah, lemari B3/label/MSDS/spill kit/eye wash, dll).',
-      '2. Pilih 1 sampai 5 itemId yang PALING RELEVAN dari daftar 55 indikator di atas yang secara visual terbukti pada foto. JANGAN memilih indikator yang tidak terlihat pada foto.',
-      '3. Untuk setiap itemId di checklistUpdates, tetapkan isCompliant=false apabila foto menunjukkan ketidaksesuaian/kerusakan/bahaya/kekurangan, atau isCompliant=true apabila foto jelas menunjukkan kondisi baik/sesuai standar.',
-      '4. Susun notulenUpdates untuk baris Notulen MFK (1 sampai 5) yang relevan (minimal baris 1 untuk rekomendasi perbaikan ruangan/sarana/fasilitas atau baris 2 untuk pengawasan konsistensi program; tambahkan baris 3 jika terkait edukasi staf/APD/kode darurat, baris 4 jika terkait pengujian/kalibrasi/pemantauan alat proteksi, atau baris 5 jika terkait evaluasi risiko berkala).',
-      '5. Gunakan Bahasa Indonesia formal, ringkas, dan operasional khas K3RS / MFK rumah sakit.',
+      '1. Gunakan FOTO dan CAPTION PETUGAS secara bersamaan untuk memahami temuan lapangan (misalnya kondisi lantai, dinding retak/berjamur/bocor, plafon bolong/bocor, kabel/saklar/stop kontak, AC, kebersihan/5R, APAR, hydrant, sprinkler, rambu evakuasi, pintu darurat, tabung oksigen, toilet, APD, tempat sampah, lemari B3/label/MSDS/spill kit/eye wash, dll).',
+      '2. PENTING (FALLBACK CAPTION): Apabila gambar buram, gelap, terlalu jauh, sudut kurang jelas, atau temuannya bersifat non-visual/tidak terbaca dari foto saja, WAJIB jadikan CAPTION PETUGAS sebagai acuan utama temuan tanpa mengabaikan caption tersebut.',
+      '3. Pilih 1 sampai 5 itemId yang PALING RELEVAN dari daftar 55 indikator di atas berdasarkan bukti pada foto dan/atau caption petugas.',
+      '4. Untuk setiap itemId di checklistUpdates, tetapkan isCompliant=false apabila foto atau caption menunjukkan ketidaksesuaian/kerusakan/bahaya/kekurangan, atau isCompliant=true apabila jelas menunjukkan kondisi baik/sesuai standar.',
+      '5. Susun notulenUpdates untuk baris Notulen MFK (1 sampai 5) yang relevan (minimal baris 1 untuk rekomendasi perbaikan ruangan/sarana/fasilitas atau baris 2 untuk pengawasan konsistensi program; tambahkan baris 3 jika terkait edukasi staf/APD/kode darurat, baris 4 jika terkait pengujian/kalibrasi/pemantauan alat proteksi, atau baris 5 jika terkait evaluasi risiko berkala).',
+      '6. Gunakan Bahasa Indonesia formal, ringkas, dan operasional khas K3RS / MFK rumah sakit.',
     ]
       .filter(Boolean)
       .join('\n');
@@ -3342,7 +3352,7 @@ async function startServer() {
         ],
         config: {
           systemInstruction:
-            'Anda adalah Auditor Senior K3RS & MFK (Manajemen Fasilitas dan Keselamatan) di Mayapada Hospital Kuningan. Tugas Anda menganalisis foto temuan lapangan Ronde Fasilitas secara akurat dan langsung memetakannya ke item Ceklis Inspeksi (MHKN/K3/032/2025-00) dan butir Formulir Notulen MFK (FRM/MHG/QRM/003-00) dalam format JSON valid.',
+            'Anda adalah Auditor Senior K3RS & MFK (Manajemen Fasilitas dan Keselamatan) di Mayapada Hospital Kuningan. Analisis foto dokumentasi bersama caption petugas secara akurat — dan jadikan caption petugas sebagai rujukan utama apabila foto kurang jelas atau tidak terbaca secara visual — lalu petakan ke item Ceklis Inspeksi (MHKN/K3/032/2025-00) dan butir Formulir Notulen MFK (FRM/MHG/QRM/003-00) dalam format JSON valid.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -3476,7 +3486,9 @@ async function startServer() {
       const resolvedArea =
         cleanText(parsed.detectedArea, 160) || specificLocation || areaName;
       const photoCaption =
-        cleanText(parsed.photoCaption, 160) || `Dokumentasi Ronde Fasilitas — ${resolvedArea}`;
+        officerCaption ||
+        cleanText(parsed.photoCaption, 160) ||
+        `Dokumentasi Ronde Fasilitas — ${resolvedArea}`;
       const hasFinding = Boolean(parsed.hasFinding);
       const rawSeverity = cleanText(parsed.severity, 20);
       const severity: 'Rendah' | 'Sedang' | 'Tinggi' =
@@ -3622,16 +3634,21 @@ async function startServer() {
     const customInstruction = cleanText(req.body?.customInstruction, 700);
     const complianceSummaryText = cleanText(req.body?.complianceSummary, 300);
 
-    // Extract up to 6 validated raster images (dataUrl)
+    // Extract up to 6 validated raster images (dataUrl) AND collect all officer captions (even if image is unclear or > 6 photos)
     const allowedImageMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
     const imageParts: Array<{ inlineData: { mimeType: string; data: string } }> = [];
     const imageCaptions: string[] = [];
     const rawImages = Array.isArray(req.body?.images) ? req.body.images : [];
-    for (const item of rawImages) {
-      if (imageParts.length >= 6) break;
+    for (let idx = 0; idx < rawImages.length && idx < 12; idx += 1) {
+      const item = rawImages[idx];
       if (!item || typeof item !== 'object') continue;
-      const obj = item as { dataUrl?: unknown; caption?: unknown };
-      if (typeof obj.dataUrl !== 'string') continue;
+      const obj = item as { dataUrl?: unknown; caption?: unknown; location?: unknown };
+      const cap = cleanText(obj.caption, 320);
+      const loc = cleanText(obj.location, 120);
+      if (cap) {
+        imageCaptions.push(`Foto #${idx + 1}${loc ? ` [${loc}]` : ''}: ${cap}`);
+      }
+      if (imageParts.length >= 6 || typeof obj.dataUrl !== 'string') continue;
       const m = obj.dataUrl.trim().match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\r\n]+)$/);
       if (!m) continue;
       const mimeType = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
@@ -3639,9 +3656,14 @@ async function startServer() {
       const b64 = m[2].replace(/\s+/g, '');
       if (b64.length < 40 || b64.length > 10_000_000) continue;
       imageParts.push({ inlineData: { mimeType, data: b64 } });
-      const cap = cleanText(obj.caption, 140);
-      if (cap) imageCaptions.push(cap);
     }
+
+    const photoCaptionsContextBlock =
+      imageCaptions.length > 0
+        ? `\nDokumentasi Foto & Caption Petugas (${imageCaptions.length} caption, ${imageParts.length} gambar terlampir — PENTING: apabila gambar buram/gelap/tidak terbaca secara visual, WAJIB gunakan caption petugas di bawah sebagai acuan utama):\n${imageCaptions
+            .map((c: string) => `- ${c}`)
+            .join('\n')}`
+        : '';
 
     const findingsList: string[] = (Array.isArray(req.body?.findings) ? req.body.findings : [])
       .map((f: unknown) => cleanText(f, 360))
@@ -3785,9 +3807,7 @@ async function startServer() {
                 .map((f: string, i: number) => `${i + 1}. ${f}`)
                 .join('\n')}`
             : '',
-          imageCaptions.length > 0
-            ? `\nFoto Lapangan Terlampir (${imageParts.length} gambar): ${imageCaptions.join('; ')}`
-            : '',
+          photoCaptionsContextBlock,
           '',
           'ITEM CEKLIS YANG PERLU DISEMPURNAKAN KETERANGANNYA:',
           itemsBlock,
@@ -3897,13 +3917,14 @@ async function startServer() {
       if (mode === 'findings') {
         if (
           imageParts.length === 0 &&
+          imageCaptions.length === 0 &&
           !notesText &&
           findingsList.length === 0 &&
           nonCompliantList.length === 0
         ) {
           res.status(400).json({
             error:
-              'Masukkan catatan temuan singkat, tandai temuan di ceklis, atau unggah foto lapangan agar AI dapat membantu menyusun & menyempurnakan Hasil Temuan.',
+              'Masukkan catatan temuan singkat, tandai temuan di ceklis, atau unggah foto lapangan beserta caption agar AI dapat membantu menyusun & menyempurnakan Hasil Temuan.',
           });
           return;
         }
@@ -3922,9 +3943,7 @@ async function startServer() {
                 .map((f: string, i: number) => `${i + 1}. ${f}`)
                 .join('\n')}`
             : '',
-          imageCaptions.length > 0
-            ? `\nFoto Lapangan Terlampir (${imageParts.length} gambar): ${imageCaptions.join('; ')}`
-            : '',
+          photoCaptionsContextBlock,
           '',
           'INSTRUKSI:',
           '1. Gabungkan dan sempurnakan seluruh temuan dari foto, catatan kasar petugas, indikator ceklis tidak sesuai, serta daftar temuan saat ini menjadi poin-poin temuan lapangan yang rapi, formal, objektif, dan tidak duplikat.',
@@ -3995,13 +4014,14 @@ async function startServer() {
       if (mode === 'checklist') {
         if (
           imageParts.length === 0 &&
+          imageCaptions.length === 0 &&
           !notesText &&
           findingsList.length === 0 &&
           existingChecklistItems.length === 0
         ) {
           res.status(400).json({
             error:
-              'Unggah minimal 1 foto lapangan, tuliskan catatan temuan singkat, atau isi keterangan ceklis agar AI dapat membantu mengisi & menyempurnakan Ceklis Inspeksi.',
+              'Unggah minimal 1 foto lapangan beserta caption, tuliskan catatan temuan singkat, atau isi keterangan ceklis agar AI dapat membantu mengisi & menyempurnakan Ceklis Inspeksi.',
           });
           return;
         }
@@ -4027,9 +4047,7 @@ async function startServer() {
                 .map((f: string, i: number) => `${i + 1}. ${f}`)
                 .join('\n')}`
             : '',
-          imageCaptions.length > 0
-            ? `\nFoto Lapangan Terlampir (${imageParts.length} gambar): ${imageCaptions.join('; ')}`
-            : '',
+          photoCaptionsContextBlock,
           '',
           'DAFTAR 55 INDIKATOR RESMI CEKLIS INSPEKSI (MHKN/K3/032/2025-00):',
           checklistCatalogText,
@@ -4160,6 +4178,7 @@ async function startServer() {
       if (mode === 'full_assist') {
         if (
           imageParts.length === 0 &&
+          imageCaptions.length === 0 &&
           !notesText &&
           findingsList.length === 0 &&
           existingChecklistItems.length === 0 &&
@@ -4167,7 +4186,7 @@ async function startServer() {
         ) {
           res.status(400).json({
             error:
-              'Masukkan catatan temuan singkat, unggah foto lapangan, atau tandai temuan ceklis terlebih dahulu agar Asisten AI dapat mengisi & menyempurnakan formulir.',
+              'Masukkan catatan temuan singkat, unggah foto lapangan beserta caption, atau tandai temuan ceklis terlebih dahulu agar Asisten AI dapat mengisi & menyempurnakan formulir.',
           });
           return;
         }
@@ -4209,9 +4228,7 @@ async function startServer() {
           existingNotulenBlock
             ? `\nDraf Notulen MFK Saat Ini (sempurnakan & lengkapi):\n${existingNotulenBlock}`
             : '',
-          imageCaptions.length > 0
-            ? `\nFoto Lapangan Terlampir (${imageParts.length} gambar): ${imageCaptions.join('; ')}`
-            : '',
+          photoCaptionsContextBlock,
           '',
           'DAFTAR 55 INDIKATOR RESMI CEKLIS INSPEKSI:',
           checklistCatalogText,
@@ -4419,9 +4436,7 @@ async function startServer() {
         existingNotulenBlock
           ? `\nDraf Notulen Petugas Saat Ini (pertahankan fakta penting lalu sempurnakan bahasa, struktur, dan kelengkapan Action Plan-nya):\n${existingNotulenBlock}`
           : '',
-        imageCaptions.length > 0
-          ? `\nFoto Dokumentasi Lapangan Terlampir (${imageParts.length} gambar): ${imageCaptions.join('; ')}`
-          : '',
+        photoCaptionsContextBlock,
         customInstruction ? `\nArahan / Catatan Tambahan Petugas: ${customInstruction}` : '',
         '',
         targetTopicObj

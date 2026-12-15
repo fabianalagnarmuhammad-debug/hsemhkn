@@ -120,7 +120,7 @@ interface FieldPhotoEntry {
   dataUrl: string;
   specificLocation: string;
   officerNote: string;
-  status: 'manual' | 'analyzing' | 'done' | 'error';
+  status: 'needs_caption' | 'manual' | 'analyzing' | 'done' | 'error';
   error?: string;
   analysis?: FacilityPhotoAnalysisResult;
   appliedFindingText?: string;
@@ -589,10 +589,10 @@ export const FacilityRoundSection = forwardRef<
           }
         : prev.notulen;
 
-      // 4. Sync documentationPhotos array cleanly with all captured field photos
+      // 4. Sync documentationPhotos array cleanly with all captured field photos (always preserve officer caption)
       const syncedPhotos = entries.slice(0, 12).map((e) => ({
         id: e.id,
-        caption: e.analysis?.photoCaption || e.officerNote || e.fileName.replace(/\.[^.]+$/, ''),
+        caption: e.officerNote.trim() || e.analysis?.photoCaption || '',
         dataUrl: e.dataUrl,
         fileName: e.fileName,
       }));
@@ -608,6 +608,22 @@ export const FacilityRoundSection = forwardRef<
   };
 
   const analyzeSingleFieldPhoto = async (entry: FieldPhotoEntry, currentEntriesSnapshot: FieldPhotoEntry[]) => {
+    const cleanedCaption = entry.officerNote.trim();
+    if (!cleanedCaption) {
+      setFieldPhotos((prev) =>
+        prev.map((item) =>
+          item.id === entry.id
+            ? {
+                ...item,
+                status: 'needs_caption',
+                error: 'Isi caption foto terlebih dahulu agar AI dapat membaca temuan.',
+              }
+            : item
+        )
+      );
+      return;
+    }
+
     try {
       const res = await window.fetch('/api/ai/analyze-facility-round-photo', {
         method: 'POST',
@@ -616,7 +632,8 @@ export const FacilityRoundSection = forwardRef<
           imageDataUrl: entry.dataUrl,
           areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
           specificLocation: entry.specificLocation,
-          officerNote: entry.officerNote,
+          photoCaption: cleanedCaption,
+          officerNote: cleanedCaption,
         }),
       });
 
@@ -671,6 +688,33 @@ export const FacilityRoundSection = forwardRef<
     }
   };
 
+  const handleUpdatePhotoCaption = (photoId: string, caption: string) => {
+    setFieldPhotos((prev) =>
+      prev.map((item) => {
+        if (item.id !== photoId) return item;
+        const hasCap = caption.trim().length > 0;
+        let nextStatus = item.status;
+        if (!hasCap && item.status !== 'analyzing') {
+          nextStatus = 'needs_caption';
+        } else if (hasCap && item.status === 'needs_caption' && !autoAiOnPhoto) {
+          nextStatus = 'manual';
+        }
+        return {
+          ...item,
+          officerNote: caption,
+          status: nextStatus,
+          error: hasCap ? undefined : item.error,
+        };
+      })
+    );
+    setFormData((prev) => ({
+      ...prev,
+      documentationPhotos: prev.documentationPhotos?.map((p) =>
+        p.id === photoId ? { ...p, caption } : p
+      ),
+    }));
+  };
+
   const handleFieldPhotoCaptureOrUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setFormError('');
@@ -685,6 +729,7 @@ export const FacilityRoundSection = forwardRef<
     const createdEntries: FieldPhotoEntry[] = [];
     const locHint = photoLocationHint.trim();
     const noteHint = photoNoteHint.trim();
+    const hasInitialCaption = noteHint.length > 0;
 
     for (const file of selectedFiles) {
       if (!file.type.startsWith('image/')) {
@@ -703,7 +748,11 @@ export const FacilityRoundSection = forwardRef<
           dataUrl: compressedUrl,
           specificLocation: locHint,
           officerNote: noteHint,
-          status: autoAiOnPhoto ? 'analyzing' : 'manual',
+          status: !hasInitialCaption
+            ? 'needs_caption'
+            : autoAiOnPhoto
+              ? 'analyzing'
+              : 'manual',
         });
       } catch (err) {
         setFormError(err instanceof Error ? err.message : `Gagal memproses foto "${file.name}".`);
@@ -714,22 +763,22 @@ export const FacilityRoundSection = forwardRef<
 
     const mergedEntries = [...fieldPhotos, ...createdEntries];
     setFieldPhotos(mergedEntries);
-    // Keep photo hints cleared after attaching so next photo can have a new spot if needed
+    // Keep photo hints cleared after attaching so next photo can have a new spot/caption
     setPhotoLocationHint('');
     setPhotoNoteHint('');
 
-    // Immediately save raw photos into documentationPhotos so they show up right away
+    // Save photos into documentationPhotos immediately (keeping caption empty if not yet filled so required validation works)
     setFormData((prev) => ({
       ...prev,
       documentationPhotos: mergedEntries.slice(0, 12).map((e) => ({
         id: e.id,
-        caption: e.analysis?.photoCaption || e.officerNote || e.fileName.replace(/\.[^.]+$/, ''),
+        caption: e.officerNote.trim() || e.analysis?.photoCaption || '',
         dataUrl: e.dataUrl,
         fileName: e.fileName,
       })),
     }));
 
-    if (autoAiOnPhoto) {
+    if (hasInitialCaption && autoAiOnPhoto) {
       await Promise.all(
         createdEntries.map((entry) => analyzeSingleFieldPhoto(entry, mergedEntries))
       );
@@ -737,8 +786,21 @@ export const FacilityRoundSection = forwardRef<
   };
 
   const handleAnalyzeAllPendingPhotos = async () => {
-    const targets = fieldPhotos.filter((p) => p.status === 'manual' || p.status === 'error');
-    if (targets.length === 0) return;
+    const missingCaption = fieldPhotos.filter((p) => !p.officerNote.trim());
+    const targets = fieldPhotos.filter(
+      (p) =>
+        p.officerNote.trim().length > 0 &&
+        (p.status === 'manual' || p.status === 'error' || p.status === 'needs_caption')
+    );
+    if (targets.length === 0) {
+      if (missingCaption.length > 0) {
+        setFormError(
+          `Isi caption terlebih dahulu pada ${missingCaption.length} foto dokumentasi agar AI dapat membacanya dengan akurat.`
+        );
+      }
+      return;
+    }
+    setFormError('');
     const targetIds = new Set(targets.map((t) => t.id));
     const updatedList: FieldPhotoEntry[] = fieldPhotos.map((p) =>
       targetIds.has(p.id) ? { ...p, status: 'analyzing', error: undefined } : p
@@ -754,6 +816,21 @@ export const FacilityRoundSection = forwardRef<
   const handleRetryPhotoAnalysis = async (photoId: string) => {
     const target = fieldPhotos.find((p) => p.id === photoId);
     if (!target) return;
+    if (!target.officerNote.trim()) {
+      setFieldPhotos((prev) =>
+        prev.map((p) =>
+          p.id === photoId
+            ? {
+                ...p,
+                status: 'needs_caption',
+                error: 'Caption dokumentasi wajib diisi terlebih dahulu sebelum analisis AI.',
+              }
+            : p
+        )
+      );
+      return;
+    }
+    setFormError('');
     const updatedList: FieldPhotoEntry[] = fieldPhotos.map((p) =>
       p.id === photoId ? { ...p, status: 'analyzing', error: undefined } : p
     );
@@ -800,6 +877,18 @@ export const FacilityRoundSection = forwardRef<
       .filter((x): x is NonNullable<typeof x> => x !== null);
   };
 
+  const buildImagesPayloadForAi = () => {
+    const fieldMap = new Map(fieldPhotos.map((fp) => [fp.id, fp]));
+    return (formData.documentationPhotos ?? []).slice(0, 12).map((p) => {
+      const fp = fieldMap.get(p.id);
+      return {
+        dataUrl: p.dataUrl,
+        caption: (fp?.officerNote || p.caption || '').trim(),
+        location: fp?.specificLocation || '',
+      };
+    });
+  };
+
   // Unified One-Click Asisten AI: fills & refines Ceklis Inspeksi, Hasil Temuan, and all 5 MFK Notulen rows together
   const handleRunAiFullAssist = async () => {
     setAiAssistantLoading(true);
@@ -811,10 +900,7 @@ export const FacilityRoundSection = forwardRef<
         lokasiArea: entry.lokasiArea,
         keterangan: entry.keterangan,
       }));
-      const images = (formData.documentationPhotos ?? []).slice(0, 6).map((p) => ({
-        dataUrl: p.dataUrl,
-        caption: p.caption,
-      }));
+      const images = buildImagesPayloadForAi();
       const existingRows = (formData.notulen?.rows ?? []).map((r) => ({
         rowNo: r.no,
         topikIssue: r.topikIssue,
@@ -943,10 +1029,7 @@ export const FacilityRoundSection = forwardRef<
     setAiChecklistBanner(null);
 
     try {
-      const images = (formData.documentationPhotos ?? []).slice(0, 6).map((p) => ({
-        dataUrl: p.dataUrl,
-        caption: p.caption,
-      }));
+      const images = buildImagesPayloadForAi();
       const res = await window.fetch('/api/ai/assist-facility-round', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1027,10 +1110,7 @@ export const FacilityRoundSection = forwardRef<
     setAiChecklistLoading(true);
     setAiChecklistBanner(null);
     try {
-      const images = (formData.documentationPhotos ?? []).slice(0, 6).map((p) => ({
-        dataUrl: p.dataUrl,
-        caption: p.caption,
-      }));
+      const images = buildImagesPayloadForAi();
       const res = await window.fetch('/api/ai/assist-facility-round', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1122,10 +1202,7 @@ export const FacilityRoundSection = forwardRef<
         lokasiArea: entry.lokasiArea,
         keterangan: entry.keterangan,
       }));
-      const images = (formData.documentationPhotos ?? []).slice(0, 6).map((p) => ({
-        dataUrl: p.dataUrl,
-        caption: p.caption,
-      }));
+      const images = buildImagesPayloadForAi();
 
       const res = await window.fetch('/api/ai/assist-facility-round', {
         method: 'POST',
@@ -1192,10 +1269,7 @@ export const FacilityRoundSection = forwardRef<
         lokasiArea: entry.lokasiArea,
         keterangan: entry.keterangan,
       }));
-      const images = (formData.documentationPhotos ?? []).slice(0, 6).map((p) => ({
-        dataUrl: p.dataUrl,
-        caption: p.caption,
-      }));
+      const images = buildImagesPayloadForAi();
       const existingRows = (formData.notulen?.rows ?? []).map((r) => ({
         rowNo: r.no,
         topikIssue: r.topikIssue,
@@ -1402,6 +1476,19 @@ export const FacilityRoundSection = forwardRef<
     if (!areaName) {
       setFormError('Nama Satker / Ruangan wajib diisi pada tab Ceklis Inspeksi.');
       setFormTab('checklist');
+      return;
+    }
+
+    const missingFieldCaptionCount = fieldPhotos.filter((p) => !p.officerNote.trim()).length;
+    const missingDocCaptionCount = (formData.documentationPhotos ?? []).filter(
+      (p) => !p.caption.trim()
+    ).length;
+    const missingCaptionTotal = Math.max(missingFieldCaptionCount, missingDocCaptionCount);
+    if (missingCaptionTotal > 0) {
+      setFormError(
+        `Setiap foto dokumentasi wajib disertai caption (${missingCaptionTotal} foto belum memiliki caption) agar temuan tetap terbaca oleh AI maupun saat audit.`
+      );
+      setFormTab('photo');
       return;
     }
 
@@ -2133,13 +2220,14 @@ export const FacilityRoundSection = forwardRef<
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold mb-1">
-                            Catatan Singkat Lapangan (Opsional)
+                            Caption Dokumentasi Foto <span className="text-rose-600 dark:text-rose-400">*</span>{' '}
+                            <span className={`font-normal ${subtleText}`}>(Wajib diisi — acuan AI bila foto kurang jelas)</span>
                           </label>
                           <input
                             type="text"
                             value={photoNoteHint}
                             onChange={(e) => setPhotoNoteHint(e.target.value)}
-                            placeholder="Misal: Plafon bocor menetes saat hujan"
+                            placeholder="Misal: Plafon koridor bocor menetes saat hujan di depan ruang RM"
                             className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                           />
                         </div>
@@ -2154,10 +2242,14 @@ export const FacilityRoundSection = forwardRef<
                             className="w-4 h-4 rounded accent-[#00A651] cursor-pointer"
                           />
                           <span>
-                            Bantu isi Ceklis Inspeksi &amp; Notulen MFK otomatis dengan AI saat foto diunggah
+                            Bantu isi Ceklis Inspeksi &amp; Notulen MFK otomatis dengan AI saat foto + caption diunggah
                           </span>
                         </label>
-                        {fieldPhotos.some((p) => p.status === 'manual' || p.status === 'error') && (
+                        {fieldPhotos.some(
+                          (p) =>
+                            p.officerNote.trim().length > 0 &&
+                            (p.status === 'manual' || p.status === 'error' || p.status === 'needs_caption')
+                        ) && (
                           <button
                             type="button"
                             onClick={() => void handleAnalyzeAllPendingPhotos()}
@@ -2300,48 +2392,96 @@ export const FacilityRoundSection = forwardRef<
                                 </button>
                               </div>
 
-                              {/* Analysis Result & Synced Targets */}
+                              {/* Analysis Result & Required Caption Input */}
                               <div className="md:col-span-8 lg:col-span-9 p-3.5 space-y-2.5">
-                                {entry.status === 'manual' && (
-                                  <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-                                    <div>
-                                      <p className="text-xs font-bold">
-                                        {entry.officerNote || entry.fileName.replace(/\.[^.]+$/, '')}
-                                      </p>
-                                      <p className={`text-[11px] mt-0.5 ${subtleText}`}>
-                                        Foto tersimpan sebagai dokumentasi (mode manual). Klik tombol di samping bila ingin dibantu AI untuk menyesuaikan Ceklis &amp; Notulen MFK.
-                                      </p>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleRetryPhotoAnalysis(entry.id)}
-                                      className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                                    >
-                                      <Sparkles className="w-3.5 h-3.5" />
-                                      <span>Bantu Analisis dengan AI</span>
-                                    </button>
+                                {/* Always-editable required caption field so AI can read findings even if the photo is unclear */}
+                                <div
+                                  className={`rounded-lg border p-2.5 space-y-1.5 ${
+                                    !entry.officerNote.trim()
+                                      ? isDark
+                                        ? 'bg-amber-950/35 border-amber-700/80'
+                                        : 'bg-amber-50 border-amber-300'
+                                      : isDark
+                                        ? 'bg-slate-800/50 border-slate-700'
+                                        : 'bg-[#F8FBFE] border-[#DCE7F3]'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <label className="text-[11px] font-bold flex items-center gap-1">
+                                      <span>Caption Dokumentasi</span>
+                                      <span className="text-rose-600 dark:text-rose-400">*</span>
+                                      {!entry.officerNote.trim() && (
+                                        <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                                          (Wajib diisi agar terbaca AI)
+                                        </span>
+                                      )}
+                                    </label>
+                                    {entry.status === 'done' && (
+                                      <button
+                                        type="button"
+                                        disabled={!entry.officerNote.trim()}
+                                        onClick={() => void handleRetryPhotoAnalysis(entry.id)}
+                                        className="h-6 px-2 rounded border border-[#0054A6]/35 bg-white dark:bg-slate-900 text-[#0054A6] dark:text-sky-300 text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                      >
+                                        <RefreshCw className="w-2.5 h-2.5" />
+                                        <span>Analisis Ulang AI</span>
+                                      </button>
+                                    )}
                                   </div>
+                                  <div className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                      type="text"
+                                      value={entry.officerNote}
+                                      onChange={(e) => handleUpdatePhotoCaption(entry.id, e.target.value)}
+                                      placeholder="Wajib tulis kondisi/temuan pada foto ini (misal: APAR di koridor terhalang troli & tidak ada segel)..."
+                                      className={`flex-1 h-8 px-2.5 rounded-md border text-xs outline-none ${inputSurface}`}
+                                    />
+                                    {(entry.status === 'needs_caption' || entry.status === 'manual') && (
+                                      <button
+                                        type="button"
+                                        disabled={!entry.officerNote.trim()}
+                                        onClick={() => void handleRetryPhotoAnalysis(entry.id)}
+                                        className="h-8 px-3 rounded-md bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-50 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                                      >
+                                        <Sparkles className="w-3.5 h-3.5" />
+                                        <span>Analisis Foto + Caption dengan AI</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {entry.status === 'needs_caption' && (
+                                  <p className="text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                                    Mohon lengkapi caption di atas terlebih dahulu. Caption dipakai AI bersama foto (dan sebagai cadangan utama jika foto buram/kurang jelas).
+                                  </p>
+                                )}
+
+                                {entry.status === 'manual' && (
+                                  <p className={`text-[11px] ${subtleText}`}>
+                                    Foto &amp; caption tersimpan dalam mode manual. Anda tetap dapat mengklik <strong>Analisis Foto + Caption dengan AI</strong> kapan saja.
+                                  </p>
                                 )}
 
                                 {entry.status === 'analyzing' && (
-                                  <div className="flex items-center gap-2.5 py-6 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
+                                  <div className="flex items-center gap-2.5 py-3 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
                                     <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                                     <span>
-                                      Menganalisis foto temuan &amp; menyesuaikan Ceklis Inspeksi + Formulir Notulen MFK secara otomatis...
+                                      Menganalisis foto &amp; caption temuan lalu menyesuaikan Ceklis Inspeksi + Formulir Notulen MFK...
                                     </span>
                                   </div>
                                 )}
 
                                 {entry.status === 'error' && (
-                                  <div className="space-y-2 py-2">
+                                  <div className="space-y-2 py-1">
                                     <div className="text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
                                       <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                                       <span>{entry.error || 'Gagal menganalisis foto.'}</span>
                                     </div>
                                     <button
                                       type="button"
+                                      disabled={!entry.officerNote.trim()}
                                       onClick={() => void handleRetryPhotoAnalysis(entry.id)}
-                                      className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                      className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-50 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                     >
                                       <RefreshCw className="w-3.5 h-3.5" />
                                       <span>Coba Analisis Ulang</span>
@@ -2353,10 +2493,7 @@ export const FacilityRoundSection = forwardRef<
                                   <>
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                       <div>
-                                        <p className="text-xs font-bold leading-snug">
-                                          {entry.analysis.photoCaption}
-                                        </p>
-                                        <p className={`text-[11px] mt-0.5 ${subtleText}`}>
+                                        <p className={`text-[11px] ${subtleText}`}>
                                           Lokasi: <strong className="text-slate-700 dark:text-slate-200">{entry.analysis.detectedArea}</strong>
                                           {' · '}PIC: <strong className="text-slate-700 dark:text-slate-200">{entry.analysis.suggestedPic}</strong>
                                         </p>
@@ -3229,34 +3366,27 @@ export const FacilityRoundSection = forwardRef<
                                 />
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    setFormData((prev) => ({
-                                      ...prev,
-                                      documentationPhotos: prev.documentationPhotos?.filter(
-                                        (p) => p.id !== photo.id
-                                      ),
-                                    }))
-                                  }
+                                  onClick={() => handleRemoveFieldPhoto(photo.id)}
                                   aria-label="Hapus foto"
                                   className="absolute top-1.5 right-1.5 p-1 rounded-md bg-slate-950/70 text-white hover:bg-rose-600 cursor-pointer"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
                               </div>
-                              <input
-                                type="text"
-                                value={photo.caption}
-                                onChange={(e) =>
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    documentationPhotos: prev.documentationPhotos?.map((p) =>
-                                      p.id === photo.id ? { ...p, caption: e.target.value } : p
-                                    ),
-                                  }))
-                                }
-                                placeholder="Keterangan foto"
-                                className="w-full px-2 py-1.5 text-[11px] bg-transparent outline-none"
-                              />
+                              <div className="p-1.5 border-t border-slate-100 dark:border-slate-800">
+                                <input
+                                  type="text"
+                                  required
+                                  value={photo.caption}
+                                  onChange={(e) => handleUpdatePhotoCaption(photo.id, e.target.value)}
+                                  placeholder="Caption foto wajib diisi *"
+                                  className={`w-full px-2 py-1 text-[11px] rounded border outline-none ${
+                                    !photo.caption.trim()
+                                      ? 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-100 placeholder:text-amber-700 dark:placeholder:text-amber-300'
+                                      : 'border-transparent bg-transparent'
+                                  }`}
+                                />
+                              </div>
                             </div>
                           ))}
                         </div>
