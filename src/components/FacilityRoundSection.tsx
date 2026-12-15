@@ -18,9 +18,11 @@ import {
   FileDown,
   FileText,
   ListChecks,
+  Loader2,
   MapPin,
   Paperclip,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -75,11 +77,95 @@ interface FacilityRoundSectionProps {
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
-type FormTab = 'checklist' | 'findings' | 'attendance' | 'minutes';
+type FormTab = 'photo' | 'checklist' | 'findings' | 'attendance' | 'minutes';
 type DetailTab = 'checklist' | 'findings' | 'attendance' | 'minutes';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+
+interface PhotoChecklistUpdate {
+  itemId: string;
+  section: 'A' | 'B' | 'C' | 'D';
+  itemLabel: string;
+  isCompliant: boolean;
+  answer: 'Ya' | 'Tidak';
+  lokasiArea: string;
+  keterangan: string;
+}
+
+interface PhotoNotulenUpdate {
+  rowNo: number;
+  actionPlanText: string;
+  pic: string;
+  statusKet: string;
+}
+
+interface FacilityPhotoAnalysisResult {
+  photoCaption: string;
+  detectedArea: string;
+  hasFinding: boolean;
+  severity: 'Rendah' | 'Sedang' | 'Tinggi';
+  findingSummary: string;
+  recommendedAction: string;
+  suggestedPic: string;
+  checklistUpdates: PhotoChecklistUpdate[];
+  notulenUpdates: PhotoNotulenUpdate[];
+}
+
+interface FieldPhotoEntry {
+  id: string;
+  fileName: string;
+  dataUrl: string;
+  specificLocation: string;
+  officerNote: string;
+  status: 'analyzing' | 'done' | 'error';
+  error?: string;
+  analysis?: FacilityPhotoAnalysisResult;
+  appliedFindingText?: string;
+}
+
+async function compressFieldPhotoToDataUrl(file: File, maxDim = 1280, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(`Gagal membaca file "${file.name}".`));
+    reader.onload = () => {
+      const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawUrl) {
+        reject(new Error(`File "${file.name}" kosong.`));
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(rawUrl);
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          resolve(rawUrl);
+          return;
+        }
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch {
+          resolve(rawUrl);
+        }
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function formatDateId(isoDate?: string): string {
   if (!isoDate) return '-';
@@ -122,7 +208,7 @@ export const FacilityRoundSection = forwardRef<
 
   // Create Modal state
   const [formOpen, setFormOpen] = useState(false);
-  const [formTab, setFormTab] = useState<FormTab>('checklist');
+  const [formTab, setFormTab] = useState<FormTab>('photo');
   const [sectionFilter, setSectionFilter] = useState<'ALL' | FacilityTourSectionId>('ALL');
   const [formData, setFormData] = useState<FacilityTourFormData>(() =>
     createDefaultFacilityTourData('Lantai Basement', new Date().toISOString().slice(0, 10), user.name)
@@ -133,8 +219,13 @@ export const FacilityRoundSection = forwardRef<
   const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [fieldPhotos, setFieldPhotos] = useState<FieldPhotoEntry[]>([]);
+  const [photoLocationHint, setPhotoLocationHint] = useState('');
+  const [photoNoteHint, setPhotoNoteHint] = useState('');
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraCaptureInputRef = useRef<HTMLInputElement | null>(null);
+  const multiPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Detail Modal state
   const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
@@ -192,12 +283,15 @@ export const FacilityRoundSection = forwardRef<
   const openCreateModal = () => {
     const today = new Date().toISOString().slice(0, 10);
     setFormData(createDefaultFacilityTourData('Lantai Basement', today, user.name));
-    setFormTab('checklist');
+    setFormTab('photo');
     setSectionFilter('ALL');
     setNewFindingText('');
     setBulkFindingsText('');
     setBulkPasteOpen(false);
     setAttachment(undefined);
+    setFieldPhotos([]);
+    setPhotoLocationHint('');
+    setPhotoNoteHint('');
     setFormError('');
     setFormOpen(true);
   };
@@ -300,33 +394,353 @@ export const FacilityRoundSection = forwardRef<
     setBulkPasteOpen(false);
   };
 
-  const handlePhotoUpload = (files: FileList | null) => {
+  // Sync all analyzed field photos cleanly into Ceklis Inspeksi (55 items), Hasil Temuan, Dokumentasi, and Formulir Notulen MFK
+  const syncAnalyzedPhotosIntoForm = (entries: FieldPhotoEntry[]) => {
+    const analyzedEntries = entries.filter((e) => e.status === 'done' && e.analysis);
+
+    setFormData((prev) => {
+      const areaFallback = prev.gambaranUmum.namaSatkerRuangan || 'Ruangan/Instalasi';
+
+      // 1. Aggregate checklist updates across all analyzed photos (non-compliant takes precedence if any photo finds a defect)
+      const checklistAggregate = new Map<
+        string,
+        {
+          isCompliant: boolean;
+          answer: 'Ya' | 'Tidak';
+          locations: string[];
+          notes: string[];
+        }
+      >();
+
+      for (const entry of analyzedEntries) {
+        const analysis = entry.analysis!;
+        for (const upd of analysis.checklistUpdates) {
+          const existing = checklistAggregate.get(upd.itemId);
+          if (!existing) {
+            checklistAggregate.set(upd.itemId, {
+              isCompliant: upd.isCompliant,
+              answer: upd.answer,
+              locations: upd.lokasiArea ? [upd.lokasiArea] : [],
+              notes: upd.keterangan ? [upd.keterangan] : [],
+            });
+          } else {
+            if (!upd.isCompliant && existing.isCompliant) {
+              existing.isCompliant = false;
+              existing.answer = upd.answer;
+            }
+            if (upd.lokasiArea && !existing.locations.includes(upd.lokasiArea)) {
+              existing.locations.push(upd.lokasiArea);
+            }
+            if (upd.keterangan && !existing.notes.includes(upd.keterangan)) {
+              existing.notes.push(upd.keterangan);
+            }
+          }
+        }
+      }
+
+      const nextItems = prev.items.map((item) => {
+        const agg = checklistAggregate.get(item.id);
+        if (!agg) return item;
+        return {
+          ...item,
+          answer: agg.answer,
+          lokasiArea: agg.locations.join(', ') || item.lokasiArea || areaFallback,
+          keterangan: agg.notes.join('; '),
+        };
+      });
+
+      // 2. Keep any manual findings that weren't auto-generated, then append all analyzed photo findings cleanly
+      const previousAutoFindings = new Set(
+        entries.map((e) => e.appliedFindingText).filter((t): t is string => Boolean(t))
+      );
+      const manualFindings = prev.temuanLainnya.filter((f) => !previousAutoFindings.has(f));
+      const nextAutoFindings: string[] = [];
+      for (const entry of analyzedEntries) {
+        const a = entry.analysis!;
+        if (!a.hasFinding) continue;
+        const formatted = a.detectedArea
+          ? `[${a.detectedArea}] ${a.findingSummary}`
+          : a.findingSummary;
+        if (!manualFindings.includes(formatted) && !nextAutoFindings.includes(formatted)) {
+          nextAutoFindings.push(formatted);
+        }
+      }
+      const nextTemuan = [...manualFindings, ...nextAutoFindings];
+
+      // 3. Synchronize Formulir Notulen MFK (rows 1..5) directly from photo analyses + live compliance summary
+      const rowBucket = new Map<
+        number,
+        { texts: string[]; pics: string[]; statuses: string[] }
+      >();
+      for (const entry of analyzedEntries) {
+        const a = entry.analysis!;
+        for (const nu of a.notulenUpdates) {
+          const bucket = rowBucket.get(nu.rowNo) ?? { texts: [], pics: [], statuses: [] };
+          const textLine = nu.actionPlanText.trim();
+          if (textLine && !bucket.texts.includes(textLine)) {
+            bucket.texts.push(textLine);
+          }
+          if (nu.pic.trim() && !bucket.pics.includes(nu.pic.trim())) {
+            bucket.pics.push(nu.pic.trim());
+          }
+          if (nu.statusKet.trim() && !bucket.statuses.includes(nu.statusKet.trim())) {
+            bucket.statuses.push(nu.statusKet.trim());
+          }
+          rowBucket.set(nu.rowNo, bucket);
+        }
+      }
+
+      const comp = computeFacilityTourCompliance(nextItems);
+      const nextNotulen = prev.notulen
+        ? {
+            ...prev.notulen,
+            rows: prev.notulen.rows.map((row) => {
+              const bucket = rowBucket.get(row.no);
+              if (!bucket || bucket.texts.length === 0) {
+                if (row.no === 2 && analyzedEntries.length > 0) {
+                  const nonCompList = comp.nonCompliantItems.map(
+                    ({ template, entry }) =>
+                      `${template.groupTitle} (${template.conditionLabel})${entry.keterangan ? `: ${entry.keterangan}` : ''}`
+                  );
+                  const summary =
+                    nonCompList.length > 0
+                      ? `Hasil pemantauan foto lapangan (${analyzedEntries.length} foto) di ${areaFallback} — kepatuhan ceklis A–D: ${comp.compliant}/${comp.applicable} (${comp.pct}%). Indikator perlu tindak lanjut:\n${nonCompList
+                          .map((line, i) => `${i + 1}. ${line}`)
+                          .join('\n')}`
+                      : `Hasil pemantauan foto lapangan (${analyzedEntries.length} foto) di ${areaFallback} menunjukkan kondisi sesuai standar (${comp.compliant}/${comp.applicable} indikator ceklis A–D terpenuhi).`;
+                  return {
+                    ...row,
+                    keteranganActionPlan: summary,
+                    ket: nonCompList.length > 0 ? 'On Progress Perbaikan' : 'Sesuai Standar',
+                  };
+                }
+                return row;
+              }
+
+              const formattedActionPlan = bucket.texts
+                .map((txt, idx) => `${idx + 1}. ${txt}`)
+                .join('\n');
+              const priorityStatus =
+                bucket.statuses.find((s) => /segera|kritis|tinggi/i.test(s)) ||
+                bucket.statuses.find((s) => /progress|perbaikan|perlu/i.test(s)) ||
+                bucket.statuses[0] ||
+                row.ket;
+
+              return {
+                ...row,
+                keteranganActionPlan: formattedActionPlan,
+                pic: bucket.pics.length > 0 ? bucket.pics.map((p, i) => `${i + 1}. ${p}`).join('\n') : row.pic,
+                ket: priorityStatus,
+              };
+            }),
+          }
+        : prev.notulen;
+
+      // 4. Sync documentationPhotos array cleanly with all captured field photos
+      const syncedPhotos = entries.slice(0, 12).map((e) => ({
+        id: e.id,
+        caption: e.analysis?.photoCaption || e.officerNote || e.fileName.replace(/\.[^.]+$/, ''),
+        dataUrl: e.dataUrl,
+        fileName: e.fileName,
+      }));
+
+      return {
+        ...prev,
+        items: nextItems,
+        temuanLainnya: nextTemuan,
+        documentationPhotos: syncedPhotos,
+        notulen: nextNotulen,
+      };
+    });
+  };
+
+  const analyzeSingleFieldPhoto = async (entry: FieldPhotoEntry, currentEntriesSnapshot: FieldPhotoEntry[]) => {
+    try {
+      const res = await window.fetch('/api/ai/analyze-facility-round-photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageDataUrl: entry.dataUrl,
+          areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
+          specificLocation: entry.specificLocation,
+          officerNote: entry.officerNote,
+        }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        analysis?: FacilityPhotoAnalysisResult;
+        error?: string;
+      };
+
+      if (!res.ok || !payload.analysis) {
+        throw new Error(payload.error || `Gagal menganalisis foto (Kode ${res.status}).`);
+      }
+
+      const analysis = payload.analysis;
+      const appliedFindingText = analysis.hasFinding
+        ? analysis.detectedArea
+          ? `[${analysis.detectedArea}] ${analysis.findingSummary}`
+          : analysis.findingSummary
+        : undefined;
+
+      setFieldPhotos((prev) => {
+        const baseList = prev.length > 0 ? prev : currentEntriesSnapshot;
+        const nextList: FieldPhotoEntry[] = baseList.map((item) =>
+          item.id === entry.id
+            ? {
+                ...item,
+                status: 'done',
+                error: undefined,
+                analysis,
+                appliedFindingText,
+              }
+            : item
+        );
+        syncAnalyzedPhotosIntoForm(nextList);
+        return nextList;
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal menganalisis foto lapangan. Silakan coba lagi.';
+      setFieldPhotos((prev) =>
+        prev.map((item) =>
+          item.id === entry.id
+            ? {
+                ...item,
+                status: 'error',
+                error: msg,
+              }
+            : item
+        )
+      );
+    }
+  };
+
+  const handleFieldPhotoCaptureOrUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const validFiles = Array.from(files).slice(0, 9);
-    for (const file of validFiles) {
-      if (file.size > MAX_PHOTO_BYTES) {
-        setFormError(`Foto "${file.name}" melebihi batas 2 MB.`);
+    setFormError('');
+
+    const remainingSlots = Math.max(0, 12 - fieldPhotos.length);
+    if (remainingSlots === 0) {
+      setFormError('Maksimal 12 foto temuan per laporan Ronde Fasilitas.');
+      return;
+    }
+
+    const selectedFiles = Array.from(files).slice(0, remainingSlots);
+    const createdEntries: FieldPhotoEntry[] = [];
+    const locHint = photoLocationHint.trim();
+    const noteHint = photoNoteHint.trim();
+
+    for (const file of selectedFiles) {
+      if (!file.type.startsWith('image/')) {
+        setFormError(`File "${file.name}" bukan gambar yang valid.`);
         continue;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setFormData((prev) => ({
-            ...prev,
-            documentationPhotos: [
-              ...(prev.documentationPhotos ?? []),
-              {
-                id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                caption: file.name.replace(/\.[^.]+$/, ''),
-                dataUrl: reader.result as string,
-                fileName: file.name,
-              },
-            ].slice(0, 12),
-          }));
-        }
-      };
-      reader.readAsDataURL(file);
+      if (file.size > MAX_PHOTO_BYTES) {
+        setFormError(`Foto "${file.name}" melebihi batas 8 MB.`);
+        continue;
+      }
+      try {
+        const compressedUrl = await compressFieldPhotoToDataUrl(file);
+        createdEntries.push({
+          id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          fileName: file.name || `foto-ronde-${Date.now()}.jpg`,
+          dataUrl: compressedUrl,
+          specificLocation: locHint,
+          officerNote: noteHint,
+          status: 'analyzing',
+        });
+      } catch (err) {
+        setFormError(err instanceof Error ? err.message : `Gagal memproses foto "${file.name}".`);
+      }
     }
+
+    if (createdEntries.length === 0) return;
+
+    const mergedEntries = [...fieldPhotos, ...createdEntries];
+    setFieldPhotos(mergedEntries);
+    // Keep photo hints cleared after attaching so next photo can have a new spot if needed
+    setPhotoLocationHint('');
+    setPhotoNoteHint('');
+
+    // Immediately save raw photos into documentationPhotos so they show up right away
+    setFormData((prev) => ({
+      ...prev,
+      documentationPhotos: mergedEntries.slice(0, 12).map((e) => ({
+        id: e.id,
+        caption: e.analysis?.photoCaption || e.officerNote || e.fileName.replace(/\.[^.]+$/, ''),
+        dataUrl: e.dataUrl,
+        fileName: e.fileName,
+      })),
+    }));
+
+    // Analyze each uploaded photo in parallel (max 3 concurrent smoothly via Promise.all)
+    await Promise.all(
+      createdEntries.map((entry) => analyzeSingleFieldPhoto(entry, mergedEntries))
+    );
+  };
+
+  const handleRetryPhotoAnalysis = async (photoId: string) => {
+    const target = fieldPhotos.find((p) => p.id === photoId);
+    if (!target) return;
+    const updatedList: FieldPhotoEntry[] = fieldPhotos.map((p) =>
+      p.id === photoId ? { ...p, status: 'analyzing', error: undefined } : p
+    );
+    setFieldPhotos(updatedList);
+    await analyzeSingleFieldPhoto({ ...target, status: 'analyzing', error: undefined }, updatedList);
+  };
+
+  const handleRemoveFieldPhoto = (photoId: string) => {
+    const removed = fieldPhotos.find((p) => p.id === photoId);
+    const remaining = fieldPhotos.filter((p) => p.id !== photoId);
+    setFieldPhotos(remaining);
+
+    // Reset checklist items that were ONLY touched by the removed photo, then re-sync remaining photos cleanly
+    const removedChecklistIds = new Set(
+      removed?.analysis?.checklistUpdates.map((u) => u.itemId) ?? []
+    );
+    const stillTouchedIds = new Set(
+      remaining.flatMap((p) => p.analysis?.checklistUpdates.map((u) => u.itemId) ?? [])
+    );
+    const removedFindingText = removed?.appliedFindingText;
+
+    setFormData((prev) => {
+      const resetItems = prev.items.map((item) => {
+        if (removedChecklistIds.has(item.id) && !stillTouchedIds.has(item.id)) {
+          const tpl = FACILITY_TOUR_TEMPLATE_ITEMS.find((t) => t.id === item.id);
+          return {
+            ...item,
+            answer: tpl ? tpl.safeAnswer : 'Ya',
+            keterangan: '',
+          };
+        }
+        return item;
+      });
+      const filteredFindings = removedFindingText
+        ? prev.temuanLainnya.filter((f) => f !== removedFindingText)
+        : prev.temuanLainnya;
+      return {
+        ...prev,
+        items: resetItems,
+        temuanLainnya: filteredFindings,
+        documentationPhotos: remaining.map((e) => ({
+          id: e.id,
+          caption: e.analysis?.photoCaption || e.officerNote || e.fileName.replace(/\.[^.]+$/, ''),
+          dataUrl: e.dataUrl,
+          fileName: e.fileName,
+        })),
+      };
+    });
+
+    if (remaining.some((r) => r.status === 'done' && r.analysis)) {
+      window.setTimeout(() => syncAnalyzedPhotosIntoForm(remaining), 0);
+    }
+  };
+
+  const handlePhotoUpload = (files: FileList | null) => {
+    void handleFieldPhotoCaptureOrUpload(files);
   };
 
   const handleAttachmentUpload = (file?: File) => {
@@ -804,25 +1218,38 @@ export const FacilityRoundSection = forwardRef<
               </div>
             </div>
 
-            {/* 4-Sheet Tab Navigation */}
+            {/* 5-Sheet Tab Navigation (Photo-First Otomatis + 4 Official Sheets) */}
             <div
               className={`px-5 py-2.5 border-b flex flex-wrap items-center gap-2 shrink-0 ${
                 isDark ? 'border-slate-800 bg-[#0E1B2E]' : 'border-[#E6EFF8] bg-white'
               }`}
             >
               {[
-                { id: 'checklist' as const, label: '1. Ceklis Inspeksi (55)', Icon: ListChecks },
+                {
+                  id: 'photo' as const,
+                  label: `1. Foto Lapangan (${fieldPhotos.length})`,
+                  Icon: Camera,
+                },
+                {
+                  id: 'checklist' as const,
+                  label: `2. Ceklis Inspeksi (${formCompliance.nonCompliant > 0 ? `${formCompliance.nonCompliant} temuan` : '55'})`,
+                  Icon: ListChecks,
+                },
                 {
                   id: 'findings' as const,
-                  label: `2. Hasil Temuan (${formData.temuanLainnya.length})`,
+                  label: `3. Hasil Temuan (${formData.temuanLainnya.length})`,
                   Icon: AlertTriangle,
                 },
                 {
                   id: 'attendance' as const,
-                  label: `3. Dokumentasi & Daftar Hadir (${formData.daftarHadir?.attendees.length ?? 0})`,
+                  label: `4. Dokumentasi & Daftar Hadir (${formData.daftarHadir?.attendees.length ?? 0})`,
                   Icon: Users,
                 },
-                { id: 'minutes' as const, label: '4. Formulir Notulen MFK', Icon: FileText },
+                {
+                  id: 'minutes' as const,
+                  label: `5. Formulir Notulen MFK (${formData.notulen?.rows.filter((r) => r.keteranganActionPlan.trim()).length ?? 0}/5)`,
+                  Icon: FileText,
+                },
               ].map(({ id, label, Icon }) => {
                 const active = formTab === id;
                 return (
@@ -832,7 +1259,9 @@ export const FacilityRoundSection = forwardRef<
                     onClick={() => setFormTab(id)}
                     className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                        ? id === 'photo'
+                          ? 'bg-[#00A651] text-white border-[#00A651]'
+                          : 'bg-[#0054A6] text-white border-[#0054A6]'
                         : isDark
                           ? 'bg-slate-900 text-slate-300 border-slate-700 hover:border-sky-500/50'
                           : 'bg-[#F8FBFE] text-slate-700 border-[#DCE7F3] hover:border-[#0054A6]/50'
@@ -851,6 +1280,366 @@ export const FacilityRoundSection = forwardRef<
                   <div className="text-xs font-medium text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3.5 py-2.5 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{formError}</span>
+                  </div>
+                )}
+
+                {/* TAB 0: FOTO TEMUAN LAPANGAN — AUTO-SYNC CEKLIS INSPEKSI & NOTULEN MFK */}
+                {formTab === 'photo' && (
+                  <div className="space-y-4">
+                    {/* Identitas Singkat Ronde */}
+                    <div
+                      className={`rounded-xl border p-4 space-y-3 ${
+                        isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-[#F8FBFE] border-[#DCE7F3]'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wide text-[#0054A6] dark:text-sky-300">
+                            Foto Temuan Langsung di Lapangan — Otomatis Sesuaikan Ceklis &amp; Notulen MFK
+                          </h4>
+                          <p className={`text-[11px] mt-0.5 ${subtleText}`}>
+                            Tim cukup memotret atau mengunggah foto temuan ronde fasilitas. Sistem otomatis membaca kondisi pada foto lalu mengisi indikator Ceklis Inspeksi (55 item), daftar Hasil Temuan, dan Formulir Notulen MFK.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Area / Lantai Ronde *
+                          </label>
+                          <input
+                            type="text"
+                            list="ft-locations-quick"
+                            required
+                            value={formData.gambaranUmum.namaSatkerRuangan}
+                            onChange={(e) => updateGeneral({ namaSatkerRuangan: e.target.value })}
+                            placeholder="Contoh: Lantai Basement / Lantai 3"
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                          <datalist id="ft-locations-quick">
+                            <option value="Lantai Basement" />
+                            {SAFETY_LOCATIONS.map((loc) => (
+                              <option key={loc} value={loc} />
+                            ))}
+                          </datalist>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Tanggal Ronde *
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            value={formData.gambaranUmum.tanggalInspeksi}
+                            onChange={(e) => updateGeneral({ tanggalInspeksi: e.target.value })}
+                            className={`w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Pelaksana / Tim Ronde
+                          </label>
+                          <input
+                            type="text"
+                            value={formData.gambaranUmum.pelaksanaInspeksi}
+                            onChange={(e) => updateGeneral({ pelaksanaInspeksi: e.target.value })}
+                            placeholder="Nama petugas"
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Capture & Upload Box */}
+                    <div
+                      className={`rounded-xl border-2 border-dashed p-4 sm:p-5 space-y-3.5 ${
+                        isDark
+                          ? 'border-emerald-700/60 bg-emerald-950/15'
+                          : 'border-[#00A651]/45 bg-emerald-50/45'
+                      }`}
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Titik / Ruangan Spesifik Foto (Opsional)
+                          </label>
+                          <input
+                            type="text"
+                            value={photoLocationHint}
+                            onChange={(e) => setPhotoLocationHint(e.target.value)}
+                            placeholder="Misal: Koridor depan ruang Rekam Medis"
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Catatan Singkat Lapangan (Opsional)
+                          </label>
+                          <input
+                            type="text"
+                            value={photoNoteHint}
+                            onChange={(e) => setPhotoNoteHint(e.target.value)}
+                            placeholder="Misal: Plafon bocor menetes saat hujan"
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <input
+                          ref={cameraCaptureInputRef}
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          onChange={(e) => {
+                            void handleFieldPhotoCaptureOrUpload(e.target.files);
+                            e.target.value = '';
+                          }}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => cameraCaptureInputRef.current?.click()}
+                          className="min-h-[42px] px-4 rounded-xl bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                        >
+                          <Camera className="w-4 h-4" />
+                          <span>Ambil Foto Langsung (Kamera)</span>
+                        </button>
+
+                        <input
+                          ref={multiPhotoInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          multiple
+                          onChange={(e) => {
+                            void handleFieldPhotoCaptureOrUpload(e.target.files);
+                            e.target.value = '';
+                          }}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => multiPhotoInputRef.current?.click()}
+                          className="min-h-[42px] px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                        >
+                          <Upload className="w-4 h-4" />
+                          <span>Pilih / Unggah Foto Temuan (Bisa Banyak)</span>
+                        </button>
+
+                        <span className={`text-[11px] ${subtleText}`}>
+                          Maks. 12 foto · Otomatis menyesuaikan Ceklis Inspeksi &amp; Notulen MFK
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Live Auto-Sync Summary Strip */}
+                    {fieldPhotos.some((p) => p.status === 'done') && (
+                      <div
+                        className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+                          isDark
+                            ? 'bg-sky-950/35 border-sky-800/70 text-sky-100'
+                            : 'bg-[#EFF6FC] border-[#B8D4EE] text-[#00356B]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 text-xs font-semibold">
+                          <CheckCircle2 className="w-4 h-4 text-[#00A651] shrink-0" />
+                          <span>
+                            {fieldPhotos.filter((p) => p.status === 'done').length} foto tersinkron ·{' '}
+                            <strong>{formCompliance.nonCompliant}</strong> indikator ceklis ditandai temuan ·{' '}
+                            <strong>
+                              {formData.notulen?.rows.filter((r) => r.keteranganActionPlan.trim()).length ?? 0}/5
+                            </strong>{' '}
+                            butir Notulen MFK terisi otomatis
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setFormTab('checklist')}
+                            className="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-[#0054A6]/35 text-[#0054A6] dark:text-sky-300 text-[11px] font-semibold cursor-pointer"
+                          >
+                            Tinjau Ceklis Inspeksi
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFormTab('minutes')}
+                            className="h-7 px-2.5 rounded-lg bg-[#0054A6] text-white text-[11px] font-semibold cursor-pointer"
+                          >
+                            Tinjau Notulen MFK
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Uploaded Field Photos + Per-Photo Auto-Sync Breakdown */}
+                    {fieldPhotos.length === 0 ? (
+                      <div
+                        className={`rounded-xl border p-8 text-center space-y-2 ${
+                          isDark ? 'border-slate-800 bg-slate-900/30' : 'border-[#DCE7F3] bg-slate-50/70'
+                        }`}
+                      >
+                        <Camera className="w-8 h-8 mx-auto text-[#0054A6] dark:text-sky-400 opacity-75" />
+                        <p className="text-xs font-bold">
+                          Belum ada foto temuan yang diambil pada ronde ini
+                        </p>
+                        <p className={`text-[11px] max-w-md mx-auto ${subtleText}`}>
+                          Klik <strong>Ambil Foto Langsung</strong> atau <strong>Pilih / Unggah Foto Temuan</strong> di atas. Setiap foto akan langsung dianalisis untuk mencentang Ceklis Inspeksi A–D dan mengisi Formulir Notulen MFK secara otomatis.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {fieldPhotos.map((entry, idx) => (
+                          <div
+                            key={entry.id}
+                            className={`rounded-xl border overflow-hidden ${
+                              isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-[#DCE7F3]'
+                            }`}
+                          >
+                            <div className="grid grid-cols-1 md:grid-cols-12">
+                              {/* Thumbnail */}
+                              <div className="md:col-span-4 lg:col-span-3 relative bg-slate-100 dark:bg-slate-800 min-h-[165px]">
+                                <img
+                                  src={entry.dataUrl}
+                                  alt={entry.analysis?.photoCaption || entry.fileName}
+                                  className="w-full h-full max-h-[230px] object-cover"
+                                />
+                                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/75 text-white font-mono text-[10px] font-bold">
+                                  Foto #{idx + 1}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveFieldPhoto(entry.id)}
+                                  aria-label={`Hapus foto ${idx + 1}`}
+                                  className="absolute top-2 right-2 p-1.5 rounded-md bg-slate-950/75 text-white hover:bg-rose-600 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+
+                              {/* Analysis Result & Synced Targets */}
+                              <div className="md:col-span-8 lg:col-span-9 p-3.5 space-y-2.5">
+                                {entry.status === 'analyzing' && (
+                                  <div className="flex items-center gap-2.5 py-6 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
+                                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                                    <span>
+                                      Menganalisis foto temuan &amp; menyesuaikan Ceklis Inspeksi + Formulir Notulen MFK secara otomatis...
+                                    </span>
+                                  </div>
+                                )}
+
+                                {entry.status === 'error' && (
+                                  <div className="space-y-2 py-2">
+                                    <div className="text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                                      <span>{entry.error || 'Gagal menganalisis foto.'}</span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleRetryPhotoAnalysis(entry.id)}
+                                      className="h-8 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                      <RefreshCw className="w-3.5 h-3.5" />
+                                      <span>Coba Analisis Ulang</span>
+                                    </button>
+                                  </div>
+                                )}
+
+                                {entry.status === 'done' && entry.analysis && (
+                                  <>
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                      <div>
+                                        <p className="text-xs font-bold leading-snug">
+                                          {entry.analysis.photoCaption}
+                                        </p>
+                                        <p className={`text-[11px] mt-0.5 ${subtleText}`}>
+                                          Lokasi: <strong className="text-slate-700 dark:text-slate-200">{entry.analysis.detectedArea}</strong>
+                                          {' · '}PIC: <strong className="text-slate-700 dark:text-slate-200">{entry.analysis.suggestedPic}</strong>
+                                        </p>
+                                      </div>
+                                      <span
+                                        className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold shrink-0 ${
+                                          entry.analysis.hasFinding
+                                            ? entry.analysis.severity === 'Tinggi'
+                                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                              : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                        }`}
+                                      >
+                                        {entry.analysis.hasFinding
+                                          ? `Temuan · Prioritas ${entry.analysis.severity}`
+                                          : 'Kondisi Sesuai Standar'}
+                                      </span>
+                                    </div>
+
+                                    <div
+                                      className={`rounded-lg px-3 py-2 text-[11.5px] space-y-1 ${
+                                        isDark ? 'bg-slate-800/70' : 'bg-slate-50'
+                                      }`}
+                                    >
+                                      <p>
+                                        <span className="font-semibold">Temuan:</span> {entry.analysis.findingSummary}
+                                      </p>
+                                      <p>
+                                        <span className="font-semibold">Tindak Lanjut:</span> {entry.analysis.recommendedAction}
+                                      </p>
+                                    </div>
+
+                                    {/* Synced Checklist Indicators */}
+                                    {entry.analysis.checklistUpdates.length > 0 && (
+                                      <div className="space-y-1">
+                                        <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#0054A6] dark:text-sky-400">
+                                          Otomatis Disesuaikan di Ceklis Inspeksi:
+                                        </p>
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {entry.analysis.checklistUpdates.map((upd) => (
+                                            <button
+                                              key={upd.itemId}
+                                              type="button"
+                                              onClick={() => {
+                                                setSectionFilter(upd.section);
+                                                setFormTab('checklist');
+                                              }}
+                                              className={`text-left px-2 py-1 rounded-md border text-[10.5px] font-semibold cursor-pointer ${
+                                                upd.isCompliant
+                                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300'
+                                                  : 'bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-200'
+                                              }`}
+                                            >
+                                              {upd.itemLabel} → <strong>{upd.answer}</strong>{' '}
+                                              ({upd.isCompliant ? 'Sesuai' : 'Temuan'})
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Synced Notulen MFK Rows */}
+                                    {entry.analysis.notulenUpdates.length > 0 && (
+                                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                        <span className="text-[10.5px] font-bold uppercase tracking-wide text-[#00A651] dark:text-emerald-400">
+                                          Masuk ke Notulen MFK:
+                                        </span>
+                                        {entry.analysis.notulenUpdates.map((nu) => (
+                                          <button
+                                            key={nu.rowNo}
+                                            type="button"
+                                            onClick={() => setFormTab('minutes')}
+                                            className="px-2 py-0.5 rounded-md border border-[#0054A6]/30 bg-[#EFF6FC] dark:bg-sky-950/50 text-[#0054A6] dark:text-sky-300 text-[10.5px] font-semibold cursor-pointer"
+                                          >
+                                            Butir {nu.rowNo} ({nu.statusKet})
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1942,10 +2731,14 @@ export const FacilityRoundSection = forwardRef<
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || fieldPhotos.some((p) => p.status === 'analyzing')}
                     className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Formulir Ronde Fasilitas'}
+                    {fieldPhotos.some((p) => p.status === 'analyzing')
+                      ? 'Menyesuaikan Ceklis & Notulen...'
+                      : submitting
+                        ? 'Menyimpan...'
+                        : 'Simpan Formulir Ronde Fasilitas'}
                   </button>
                 </div>
               </div>

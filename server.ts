@@ -113,6 +113,12 @@ import {
   createInitialWorkEnvironmentSubRecords,
 } from './src/data/workEnvironmentConfig';
 import { createInitialWorkSafetySubRecords } from './src/data/workSafetyConfig';
+import {
+  FACILITY_TOUR_TEMPLATE_ITEMS,
+  FACILITY_TOUR_TEMPLATE_MAP,
+  MFK_MINUTES_DEFAULT_TOPICS,
+  formatFacilityTourItemFullLabel,
+} from './src/data/facilityTourConfig';
 import { syncAparExpiryNotificationList } from './src/utils/aparExpiry';
 import {
   B3_EVENT_KIND_OPTIONS,
@@ -1168,7 +1174,7 @@ async function startServer() {
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws' });
 
-  app.use(express.json({ limit: '16mb' }));
+  app.use(express.json({ limit: '25mb' }));
 
   const broadcastEvent = (eventType: string, payload: unknown) => {
     const message = JSON.stringify({ event: eventType, payload, timestamp: new Date().toISOString() });
@@ -3247,6 +3253,337 @@ async function startServer() {
           err instanceof Error && err.message
             ? `Gagal menghasilkan analisis PDCA dengan AI: ${err.message}`
             : 'Gagal menghubungi layanan AI untuk menyusun PDCA. Silakan coba lagi.',
+      });
+    }
+  });
+
+  // Photo-driven Ronde Fasilitas (Facility Tour) analyzer — automatically maps field finding photos
+  // into official 55-item Ceklis Inspeksi (MHKN/K3/032/2025-00) & Formulir Notulen MFK (FRM/MHG/QRM/003-00)
+  app.post('/api/ai/analyze-facility-round-photo', async (req: Request, res: Response) => {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      res.status(503).json({
+        error: 'Layanan analisis foto belum aktif karena GEMINI_API_KEY belum terkonfigurasi di server.',
+      });
+      return;
+    }
+
+    const rawImageUrl = typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl.trim() : '';
+    const match = rawImageUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\r\n]+)$/);
+    if (!match) {
+      res.status(400).json({ error: 'Format foto tidak valid. Gunakan gambar JPG, PNG, atau WEBP.' });
+      return;
+    }
+
+    const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+    const allowedMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    if (!allowedMimes.has(mimeType)) {
+      res.status(400).json({ error: 'Tipe gambar tidak didukung. Gunakan JPG, PNG, atau WEBP.' });
+      return;
+    }
+
+    const base64Data = match[2].replace(/\s+/g, '');
+    if (base64Data.length < 40 || base64Data.length > 14_000_000) {
+      res.status(400).json({ error: 'Ukuran foto tidak sesuai batas (maks. 10 MB).' });
+      return;
+    }
+
+    const areaName = cleanText(req.body?.areaName, 160) || 'Area Rumah Sakit';
+    const specificLocation = cleanText(req.body?.specificLocation, 160);
+    const officerNote = cleanText(req.body?.officerNote, 360);
+
+    const checklistCatalogText = FACILITY_TOUR_TEMPLATE_ITEMS.map(
+      (tpl) =>
+        `- ${tpl.id} | ${formatFacilityTourItemFullLabel(tpl)} | Standar aman="${tpl.safeAnswer}"`
+    ).join('\n');
+
+    const notulenTopicsText = MFK_MINUTES_DEFAULT_TOPICS.map(
+      (t) => `- Baris ${t.no}: ${t.topikIssue}`
+    ).join('\n');
+
+    const promptText = [
+      'Analisis foto dokumentasi lapangan dari kegiatan Ronde Fasilitas (Facility Tour) di Mayapada Hospital Kuningan (MHKN).',
+      `Area / Satker Ronde: ${areaName}`,
+      specificLocation ? `Titik / Ruangan Spesifik dari Petugas: ${specificLocation}` : '',
+      officerNote ? `Catatan Singkat Petugas Lapangan: ${officerNote}` : '',
+      '',
+      'DAFTAR 55 INDIKATOR RESMI CEKLIS INSPEKSI (MHKN/K3/032/2025-00):',
+      checklistCatalogText,
+      '',
+      'DAFTAR 5 BUTIR RESMI FORMULIR NOTULEN MFK (FRM/MHG/QRM/003-00):',
+      notulenTopicsText,
+      '',
+      'ATURAN ANALISIS:',
+      '1. Amati objek dan kondisi nyata pada foto secara objektif (misalnya kondisi lantai, dinding retak/berjamur/bocor, plafon bolong/bocor, kabel/saklar/stop kontak, AC, kebersihan/5R, APAR, hydrant, sprinkler, rambu evakuasi, pintu darurat, tabung oksigen, toilet, APD, tempat sampah, lemari B3/label/MSDS/spill kit/eye wash, dll).',
+      '2. Pilih 1 sampai 5 itemId yang PALING RELEVAN dari daftar 55 indikator di atas yang secara visual terbukti pada foto. JANGAN memilih indikator yang tidak terlihat pada foto.',
+      '3. Untuk setiap itemId di checklistUpdates, tetapkan isCompliant=false apabila foto menunjukkan ketidaksesuaian/kerusakan/bahaya/kekurangan, atau isCompliant=true apabila foto jelas menunjukkan kondisi baik/sesuai standar.',
+      '4. Susun notulenUpdates untuk baris Notulen MFK (1 sampai 5) yang relevan (minimal baris 1 untuk rekomendasi perbaikan ruangan/sarana/fasilitas atau baris 2 untuk pengawasan konsistensi program; tambahkan baris 3 jika terkait edukasi staf/APD/kode darurat, baris 4 jika terkait pengujian/kalibrasi/pemantauan alat proteksi, atau baris 5 jika terkait evaluasi risiko berkala).',
+      '5. Gunakan Bahasa Indonesia formal, ringkas, dan operasional khas K3RS / MFK rumah sakit.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const aiResponse = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: promptText },
+              { inlineData: { mimeType, data: base64Data } },
+            ],
+          },
+        ],
+        config: {
+          systemInstruction:
+            'Anda adalah Auditor Senior K3RS & MFK (Manajemen Fasilitas dan Keselamatan) di Mayapada Hospital Kuningan. Tugas Anda menganalisis foto temuan lapangan Ronde Fasilitas secara akurat dan langsung memetakannya ke item Ceklis Inspeksi (MHKN/K3/032/2025-00) dan butir Formulir Notulen MFK (FRM/MHG/QRM/003-00) dalam format JSON valid.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              photoCaption: {
+                type: Type.STRING,
+                description: 'Judul singkat deskriptif kondisi pada foto (maks. 120 karakter).',
+              },
+              detectedArea: {
+                type: Type.STRING,
+                description: 'Lokasi/area spesifik yang teramati atau sesuai informasi petugas.',
+              },
+              hasFinding: {
+                type: Type.BOOLEAN,
+                description: 'True jika ditemukan ketidaksesuaian/bahaya/kerusakan, False jika kondisi aman dan sesuai standar.',
+              },
+              severity: {
+                type: Type.STRING,
+                description: 'Tingkat prioritas temuan: Rendah, Sedang, atau Tinggi.',
+              },
+              findingSummary: {
+                type: Type.STRING,
+                description: 'Ringkasan 1 kalimat jelas temuan lapangan untuk dicatat di daftar Hasil Temuan.',
+              },
+              recommendedAction: {
+                type: Type.STRING,
+                description: 'Rekomendasi tindakan perbaikan konkret untuk unit terkait.',
+              },
+              suggestedPic: {
+                type: Type.STRING,
+                description: 'Unit/PIC penanggung jawab perbaikan (mis. FMSGA / Engineering, Housekeeping, HSE / K3, Unit Ruangan, Sanitarian).',
+              },
+              checklistUpdates: {
+                type: Type.ARRAY,
+                description: 'Daftar indikator ceklis (1-5 item paling relevan) yang langsung disesuaikan berdasarkan foto.',
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    itemId: {
+                      type: Type.STRING,
+                      description: 'ID tepat dari daftar 55 indikator (contoh: ft-a-3a, ft-a-5a, ft-b-1b3).',
+                    },
+                    isCompliant: {
+                      type: Type.BOOLEAN,
+                      description: 'False bila terjadi ketidaksesuaian/temuan pada foto, True bila sesuai standar.',
+                    },
+                    lokasiArea: {
+                      type: Type.STRING,
+                      description: 'Lokasi/ruangan observasi.',
+                    },
+                    keterangan: {
+                      type: Type.STRING,
+                      description: 'Penjelasan singkat kondisi aktual yang terlihat pada foto.',
+                    },
+                  },
+                  required: ['itemId', 'isCompliant', 'lokasiArea', 'keterangan'],
+                },
+              },
+              notulenUpdates: {
+                type: Type.ARRAY,
+                description: 'Pembaruan otomatis untuk baris Formulir Notulen MFK (rowNo 1 sampai 5).',
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    rowNo: {
+                      type: Type.INTEGER,
+                      description: 'Nomor baris Notulen MFK (1, 2, 3, 4, atau 5).',
+                    },
+                    actionPlanText: {
+                      type: Type.STRING,
+                      description: 'Uraian temuan dan rencana tindak lanjut (action plan) yang siap masuk ke kolom Keterangan/Action Plan Notulen MFK.',
+                    },
+                    pic: {
+                      type: Type.STRING,
+                      description: 'Unit atau PIC pelaksana tindak lanjut.',
+                    },
+                    statusKet: {
+                      type: Type.STRING,
+                      description: 'Status singkat (mis. Perlu Perbaikan Segera, On Progress Perbaikan, Pemantauan Rutin, Sesuai Standar).',
+                    },
+                  },
+                  required: ['rowNo', 'actionPlanText', 'pic', 'statusKet'],
+                },
+              },
+            },
+            required: [
+              'photoCaption',
+              'detectedArea',
+              'hasFinding',
+              'severity',
+              'findingSummary',
+              'recommendedAction',
+              'suggestedPic',
+              'checklistUpdates',
+              'notulenUpdates',
+            ],
+          },
+        },
+      });
+
+      const rawText = aiResponse.text?.trim() || '';
+      if (!rawText) {
+        res.status(502).json({
+          error: 'Analisis foto tidak mengembalikan hasil. Silakan coba unggah ulang foto.',
+        });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as Partial<{
+        photoCaption: string;
+        detectedArea: string;
+        hasFinding: boolean;
+        severity: string;
+        findingSummary: string;
+        recommendedAction: string;
+        suggestedPic: string;
+        checklistUpdates: Array<{
+          itemId?: string;
+          isCompliant?: boolean;
+          lokasiArea?: string;
+          keterangan?: string;
+        }>;
+        notulenUpdates: Array<{
+          rowNo?: number;
+          actionPlanText?: string;
+          pic?: string;
+          statusKet?: string;
+        }>;
+      }>;
+
+      const resolvedArea =
+        cleanText(parsed.detectedArea, 160) || specificLocation || areaName;
+      const photoCaption =
+        cleanText(parsed.photoCaption, 160) || `Dokumentasi Ronde Fasilitas — ${resolvedArea}`;
+      const hasFinding = Boolean(parsed.hasFinding);
+      const rawSeverity = cleanText(parsed.severity, 20);
+      const severity: 'Rendah' | 'Sedang' | 'Tinggi' =
+        rawSeverity === 'Tinggi' || rawSeverity === 'Sedang' || rawSeverity === 'Rendah'
+          ? rawSeverity
+          : hasFinding
+            ? 'Sedang'
+            : 'Rendah';
+      const findingSummary = cleanText(parsed.findingSummary, 320) || photoCaption;
+      const recommendedAction =
+        cleanText(parsed.recommendedAction, 360) ||
+        (hasFinding
+          ? 'Lakukan koordinasi perbaikan segera bersama unit FMSGA / terkait dan verifikasi ulang oleh HSE.'
+          : 'Pertahankan kondisi standar keselamatan pada area ini.');
+      const suggestedPic = cleanText(parsed.suggestedPic, 120) || 'FMSGA / HSE';
+
+      // Deterministically map checklist updates against official 55-item catalog
+      const seenChecklistIds = new Set<string>();
+      const checklistUpdates: Array<{
+        itemId: string;
+        section: 'A' | 'B' | 'C' | 'D';
+        itemLabel: string;
+        isCompliant: boolean;
+        answer: 'Ya' | 'Tidak';
+        lokasiArea: string;
+        keterangan: string;
+      }> = [];
+
+      for (const rawUpd of Array.isArray(parsed.checklistUpdates) ? parsed.checklistUpdates : []) {
+        if (!rawUpd || typeof rawUpd !== 'object') continue;
+        const itemId = cleanText(rawUpd.itemId, 32);
+        const tpl = FACILITY_TOUR_TEMPLATE_MAP[itemId];
+        if (!tpl || seenChecklistIds.has(itemId)) continue;
+        seenChecklistIds.add(itemId);
+        const isCompliant = Boolean(rawUpd.isCompliant);
+        const answer: 'Ya' | 'Tidak' = isCompliant
+          ? tpl.safeAnswer
+          : tpl.safeAnswer === 'Ya'
+            ? 'Tidak'
+            : 'Ya';
+        checklistUpdates.push({
+          itemId,
+          section: tpl.section,
+          itemLabel: formatFacilityTourItemFullLabel(tpl),
+          isCompliant,
+          answer,
+          lokasiArea: cleanText(rawUpd.lokasiArea, 140) || resolvedArea,
+          keterangan: cleanText(rawUpd.keterangan, 280) || findingSummary,
+        });
+      }
+
+      // Sanitize & deduplicate MFK Notulen updates (rows 1..5)
+      const seenRows = new Set<number>();
+      const notulenUpdates: Array<{
+        rowNo: number;
+        actionPlanText: string;
+        pic: string;
+        statusKet: string;
+      }> = [];
+
+      for (const rawNot of Array.isArray(parsed.notulenUpdates) ? parsed.notulenUpdates : []) {
+        if (!rawNot || typeof rawNot !== 'object') continue;
+        const rowNo = Math.round(Number(rawNot.rowNo));
+        if (!Number.isFinite(rowNo) || rowNo < 1 || rowNo > 5 || seenRows.has(rowNo)) continue;
+        const actionPlanText = cleanText(rawNot.actionPlanText, 600);
+        if (!actionPlanText) continue;
+        seenRows.add(rowNo);
+        notulenUpdates.push({
+          rowNo,
+          actionPlanText,
+          pic: cleanText(rawNot.pic, 140) || suggestedPic,
+          statusKet:
+            cleanText(rawNot.statusKet, 80) ||
+            (hasFinding ? 'On Progress Perbaikan' : 'Sesuai Standar'),
+        });
+      }
+
+      if (notulenUpdates.length === 0) {
+        notulenUpdates.push({
+          rowNo: 1,
+          actionPlanText: `[${resolvedArea}] ${findingSummary} — Tindak lanjut: ${recommendedAction}`,
+          pic: suggestedPic,
+          statusKet: hasFinding ? 'On Progress Perbaikan' : 'Sesuai Standar',
+        });
+      }
+
+      res.json({
+        analysis: {
+          photoCaption,
+          detectedArea: resolvedArea,
+          hasFinding,
+          severity,
+          findingSummary,
+          recommendedAction,
+          suggestedPic,
+          checklistUpdates,
+          notulenUpdates,
+        },
+        model: 'gemini-4-hydrogen',
+      });
+    } catch (err) {
+      console.error('[Facility Round Photo AI] Gemini analysis failed:', err);
+      res.status(502).json({
+        error:
+          err instanceof Error && err.message
+            ? `Gagal menganalisis foto temuan lapangan: ${err.message}`
+            : 'Gagal menghubungi layanan analisis foto. Silakan coba lagi.',
       });
     }
   });

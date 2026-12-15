@@ -249,12 +249,23 @@ export function A6HangingBarcodeCardModal({
     };
   }, [barcodeValue, palette.qrDarkHex]);
 
+  const handlePrintBarcode = () => {
+    const cleanup = () => {
+      document.body.classList.remove('printing-barcode-sheet');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    document.body.classList.add('printing-barcode-sheet');
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    window.setTimeout(cleanup, 1500);
+  };
+
   const handleDownloadCardPng = async () => {
     setDownloading(true);
     try {
-      // Portrait 105mm × 148mm at crisp 300 DPI print resolution
+      // Exact portrait 210:297 print aspect ratio at high resolution
       const W = 1240;
-      const H = 1748;
+      const H = 1754;
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = H;
@@ -483,72 +494,72 @@ export function A6HangingBarcodeCardModal({
         </div>
 
         <div className="p-4 sm:p-5 space-y-4">
-          {/* Portrait Hanging Card with White Logo Mayapada + White Logo K3 inside Colored Header + LARGE QR Code */}
-          <div className="flex justify-center">
-            <div className="print-only-sheet a6-mika-print-card w-full max-w-[386px] min-h-[540px] rounded-xl border-2 border-slate-300 bg-white text-slate-900 overflow-hidden shadow-sm flex flex-col">
+          {/* Portrait Card with White Logo Mayapada + White Logo K3 inside Colored Header + LARGE QR Code */}
+          <div className="flex justify-center barcode-a4-print-root">
+            <div className="print-only-sheet barcode-a4-print-card a6-mika-print-card w-full max-w-[396px] aspect-[210/297] rounded-xl border-2 border-slate-300 bg-white text-slate-900 overflow-hidden shadow-sm flex flex-col">
               {/* Unified Colored Gradient Header: White Logos (Mayapada + K3) + Title */}
               <div
-                className={`bg-gradient-to-r ${palette.headerGradientClass} px-3.5 pt-2.5 pb-3 text-white space-y-2`}
+                className={`barcode-a4-header bg-gradient-to-r ${palette.headerGradientClass} px-4 pt-3 pb-3.5 text-white space-y-2.5`}
               >
                 {/* White Brand Logos Inside Colored Header */}
-                <div className="flex items-center justify-between gap-3 pb-2 border-b border-white/20">
+                <div className="barcode-a4-logo-row flex items-center justify-between gap-3 pb-2 border-b border-white/20">
                   <img
                     src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
                     alt="Logo Mayapada Hospital"
-                    className="h-7 w-auto max-w-[155px] object-contain"
+                    className="barcode-a4-logo-mayapada h-7 w-auto max-w-[155px] object-contain"
                   />
-                  <K3LogoMark white className="w-8 h-8 shrink-0" />
+                  <K3LogoMark white className="barcode-a4-logo-k3 w-8 h-8 shrink-0" />
                 </div>
 
                 {/* Equipment Title + Badge — Zero Clipping */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <span className="shrink-0 mt-0.5">{icon}</span>
+                    <span className="barcode-a4-icon shrink-0 mt-0.5">{icon}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-display font-bold text-[11.5px] leading-tight tracking-wide uppercase break-words">
+                      <p className="barcode-a4-title font-display font-bold text-[11.5px] leading-tight tracking-wide uppercase break-words">
                         {equipmentCategoryTitle} · MHKN
                       </p>
-                      <p className="text-[9.5px] text-white/85 leading-tight mt-0.5">
+                      <p className="barcode-a4-subtitle text-[9.5px] text-white/85 leading-tight mt-0.5">
                         Mayapada Hospital Kuningan · HSE
                       </p>
                     </div>
                   </div>
-                  <span className="font-mono text-[9.5px] font-semibold opacity-95 shrink-0 text-right leading-tight max-w-[118px] break-words">
+                  <span className="barcode-a4-badge font-mono text-[9.5px] font-semibold opacity-95 shrink-0 text-right leading-tight max-w-[118px] break-words">
                     {headerBadge}
                   </span>
                 </div>
               </div>
 
               {/* Airy White Body: Big Scannable QR Code + Complete Info */}
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div className="barcode-a4-body p-4 flex-1 flex flex-col justify-between gap-3">
                 {/* LARGE Dominant QR Code */}
-                <div className="flex flex-col items-center justify-center pt-1">
-                  <div className="rounded-xl border border-slate-200 bg-white p-2 shadow-2xs">
+                <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
+                  <div className="barcode-a4-qr-frame rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs">
                     {qrDataUrl ? (
                       <img
                         src={qrDataUrl}
                         alt={`QR Code ${unitCode}`}
-                        className="w-56 h-56 sm:w-60 sm:h-60 object-contain"
+                        className="barcode-a4-qr-img w-56 h-56 sm:w-60 sm:h-60 object-contain"
                       />
                     ) : (
-                      <div className="w-56 h-56 sm:w-60 sm:h-60 flex items-center justify-center text-xs text-slate-400">
+                      <div className="barcode-a4-qr-img w-56 h-56 sm:w-60 sm:h-60 flex items-center justify-center text-xs text-slate-400">
                         Menyiapkan QR...
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 inline-block font-mono text-[11.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-2.5 py-0.5 break-all text-center">
+                  <p className="barcode-a4-code-pill mt-2.5 inline-block font-mono text-[11.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-3 py-0.5 break-all text-center">
                     {barcodeValue}
                   </p>
                 </div>
 
                 {/* Clean Horizontal Divider + Full Info Block */}
-                <div className="border-t border-slate-200 pt-2.5 space-y-2">
+                <div className="barcode-a4-info border-t border-slate-200 pt-3 space-y-2">
                   <div>
-                    <p className="font-mono text-lg sm:text-xl font-bold text-slate-900 leading-tight break-words">
+                    <p className="barcode-a4-unit-code font-mono text-lg sm:text-xl font-bold text-slate-900 leading-tight break-words">
                       {unitCode}
                     </p>
                     <p
-                      className="text-xs font-bold leading-snug mt-0.5 break-words"
+                      className="barcode-a4-location text-xs font-bold leading-snug mt-0.5 break-words"
                       style={{ color: palette.accentHex }}
                     >
                       {unitSubLocation
@@ -557,13 +568,13 @@ export function A6HangingBarcodeCardModal({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+                  <div className="barcode-a4-meta-grid grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                     {visibleMetadata.map((item) => (
                       <div key={item.label} className="min-w-0">
-                        <span className="text-[9.5px] text-slate-500 block leading-tight">
+                        <span className="barcode-a4-meta-label text-[9.5px] text-slate-500 block leading-tight">
                           {item.label}
                         </span>
-                        <span className="font-semibold text-slate-800 leading-snug break-words block">
+                        <span className="barcode-a4-meta-value font-semibold text-slate-800 leading-snug break-words block">
                           {item.value}
                         </span>
                       </div>
@@ -595,7 +606,7 @@ export function A6HangingBarcodeCardModal({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrintBarcode}
                 className="min-h-[38px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />

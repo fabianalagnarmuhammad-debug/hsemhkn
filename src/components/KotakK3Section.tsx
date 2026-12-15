@@ -1531,7 +1531,16 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => window.print()}
+                    onClick={() => {
+                      const cleanup = () => {
+                        document.body.classList.remove('printing-barcode-batch');
+                        window.removeEventListener('afterprint', cleanup);
+                      };
+                      document.body.classList.add('printing-barcode-batch');
+                      window.addEventListener('afterprint', cleanup);
+                      window.print();
+                      window.setTimeout(cleanup, 1500);
+                    }}
                     disabled={loadingBatchQr}
                     className="h-9 px-3.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
@@ -1549,64 +1558,64 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                 </div>
               </div>
 
-              <div className="p-4 sm:p-5 overflow-y-auto print-only-sheet bg-slate-50/50 dark:bg-slate-950/30">
+              <div className="p-4 sm:p-5 overflow-y-auto print-only-sheet barcode-a4-batch-root bg-slate-50/50 dark:bg-slate-950/30">
                 {loadingBatchQr ? (
                   <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
                     Menyiapkan Barcode QR untuk {filteredUnits.length} Kotak Emergency...
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="barcode-a4-batch-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {filteredUnits.map((unit) => {
                       const code = getKotakK3BarcodeValue(unit);
                       const dataUrl = batchQrMap[unit.id];
                       return (
                         <div
                           key={unit.id}
-                          className="a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col min-h-[420px]"
+                          className="barcode-a4-print-card a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col aspect-[210/297]"
                         >
-                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 pt-2.5 pb-2.5 space-y-2">
-                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/20">
+                          <div className="barcode-a4-header bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 pt-2.5 pb-2.5 space-y-2">
+                            <div className="barcode-a4-logo-row flex items-center justify-between gap-2 pb-1.5 border-b border-white/20">
                               <img
                                 src={OFFICIAL_MAYAPADA_DARK_LOGO_URL}
                                 alt="Logo Mayapada Hospital"
-                                className="h-6 w-auto max-w-[125px] object-contain"
+                                className="barcode-a4-logo-mayapada h-6 w-auto max-w-[125px] object-contain"
                               />
-                              <K3LogoMark white className="w-7 h-7 shrink-0" />
+                              <K3LogoMark white className="barcode-a4-logo-k3 w-7 h-7 shrink-0" />
                             </div>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
+                              <span className="barcode-a4-title text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
                                 KOTAK EMERGENCY · MHKN
                               </span>
-                              <span className="font-mono text-[9px] font-semibold opacity-95 shrink-0">
+                              <span className="barcode-a4-badge font-mono text-[9px] font-semibold opacity-95 shrink-0">
                                 {KOTAK_K3_CHECKLIST_DOC_CODE}
                               </span>
                             </div>
                           </div>
-                          <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-                            <div className="flex flex-col items-center justify-center pt-1">
-                              <div className="border border-slate-200 rounded-xl p-2 bg-white">
+                          <div className="barcode-a4-body p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                            <div className="barcode-a4-qr-section flex flex-col items-center justify-center flex-1">
+                              <div className="barcode-a4-qr-frame border border-slate-200 rounded-xl p-2 bg-white">
                                 {dataUrl ? (
                                   <img
                                     src={dataUrl}
                                     alt={`QR ${unit.nomor}`}
-                                    className="w-44 h-44 object-contain"
+                                    className="barcode-a4-qr-img w-44 h-44 object-contain"
                                   />
                                 ) : (
                                   <QrCode className="w-16 h-16 text-slate-300" />
                                 )}
                               </div>
-                              <p className="font-mono text-[10.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 mt-1.5 break-all text-center">
+                              <p className="barcode-a4-code-pill font-mono text-[10.5px] font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 mt-1.5 break-all text-center">
                                 {code}
                               </p>
                             </div>
-                            <div className="border-t border-slate-200 pt-2 space-y-0.5">
-                              <p className="font-mono text-base font-bold text-slate-900 leading-tight break-words">
+                            <div className="barcode-a4-info border-t border-slate-200 pt-2 space-y-0.5">
+                              <p className="barcode-a4-unit-code font-mono text-base font-bold text-slate-900 leading-tight break-words">
                                 {unit.nomor}
                               </p>
-                              <p className="text-[11px] font-bold text-[#00356B] leading-snug break-words">
+                              <p className="barcode-a4-location text-[11px] font-bold text-[#00356B] leading-snug break-words">
                                 {unit.lantai} · {unit.posisi}
                               </p>
-                              <p className="text-[10px] text-slate-600 leading-snug break-words">
+                              <p className="barcode-a4-meta-value text-[10px] text-slate-600 leading-snug break-words">
                                 PIC: <span className="font-semibold">{unit.pic || 'Dedi Handoko'}</span>
                               </p>
                             </div>
