@@ -38,6 +38,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { K3LogoMark } from './A6HangingBarcodeCardModal';
+import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import {
   KOTAK_K3_BOX_TYPES,
   KOTAK_K3_FLOORS_ORDER,
@@ -1569,14 +1571,22 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                       return (
                         <div
                           key={unit.id}
-                          className="a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col min-h-[400px]"
+                          className="a6-mika-print-card bg-white text-slate-900 border-2 border-slate-300 rounded-xl overflow-hidden break-inside-avoid shadow-xs flex flex-col min-h-[420px]"
                         >
-                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+                          <div className="bg-white px-3 py-1.5 flex items-center justify-between gap-2 border-b border-slate-200">
+                            <img
+                              src={OFFICIAL_MAYAPADA_LOGO_URL}
+                              alt="Logo Mayapada Hospital"
+                              className="h-6 w-auto max-w-[120px] object-contain"
+                            />
+                            <K3LogoMark className="w-7 h-7 shrink-0" />
+                          </div>
+                          <div className="bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#00356B] text-white px-3.5 py-2 flex items-center justify-between gap-2">
                             <span className="text-[10.5px] font-bold tracking-wide uppercase leading-tight break-words">
                               KOTAK EMERGENCY · MHKN
                             </span>
-                            <span className="font-mono text-[9.5px] font-semibold opacity-95 shrink-0">
-                              A6
+                            <span className="font-mono text-[9px] font-semibold opacity-95 shrink-0">
+                              {KOTAK_K3_CHECKLIST_DOC_CODE}
                             </span>
                           </div>
                           <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
@@ -1604,10 +1614,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                                 {unit.lantai} · {unit.posisi}
                               </p>
                               <p className="text-[10px] text-slate-600 leading-snug break-words">
-                                PIC: <span className="font-semibold">{unit.pic || 'Dedi Handoko'}</span> · {KOTAK_K3_CHECKLIST_DOC_CODE}
-                              </p>
-                              <p className="text-[9px] font-semibold text-slate-400 text-center pt-0.5">
-                                Scan via Portal HSE · Ukuran A6 (105 × 148 mm)
+                                PIC: <span className="font-semibold">{unit.pic || 'Dedi Handoko'}</span>
                               </p>
                             </div>
                           </div>

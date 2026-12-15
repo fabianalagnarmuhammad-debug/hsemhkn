@@ -267,6 +267,10 @@ function loadStore(): PersistedHseStore {
               : {},
           customLogoUrl: parsed.customLogoUrl ?? null,
         };
+        const cssdPcraSeed = fresh.records.find((r) => r.id === 'rec-pcra-cssd-2025');
+        if (cssdPcraSeed && !hydrated.records.some((r) => r.id === 'rec-pcra-cssd-2025')) {
+          hydrated.records = [cssdPcraSeed, ...hydrated.records];
+        }
         const expirySync = syncAparExpiryNotificationList(
           hydrated.aparUnits ?? [],
           hydrated.notifications

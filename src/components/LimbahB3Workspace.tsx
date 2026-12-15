@@ -272,7 +272,7 @@ export function LimbahB3Workspace({
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            Logbook Neraca B3 (Paperless)
+            Logbook Neraca B3
           </button>
           <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <button

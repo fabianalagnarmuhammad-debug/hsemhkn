@@ -1287,7 +1287,7 @@ export function DomesticWasteWorkspace({
               }`}
             >
               <ClipboardPlus className="w-3.5 h-3.5" />
-              <span>Input Harian Petugas (Paperless)</span>
+              <span>Input Harian Petugas</span>
             </button>
             <button
               type="button"

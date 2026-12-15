@@ -16,6 +16,7 @@ import {
   B3_DAILY_QUICK_PRESETS,
   B3_WASTE_SOURCES,
   B3_WASTE_TYPES,
+  DEFAULT_B3_TRANSPORTER,
   addDaysIso,
   deriveB3PeriodLabelFromIso,
   formatB3KgId,
@@ -89,6 +90,7 @@ export function PublicTpsB3InputPage({
   const [entries, setEntries] = useState<B3WasteLogbookEntry[]>([]);
   const [inputMode, setInputMode] = useState<'sheet' | 'single'>('sheet');
   const [tanggalMasuk, setTanggalMasuk] = useState<string>(() => getTodayIso());
+  const [tanggalKeluar, setTanggalKeluar] = useState<string>('');
   const [petugas, setPetugas] = useState<string>('');
   const [petugasParaf, setPetugasParaf] = useState<string>('');
   const [customOfficers, setCustomOfficers] = useState<string[]>(() => loadCustomTpsOfficers());
@@ -138,6 +140,14 @@ export function PublicTpsB3InputPage({
     ]);
     return Array.from(merged);
   }, [customOfficers]);
+
+  const jenisOptions = useMemo(() => {
+    const set = new Set<string>(B3_WASTE_TYPES.map((t) => t.name));
+    entries.forEach((e) => {
+      if (e.jenisLimbah) set.add(e.jenisLimbah);
+    });
+    return Array.from(set);
+  }, [entries]);
 
   const entriesForDate = useMemo(
     () =>
@@ -230,19 +240,29 @@ export function PublicTpsB3InputPage({
 
     setSaving(true);
     try {
+      const cleanTanggalKeluar = tanggalKeluar.trim();
+      const batchId = cleanTanggalKeluar
+        ? `pickup-${cleanTanggalKeluar}-${Date.now().toString(36)}`
+        : undefined;
+      const totalTonKeluar = kgToTon(sheetDraftTotalKg);
       const payloadEntries = filledSheetRows.map((r) => {
         const kg = parseInputKg(r.jumlahKg) ?? 0;
-        const maksDays = r.maksSimpanHari > 0 ? r.maksSimpanHari : inferDefaultStorageDays(r.jenisLimbah);
+        const jenis = r.jenisLimbah.trim() || 'Medis Padat';
+        const maksDays = r.maksSimpanHari > 0 ? r.maksSimpanHari : inferDefaultStorageDays(jenis);
         return {
           periodLabel: deriveB3PeriodLabelFromIso(tanggalMasuk),
-          jenisLimbah: r.jenisLimbah,
+          jenisLimbah: jenis,
           tanggalMasuk,
           sumberLimbah: r.sumberLimbah.trim(),
           jumlahKg: kg,
           jumlahTon: kgToTon(kg),
           maksSimpanHari: maksDays,
           maksSimpanTanggal: addDaysIso(tanggalMasuk, maksDays),
-          sisaTpsKg: kg,
+          tanggalKeluar: cleanTanggalKeluar || undefined,
+          pickupBatchId: batchId,
+          jumlahKeluarTon: cleanTanggalKeluar ? totalTonKeluar : undefined,
+          tujuanPenyerahan: cleanTanggalKeluar ? DEFAULT_B3_TRANSPORTER : undefined,
+          sisaTpsKg: cleanTanggalKeluar ? 0 : kg,
           petugas: petugas.trim(),
           petugasParaf,
         };
@@ -299,22 +319,35 @@ export function PublicTpsB3InputPage({
       return;
     }
 
+    const cleanJenis = singleJenis.trim();
+    if (!cleanJenis) {
+      setFeedback({ type: 'err', text: 'Pilih atau tulis Jenis Limbah B3.' });
+      return;
+    }
+
     setSaving(true);
     try {
-      const maksDays = singleMaksHari > 0 ? singleMaksHari : inferDefaultStorageDays(singleJenis);
+      const cleanTanggalKeluar = tanggalKeluar.trim();
+      const maksDays = singleMaksHari > 0 ? singleMaksHari : inferDefaultStorageDays(cleanJenis);
       const res = await apiFetch('/api/b3-waste', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           periodLabel: deriveB3PeriodLabelFromIso(tanggalMasuk),
-          jenisLimbah: singleJenis,
+          jenisLimbah: cleanJenis,
           tanggalMasuk,
           sumberLimbah: sumber,
           jumlahKg: kg,
           jumlahTon: kgToTon(kg),
           maksSimpanHari: maksDays,
           maksSimpanTanggal: addDaysIso(tanggalMasuk, maksDays),
-          sisaTpsKg: kg,
+          tanggalKeluar: cleanTanggalKeluar || undefined,
+          pickupBatchId: cleanTanggalKeluar
+            ? `pickup-${cleanTanggalKeluar}-${Date.now().toString(36)}`
+            : undefined,
+          jumlahKeluarTon: cleanTanggalKeluar ? kgToTon(kg) : undefined,
+          tujuanPenyerahan: cleanTanggalKeluar ? DEFAULT_B3_TRANSPORTER : undefined,
+          sisaTpsKg: cleanTanggalKeluar ? 0 : kg,
           keterangan: singleKeterangan.trim() || undefined,
           petugas: petugas.trim(),
           petugasParaf,
@@ -331,7 +364,7 @@ export function PublicTpsB3InputPage({
       setSingleKeterangan('');
       setFeedback({
         type: 'ok',
-        text: `Tersimpan: ${singleJenis} dari ${sumber} (${formatB3KgId(kg, true)} Kg = ${formatTonId(kgToTon(kg), true)} Ton).`,
+        text: `Tersimpan: ${cleanJenis} dari ${sumber} (${formatB3KgId(kg, true)} Kg = ${formatTonId(kgToTon(kg), true)} Ton).`,
       });
     } catch (err) {
       setFeedback({
@@ -356,7 +389,7 @@ export function PublicTpsB3InputPage({
                 <span>Mode Scan QR · TPS Limbah B3</span>
               </div>
               <h1 className="text-sm sm:text-base font-extrabold truncate">
-                Input Harian Limbah B3 (Tanpa Kertas)
+                Input Harian Petugas Limbah B3
               </h1>
             </div>
           </div>
@@ -401,22 +434,38 @@ export function PublicTpsB3InputPage({
         {/* Officer Identity + Date + Mandatory Paraf Card */}
         <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-4 sm:p-5 shadow-xs space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4 space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                Tanggal Masuk Limbah B3
-              </label>
-              <input
-                type="date"
-                value={tanggalMasuk}
-                onChange={(e) => setTanggalMasuk(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold"
-              />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Periode: <strong className="text-slate-700 dark:text-slate-200">{deriveB3PeriodLabelFromIso(tanggalMasuk)}</strong>
-              </p>
+            <div className="md:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Tanggal Masuk Limbah B3
+                </label>
+                <input
+                  type="date"
+                  value={tanggalMasuk}
+                  onChange={(e) => setTanggalMasuk(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold"
+                />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Periode: <strong className="text-slate-700 dark:text-slate-200">{deriveB3PeriodLabelFromIso(tanggalMasuk)}</strong>
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Tanggal Keluar Limbah
+                </label>
+                <input
+                  type="date"
+                  value={tanggalKeluar}
+                  onChange={(e) => setTanggalKeluar(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold"
+                />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {tanggalKeluar ? 'Tercatat keluar TPS' : 'Opsional (kosongkan jika di TPS)'}
+                </p>
+              </div>
             </div>
 
-            <div className="md:col-span-8 space-y-2">
+            <div className="md:col-span-7 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                   Nama Petugas TPS B3 <span className="text-red-500">*</span>
@@ -582,19 +631,16 @@ export function PublicTpsB3InputPage({
                         >
                           <td className="px-2.5 py-2 font-bold text-slate-400">{idx + 1}</td>
                           <td className="px-2 py-1.5">
-                            <select
+                            <input
+                              type="text"
+                              list="b3-tps-jenis-datalist"
                               value={r.jenisLimbah}
                               onChange={(e) =>
                                 handleUpdateRow(r.rowKey, { jenisLimbah: e.target.value })
                               }
-                              className="w-full h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
-                            >
-                              {B3_WASTE_TYPES.map((t) => (
-                                <option key={t.name} value={t.name}>
-                                  {t.name}
-                                </option>
-                              ))}
-                            </select>
+                              placeholder="Pilih atau ketik jenis B3..."
+                              className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                            />
                           </td>
                           <td className="px-2 py-1.5">
                             <input
@@ -660,6 +706,11 @@ export function PublicTpsB3InputPage({
                   <option key={s} value={s} />
                 ))}
               </datalist>
+              <datalist id="b3-tps-jenis-datalist">
+                {jenisOptions.map((j) => (
+                  <option key={j} value={j} />
+                ))}
+              </datalist>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2">
@@ -705,22 +756,24 @@ export function PublicTpsB3InputPage({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  Jenis Limbah B3
+                  Jenis Limbah B3 (Pilih / Manual)
                 </label>
-                <select
+                <input
+                  type="text"
+                  list="b3-tps-jenis-single-datalist"
                   value={singleJenis}
                   onChange={(e) => {
                     setSingleJenis(e.target.value);
                     setSingleMaksHari(inferDefaultStorageDays(e.target.value));
                   }}
+                  placeholder="Pilih atau ketik jenis limbah B3..."
                   className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
-                >
-                  {B3_WASTE_TYPES.map((t) => (
-                    <option key={t.name} value={t.name}>
-                      {t.name}
-                    </option>
+                />
+                <datalist id="b3-tps-jenis-single-datalist">
+                  {jenisOptions.map((j) => (
+                    <option key={j} value={j} />
                   ))}
-                </select>
+                </datalist>
               </div>
 
               <div>

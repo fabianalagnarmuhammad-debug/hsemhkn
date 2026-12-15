@@ -241,6 +241,26 @@ export interface ContractorAuditItem {
   actionPlan?: string;
 }
 
+export type PcraRiskMatrixStatus = 'Closed (Selesai)' | 'Open (Proses)';
+
+export interface PcraRiskMatrixRow {
+  no: number;
+  formPemeriksaan: string;
+  identifikasiBahaya: string;
+  konsekuensiDampak: string;
+  initialD: 1 | 2 | 3 | 4;
+  initialP: 1 | 2 | 3 | 4;
+  initialR: number;
+  jenisPengendali: string;
+  langkahPerbaikan: string;
+  residualD: 1 | 2 | 3 | 4;
+  residualP: 1 | 2 | 3 | 4;
+  residualR: number;
+  pic: string;
+  tanggalPenyelesaian: string;
+  status: PcraRiskMatrixStatus;
+}
+
 export interface PcraRecordPayload {
   kind:
     | 'pcra_assessment'
@@ -256,8 +276,16 @@ export interface PcraRecordPayload {
   riskClass?: PcraRiskClass;
   startDate?: string;
   endDate?: string;
+  executionPeriod?: string;
+  assessmentYear?: number;
+  signDateLabel?: string;
+  preparedByName?: string;
+  preparedByRole?: string;
+  approvedByName?: string;
+  approvedByRole?: string;
   impactedAreas?: string;
   parameters?: PcraParameterAssessment[];
+  riskRows?: PcraRiskMatrixRow[];
   evaluationItems?: PcraEvaluationItem[];
   linkedPcraCode?: string;
   impactedParameters?: PcraParameterKey[];

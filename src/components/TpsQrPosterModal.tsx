@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { getTpsQrInputUrl } from '../utils/domesticWasteOfficers';
 import { downloadPdfFromPreviewElement, resolvePngLogoDataUrl } from '../utils/exportHelpers';
+import { K3LogoMark } from './A6HangingBarcodeCardModal';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 
 interface TpsQrPosterModalProps {
@@ -162,12 +163,14 @@ export function TpsQrPosterModal({
               {/* Top Brand Banner */}
               <div className="bg-gradient-to-r from-[#00356B] via-[#0054A6] to-[#008C45] px-5 py-4 text-white">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="bg-white rounded-lg px-2.5 py-1.5 inline-flex items-center">
+                  <div className="bg-white rounded-lg px-2.5 py-1.5 inline-flex items-center gap-2">
                     <img
                       src={resolvedLogoUrl}
                       alt="Mayapada Hospital Kuningan"
                       className="h-7 w-auto object-contain"
                     />
+                    <span className="h-5 w-px bg-slate-200" />
+                    <K3LogoMark className="w-7 h-7 shrink-0" />
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-bold tracking-wider uppercase text-sky-100">

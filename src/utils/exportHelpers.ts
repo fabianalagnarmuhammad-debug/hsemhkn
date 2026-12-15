@@ -37,6 +37,7 @@ import {
   computeContractorAuditSummary,
   computePcraEvaluationSummary,
   computePcraParametersAverage,
+  resolvePcraRiskRows,
 } from '../data/constructionRenovationConfig';
 import {
   LIMBAH_B3_CHECKLIST_TEMPLATE,
@@ -4695,30 +4696,37 @@ export function buildSinglePcraRiskAssessmentReport(
   preparedBy: string
 ): PrintableReportData {
   const p = record.pcraData;
-  const params = p?.parameters ?? [];
-  const impactLabel = (score: number) =>
-    score === 3 ? '3 — Tinggi' : score === 2 ? '2 — Sedang' : '1 — Rendah';
+  const riskRows = resolvePcraRiskRows(record);
+  const year = p?.assessmentYear || Number(record.date.slice(0, 4)) || 2025;
+  const periodText =
+    p?.executionPeriod || `${p?.startDate || record.date} s/d ${p?.endDate || record.dueDate || '-'}`;
 
-  const rows: string[][] = params.map((param, idx) => [
-    String(idx + 1),
-    param.label,
-    impactLabel(param.impactScore),
-    param.potentialHazard || '-',
-    param.mitigationPlan || '-',
+  const rows: string[][] = riskRows.map((row) => [
+    String(row.no),
+    row.formPemeriksaan,
+    row.identifikasiBahaya || '-',
+    row.konsekuensiDampak || '-',
+    `D:${row.initialD} × P:${row.initialP} = R:${row.initialR}`,
+    row.jenisPengendali || '-',
+    row.langkahPerbaikan || '-',
+    `D:${row.residualD} × P:${row.residualP} = R:${row.residualR}`,
+    row.pic || '-',
+    row.tanggalPenyelesaian || '-',
+    row.status,
   ]);
 
   if (rows.length === 0) {
-    rows.push(['-', 'Kajian Risiko PCRA', record.riskLevel || '-', record.notes || '-', '-']);
+    rows.push(['-', 'Kajian Risiko PCRA', record.notes || '-', '-', '-', '-', '-', '-', record.pic, record.date, record.status]);
   }
 
   return {
-    title: `DOKUMEN ASESMEN RISIKO PRA-KONSTRUKSI (PCRA) — ${record.code}`,
-    subtitle: '',
+    title: `IDENTIFIKASI RISIKO PRE CONSTRUCTION RISK ASSESSMENT (PCRA) TAHUN ${year}`,
+    subtitle: `${p?.projectName || record.title} (Kontraktor: ${p?.contractorName || '-'} | Pelaksanaan: ${periodText} | ${p?.workType || 'Tipe C'}, Risiko ${p?.patientRiskGroup === 'Sangat Tinggi' ? 'Tertinggi' : p?.patientRiskGroup || record.riskLevel || '-'}, ICRA ${p?.riskClass || record.documentRef || '-'})`,
     metaLines: [
-      `Proyek : ${p?.projectName || record.title} · Lokasi : ${record.location}`,
-      `Kontraktor : ${p?.contractorName || '-'} (PIC: ${p?.contractorPic || '-'}) · Periode : ${p?.startDate || record.date} s/d ${p?.endDate || record.dueDate || '-'}`,
-      `Tipe Pekerjaan : ${p?.workType || '-'} · Kelompok Risiko Pasien : ${p?.patientRiskGroup || '-'} · Kelas Risiko : ${p?.riskClass || record.documentRef || '-'} (${record.riskLevel || '-'})`,
+      `Kode Dokumen : ${record.code} · Lokasi : ${record.location}`,
+      `Kontraktor : ${p?.contractorName || '-'} (PIC: ${p?.contractorPic || '-'}) · Pelaksanaan : ${periodText}`,
       `Area Terdampak : ${p?.impactedAreas || record.location}`,
+      `Pengesahan : ${p?.signDateLabel || `Jakarta, ${record.date}`}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -4727,12 +4735,31 @@ export function buildSinglePcraRiskAssessmentReport(
     preparedBy,
     filenameBase: `asesmen-pcra-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
-    headers: ['NO', 'PARAMETER PCRA', 'TINGKAT DAMPAK', 'POTENSI BAHAYA / DAMPAK', 'RENCANA MITIGASI & PENGENDALIAN'],
+    headers: [
+      'NO',
+      'FORM PEMERIKSAAN',
+      'IDENTIFIKASI BAHAYA',
+      'KONSEKUENSI / DAMPAK',
+      'PENILAIAN RESIKO (D×P=R)',
+      'JENIS PENGENDALI',
+      'LANGKAH PERBAIKAN',
+      'SETELAH PERBAIKAN (D×P=R)',
+      'PIC',
+      'TANGGAL PENYELESAIAN',
+      'STATUS',
+    ],
     rows,
     signatories: [
-      { heading: 'Penyusun PCRA,', name: record.pic, role: 'Unit Head HSE' },
-      { heading: 'Kontraktor Pelaksana,', name: p?.contractorPic || '....................................', role: p?.contractorName || 'Pihak Ketiga' },
-      { heading: 'Mengetahui,', name: 'Suwari', role: 'Kadep FMSGA' },
+      {
+        heading: 'Dibuat Oleh:',
+        name: p?.preparedByName || record.pic || 'Dedi Handoko',
+        role: p?.preparedByRole || 'Unit Head HSE',
+      },
+      {
+        heading: 'Diketahui Oleh:',
+        name: p?.approvedByName || 'Suwari',
+        role: p?.approvedByRole || 'Kadept FMSGA',
+      },
     ],
   };
 }
