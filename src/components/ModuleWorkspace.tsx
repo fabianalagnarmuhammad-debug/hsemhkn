@@ -97,10 +97,20 @@ export function ModuleWorkspace({
 
   const [selectedSubFlow, setSelectedSubFlow] = useState<string>('SEMUA');
   const [statusFilter, setStatusFilter] = useState<string>('SEMUA');
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
   const [searchQuery, setSearchQuery] = useState('');
   const [inspectedRecord, setInspectedRecord] = useState<HseRecord | null>(null);
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+
+  const isKomiteK3 = moduleId === 'k3_laporan_p2k3';
+
+  useEffect(() => {
+    setSelectedSubFlow('SEMUA');
+    setStatusFilter('SEMUA');
+    setYearFilter('SEMUA');
+    setSearchQuery('');
+  }, [moduleId]);
 
   useEffect(() => {
     if (!initialInspectRecordId) return;
@@ -111,21 +121,45 @@ export function ModuleWorkspace({
     }
   }, [initialInspectRecordId, moduleId, records, onClearInitialInspect]);
 
-  const moduleRecords = useMemo(
+  const allModuleRecords = useMemo(
     () => records.filter((r) => r.moduleId === moduleId),
     [records, moduleId]
   );
 
-  const filteredRecords = useMemo(
-    () =>
-      filterRecords(records, {
-        moduleId,
-        subCategory: selectedSubFlow,
-        status: statusFilter,
-        query: searchQuery,
-      }),
-    [records, moduleId, selectedSubFlow, statusFilter, searchQuery]
-  );
+  const extractRecordYear = (rec: HseRecord): string => {
+    const dateMatch = (rec.date || '').match(/\b(20\d{2})\b/);
+    if (dateMatch) return dateMatch[1];
+    const titleMatch = `${rec.reportTitle || ''} ${rec.title || ''} ${rec.subCategory || ''}`.match(/\b(20\d{2})\b/);
+    if (titleMatch) return titleMatch[1];
+    return String(new Date().getFullYear());
+  };
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>([2026, new Date().getFullYear()]);
+    for (const r of allModuleRecords) {
+      const y = Number(extractRecordYear(r));
+      if (Number.isFinite(y) && y >= 2020 && y <= 2100) {
+        years.add(y);
+      }
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [allModuleRecords]);
+
+  const moduleRecords = useMemo(() => {
+    if (!isKomiteK3 || yearFilter === 'SEMUA') return allModuleRecords;
+    return allModuleRecords.filter((r) => extractRecordYear(r) === yearFilter);
+  }, [allModuleRecords, isKomiteK3, yearFilter]);
+
+  const filteredRecords = useMemo(() => {
+    const base = filterRecords(records, {
+      moduleId,
+      subCategory: selectedSubFlow,
+      status: statusFilter,
+      query: searchQuery,
+    });
+    if (!isKomiteK3 || yearFilter === 'SEMUA') return base;
+    return base.filter((r) => extractRecordYear(r) === yearFilter);
+  }, [records, moduleId, selectedSubFlow, statusFilter, searchQuery, isKomiteK3, yearFilter]);
 
   const compliantCount = moduleRecords.filter((r) => r.status === 'Sesuai' || r.status === 'Selesai').length;
   const compliancePct = moduleRecords.length > 0 ? Math.round((compliantCount / moduleRecords.length) * 100) : 100;
@@ -153,10 +187,10 @@ export function ModuleWorkspace({
   const buildCurrentReport = () =>
     buildRecordsReport(
       `Laporan ${mod.title} — Mayapada Hospital Kuningan (MHKN)`,
-      `${mod.flowchartChain.join(' → ')} · Filter: ${selectedSubFlow === 'SEMUA' ? 'Seluruh Sub-Alur' : selectedSubFlow}`,
+      `${mod.flowchartChain.join(' → ')} · Filter: ${selectedSubFlow === 'SEMUA' ? 'Seluruh Sub-Alur' : selectedSubFlow}${isKomiteK3 ? ` · Tahun: ${yearFilter === 'SEMUA' ? 'Semua Tahun' : yearFilter}` : ''}`,
       filteredRecords,
       user.name,
-      `laporan-${moduleId}-${new Date().toISOString().slice(0, 10)}`
+      `laporan-${moduleId}${isKomiteK3 && yearFilter !== 'SEMUA' ? `-${yearFilter}` : ''}-${new Date().toISOString().slice(0, 10)}`
     );
 
   const buildSingleRecordReport = (rec: HseRecord) =>
@@ -425,6 +459,30 @@ export function ModuleWorkspace({
               className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
             />
           </div>
+
+          {isKomiteK3 && (
+            <div className="flex items-center gap-2 shrink-0">
+              <label
+                htmlFor="module-year-filter"
+                className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
+              >
+                Tahun:
+              </label>
+              <select
+                id="module-year-filter"
+                value={yearFilter}
+                onChange={(e) => setYearFilter(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer"
+              >
+                <option value="SEMUA">Semua Tahun</option>
+                {availableYears.map((yr) => (
+                  <option key={yr} value={String(yr)}>
+                    Tahun {yr}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex items-center gap-2 shrink-0">
             <label htmlFor="module-status-filter" className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">

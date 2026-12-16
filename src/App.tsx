@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { runViewEntranceAnimations } from './utils/viewAnimations';
 import { installTactileInteractions } from './utils/tactileInteractions';
 import { apiFetch, installGlobalToastInterceptors, pushAppToast } from './utils/toastBus';
@@ -218,19 +218,15 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [activeViewKey, user?.id, loadingData && records.length === 0]);
 
-  // Run coordinated staggered KPI count-ups, circular spin-fills, and bar grow-up animations right after spinner finishes
-  useEffect(() => {
+  // Run coordinated staggered card fade-up, KPI count-ups, circular spin-fills, and bar grow-up synchronously before paint
+  useLayoutEffect(() => {
     if (viewTransitioning || !user || (loadingData && records.length === 0)) return;
     const stageEl = viewStageRef.current;
     if (!stageEl) return;
 
-    let cleanup: (() => void) | undefined;
-    const rafId = window.requestAnimationFrame(() => {
-      cleanup = runViewEntranceAnimations(stageEl);
-    });
+    const cleanup = runViewEntranceAnimations(stageEl);
     return () => {
-      window.cancelAnimationFrame(rafId);
-      cleanup?.();
+      cleanup();
     };
   }, [viewTransitioning, viewAnimCycle, user?.id]);
   const [inspectRecordId, setInspectRecordId] = useState<string | null>(null);

@@ -1372,6 +1372,8 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   .mhkn-view-spinner-overlay,
   .mhkn-view-stage,
   .mhkn-stagger-card,
+  .mhkn-fade-up-card,
+  .mhkn-anim-primed,
   .mhkn-circular-ring-svg,
   .mhkn-circular-ring-progress,
   .mhkn-bar-grow,
@@ -1480,10 +1482,12 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   pointer-events: none;
 }
 
-/* Primed state for below-the-fold mobile elements waiting to scroll into view */
-.mhkn-anim-primed.mhkn-stagger-card {
+/* Primed state for cards waiting to animate or scroll into view */
+.mhkn-anim-primed.mhkn-stagger-card,
+.mhkn-anim-primed.mhkn-fade-up-card {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translate3d(0, 22px, 0) scale(0.988);
+  will-change: transform, opacity;
 }
 
 /* 2. Rotational 360-Degree Circular Chart & Progress Ring Spin + Fill (1.0s–1.15s ease-out) */
@@ -1577,26 +1581,42 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   animation: mhknHBarGrow 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-delay, 0ms) both;
 }
 
-/* 4. Staggered KPI Cards & Chart Widgets Reveal (85ms stagger) */
+/* 4. Portal-Wide Staggered Fade-Up Card Entrance (sequential 75ms rhythm, GPU-composited) */
 @keyframes mhknCardStaggerReveal {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.985);
+    transform: translate3d(0, 22px, 0) scale(0.988);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-.mhkn-view-stage-ready .mhkn-stagger-card.mhkn-anim-active {
-  animation: mhknCardStaggerReveal 0.56s cubic-bezier(0.16, 1, 0.3, 1) var(--mhkn-delay, 0ms) both;
+.mhkn-stagger-card.mhkn-anim-active,
+.mhkn-fade-up-card.mhkn-anim-active {
+  will-change: transform, opacity;
+  animation: mhknCardStaggerReveal 0.58s cubic-bezier(0.22, 1, 0.36, 1) var(--mhkn-delay, 0ms) both;
 }
 
-/* Once entrance animation finishes, release transform so 3px hover elevation works smoothly */
-.mhkn-view-stage-ready .mhkn-stagger-card.mhkn-entered {
+/* Once entrance animation finishes, release animation fill-mode so hover elevation & tactile press work cleanly */
+.mhkn-stagger-card.mhkn-entered,
+.mhkn-fade-up-card.mhkn-entered {
   animation: none !important;
   opacity: 1;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mhkn-anim-primed.mhkn-stagger-card,
+  .mhkn-anim-primed.mhkn-fade-up-card,
+  .mhkn-stagger-card.mhkn-anim-active,
+  .mhkn-fade-up-card.mhkn-anim-active {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
 }
 
 /* ============================================================================

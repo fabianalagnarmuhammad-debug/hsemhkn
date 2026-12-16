@@ -115,6 +115,14 @@ import {
   type FireChecklistPanelHandle,
 } from './FireChecklistPanel';
 import {
+  FsraAssessmentSection,
+  type FsraAssessmentHandle,
+} from './FsraAssessmentSection';
+import {
+  getDynamicChecklistYears,
+  replaceShortDateYear,
+} from '../utils/checklistPeriod';
+import {
   FireDrillSection,
   type FireDrillSectionHandle,
   type FireDrillSubmitPayload,
@@ -587,6 +595,8 @@ export function FireProtectionWorkspace({
   const fireDrillRef = useRef<FireDrillSectionHandle | null>(null);
   const fireTrainingRef = useRef<FireTrainingSectionHandle | null>(null);
   const checklistRef = useRef<FireChecklistPanelHandle | null>(null);
+  const fsraRef = useRef<FsraAssessmentHandle | null>(null);
+  const [fsraItemCount, setFsraItemCount] = useState<number>(58);
 
   // APAR Inventory filters
   const [selectedFloor, setSelectedFloor] = useState<'ALL' | AparFloorGroup>('ALL');
@@ -599,6 +609,7 @@ export function FireProtectionWorkspace({
 
   // Kartu Pemeriksaan 2026 state
   const [selectedUnitId, setSelectedUnitId] = useState<string>('');
+  const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(() => getCurrentMonthKey());
   const [aparWizardStep, setAparWizardStep] = useState<ChecklistWizardStep>(1);
   const [monthForm, setMonthForm] = useState<Omit<AparMonthlyInspection, 'updatedAt'> | null>(null);
@@ -773,7 +784,7 @@ export function FireProtectionWorkspace({
   );
 
   const pillarCounts = useMemo(() => {
-    const fsra = fireRecords.filter((r) => matchesFireChecklistCategory(r, 'fsra')).length;
+    const fsra = fsraItemCount;
     const pelatihan = fireRecords.filter(
       (r) =>
         r.subCategory === FIRE_TRAINING_SUBCATEGORY || /pelatihan/i.test(r.subCategory || '')
@@ -817,6 +828,7 @@ export function FireProtectionWorkspace({
       mkkg,
     };
   }, [
+    fsraItemCount,
     fireRecords,
     fireDrillReports.length,
     aparStats.total,
@@ -834,7 +846,6 @@ export function FireProtectionWorkspace({
   const isSumatoVisible = pillar === 'aktif' && aktifTab === 'sumato';
   const isKotakK3InventoryVisible = pillar === 'uji_pemeliharaan' && ujiTab === 'kotak_k3';
   const isChecklistPanelVisible =
-    pillar === 'fsra' ||
     pillar === 'mkkg' ||
     (pillar === 'aktif' && aktifTab === 'mcfa') ||
     pillar === 'pasif' ||
@@ -1060,7 +1071,7 @@ export function FireProtectionWorkspace({
       });
       setAparWizardStep(1);
       setInspectionToast(
-        `Inspeksi ${selectedMonth} ${activeCardUnit.year} oleh ${fullName} untuk ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.`
+        `Inspeksi ${selectedMonth} ${selectedYear} oleh ${fullName} untuk ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.`
       );
       window.setTimeout(() => setInspectionToast(null), 5000);
     } catch (err) {
@@ -1117,6 +1128,11 @@ export function FireProtectionWorkspace({
 
     if (pillar === 'pelatihan') {
       fireTrainingRef.current?.openExportReport();
+      return;
+    }
+
+    if (pillar === 'fsra') {
+      fsraRef.current?.openExportReport();
       return;
     }
 
@@ -1230,6 +1246,10 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'simulasi') {
       fireDrillRef.current?.openCreateModal();
+      return;
+    }
+    if (pillar === 'fsra') {
+      fsraRef.current?.openCreateModal();
       return;
     }
     if (pillar === 'pelatihan') {
@@ -2967,7 +2987,7 @@ export function FireProtectionWorkspace({
                         Input Inspeksi Bulanan · {activeCardUnit.nomor}
                       </p>
                       <h4 className="font-display font-bold text-base text-slate-900 dark:text-white mt-0.5">
-                        Pemeriksaan Bulan {selectedMonth} {activeCardUnit.year}
+                        Pemeriksaan Bulan {selectedMonth} {selectedYear}
                       </h4>
                     </div>
                     {aparWizardStep === 1 && (
@@ -3021,6 +3041,39 @@ export function FireProtectionWorkspace({
 
                   {aparWizardStep === 1 && (
                     <div className="space-y-4">
+                      {/* Year Dropdown Selector */}
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="apar-inspection-year"
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
+                          Tahun Pemeriksaan:
+                        </label>
+                        <select
+                          id="apar-inspection-year"
+                          value={selectedYear}
+                          onChange={(e) => {
+                            const yr = Number(e.target.value);
+                            setSelectedYear(yr);
+                            setMonthForm((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    tanggalInspeksi: replaceShortDateYear(prev.tanggalInspeksi, yr),
+                                  }
+                                : prev
+                            );
+                          }}
+                          className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+                        >
+                          {getDynamicChecklistYears([activeCardUnit.year, selectedYear]).map((yr) => (
+                            <option key={yr} value={yr}>
+                              Tahun {yr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
                       {/* Quick Month Selector Strip */}
                       <div className="grid grid-cols-6 gap-1">
                         {APAR_MONTHS.map((m) => {
@@ -3482,16 +3535,12 @@ export function FireProtectionWorkspace({
           )}
         </div>
       ) : pillar === 'fsra' ? (
-        <FireChecklistPanel
-          key="pillar-fsra"
-          ref={checklistRef}
-          categoryKey="fsra"
+        <FsraAssessmentSection
+          ref={fsraRef}
           user={user}
           theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
+          onCountChange={setFsraItemCount}
         />
       ) : pillar === 'pelatihan' ? (
         <FireTrainingSection

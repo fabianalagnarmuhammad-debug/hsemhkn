@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
@@ -14,6 +14,7 @@ import {
   type PortalShowcasePayload,
 } from '../utils/portalShowcase';
 import { enterLocalSession, getLocalStoreSnapshot } from '../utils/localHseApi';
+import { runViewEntranceAnimations } from '../utils/viewAnimations';
 import { LiveWeatherCard, useLiveWeather } from './LiveWeatherCard';
 import { MayapadaLogo } from './MayapadaLogo';
 
@@ -53,10 +54,18 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
+  const loginRootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const clockTimer = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(clockTimer);
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = loginRootRef.current;
+    if (!el) return;
+    const cleanup = runViewEntranceAnimations(el);
+    return () => cleanup();
   }, []);
 
   const { dayDate, timeStr } = formatLiveIndonesianClock(now);
@@ -76,7 +85,10 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
   };
 
   return (
-    <div className="min-h-dvh md:h-dvh md:overflow-hidden bg-[#EDF3FA] dark:bg-[#08101C] flex flex-col md:flex-row transition-colors overflow-x-hidden">
+    <div
+      ref={loginRootRef}
+      className="min-h-dvh md:h-dvh md:overflow-hidden bg-[#EDF3FA] dark:bg-[#08101C] flex flex-col md:flex-row transition-colors overflow-x-hidden"
+    >
       {/* Left Architectural Hospital Showcase in Mayapada Blue & Green */}
       <section className="relative md:w-[48%] lg:w-[50%] xl:w-[52%] md:h-full bg-[#002E5D] overflow-hidden flex flex-col justify-between p-5 sm:p-6 md:p-7 lg:p-9 xl:p-10 shrink-0">
         {/* Background Mayapada Hospital Exterior Photography */}
@@ -124,7 +136,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
 
         {/* Top Bar: Official Logo + Live Indonesian Day/Date/WIB & Upgraded Live Weather Card */}
         <div className="relative z-10 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="mhkn-stagger-card flex flex-wrap items-center justify-between gap-3">
             <MayapadaLogo
               size="md"
               subtitle="MHKN · Health Safety Environment"
@@ -142,17 +154,19 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
             </div>
           </div>
 
-          <LiveWeatherCard
-            weather={weather}
-            loading={weatherLoading}
-            refreshing={weatherRefreshing}
-            onRefresh={refreshWeather}
-            variant="login"
-          />
+          <div className="mhkn-stagger-card">
+            <LiveWeatherCard
+              weather={weather}
+              loading={weatherLoading}
+              refreshing={weatherRefreshing}
+              onRefresh={refreshWeather}
+              variant="login"
+            />
+          </div>
         </div>
 
         {/* Center Operational Showcase */}
-        <div className="relative z-10 max-w-xl my-4 md:my-0 space-y-2.5 lg:space-y-3.5">
+        <div className="mhkn-stagger-card relative z-10 max-w-xl my-4 md:my-0 space-y-2.5 lg:space-y-3.5">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-300 tracking-wide">
             <ShieldPlus className="w-4 h-4 text-emerald-300 shrink-0" />
             <span>{showcase.eyebrow}</span>
@@ -169,7 +183,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
             {showcase.pillars.map((pillar) => (
               <div
                 key={pillar.id}
-                className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-3.5 space-y-1.5 shadow-lg shadow-[#00142D]/20"
+                className="mhkn-stagger-card rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-3.5 space-y-1.5 shadow-lg shadow-[#00142D]/20"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-10 h-10 rounded-xl bg-white/95 backdrop-blur-sm p-1.5 flex items-center justify-center shrink-0 shadow-md shadow-[#00142D]/25 ring-1 ring-white/70">
@@ -227,7 +241,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
         </div>
 
         <div className="w-full max-w-md mx-auto my-auto py-6 md:py-0">
-          <div className="ios-glass-modal overflow-hidden">
+          <div className="mhkn-stagger-card ios-glass-modal overflow-hidden">
             <div className="h-1 w-full bg-gradient-to-r from-[#0054A6] via-[#0078C8] to-[#00A651]" />
             <div className="p-6 sm:p-8 space-y-5">
               <div className="space-y-1.5">

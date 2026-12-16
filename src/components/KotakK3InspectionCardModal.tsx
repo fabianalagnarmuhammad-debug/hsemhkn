@@ -31,6 +31,10 @@ import {
   ChecklistWizardStepHeader,
   type ChecklistWizardStep,
 } from './ChecklistWizardNav';
+import {
+  getDynamicChecklistYears,
+  replaceIsoDateYear,
+} from '../utils/checklistPeriod';
 
 export interface KotakK3InspectionSavePayload {
   month: AparMonthKey;
@@ -157,6 +161,7 @@ export function KotakK3InspectionCardModal({
   onExportCard,
 }: KotakK3InspectionCardModalProps) {
   const [activeTab, setActiveTab] = useState<'card' | 'equipment_list'>('card');
+  const [selectedYear, setSelectedYear] = useState<number>(() => unit?.year || new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(getCurrentMonthKey);
   const [wizardStep, setWizardStep] = useState<ChecklistWizardStep>(1);
   const [tanggalInspeksi, setTanggalInspeksi] = useState(() => new Date().toISOString().slice(0, 10));
@@ -171,6 +176,7 @@ export function KotakK3InspectionCardModal({
 
   useEffect(() => {
     if (!unit) return;
+    setSelectedYear(unit.year || new Date().getFullYear());
     const existing = unit.inspections?.[selectedMonth];
     const nextChecks: Record<string, KotakK3CheckMark> = {};
     for (const item of KOTAK_K3_STANDARD_EQUIPMENT_LIST) {
@@ -221,7 +227,7 @@ export function KotakK3InspectionCardModal({
     try {
       await onSaveInspection(unit.id, {
         month: selectedMonth,
-        year: unit.year || new Date().getFullYear(),
+        year: selectedYear,
         tanggalInspeksi,
         itemChecks,
         paraf: paraf.trim() || user.name,
@@ -579,7 +585,7 @@ export function KotakK3InspectionCardModal({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                      Input Ceklis Bulan {selectedMonth} {unit.year || 2026}{' '}
+                      Input Ceklis Bulan {selectedMonth} {selectedYear}{' '}
                       <span className="font-mono text-xs font-semibold text-[#0054A6] dark:text-sky-400">
                         ({filledItemCount}/{KOTAK_K3_STANDARD_EQUIPMENT_LIST.length} item)
                       </span>
@@ -588,16 +594,42 @@ export function KotakK3InspectionCardModal({
                       Isi ceklis per langkah tanpa scroll panjang: Item Ceklis → Tanggal &amp; Catatan → Paraf &amp; Simpan.
                     </p>
                   </div>
-                  {wizardStep === 1 && (
-                    <button
-                      type="button"
-                      onClick={handleMarkAllBaik}
-                      className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Tandai Semua Baik (B)</span>
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <label
+                        htmlFor="kotakk3-year-select"
+                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        Tahun:
+                      </label>
+                      <select
+                        id="kotakk3-year-select"
+                        value={selectedYear}
+                        onChange={(e) => {
+                          const yr = Number(e.target.value);
+                          setSelectedYear(yr);
+                          setTanggalInspeksi((prev) => replaceIsoDateYear(prev, yr));
+                        }}
+                        className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+                      >
+                        {getDynamicChecklistYears([unit.year || 2026, selectedYear]).map((yr) => (
+                          <option key={yr} value={yr}>
+                            Tahun {yr}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {wizardStep === 1 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllBaik}
+                        className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Tandai Semua Baik (B)</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <ChecklistWizardStepHeader

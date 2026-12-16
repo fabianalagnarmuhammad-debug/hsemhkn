@@ -346,20 +346,16 @@ export function AnalyticsDashboard({
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!didMountTabRef.current) {
       didMountTabRef.current = true;
       return;
     }
     const el = dashboardRootRef.current;
     if (!el) return;
-    let cleanup: (() => void) | undefined;
-    const rafId = window.requestAnimationFrame(() => {
-      cleanup = runViewEntranceAnimations(el);
-    });
+    const cleanup = runViewEntranceAnimations(el);
     return () => {
-      window.cancelAnimationFrame(rafId);
-      cleanup?.();
+      cleanup();
     };
   }, [sectionTab, checklistFilter]);
 

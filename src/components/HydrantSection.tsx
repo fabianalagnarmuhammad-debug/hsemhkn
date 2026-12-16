@@ -75,6 +75,10 @@ import {
   ChecklistWizardStepHeader,
   type ChecklistWizardStep,
 } from './ChecklistWizardNav';
+import {
+  getDynamicChecklistYears,
+  replaceShortDateYear,
+} from '../utils/checklistPeriod';
 
 export interface HydrantSectionHandle {
   openCreateModal: () => void;
@@ -424,6 +428,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
 
     // Checklist 2026 card state
     const [selectedUnitId, setSelectedUnitId] = useState<string>('');
+    const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear());
     const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(() => getCurrentMonthKey());
     const [hydrantWizardStep, setHydrantWizardStep] = useState<ChecklistWizardStep>(1);
     const [monthForm, setMonthForm] = useState<Omit<HydrantMonthlyInspection, 'updatedAt'> | null>(null);
@@ -1912,7 +1917,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           Input Checklist Bulanan · {activeCardUnit.nomor}
                         </p>
                         <h4 className="font-display font-bold text-base text-slate-900 dark:text-white mt-0.5">
-                          Pemeriksaan Bulan {selectedMonth} {activeCardUnit.year}
+                          Pemeriksaan Bulan {selectedMonth} {selectedYear}
                         </h4>
                       </div>
                       {hydrantWizardStep === 1 && (
@@ -1966,6 +1971,39 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
 
                     {hydrantWizardStep === 1 && (
                       <div className="space-y-4">
+                        {/* Year Dropdown Selector */}
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor="hydrant-inspection-year"
+                            className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                          >
+                            Tahun Pemeriksaan:
+                          </label>
+                          <select
+                            id="hydrant-inspection-year"
+                            value={selectedYear}
+                            onChange={(e) => {
+                              const yr = Number(e.target.value);
+                              setSelectedYear(yr);
+                              setMonthForm((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      tanggalInspeksi: replaceShortDateYear(prev.tanggalInspeksi, yr),
+                                    }
+                                  : prev
+                              );
+                            }}
+                            className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+                          >
+                            {getDynamicChecklistYears([activeCardUnit.year, selectedYear]).map((yr) => (
+                              <option key={yr} value={yr}>
+                                Tahun {yr}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
                         {/* Quick Month Selector Strip */}
                         <div className="grid grid-cols-6 gap-1">
                           {APAR_MONTHS.map((m) => {

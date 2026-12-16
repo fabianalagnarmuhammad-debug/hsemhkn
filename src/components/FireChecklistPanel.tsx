@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
+import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   AlertTriangle,
   Check,
@@ -651,14 +652,28 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold">Tanggal Pemeriksaan</label>
-                      <input
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        required
-                        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputSurface}`}
-                      />
+                      <label className="mb-1.5 block text-xs font-semibold">Tahun &amp; Tanggal Pemeriksaan</label>
+                      <div className="flex gap-2">
+                        <select
+                          aria-label="Tahun Pemeriksaan"
+                          value={Number((date || '').slice(0, 4)) || new Date().getFullYear()}
+                          onChange={(e) => setDate((prev) => replaceIsoDateYear(prev, Number(e.target.value)))}
+                          className={`w-28 shrink-0 rounded-lg border px-2.5 py-2 text-sm font-mono font-semibold outline-none cursor-pointer ${inputSurface}`}
+                        >
+                          {getDynamicChecklistYears([Number((date || '').slice(0, 4)) || 2026]).map((yr) => (
+                            <option key={yr} value={yr}>
+                              {yr}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="date"
+                          value={date}
+                          onChange={(e) => setDate(e.target.value)}
+                          required
+                          className={`flex-1 min-w-0 rounded-lg border px-3 py-2 text-sm outline-none ${inputSurface}`}
+                        />
+                      </div>
                     </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-semibold">

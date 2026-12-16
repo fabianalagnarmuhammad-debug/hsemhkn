@@ -17,6 +17,13 @@ import {
 } from '../data/evacuationEquipmentSeed';
 import { summarizeApdInventory } from '../data/apdInventorySeed';
 import { summarizeFireDrillReports } from '../data/fireDrillConfig';
+import {
+  FSRA_CATEGORY_MAP,
+  computeFsraSummary,
+  getFsraRatingLabel,
+  type FsraCategoryCode,
+  type FsraYearWorkbook,
+} from '../data/fsraOfficial2026Data';
 import { formatKgId, roundKg } from '../data/domesticWasteSeed';
 import {
   FACILITY_TOUR_DOC_CODE,
@@ -8035,3 +8042,160 @@ export function buildEyeWashInventoryReport(
     ],
   };
 }
+
+export function buildOfficialFsraWorkbookReport(
+  workbook: FsraYearWorkbook,
+  options: {
+    mode: 'summary' | 'bagian1' | 'bagian2';
+    categoryFilter?: 'ALL' | FsraCategoryCode;
+    preparedBy: string;
+  }
+): PrintableReportData {
+  const summary = computeFsraSummary(workbook);
+  const metaLines = [
+    `Unit Rumah Sakit : ${workbook.metadata.hospitalName}`,
+    `Penilaian Dilakukan Oleh : ${workbook.metadata.assessorTeam}`,
+    `Tanggal Penilaian : ${workbook.metadata.assessmentDate}`,
+    `Tanggal Reviu Selanjutnya : ${workbook.metadata.nextReviewDate}`,
+    `Pengesahan : ${workbook.metadata.approvalPlaceDate}`,
+  ];
+
+  const signatories = workbook.metadata.signatories.map((s) => ({
+    heading: s.roleLabel,
+    name: s.name,
+    role: s.title,
+  }));
+
+  const generatedAt = new Date().toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  });
+
+  const baseMetrics = [
+    { label: 'Baik', value: `${summary.baik} (${summary.baikPct.toFixed(1).replace('.', ',')}%)` },
+    {
+      label: 'Kurang Baik',
+      value: `${summary.kurangBaik} (${summary.kurangBaikPct.toFixed(1).replace('.', ',')}%)`,
+    },
+    { label: 'N/A · Kosong', value: `${summary.na} · ${summary.kosong}` },
+    { label: 'Temuan Bagian 2', value: `${summary.findingsTotal} temuan` },
+  ];
+
+  if (options.mode === 'bagian2') {
+    return {
+      title: `PENILAIAN RISIKO KESELAMATAN KEBAKARAN (FSRA) ${workbook.year} — BAGIAN 2`,
+      subtitle: 'Lembar Catatan Temuan Penting dan Rencana Tindak Lanjut',
+      metaLines,
+      generatedAt,
+      preparedBy: options.preparedBy,
+      filenameBase: `fsra-bagian2-temuan-mhkn-${workbook.year}`,
+      summaryMetrics: baseMetrics,
+      headers: [
+        'NO',
+        'RINCIAN ATAS TEMUAN PENTING',
+        'KONTROL YANG SUDAH ADA',
+        'KONTROL TAMBAHAN DIPERLUKAN',
+        'DILAKUKAN OLEH',
+        'DIREVIEW OLEH',
+        'DEADLINE',
+        'STATUS',
+      ],
+      rows:
+        workbook.findings.length > 0
+          ? workbook.findings.map((f, i) => [
+              `${i + 1}.`,
+              f.rincianTemuan,
+              f.kontrolSudahAda || '-',
+              f.kontrolTambahan || '-',
+              f.dilakukanOleh || '-',
+              f.direviewOleh || '-',
+              f.deadline || '-',
+              f.status,
+            ])
+          : [['-', 'Belum ada temuan tercatat', '-', '-', '-', '-', '-', '-']],
+      signatories,
+    };
+  }
+
+  if (options.mode === 'bagian1') {
+    const cat = options.categoryFilter ?? 'ALL';
+    const items =
+      cat === 'ALL' ? workbook.items : workbook.items.filter((it) => it.category === cat);
+    const catLabel =
+      cat === 'ALL' ? 'Seluruh Kategori (A–L)' : `Kategori ${cat} — ${FSRA_CATEGORY_MAP[cat].name}`;
+
+    return {
+      title: `TOOLS PENILAIAN RISIKO KESELAMATAN KEBAKARAN (FSRA) ${workbook.year} — BAGIAN 1`,
+      subtitle: `${catLabel} · Total ${items.length} Item Penilaian`,
+      metaLines,
+      generatedAt,
+      preparedBy: options.preparedBy,
+      filenameBase: `fsra-bagian1-${cat.toLowerCase()}-mhkn-${workbook.year}`,
+      summaryMetrics: baseMetrics,
+      headers: [
+        'NO',
+        'KAT',
+        'PIC',
+        'PERTANYAAN PENILAIAN',
+        'PENILAIAN',
+        'KEGIATAN / DOKUMEN PEMENUHAN / PENDUKUNG',
+      ],
+      rows: items.map((it) => [
+        String(it.no),
+        it.category,
+        it.pic,
+        it.question,
+        getFsraRatingLabel(it.rating),
+        it.supportingNote || '-',
+      ]),
+      signatories,
+    };
+  }
+
+  return {
+    title: `FIRE SAFETY RISK ASSESSMENT (FSRA) MHKN ${workbook.year} — RINGKASAN DASHBOARD`,
+    subtitle: 'Rekapitulasi Hasil Penilaian per Kategori (A–L) & Status Keseluruhan',
+    metaLines,
+    generatedAt,
+    preparedBy: options.preparedBy,
+    filenameBase: `fsra-ringkasan-mhkn-${workbook.year}`,
+    summaryMetrics: baseMetrics,
+    headers: [
+      'KODE',
+      'KATEGORI',
+      'PIC',
+      'NOMOR ITEM',
+      'BAIK',
+      'KURANG BAIK',
+      'N/A',
+      'TIDAK DIISI',
+      '% BAIK',
+    ],
+    rows: [
+      ...summary.categories.map((c) => [
+        c.code,
+        c.name,
+        c.picLabel,
+        c.itemRange,
+        String(c.baik),
+        String(c.kurangBaik),
+        String(c.na),
+        String(c.kosong),
+        `${c.baikPct.toFixed(1).replace('.', ',')}%`,
+      ]),
+      [
+        'TOTAL',
+        'SELURUH KATEGORI (A–L)',
+        'FMSGA & K3L',
+        `1-${summary.total}`,
+        String(summary.baik),
+        String(summary.kurangBaik),
+        String(summary.na),
+        String(summary.kosong),
+        `${summary.baikPct.toFixed(1).replace('.', ',')}%`,
+      ],
+    ],
+    signatories,
+  };
+}
+

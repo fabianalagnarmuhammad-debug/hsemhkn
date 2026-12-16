@@ -27,6 +27,11 @@ import type { PrintableReportData } from '../utils/exportHelpers';
 import { buildSpillKitWeeklyCardReport } from '../utils/exportHelpers';
 import { getSpillKitBarcodeValue } from '../utils/spillKitBarcode';
 import {
+  CHECKLIST_MONTH_NAMES_ID,
+  getDynamicChecklistYears,
+  parseMonthYearId,
+} from '../utils/checklistPeriod';
+import {
   ChecklistWizardFooter,
   ChecklistWizardStepHeader,
   type ChecklistWizardStep,
@@ -97,6 +102,25 @@ export function SpillKitInspectionCardModal({
   }, [spillKitRecord, existingLatestCard, user.name]);
 
   const summary = useMemo(() => computeSpillKitWeeklyCardSummary(card), [card]);
+  const parsedPeriod = useMemo(() => parseMonthYearId(card.monthYear), [card.monthYear]);
+  const yearOptions = useMemo(
+    () => getDynamicChecklistYears([parsedPeriod.year]),
+    [parsedPeriod.year]
+  );
+
+  const handleSelectPeriodMonth = (nextMonthName: string) => {
+    setCard((prev) => ({
+      ...prev,
+      monthYear: `${nextMonthName} ${parsedPeriod.year}`,
+    }));
+  };
+
+  const handleSelectPeriodYear = (nextYear: number) => {
+    setCard((prev) => ({
+      ...prev,
+      monthYear: `${parsedPeriod.monthName} ${nextYear}`,
+    }));
+  };
 
   if (!spillKitRecord) return null;
 
@@ -227,7 +251,9 @@ export function SpillKitInspectionCardModal({
           linkedInventoryId: spillKitRecord.id,
           linkedAssetCode: assetCode,
           linkedItemName: itemName,
-          inspectionPeriod: latestDate.slice(0, 7),
+          inspectionPeriod: `${parsedPeriod.year}-${String(
+            Math.max(1, CHECKLIST_MONTH_NAMES_ID.indexOf(parsedPeriod.monthName) + 1)
+          ).padStart(2, '0')}`,
           checklistItems: derivedItems,
           spillKitCard: card,
           followUpAction: resolvedFollowUp,
@@ -309,7 +335,7 @@ export function SpillKitInspectionCardModal({
             <div className="space-y-4">
               {/* Unit / Area & Bulan / Tahun + Live Score */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                <div className="md:col-span-5">
+                <div className="md:col-span-4">
                   <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
                     Unit / Area
                   </label>
@@ -321,17 +347,45 @@ export function SpillKitInspectionCardModal({
                     className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1424] text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30"
                   />
                 </div>
-                <div className="md:col-span-3">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
-                    Bulan / Tahun
+                <div className="md:col-span-2">
+                  <label
+                    htmlFor="spillkit-period-month"
+                    className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1"
+                  >
+                    Bulan (Mingguan)
                   </label>
-                  <input
-                    type="text"
-                    value={card.monthYear}
-                    onChange={(e) => setCard((p) => ({ ...p, monthYear: e.target.value }))}
-                    placeholder="Contoh: April 2026"
-                    className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1424] text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30"
-                  />
+                  <select
+                    id="spillkit-period-month"
+                    value={parsedPeriod.monthName}
+                    onChange={(e) => handleSelectPeriodMonth(e.target.value)}
+                    className="w-full h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1424] text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30 cursor-pointer"
+                  >
+                    {CHECKLIST_MONTH_NAMES_ID.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label
+                    htmlFor="spillkit-period-year"
+                    className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1"
+                  >
+                    Tahun
+                  </label>
+                  <select
+                    id="spillkit-period-year"
+                    value={parsedPeriod.year}
+                    onChange={(e) => handleSelectPeriodYear(Number(e.target.value))}
+                    className="w-full h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1424] text-sm font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30 cursor-pointer"
+                  >
+                    {yearOptions.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="md:col-span-4 flex flex-wrap items-center justify-between md:justify-end gap-2 bg-slate-50 dark:bg-[#0B1424] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2">
                   <div className="flex items-center gap-2">

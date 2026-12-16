@@ -45,6 +45,10 @@ import {
   ChecklistWizardStepHeader,
   type ChecklistWizardStep,
 } from './ChecklistWizardNav';
+import {
+  getDynamicChecklistYears,
+  replaceIsoDateYear,
+} from '../utils/checklistPeriod';
 
 export interface KotakP3kInspectionSavePayload {
   month: AparMonthKey;
@@ -146,6 +150,7 @@ export function KotakP3kInspectionCardModal({
   onOpenBarcodeLabel?: (unit: KotakP3kUnit) => void;
   onExportCard?: (unit: KotakP3kUnit) => void;
 }) {
+  const [selectedYear, setSelectedYear] = useState<number>(() => unit?.year || new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(getCurrentMonthKey);
   const [wizardStep, setWizardStep] = useState<ChecklistWizardStep>(1);
   const [tanggalDiperiksa, setTanggalDiperiksa] = useState(() => new Date().toISOString().slice(0, 10));
@@ -161,6 +166,7 @@ export function KotakP3kInspectionCardModal({
 
   useEffect(() => {
     if (!unit) return;
+    setSelectedYear(unit.year || new Date().getFullYear());
     const existing = unit.inspections?.[selectedMonth];
     const nextChecks: Record<string, KotakP3kCheckMark> = {};
     for (const item of KOTAK_P3K_TYPE_A_ITEMS) {
@@ -204,7 +210,7 @@ export function KotakP3kInspectionCardModal({
     try {
       await onSaveInspection(unit.id, {
         month: selectedMonth,
-        year: unit.year || new Date().getFullYear(),
+        year: selectedYear,
         tanggalDiperiksa,
         itemChecks,
         itemNotes,
@@ -213,7 +219,7 @@ export function KotakP3kInspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
-      setNotice(`Ceklis Kotak P3K bulan ${selectedMonth} tersimpan.`);
+      setNotice(`Ceklis Kotak P3K bulan ${selectedMonth} ${selectedYear} tersimpan.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan ceklis Kotak P3K.');
     } finally {
@@ -297,24 +303,50 @@ export function KotakP3kInspectionCardModal({
 
           {wizardStep === 1 && (
             <div className="space-y-4">
-              {/* Quick Header + Tandai Semua Sesuai */}
+              {/* Quick Header + Year Dropdown + Tandai Semua Sesuai */}
               <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70">
                 <div>
                   <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                    Langkah 1 · Ceklis 19 Item Kotak P3K Bulan {selectedMonth} {unit.year || 2026}
+                    Langkah 1 · Ceklis 19 Item Kotak P3K Bulan {selectedMonth} {selectedYear}
                   </h4>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300">
                     Klik sel bulan {selectedMonth} untuk mengubah tanda: ✓ = Sesuai · X = Tidak Sesuai.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={markAllSesuai}
-                  className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Tandai Semua Sesuai (✓)</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <label
+                      htmlFor="p3k-year-select"
+                      className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    >
+                      Tahun:
+                    </label>
+                    <select
+                      id="p3k-year-select"
+                      value={selectedYear}
+                      onChange={(e) => {
+                        const yr = Number(e.target.value);
+                        setSelectedYear(yr);
+                        setTanggalDiperiksa((prev) => replaceIsoDateYear(prev, yr));
+                      }}
+                      className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+                    >
+                      {getDynamicChecklistYears([unit.year || 2026, selectedYear]).map((yr) => (
+                        <option key={yr} value={yr}>
+                          Tahun {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={markAllSesuai}
+                    className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Tandai Semua Sesuai (✓)</span>
+                  </button>
+                </div>
               </div>
 
               {/* 19-Item x 12-Month Matrix */}

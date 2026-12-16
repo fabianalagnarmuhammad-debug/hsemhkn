@@ -1,3 +1,4 @@
+import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   Fragment,
   forwardRef,
@@ -2172,15 +2173,41 @@ export const FacilityRoundSection = forwardRef<
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold mb-1">
-                            Tanggal Ronde *
+                            Tahun &amp; Tanggal Ronde *
                           </label>
-                          <input
-                            type="date"
-                            required
-                            value={formData.gambaranUmum.tanggalInspeksi}
-                            onChange={(e) => updateGeneral({ tanggalInspeksi: e.target.value })}
-                            className={`w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
-                          />
+                          <div className="flex gap-1.5">
+                            <select
+                              aria-label="Tahun Ronde"
+                              value={
+                                Number((formData.gambaranUmum.tanggalInspeksi || '').slice(0, 4)) ||
+                                new Date().getFullYear()
+                              }
+                              onChange={(e) =>
+                                updateGeneral({
+                                  tanggalInspeksi: replaceIsoDateYear(
+                                    formData.gambaranUmum.tanggalInspeksi,
+                                    Number(e.target.value)
+                                  ),
+                                })
+                              }
+                              className={`w-24 shrink-0 h-9 px-2 rounded-lg border text-xs font-mono font-semibold outline-none cursor-pointer ${inputSurface}`}
+                            >
+                              {getDynamicChecklistYears([
+                                Number((formData.gambaranUmum.tanggalInspeksi || '').slice(0, 4)) || 2026,
+                              ]).map((yr) => (
+                                <option key={yr} value={yr}>
+                                  {yr}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="date"
+                              required
+                              value={formData.gambaranUmum.tanggalInspeksi}
+                              onChange={(e) => updateGeneral({ tanggalInspeksi: e.target.value })}
+                              className={`flex-1 min-w-0 h-9 px-2.5 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
+                            />
+                          </div>
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold mb-1">
@@ -2675,15 +2702,41 @@ export const FacilityRoundSection = forwardRef<
 
                         <div>
                           <label className="block text-[11px] font-semibold mb-1">
-                            5. Tanggal Inspeksi *
+                            5. Tahun &amp; Tanggal Inspeksi *
                           </label>
-                          <input
-                            type="date"
-                            required
-                            value={formData.gambaranUmum.tanggalInspeksi}
-                            onChange={(e) => updateGeneral({ tanggalInspeksi: e.target.value })}
-                            className={`w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
-                          />
+                          <div className="flex gap-1.5">
+                            <select
+                              aria-label="Tahun Inspeksi Ronde Fasilitas"
+                              value={
+                                Number((formData.gambaranUmum.tanggalInspeksi || '').slice(0, 4)) ||
+                                new Date().getFullYear()
+                              }
+                              onChange={(e) =>
+                                updateGeneral({
+                                  tanggalInspeksi: replaceIsoDateYear(
+                                    formData.gambaranUmum.tanggalInspeksi,
+                                    Number(e.target.value)
+                                  ),
+                                })
+                              }
+                              className={`w-24 shrink-0 h-9 px-2 rounded-lg border text-xs font-mono font-semibold outline-none cursor-pointer ${inputSurface}`}
+                            >
+                              {getDynamicChecklistYears([
+                                Number((formData.gambaranUmum.tanggalInspeksi || '').slice(0, 4)) || 2026,
+                              ]).map((yr) => (
+                                <option key={yr} value={yr}>
+                                  {yr}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="date"
+                              required
+                              value={formData.gambaranUmum.tanggalInspeksi}
+                              onChange={(e) => updateGeneral({ tanggalInspeksi: e.target.value })}
+                              className={`flex-1 min-w-0 h-9 px-2.5 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
+                            />
+                          </div>
                         </div>
 
                         <div className="sm:col-span-2">

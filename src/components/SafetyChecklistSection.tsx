@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
+import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   AlertTriangle,
   BriefcaseMedical,
@@ -736,14 +737,28 @@ export const SafetyChecklistSection = forwardRef<
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Tanggal Inspeksi *</label>
-                  <input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className={`w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
-                  />
+                  <label className="block text-xs font-semibold mb-1">Tahun &amp; Tanggal Inspeksi *</label>
+                  <div className="flex gap-1.5">
+                    <select
+                      aria-label="Tahun Inspeksi"
+                      value={Number((date || '').slice(0, 4)) || new Date().getFullYear()}
+                      onChange={(e) => setDate((prev) => replaceIsoDateYear(prev, Number(e.target.value)))}
+                      className={`w-24 shrink-0 h-9 px-2 rounded-lg border text-xs font-mono font-semibold outline-none cursor-pointer ${inputSurface}`}
+                    >
+                      {getDynamicChecklistYears([Number((date || '').slice(0, 4)) || 2026]).map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="date"
+                      required
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className={`flex-1 min-w-0 h-9 px-2.5 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">Petugas Inspeksi</label>

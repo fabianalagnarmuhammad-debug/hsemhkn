@@ -1,3 +1,4 @@
+import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   forwardRef,
   useImperativeHandle,
@@ -605,13 +606,27 @@ export const InventoryChecklistSection = forwardRef<
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1">Tanggal Pemeriksaan</label>
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className={inputClass}
-                  />
+                  <label className="block text-[11px] font-semibold mb-1">Tahun &amp; Tanggal Pemeriksaan</label>
+                  <div className="flex gap-1.5">
+                    <select
+                      aria-label="Tahun Pemeriksaan Inventaris"
+                      value={Number((date || '').slice(0, 4)) || new Date().getFullYear()}
+                      onChange={(e) => setDate((prev) => replaceIsoDateYear(prev, Number(e.target.value)))}
+                      className={`${inputClass} w-24 shrink-0 font-mono font-semibold cursor-pointer`}
+                    >
+                      {getDynamicChecklistYears([Number((date || '').slice(0, 4)) || 2026]).map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className={`${inputClass} flex-1 min-w-0`}
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">Lokasi / Unit</label>

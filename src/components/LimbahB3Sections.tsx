@@ -1,3 +1,4 @@
+import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   forwardRef,
   useImperativeHandle,
@@ -2489,15 +2490,29 @@ export const LimbahB3ChecklistSection = forwardRef<
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label className="mb-1 block text-xs font-semibold">
-                      Tanggal Inspeksi
+                      Tahun &amp; Tanggal Inspeksi
                     </label>
-                    <input
-                      type="date"
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      required
-                      className={`w-full rounded-xl border px-3 py-2 text-sm outline-none ${inputSurface}`}
-                    />
+                    <div className="flex gap-1.5">
+                      <select
+                        aria-label="Tahun Inspeksi TPS B3"
+                        value={Number((date || '').slice(0, 4)) || new Date().getFullYear()}
+                        onChange={(e) => setDate((prev) => replaceIsoDateYear(prev, Number(e.target.value)))}
+                        className={`w-24 shrink-0 rounded-xl border px-2 py-2 text-xs font-mono font-semibold outline-none cursor-pointer ${inputSurface}`}
+                      >
+                        {getDynamicChecklistYears([Number((date || '').slice(0, 4)) || 2026]).map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        required
+                        className={`flex-1 min-w-0 rounded-xl border px-2.5 py-2 text-sm outline-none ${inputSurface}`}
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold">

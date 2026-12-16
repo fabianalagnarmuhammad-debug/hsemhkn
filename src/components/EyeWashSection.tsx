@@ -49,6 +49,11 @@ import {
   ChecklistWizardStepHeader,
   type ChecklistWizardStep,
 } from './ChecklistWizardNav';
+import {
+  APAR_MONTH_FULL_LABEL,
+  getDynamicChecklistYears,
+  replaceIsoDateYear,
+} from '../utils/checklistPeriod';
 
 export interface EyeWashInspectionSavePayload {
   month: AparMonthKey;
@@ -149,6 +154,7 @@ export function EyeWashInspectionCardModal({
   onOpenBarcodeLabel?: (unit: EyeWashUnit) => void;
   onExportCard?: (unit: EyeWashUnit, month: AparMonthKey) => void;
 }) {
+  const [selectedYear, setSelectedYear] = useState<number>(() => unit?.year || new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(getCurrentMonthKey);
   const [wizardStep, setWizardStep] = useState<ChecklistWizardStep>(1);
   const [weeks, setWeeks] = useState<Record<EyeWashWeekKey, EyeWashWeekEntry>>({
@@ -168,6 +174,7 @@ export function EyeWashInspectionCardModal({
 
   useEffect(() => {
     if (!unit) return;
+    setSelectedYear(unit.year || new Date().getFullYear());
     const mData = unit.inspections?.[selectedMonth];
     const nextWeeks: Record<EyeWashWeekKey, EyeWashWeekEntry> = {
       M1: { tanggal: '', checks: {} },
@@ -237,7 +244,7 @@ export function EyeWashInspectionCardModal({
     try {
       await onSaveInspection(unit.id, {
         month: selectedMonth,
-        year: unit.year || new Date().getFullYear(),
+        year: selectedYear,
         weeks,
         saranRekomendasi: saranRekomendasi.trim() || undefined,
         kepalaUnitRuanganName: kepalaUnitName.trim() || undefined,
@@ -245,7 +252,7 @@ export function EyeWashInspectionCardModal({
         unitHeadHseName: unitHeadHseName.trim() || 'Dedi Handoko',
         unitHeadHseSignatureDataUrl: unitHeadHseSig || undefined,
       });
-      setNotice(`Inspeksi ${unit.equipmentType} bulan ${selectedMonth} tersimpan.`);
+      setNotice(`Inspeksi ${unit.equipmentType} bulan ${APAR_MONTH_FULL_LABEL[selectedMonth]} ${selectedYear} tersimpan.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan inspeksi.');
     } finally {
@@ -319,30 +326,63 @@ export function EyeWashInspectionCardModal({
         </div>
       </div>
 
-        {/* Month Selector Strip */}
-        <div className="px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto shrink-0">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1 shrink-0">
-            Bulan ({unit.year}):
-          </span>
-          {EYE_WASH_MONTHS.map((m) => {
-            const hasData = Boolean(unit.inspections?.[m]?.weeks && Object.keys(unit.inspections[m]!.weeks).length > 0);
-            return (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setSelectedMonth(m)}
-                className={`h-7 px-2.5 rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
-                  selectedMonth === m
-                    ? 'bg-[#0054A6] text-white'
-                    : hasData
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                {m}
-              </button>
-            );
-          })}
+        {/* Period Selector Strip: Tahun + Bulan Dropdowns (Weekly Checklist) */}
+        <div className="px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-3 shrink-0 bg-slate-50/60 dark:bg-slate-900/40">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="eyewash-year-select"
+              className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
+            >
+              Tahun:
+            </label>
+            <select
+              id="eyewash-year-select"
+              value={selectedYear}
+              onChange={(e) => {
+                const yr = Number(e.target.value);
+                setSelectedYear(yr);
+                setWeeks((prev) => ({
+                  M1: { ...prev.M1, tanggal: prev.M1.tanggal ? replaceIsoDateYear(prev.M1.tanggal, yr) : '' },
+                  M2: { ...prev.M2, tanggal: prev.M2.tanggal ? replaceIsoDateYear(prev.M2.tanggal, yr) : '' },
+                  M3: { ...prev.M3, tanggal: prev.M3.tanggal ? replaceIsoDateYear(prev.M3.tanggal, yr) : '' },
+                  M4: { ...prev.M4, tanggal: prev.M4.tanggal ? replaceIsoDateYear(prev.M4.tanggal, yr) : '' },
+                }));
+              }}
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+            >
+              {getDynamicChecklistYears([unit.year || 2026, selectedYear]).map((yr) => (
+                <option key={yr} value={yr}>
+                  Tahun {yr}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="eyewash-month-select"
+              className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
+            >
+              Bulan (Ceklis Mingguan):
+            </label>
+            <select
+              id="eyewash-month-select"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value as AparMonthKey)}
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+            >
+              {EYE_WASH_MONTHS.map((m) => {
+                const hasData = Boolean(
+                  unit.inspections?.[m]?.weeks && Object.keys(unit.inspections[m]!.weeks).length > 0
+                );
+                return (
+                  <option key={m} value={m}>
+                    {APAR_MONTH_FULL_LABEL[m]} {hasData ? '✓' : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
         </div>
 
         {/* Body */}
@@ -364,7 +404,7 @@ export function EyeWashInspectionCardModal({
                 <div>
                   <span className="text-slate-500 dark:text-slate-400 block">Bulan / Tahun</span>
                   <span className="font-mono font-bold text-[#0054A6] dark:text-sky-400">
-                    {selectedMonth} {unit.year}
+                    {APAR_MONTH_FULL_LABEL[selectedMonth]} {selectedYear}
                   </span>
                 </div>
                 <div>

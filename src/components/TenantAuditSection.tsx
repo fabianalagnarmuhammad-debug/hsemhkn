@@ -1,4 +1,10 @@
 import {
+  CHECKLIST_MONTH_NAMES_ID,
+  getDynamicChecklistYears,
+  parseMonthYearId,
+  replaceIsoDateYear,
+} from '../utils/checklistPeriod';
+import {
   forwardRef,
   useImperativeHandle,
   useMemo,
@@ -1310,17 +1316,66 @@ export const TenantAuditSection = forwardRef<
                           )}
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold mb-1">Periode Audit *</label>
-                          <input
-                            type="text"
-                            required
-                            value={formData.periodeAudit}
-                            onChange={(e) =>
-                              setFormData((prev) => ({ ...prev, periodeAudit: e.target.value }))
-                            }
-                            placeholder="Contoh: Desember 2026"
-                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                          />
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Periode Audit Mingguan (Bulan &amp; Tahun) *
+                          </label>
+                          {(() => {
+                            const parsed = parseMonthYearId(formData.periodeAudit);
+                            const yrOptions = getDynamicChecklistYears([parsed.year]);
+                            return (
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <select
+                                  aria-label="Bulan Periode Audit"
+                                  value={parsed.monthName}
+                                  onChange={(e) =>
+                                    setFormData((prev) => ({
+                                      ...prev,
+                                      periodeAudit: `${e.target.value} ${parsed.year}`,
+                                    }))
+                                  }
+                                  className={`w-full h-9 px-2 rounded-lg border text-xs font-semibold outline-none cursor-pointer ${inputSurface}`}
+                                >
+                                  {CHECKLIST_MONTH_NAMES_ID.map((m) => (
+                                    <option key={m} value={m}>
+                                      {m}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  aria-label="Tahun Periode Audit"
+                                  value={parsed.year}
+                                  onChange={(e) => {
+                                    const yr = Number(e.target.value);
+                                    setFormData((prev) => ({
+                                      ...prev,
+                                      periodeAudit: `${parsed.monthName} ${yr}`,
+                                      weekDates: {
+                                        w1: prev.weekDates.w1
+                                          ? replaceIsoDateYear(prev.weekDates.w1, yr)
+                                          : '',
+                                        w2: prev.weekDates.w2
+                                          ? replaceIsoDateYear(prev.weekDates.w2, yr)
+                                          : '',
+                                        w3: prev.weekDates.w3
+                                          ? replaceIsoDateYear(prev.weekDates.w3, yr)
+                                          : '',
+                                        w4: prev.weekDates.w4
+                                          ? replaceIsoDateYear(prev.weekDates.w4, yr)
+                                          : '',
+                                      },
+                                    }));
+                                  }}
+                                  className={`w-full h-9 px-2 rounded-lg border text-xs font-mono font-semibold outline-none cursor-pointer ${inputSurface}`}
+                                >
+                                  {yrOptions.map((yr) => (
+                                    <option key={yr} value={yr}>
+                                      {yr}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            );
+                          })()}
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold mb-1">Nama PIC Tenant</label>
