@@ -85,6 +85,8 @@ interface KotakK3SectionProps {
   kotakK3Units: KotakK3Unit[];
   initialInspectUnitId?: string | null;
   onClearInitialInspect?: () => void;
+  scanPriorityMode?: boolean;
+  onExitScanPriority?: () => void;
   onCreateKotakK3: (payload: Partial<KotakK3Unit>) => Promise<void>;
   onUpdateKotakK3: (id: string, payload: Partial<KotakK3Unit>) => Promise<void>;
   onSaveKotakK3Inspection?: (unitId: string, payload: KotakK3InspectionSavePayload) => Promise<void>;
@@ -188,6 +190,8 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
       kotakK3Units,
       initialInspectUnitId,
       onClearInitialInspect,
+      scanPriorityMode = false,
+      onExitScanPriority,
       onCreateKotakK3,
       onUpdateKotakK3,
       onSaveKotakK3Inspection,
@@ -208,6 +212,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
     const [editingUnit, setEditingUnit] = useState<KotakK3Unit | null>(null);
     const [qrUnitId, setQrUnitId] = useState<string | null>(null);
     const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
+    const [inspectInlineMode, setInspectInlineMode] = useState(false);
     const [expandedUnitId, setExpandedUnitId] = useState<string | null>(null);
     const [batchQrOpen, setBatchQrOpen] = useState(false);
     const [formState, setFormState] = useState<KotakK3FormState>(() => createEmptyKotakK3Form('BASEMENT'));
@@ -225,7 +230,10 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
 
     useEffect(() => {
       if (initialInspectUnitId && kotakK3Units.some((u) => u.id === initialInspectUnitId)) {
+        setActiveTab('inventory');
         setInspectUnitId(initialInspectUnitId);
+        setInspectInlineMode(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         onClearInitialInspect?.();
       }
     }, [initialInspectUnitId, kotakK3Units, onClearInitialInspect]);
@@ -491,8 +499,42 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
       }
     };
 
+    const showInlineChecklist = Boolean((inspectInlineMode || scanPriorityMode) && inspectUnit);
+
     return (
       <div className="space-y-5">
+        {/* Inline Checklist Form at VERY TOP when opened via QR / Barcode scan */}
+        {showInlineChecklist && inspectUnit && (
+          <div className="space-y-4">
+            <KotakK3InspectionCardModal
+              unit={inspectUnit}
+              user={user}
+              inlineMode
+              onClose={() => {
+                setInspectUnitId(null);
+                setInspectInlineMode(false);
+                onExitScanPriority?.();
+              }}
+              onSaveInspection={async (unitId, payload) => {
+                if (onSaveKotakK3Inspection) {
+                  await onSaveKotakK3Inspection(unitId, payload);
+                }
+              }}
+              onOpenBarcodeLabel={(u) => setQrUnitId(u.id)}
+              onExportCard={(u) =>
+                onOpenPrintReport(buildKotakK3InspectionCardReport(u, user.name))
+              }
+            />
+            <div className="flex items-center gap-2 pt-2">
+              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Data Inventaris Kotak Emergency ({sortedUnits.length} Unit)
+              </span>
+              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+            </div>
+          </div>
+        )}
+
         {/* Feedback Banner */}
         {feedback && (
           <div
@@ -933,7 +975,10 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                                 <div className="inline-flex items-center justify-end gap-1.5">
                                   <button
                                     type="button"
-                                    onClick={() => setInspectUnitId(unit.id)}
+                                    onClick={() => {
+                                      setInspectInlineMode(false);
+                                      setInspectUnitId(unit.id);
+                                    }}
                                     className="h-8 px-2.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                                   >
                                     <ClipboardCheck className="w-3.5 h-3.5" />
@@ -1458,24 +1503,26 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
           onOpenInspectionCard={(u) => setInspectUnitId(u.id)}
         />
 
-        {/* Emergency Box Inspection Card Modal (MHKN/K3/030/2025-00 + 9-Item Equipment List) */}
-        <KotakK3InspectionCardModal
-          unit={inspectUnit}
-          user={user}
-          onClose={() => setInspectUnitId(null)}
-          onSaveInspection={async (unitId, payload) => {
-            if (onSaveKotakK3Inspection) {
-              await onSaveKotakK3Inspection(unitId, payload);
+        {/* Emergency Box Inspection Card Modal (when not in scan-priority inline mode) */}
+        {!showInlineChecklist && (
+          <KotakK3InspectionCardModal
+            unit={inspectUnit}
+            user={user}
+            onClose={() => setInspectUnitId(null)}
+            onSaveInspection={async (unitId, payload) => {
+              if (onSaveKotakK3Inspection) {
+                await onSaveKotakK3Inspection(unitId, payload);
+              }
+            }}
+            onOpenBarcodeLabel={(u) => {
+              setInspectUnitId(null);
+              setQrUnitId(u.id);
+            }}
+            onExportCard={(u) =>
+              onOpenPrintReport(buildKotakK3InspectionCardReport(u, user.name))
             }
-          }}
-          onOpenBarcodeLabel={(u) => {
-            setInspectUnitId(null);
-            setQrUnitId(u.id);
-          }}
-          onExportCard={(u) =>
-            onOpenPrintReport(buildKotakK3InspectionCardReport(u, user.name))
-          }
-        />
+          />
+        )}
 
         {/* Batch 4-Per-Page Barcode PDF/Print Export for Kotak Emergency */}
         <BatchBarcodeExportModal

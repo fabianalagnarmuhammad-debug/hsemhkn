@@ -133,6 +133,11 @@ import type { KotakK3InspectionSavePayload } from './KotakK3InspectionCardModal'
 import { SumatoSection, type SumatoSectionHandle } from './SumatoSection';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { SignaturePad } from './SignaturePad';
+import {
+  ChecklistWizardFooter,
+  ChecklistWizardStepHeader,
+  type ChecklistWizardStep,
+} from './ChecklistWizardNav';
 
 interface FireProtectionWorkspaceProps {
   token: string;
@@ -571,6 +576,7 @@ export function FireProtectionWorkspace({
   const [emergencySubTab, setEmergencySubTab] = useState<'boxes' | 'warehouse'>('boxes');
 
   const [aparTab, setAparTab] = useState<AparTab>('inventory');
+  const [scanPriorityMode, setScanPriorityMode] = useState<'apar' | 'hydrant' | 'kotak_emergency' | null>(null);
   const [pendingHydrantCardId, setPendingHydrantCardId] = useState<string | null>(null);
   const [batchBarcodeCategory, setBatchBarcodeCategory] = useState<'apar' | 'hydrant' | null>(null);
 
@@ -594,6 +600,7 @@ export function FireProtectionWorkspace({
   // Kartu Pemeriksaan 2026 state
   const [selectedUnitId, setSelectedUnitId] = useState<string>('');
   const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(() => getCurrentMonthKey());
+  const [aparWizardStep, setAparWizardStep] = useState<ChecklistWizardStep>(1);
   const [monthForm, setMonthForm] = useState<Omit<AparMonthlyInspection, 'updatedAt'> | null>(null);
   const [savingInspection, setSavingInspection] = useState(false);
   const [inspectionToast, setInspectionToast] = useState<string | null>(null);
@@ -651,6 +658,7 @@ export function FireProtectionWorkspace({
     if (activeCardUnit) {
       setMonthForm(createDefaultMonthForm(activeCardUnit, selectedMonth, user.name));
       setInspectionError(null);
+      setAparWizardStep(1);
     }
   }, [activeCardUnit, selectedMonth, user.name]);
 
@@ -883,9 +891,11 @@ export function FireProtectionWorkspace({
       setAktifTab('apar');
       setSelectedUnitId(target.id);
       setAparTab('card');
+      setScanPriorityMode('apar');
       setScanBanner(
         `Barcode ${getAparBarcodeValue(target)} berhasil dipindai — Kartu Pemeriksaan APAR ${target.nomor} (${target.posisi}) dibuka.`
       );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       onClearInitialCardApar?.();
     }
   }, [initialCardAparId, aparUnits, onClearInitialCardApar]);
@@ -896,7 +906,9 @@ export function FireProtectionWorkspace({
     if (target) {
       setPillar('aktif');
       setAktifTab('hydrant');
+      setScanPriorityMode('hydrant');
       setPendingHydrantCardId(target.id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       onClearInitialCardHydrant?.();
     }
   }, [initialCardHydrantId, hydrantUnits, onClearInitialCardHydrant]);
@@ -927,6 +939,8 @@ export function FireProtectionWorkspace({
     if (!initialCardKotakK3Id) return;
     setPillar('kotak_emergency');
     setEmergencySubTab('boxes');
+    setScanPriorityMode('kotak_emergency');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [initialCardKotakK3Id]);
 
   const handleSaveUnitForm = async (e: React.FormEvent) => {
@@ -1021,16 +1035,19 @@ export function FireProtectionWorkspace({
     setInspectionToast(null);
 
     const fullName = (monthForm.inspectorName || monthForm.paraf || '').trim();
+    if (!monthForm.evidencePhotoUrl) {
+      setAparWizardStep(2);
+      setInspectionError('Foto bukti pemeriksaan APAR wajib diunggah agar inspeksi tervalidasi.');
+      return;
+    }
     if (fullName.length < 3) {
+      setAparWizardStep(3);
       setInspectionError('Nama lengkap petugas pemeriksa wajib diisi (minimal 3 karakter, bukan inisial).');
       return;
     }
     if (!monthForm.signatureDataUrl) {
+      setAparWizardStep(3);
       setInspectionError('Coretan paraf / tanda tangan digital petugas wajib diisi sebelum menyimpan.');
-      return;
-    }
-    if (!monthForm.evidencePhotoUrl) {
-      setInspectionError('Foto bukti pemeriksaan APAR wajib diunggah agar inspeksi tervalidasi.');
       return;
     }
 
@@ -1041,6 +1058,7 @@ export function FireProtectionWorkspace({
         inspectorName: fullName,
         paraf: fullName,
       });
+      setAparWizardStep(1);
       setInspectionToast(
         `Inspeksi ${selectedMonth} ${activeCardUnit.year} oleh ${fullName} untuk ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.`
       );
@@ -1267,7 +1285,39 @@ export function FireProtectionWorkspace({
 
   return (
     <div className="space-y-5 pb-20 md:pb-8">
+      {(scanPriorityMode === 'apar' || scanPriorityMode === 'hydrant') && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 px-4 py-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+            <ClipboardCheck className="w-4 h-4 text-[#00A651] shrink-0" />
+            <span>
+              Tampilan Scan Barcode · Form Ceklis {scanPriorityMode === 'apar' ? 'APAR' : 'Hydrant'} &amp; Data Inventaris
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {onOpenBarcodeScanner && (
+              <button
+                type="button"
+                onClick={onOpenBarcodeScanner}
+                className="min-h-[34px] px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Barcode className="w-3.5 h-3.5" />
+                <span>Scan Unit Lain</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setScanPriorityMode(null)}
+              className="min-h-[34px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+            >
+              Tampilkan Menu Lengkap Proteksi Kebakaran
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
+      {scanPriorityMode === null && (
+      <>
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
@@ -1596,6 +1646,8 @@ export function FireProtectionWorkspace({
           </div>
         )}
       </div>
+      </>
+      )}
 
       {/* Import Feedback Banner */}
       {importFeedback && (
@@ -1626,8 +1678,9 @@ export function FireProtectionWorkspace({
       )}
 
       {isAparVisible ? (
-        <>
+        <div className="flex flex-col gap-5">
           {/* 4-Column APAR Executive KPI Strip */}
+          {scanPriorityMode !== 'apar' && (
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Unit APAR</p>
@@ -1721,8 +1774,10 @@ export function FireProtectionWorkspace({
               </p>
             </button>
           </div>
+          )}
 
           {/* VISUAL EARLY-WARNING RADAR: APAR KEDALUWARSA DALAM 3 BULAN KE DEPAN */}
+          {scanPriorityMode !== 'apar' && (
           <div
             ref={expiryPanelRef}
             className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
@@ -2104,9 +2159,27 @@ export function FireProtectionWorkspace({
               </div>
             )}
           </div>
+          )}
 
           {/* APAR Sub-Tab Switcher & Floor Filter Bar */}
-          <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-4">
+          <div
+            className={`bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-4 ${
+              scanPriorityMode === 'apar' ? 'order-2' : ''
+            }`}
+          >
+            {scanPriorityMode === 'apar' ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <Table2 className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+                  <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                    Data Inventaris APAR ({aparStats.total} Unit)
+                  </h3>
+                </div>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Klik &ldquo;Kartu 2026&rdquo; pada unit lain untuk berpindah ceklis
+                </span>
+              </div>
+            ) : (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="inline-flex bg-slate-100 dark:bg-slate-900 p-1 rounded-lg self-start flex-wrap">
                 <button
@@ -2164,8 +2237,9 @@ export function FireProtectionWorkspace({
                 <span>Refill massal: 27/02/2026 · Exp utama: 27/02/2028</span>
               </div>
             </div>
+            )}
 
-            {aparTab === 'cadangan' && (
+            {aparTab === 'cadangan' && scanPriorityMode !== 'apar' && (
               <AparSpareSection
                 user={user}
                 entries={aparSpareUnits}
@@ -2176,7 +2250,7 @@ export function FireProtectionWorkspace({
               />
             )}
 
-            {aparTab === 'inventory' && (
+            {(aparTab === 'inventory' || scanPriorityMode === 'apar') && (
               <>
                 {/* 13 Floor Filter Buttons */}
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -2277,8 +2351,12 @@ export function FireProtectionWorkspace({
           </div>
 
           {/* SUB-TAB 1: DATA INVENTARIS APAR TABLE */}
-          {aparTab === 'inventory' && (
-            <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          {(aparTab === 'inventory' || scanPriorityMode === 'apar') && (
+            <div
+              className={`bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden ${
+                scanPriorityMode === 'apar' ? 'order-3' : ''
+              }`}
+            >
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
                   Data Inventaris APAR — {selectedFloor === 'ALL' ? 'Seluruh Lantai & Area' : selectedFloor}
@@ -2387,7 +2465,12 @@ export function FireProtectionWorkspace({
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => openInspectionCard(unit)}
+                                  onClick={() => {
+                                    openInspectionCard(unit);
+                                    if (scanPriorityMode === 'apar') {
+                                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }
+                                  }}
                                   className="h-8 px-2.5 rounded-md bg-[#00A651]/10 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <ClipboardCheck className="w-3.5 h-3.5" />
@@ -2424,8 +2507,8 @@ export function FireProtectionWorkspace({
           )}
 
           {/* SUB-TAB 2: KARTU PEMERIKSAAN APAR 2026 (INTERACTIVE DIGITAL REPLICA) */}
-          {aparTab === 'card' && activeCardUnit && monthForm && (
-            <div className="space-y-4">
+          {(aparTab === 'card' || scanPriorityMode === 'apar') && activeCardUnit && monthForm && (
+            <div className={`space-y-4 ${scanPriorityMode === 'apar' ? 'order-1' : ''}`}>
               {/* Unit Navigator Bar */}
               <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 flex-1">
@@ -2524,7 +2607,11 @@ export function FireProtectionWorkspace({
 
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 {/* Left 7 Columns: Official Kartu Pemeriksaan APAR 2026 Sheet */}
-                <div className="xl:col-span-7 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+                <div
+                  className={`xl:col-span-7 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs ${
+                    scanPriorityMode === 'apar' ? 'order-2 xl:order-2' : 'order-2 xl:order-1'
+                  }`}
+                >
                   {/* Brand Mayapada Blue Header Bar (Zero Red!) */}
                   <div className="bg-gradient-to-r from-[#003B73] via-[#0054A6] to-[#007D57] px-5 py-3 flex items-center justify-between gap-3">
                     <h3 className="font-display font-bold text-base text-white tracking-wide">
@@ -2870,7 +2957,9 @@ export function FireProtectionWorkspace({
                 {/* Right 5 Columns: Interactive Monthly Inspection Entry Form */}
                 <form
                   onSubmit={handleSaveMonthlyInspection}
-                  className="xl:col-span-5 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 self-start"
+                  className={`xl:col-span-5 min-w-0 overflow-hidden bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 self-start ${
+                    scanPriorityMode === 'apar' ? 'order-1 xl:order-1' : 'order-1 xl:order-2'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div>
@@ -2881,14 +2970,40 @@ export function FireProtectionWorkspace({
                         Pemeriksaan Bulan {selectedMonth} {activeCardUnit.year}
                       </h4>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleSetAllGood}
-                      className="min-h-[34px] px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
-                    >
-                      Set Semua Baik (B)
-                    </button>
+                    {aparWizardStep === 1 && (
+                      <button
+                        type="button"
+                        onClick={handleSetAllGood}
+                        className="min-h-[34px] px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                      >
+                        Set Semua Baik (B)
+                      </button>
+                    )}
                   </div>
+
+                  <ChecklistWizardStepHeader
+                    step={aparWizardStep}
+                    onSelectStep={(nextStep) => {
+                      setInspectionError(null);
+                      setAparWizardStep(nextStep);
+                    }}
+                  />
+
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleEvidencePhotoSelect}
+                    className="hidden"
+                  />
+                  <input
+                    ref={galleryInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleEvidencePhotoSelect}
+                    className="hidden"
+                  />
 
                   {inspectionToast && (
                     <div className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
@@ -2904,257 +3019,255 @@ export function FireProtectionWorkspace({
                     </div>
                   )}
 
-                  {/* Quick Month Selector Strip */}
-                  <div className="grid grid-cols-6 gap-1">
-                    {APAR_MONTHS.map((m) => {
-                      const active = selectedMonth === m;
-                      const filled = Boolean(activeCardUnit.inspections?.[m]);
-                      return (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setSelectedMonth(m)}
-                          className={`h-8 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#0054A6] text-white border-[#0054A6]'
-                              : filled
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                          }`}
-                        >
-                          {m}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {aparWizardStep === 1 && (
+                    <div className="space-y-4">
+                      {/* Quick Month Selector Strip */}
+                      <div className="grid grid-cols-6 gap-1">
+                        {APAR_MONTHS.map((m) => {
+                          const active = selectedMonth === m;
+                          const filled = Boolean(activeCardUnit.inspections?.[m]);
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => {
+                                setSelectedMonth(m);
+                                setAparWizardStep(1);
+                              }}
+                              className={`h-8 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                                  : filled
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                              }`}
+                            >
+                              {m}
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Tanggal Pemeriksaan / Inspeksi
-                    </label>
-                    <input
-                      type="text"
-                      value={monthForm.tanggalInspeksi}
-                      onChange={(e) => setMonthForm({ ...monthForm, tanggalInspeksi: e.target.value })}
-                      placeholder="DD/MM/YY (contoh: 02/12/26)"
-                      className="w-full h-10 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-mono tabular-nums tracking-wide text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                          Tanggal Pemeriksaan / Inspeksi
+                        </label>
+                        <input
+                          type="text"
+                          value={monthForm.tanggalInspeksi}
+                          onChange={(e) => setMonthForm({ ...monthForm, tanggalInspeksi: e.target.value })}
+                          placeholder="DD/MM/YY (contoh: 02/12/26)"
+                          className="w-full h-10 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-mono tabular-nums tracking-wide text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                        />
+                      </div>
 
-                  {/* 8 Check Items with 3-State Toggle Buttons (B / R / T/A) */}
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                    {APAR_CHECK_ITEMS.map((item) => {
-                      const currentVal = monthForm[item.key];
-                      return (
-                        <div
-                          key={item.key}
-                          className="px-3.5 py-2 flex items-center justify-between gap-2 bg-white dark:bg-[#111C2E]"
-                        >
-                          <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{item.label}</span>
-                          <div className="inline-flex items-center gap-1">
-                            {(['B', 'R', 'T/A'] as AparCheckStatus[]).map((opt) => {
-                              const selected = currentVal === opt;
-                              const activeStyle =
-                                opt === 'B'
-                                  ? 'bg-[#00A651] text-white border-[#00A651]'
-                                  : opt === 'R'
-                                    ? 'bg-[#003B73] text-white border-[#003B73]'
-                                    : 'bg-slate-700 text-white border-slate-700 dark:bg-slate-500';
-                              return (
-                                <button
-                                  key={opt}
-                                  type="button"
-                                  onClick={() => setMonthForm({ ...monthForm, [item.key]: opt })}
-                                  className={`h-7 min-w-[36px] px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
-                                    selected
-                                      ? activeStyle
-                                      : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                                  }`}
-                                >
-                                  {opt}
-                                </button>
-                              );
-                            })}
-                          </div>
+                      {/* 8 Check Items with 3-State Toggle Buttons (B / R / T/A) */}
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                        {APAR_CHECK_ITEMS.map((item) => {
+                          const currentVal = monthForm[item.key];
+                          return (
+                            <div
+                              key={item.key}
+                              className="px-3.5 py-2 flex items-center justify-between gap-2 bg-white dark:bg-[#111C2E]"
+                            >
+                              <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{item.label}</span>
+                              <div className="inline-flex items-center gap-1">
+                                {(['B', 'R', 'T/A'] as AparCheckStatus[]).map((opt) => {
+                                  const selected = currentVal === opt;
+                                  const activeStyle =
+                                    opt === 'B'
+                                      ? 'bg-[#00A651] text-white border-[#00A651]'
+                                      : opt === 'R'
+                                        ? 'bg-[#003B73] text-white border-[#003B73]'
+                                        : 'bg-slate-700 text-white border-slate-700 dark:bg-slate-500';
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => setMonthForm({ ...monthForm, [item.key]: opt })}
+                                      className={`h-7 min-w-[36px] px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
+                                        selected
+                                          ? activeStyle
+                                          : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {aparWizardStep === 2 && (
+                    <div className="space-y-4">
+                      {/* Upload Foto Bukti Pemeriksaan APAR */}
+                      <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                            Foto Bukti Pemeriksaan APAR <span className="text-[#0054A6] dark:text-sky-400">*</span>
+                          </label>
+                          {monthForm.evidencePhotoUrl && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMonthForm({
+                                  ...monthForm,
+                                  evidencePhotoUrl: undefined,
+                                  evidencePhotoName: undefined,
+                                })
+                              }
+                              className="text-[11px] font-semibold text-[#0054A6] dark:text-sky-300 hover:underline cursor-pointer"
+                            >
+                              Hapus Foto
+                            </button>
+                          )}
                         </div>
-                      );
-                    })}
-                  </div>
 
-                  {/* Upload Foto Bukti Pemeriksaan APAR */}
-                  <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                        Foto Bukti Pemeriksaan APAR <span className="text-[#0054A6] dark:text-sky-400">*</span>
-                      </label>
-                      {monthForm.evidencePhotoUrl && (
-                        <button
-                          type="button"
-                          onClick={() =>
+                        {monthForm.evidencePhotoUrl ? (
+                          <div className="space-y-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setZoomedPhoto({
+                                  url: monthForm.evidencePhotoUrl!,
+                                  caption: `Pratinjau Bukti Pemeriksaan ${activeCardUnit.nomor} — ${selectedMonth} ${activeCardUnit.year}`,
+                                })
+                              }
+                              className="relative group block w-full h-44 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900/5 cursor-pointer"
+                            >
+                              <img
+                                src={monthForm.evidencePhotoUrl}
+                                alt="Pratinjau foto bukti pemeriksaan APAR"
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute bottom-2 right-2 px-2 py-1 rounded bg-slate-900/75 text-white text-[10px] font-semibold inline-flex items-center gap-1">
+                                <ZoomIn className="w-3 h-3" />
+                                Perbesar
+                              </span>
+                            </button>
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                              <span className="truncate font-medium">
+                                {monthForm.evidencePhotoName || 'Foto bukti pemeriksaan terlampir'}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={uploadingPhoto}
+                                onClick={() => galleryInputRef.current?.click()}
+                                className="font-semibold text-[#0054A6] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
+                              >
+                                Ganti Foto
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              disabled={uploadingPhoto}
+                              onClick={() => cameraInputRef.current?.click()}
+                              className="h-11 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <Camera className="w-4 h-4" />
+                              <span>{uploadingPhoto ? 'Memproses...' : 'Ambil Foto'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={uploadingPhoto}
+                              onClick={() => galleryInputRef.current?.click()}
+                              className="h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            >
+                              <ImageIcon className="w-4 h-4 text-[#00A651]" />
+                              <span>Pilih Galeri</span>
+                            </button>
+                          </div>
+                        )}
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Lampirkan foto unit APAR di lokasi sebagai bukti fisik pemeriksaan telah dilakukan.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          Catatan / Keterangan Tindak Lanjut (opsional)
+                        </label>
+                        <input
+                          type="text"
+                          value={monthForm.catatan ?? ''}
+                          onChange={(e) => setMonthForm({ ...monthForm, catatan: e.target.value })}
+                          placeholder="Contoh: Segel utuh, tekanan di zona hijau, akses bebas hambatan"
+                          className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {aparWizardStep === 3 && (
+                    <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                          Nama Lengkap Petugas Pemeriksa{' '}
+                          <span className="text-[#0054A6] dark:text-sky-400">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={monthForm.inspectorName ?? monthForm.paraf ?? ''}
+                          onChange={(e) => {
+                            setInspectionError(null);
                             setMonthForm({
                               ...monthForm,
-                              evidencePhotoUrl: undefined,
-                              evidencePhotoName: undefined,
-                            })
-                          }
-                          className="text-[11px] font-semibold text-[#0054A6] dark:text-sky-300 hover:underline cursor-pointer"
-                        >
-                          Hapus Foto
-                        </button>
-                      )}
-                    </div>
-
-                    <input
-                      ref={cameraInputRef}
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      onChange={handleEvidencePhotoSelect}
-                      className="hidden"
-                    />
-                    <input
-                      ref={galleryInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleEvidencePhotoSelect}
-                      className="hidden"
-                    />
-
-                    {monthForm.evidencePhotoUrl ? (
-                      <div className="space-y-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setZoomedPhoto({
-                              url: monthForm.evidencePhotoUrl!,
-                              caption: `Pratinjau Bukti Pemeriksaan ${activeCardUnit.nomor} — ${selectedMonth} ${activeCardUnit.year}`,
-                            })
-                          }
-                          className="relative group block w-full h-40 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900/5 cursor-pointer"
-                        >
-                          <img
-                            src={monthForm.evidencePhotoUrl}
-                            alt="Pratinjau foto bukti pemeriksaan APAR"
-                            className="w-full h-full object-cover"
-                          />
-                          <span className="absolute bottom-2 right-2 px-2 py-1 rounded bg-slate-900/75 text-white text-[10px] font-semibold inline-flex items-center gap-1">
-                            <ZoomIn className="w-3 h-3" />
-                            Perbesar
-                          </span>
-                        </button>
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-700 dark:text-emerald-300">
-                          <span className="truncate font-medium">
-                            {monthForm.evidencePhotoName || 'Foto bukti pemeriksaan terlampir'}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={uploadingPhoto}
-                            onClick={() => galleryInputRef.current?.click()}
-                            className="font-semibold text-[#0054A6] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
-                          >
-                            Ganti Foto
-                          </button>
-                        </div>
+                              inspectorName: e.target.value,
+                              paraf: e.target.value,
+                            });
+                          }}
+                          placeholder="Nama lengkap petugas (bukan inisial)"
+                          className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                        />
                       </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          disabled={uploadingPhoto}
-                          onClick={() => cameraInputRef.current?.click()}
-                          className="h-10 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <Camera className="w-4 h-4" />
-                          <span>{uploadingPhoto ? 'Memproses...' : 'Ambil Foto'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={uploadingPhoto}
-                          onClick={() => galleryInputRef.current?.click()}
-                          className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-                        >
-                          <ImageIcon className="w-4 h-4 text-[#00A651]" />
-                          <span>Pilih Galeri</span>
-                        </button>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+                          Coretan Paraf / Tanda Tangan Digital{' '}
+                          <span className="text-[#0054A6] dark:text-sky-400">*</span>
+                        </label>
+                        <SignaturePad
+                          value={monthForm.signatureDataUrl}
+                          onChange={(dataUrl) => {
+                            setInspectionError(null);
+                            setMonthForm((prev) => (prev ? { ...prev, signatureDataUrl: dataUrl } : prev));
+                          }}
+                          disabled={savingInspection}
+                        />
                       </div>
-                    )}
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Lampirkan foto unit APAR di lokasi sebagai bukti fisik pemeriksaan telah dilakukan.
-                    </p>
-                  </div>
-
-                  {/* Nama Lengkap Petugas + Coretan Paraf / Tanda Tangan Digital */}
-                  <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3.5">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                        Nama Lengkap Petugas Pemeriksa{' '}
-                        <span className="text-[#0054A6] dark:text-sky-400">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={monthForm.inspectorName ?? monthForm.paraf ?? ''}
-                        onChange={(e) => {
-                          setInspectionError(null);
-                          setMonthForm({
-                            ...monthForm,
-                            inspectorName: e.target.value,
-                            paraf: e.target.value,
-                          });
-                        }}
-                        placeholder="Nama lengkap petugas (bukan inisial)"
-                        className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
-                      />
                     </div>
+                  )}
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
-                        Coretan Paraf / Tanda Tangan Digital{' '}
-                        <span className="text-[#0054A6] dark:text-sky-400">*</span>
-                      </label>
-                      <SignaturePad
-                        value={monthForm.signatureDataUrl}
-                        onChange={(dataUrl) => {
-                          setInspectionError(null);
-                          setMonthForm((prev) => (prev ? { ...prev, signatureDataUrl: dataUrl } : prev));
-                        }}
-                        disabled={savingInspection}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Catatan / Keterangan Tindak Lanjut (opsional)
-                    </label>
-                    <input
-                      type="text"
-                      value={monthForm.catatan ?? ''}
-                      onChange={(e) => setMonthForm({ ...monthForm, catatan: e.target.value })}
-                      placeholder="Contoh: Segel utuh, tekanan di zona hijau, akses bebas hambatan"
-                      className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={savingInspection || uploadingPhoto}
-                    className="w-full h-11 rounded-xl bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>
-                      {savingInspection
-                        ? 'Menyimpan Pemeriksaan...'
-                        : `Simpan Pemeriksaan ${selectedMonth} ${activeCardUnit.year}`}
-                    </span>
-                  </button>
+                  <ChecklistWizardFooter
+                    step={aparWizardStep}
+                    onPrev={() => {
+                      setInspectionError(null);
+                      setAparWizardStep((prev) => (prev === 3 ? 2 : 1));
+                    }}
+                    onNext={() => {
+                      setInspectionError(null);
+                      setAparWizardStep((prev) => (prev === 1 ? 2 : 3));
+                    }}
+                    saving={savingInspection}
+                    saveDisabled={uploadingPhoto}
+                    saveLabel={`Simpan Pemeriksaan ${selectedMonth} ${activeCardUnit.year}`}
+                  />
                 </form>
               </div>
             </div>
           )}
 
           {/* SUB-TAB 3: REKAPITULASI PER LANTAI & ANALITIK */}
-          {aparTab === 'rekap' && (
+          {aparTab === 'rekap' && scanPriorityMode !== 'apar' && (
             <div className="space-y-5">
               {/* Stacked Bar Chart per Floor */}
               <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
@@ -3367,7 +3480,7 @@ export function FireProtectionWorkspace({
               </div>
             </div>
           )}
-        </>
+        </div>
       ) : pillar === 'fsra' ? (
         <FireChecklistPanel
           key="pillar-fsra"
@@ -3409,6 +3522,8 @@ export function FireProtectionWorkspace({
           customLogoUrl={customLogoUrl}
           hydrantUnits={hydrantUnits}
           initialTab={pillar === 'uji_pemeliharaan' ? 'card' : 'inventory'}
+          scanPriorityMode={scanPriorityMode === 'hydrant'}
+          onExitScanPriority={() => setScanPriorityMode(null)}
           onCreateHydrant={onCreateHydrant}
           onUpdateHydrant={onUpdateHydrant}
           onSaveHydrantInspection={onSaveHydrantInspection}
@@ -3510,6 +3625,8 @@ export function FireProtectionWorkspace({
           apdInventory={apdInventory}
           initialInspectUnitId={initialCardKotakK3Id}
           onClearInitialInspect={onClearInitialCardKotakK3}
+          scanPriorityMode={scanPriorityMode === 'kotak_emergency'}
+          onExitScanPriority={() => setScanPriorityMode(null)}
           onSubTabChange={setEmergencySubTab}
           onCreateKotakK3={onCreateKotakK3}
           onUpdateKotakK3={onUpdateKotakK3}

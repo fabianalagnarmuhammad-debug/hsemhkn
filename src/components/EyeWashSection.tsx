@@ -44,6 +44,11 @@ import {
   type BatchBarcodeCardItem,
 } from './BatchBarcodeExportModal';
 import { DigitalSignatureField } from './DigitalSignaturePad';
+import {
+  ChecklistWizardFooter,
+  ChecklistWizardStepHeader,
+  type ChecklistWizardStep,
+} from './ChecklistWizardNav';
 
 export interface EyeWashInspectionSavePayload {
   month: AparMonthKey;
@@ -61,6 +66,8 @@ interface EyeWashSectionProps {
   units: EyeWashUnit[];
   initialInspectUnitId?: string | null;
   onClearInitialInspect?: () => void;
+  scanPriorityMode?: boolean;
+  onExitScanPriority?: () => void;
   onCreateUnit: (payload: Partial<EyeWashUnit>) => Promise<void>;
   onUpdateUnit: (id: string, payload: Partial<EyeWashUnit>) => Promise<void>;
   onSaveInspection: (id: string, payload: EyeWashInspectionSavePayload) => Promise<void>;
@@ -128,6 +135,7 @@ export function EyeWashBarcodeLabelModal({
 export function EyeWashInspectionCardModal({
   unit,
   user,
+  inlineMode = false,
   onClose,
   onSaveInspection,
   onOpenBarcodeLabel,
@@ -135,12 +143,14 @@ export function EyeWashInspectionCardModal({
 }: {
   unit: EyeWashUnit | null;
   user: SessionUser;
+  inlineMode?: boolean;
   onClose: () => void;
   onSaveInspection: (unitId: string, payload: EyeWashInspectionSavePayload) => Promise<void>;
   onOpenBarcodeLabel?: (unit: EyeWashUnit) => void;
   onExportCard?: (unit: EyeWashUnit, month: AparMonthKey) => void;
 }) {
   const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(getCurrentMonthKey);
+  const [wizardStep, setWizardStep] = useState<ChecklistWizardStep>(1);
   const [weeks, setWeeks] = useState<Record<EyeWashWeekKey, EyeWashWeekEntry>>({
     M1: { tanggal: '', checks: {} },
     M2: { tanggal: '', checks: {} },
@@ -185,6 +195,7 @@ export function EyeWashInspectionCardModal({
     setUnitHeadHseSig(mData?.unitHeadHseSignatureDataUrl || '');
     setNotice(null);
     setError(null);
+    setWizardStep(1);
   }, [unit, selectedMonth, user.name]);
 
   if (!unit) return null;
@@ -242,55 +253,71 @@ export function EyeWashInspectionCardModal({
     }
   };
 
-  return (
+  const cardInner = (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Inspeksi ${unit.equipmentType} ${unit.nomor}`}
+      className={
+        inlineMode
+          ? 'bg-white dark:bg-[#111C2E] border-2 border-[#00A651]/45 dark:border-emerald-700/60 rounded-2xl w-full shadow-lg flex flex-col overflow-hidden'
+          : 'bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl my-auto max-h-[92vh] flex flex-col overflow-hidden'
+      }
     >
-      <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl my-auto max-h-[92vh] flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
+      {/* Header */}
+      <div
+        className={`px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 ${
+          inlineMode ? 'bg-gradient-to-r from-[#003B73]/5 via-[#0054A6]/5 to-[#00A651]/10 dark:from-slate-900 dark:to-emerald-950/30' : ''
+        }`}
+      >
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {inlineMode && (
+              <span className="px-2 py-0.5 rounded bg-[#00A651] text-white text-[10px] font-bold uppercase tracking-wide">
+                Scan QR · Form Ceklis
+              </span>
+            )}
             <p className="text-[11px] font-mono font-semibold text-[#0054A6] dark:text-sky-400">
               {EYE_WASH_DOC_CODE} · {unit.nomor} · {unit.equipmentType}
             </p>
-            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate">
-              {EYE_WASH_DOC_TITLE} — {unit.unitArea}
-            </h3>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {onOpenBarcodeLabel && (
-              <button
-                type="button"
-                onClick={() => onOpenBarcodeLabel(unit)}
-                className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <QrCode className="w-3.5 h-3.5 text-[#0284C7]" />
-                <span>Label QR</span>
-              </button>
-            )}
-            {onExportCard && (
-              <button
-                type="button"
-                onClick={() => onExportCard(unit, selectedMonth)}
-                className="min-h-[36px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Pratinjau &amp; Export</span>
-              </button>
-            )}
+          <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate mt-0.5">
+            {EYE_WASH_DOC_TITLE} — {unit.unitArea}
+          </h3>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenBarcodeLabel && (
             <button
               type="button"
-              onClick={onClose}
-              aria-label="Tutup Ceklis Eye Wash"
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              onClick={() => onOpenBarcodeLabel(unit)}
+              className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <X className="w-4 h-4" />
+              <QrCode className="w-3.5 h-3.5 text-[#0284C7]" />
+              <span>Label QR</span>
             </button>
-          </div>
+          )}
+          {onExportCard && (
+            <button
+              type="button"
+              onClick={() => onExportCard(unit, selectedMonth)}
+              className="min-h-[36px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Pratinjau &amp; Export</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup Ceklis Eye Wash"
+            className={
+              inlineMode
+                ? 'min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer'
+                : 'p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+            }
+          >
+            <X className="w-4 h-4" />
+            {inlineMode && <span>Tutup Ceklis</span>}
+          </button>
         </div>
+      </div>
 
         {/* Month Selector Strip */}
         <div className="px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto shrink-0">
@@ -319,202 +346,231 @@ export function EyeWashInspectionCardModal({
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-5">
-          {/* Header Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-            <div>
-              <span className="text-slate-500 dark:text-slate-400 block">Unit / Area</span>
-              <span className="font-bold text-slate-900 dark:text-white">{unit.unitArea}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 dark:text-slate-400 block">Bulan / Tahun</span>
-              <span className="font-mono font-bold text-[#0054A6] dark:text-sky-400">
-                {selectedMonth} {unit.year}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500 dark:text-slate-400 block">Jenis &amp; Lokasi</span>
-              <span className="font-semibold text-slate-900 dark:text-white">
-                {unit.equipmentType} · {unit.lokasiDetail}
-              </span>
-            </div>
-          </div>
+        <div className={inlineMode ? 'p-5 space-y-4' : 'p-5 overflow-y-auto space-y-4'}>
+          <ChecklistWizardStepHeader
+            step={wizardStep}
+            onSelectStep={setWizardStep}
+            stepLabels={['Item Ceklis', 'Rekomendasi', 'Paraf & Simpan']}
+          />
 
-          {/* Weekly Checklist Table matching FRM/MHG/FGA/004-01 */}
-          <div className="overflow-x-auto rounded-xl border border-[#B8D4EE] dark:border-slate-700 bg-[#F0F6FC] dark:bg-[#0D1A2D] shadow-xs">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-[#003B73] text-white">
-                  <th className="py-3 px-3 text-center w-12 font-bold border-r border-white/15">NO</th>
-                  <th className="py-3 px-3.5 min-w-[240px] font-bold border-r border-white/15">
-                    KONDISI PEMERIKSAAN
-                  </th>
-                  {EYE_WASH_WEEKS.map((wk, idx) => (
-                    <th
-                      key={wk.key}
-                      className={`py-2.5 px-2 text-center min-w-[118px] font-bold ${
-                        idx < EYE_WASH_WEEKS.length - 1 ? 'border-r border-white/15' : ''
-                      }`}
-                    >
-                      <div className="tracking-wide">{wk.label}</div>
-                      <button
-                        type="button"
-                        onClick={() => markWeekAllOk(wk.key)}
-                        className="mt-1.5 px-2.5 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-white text-[10px] font-bold cursor-pointer shadow-xs"
+          {wizardStep === 1 && (
+            <div className="space-y-4">
+              {/* Header Info */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block">Unit / Area</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{unit.unitArea}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block">Bulan / Tahun</span>
+                  <span className="font-mono font-bold text-[#0054A6] dark:text-sky-400">
+                    {selectedMonth} {unit.year}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block">Jenis &amp; Lokasi</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {unit.equipmentType} · {unit.lokasiDetail}
+                  </span>
+                </div>
+              </div>
+
+              {/* Weekly Checklist Table matching FRM/MHG/FGA/004-01 */}
+              <div className="overflow-x-auto rounded-xl border border-[#B8D4EE] dark:border-slate-700 bg-[#F0F6FC] dark:bg-[#0D1A2D] shadow-xs">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-[#003B73] text-white">
+                      <th className="py-3 px-3 text-center w-12 font-bold border-r border-white/15">NO</th>
+                      <th className="py-3 px-3.5 min-w-[240px] font-bold border-r border-white/15">
+                        KONDISI PEMERIKSAAN
+                      </th>
+                      {EYE_WASH_WEEKS.map((wk, idx) => (
+                        <th
+                          key={wk.key}
+                          className={`py-2.5 px-2 text-center min-w-[118px] font-bold ${
+                            idx < EYE_WASH_WEEKS.length - 1 ? 'border-r border-white/15' : ''
+                          }`}
+                        >
+                          <div className="tracking-wide">{wk.label}</div>
+                          <button
+                            type="button"
+                            onClick={() => markWeekAllOk(wk.key)}
+                            className="mt-1.5 px-2.5 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-white text-[10px] font-bold cursor-pointer shadow-xs"
+                          >
+                            Semua ✓
+                          </button>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#C5DCF2] dark:divide-slate-700">
+                    <tr className="bg-[#DCEBFA] dark:bg-slate-800/95">
+                      <td
+                        colSpan={2}
+                        className="py-2.5 px-3.5 font-bold text-[#003B73] dark:text-sky-200 border-r border-[#C5DCF2] dark:border-slate-700"
                       >
-                        Semua ✓
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#C5DCF2] dark:divide-slate-700">
-                <tr className="bg-[#DCEBFA] dark:bg-slate-800/95">
-                  <td
-                    colSpan={2}
-                    className="py-2.5 px-3.5 font-bold text-[#003B73] dark:text-sky-200 border-r border-[#C5DCF2] dark:border-slate-700"
-                  >
-                    Tanggal Pemeriksaan
-                  </td>
-                  {EYE_WASH_WEEKS.map((wk, idx) => (
-                    <td
-                      key={wk.key}
-                      className={`py-2 px-2 ${
-                        idx < EYE_WASH_WEEKS.length - 1
-                          ? 'border-r border-[#C5DCF2] dark:border-slate-700'
-                          : ''
-                      }`}
-                    >
-                      <input
-                        type="date"
-                        aria-label={`Tanggal ${wk.label}`}
-                        value={weeks[wk.key].tanggal}
-                        onChange={(e) =>
-                          setWeeks((prev) => ({
-                            ...prev,
-                            [wk.key]: { ...prev[wk.key], tanggal: e.target.value },
-                          }))
-                        }
-                        className="w-full h-8 px-1.5 rounded-md border border-[#9EC2E6] dark:border-slate-600 bg-[#F8FBFF] dark:bg-slate-900 font-mono text-[11px] font-semibold text-slate-900 dark:text-slate-100"
-                      />
-                    </td>
-                  ))}
-                </tr>
-                {EYE_WASH_CHECKLIST_ITEMS.map((item, rowIdx) => (
-                  <tr
-                    key={item.key}
-                    className={`${
-                      rowIdx % 2 === 0
-                        ? 'bg-[#F4F8FD] dark:bg-[#102038]'
-                        : 'bg-[#E8F2FC] dark:bg-[#152842]'
-                    } hover:bg-[#D8EAFB] dark:hover:bg-slate-800 transition-colors`}
-                  >
-                    <td className="py-3 px-3 text-center font-mono font-bold text-[#0054A6] dark:text-sky-300 border-r border-[#C5DCF2] dark:border-slate-700 tabular-nums">
-                      {item.no}
-                    </td>
-                    <td className="py-3 px-3.5 font-semibold text-slate-900 dark:text-slate-100 border-r border-[#C5DCF2] dark:border-slate-700">
-                      {item.label}
-                    </td>
-                    {EYE_WASH_WEEKS.map((wk, colIdx) => {
-                      const mark = weeks[wk.key].checks[item.key] || '';
-                      return (
+                        Tanggal Pemeriksaan
+                      </td>
+                      {EYE_WASH_WEEKS.map((wk, idx) => (
                         <td
                           key={wk.key}
-                          onClick={() => toggleCell(wk.key, item.key)}
-                          className={`py-2.5 px-2 text-center cursor-pointer ${
-                            colIdx < EYE_WASH_WEEKS.length - 1
+                          className={`py-2 px-2 ${
+                            idx < EYE_WASH_WEEKS.length - 1
                               ? 'border-r border-[#C5DCF2] dark:border-slate-700'
                               : ''
                           }`}
                         >
-                          <span
-                            className={`inline-flex items-center justify-center w-10 h-8 rounded-md border font-bold text-xs transition-transform active:scale-95 ${weekMarkClass(mark)}`}
-                          >
-                            {mark === 'V' ? '✓' : mark === 'X' ? 'X' : '–'}
-                          </span>
+                          <input
+                            type="date"
+                            aria-label={`Tanggal ${wk.label}`}
+                            value={weeks[wk.key].tanggal}
+                            onChange={(e) =>
+                              setWeeks((prev) => ({
+                                ...prev,
+                                [wk.key]: { ...prev[wk.key], tanggal: e.target.value },
+                              }))
+                            }
+                            className="w-full h-8 px-1.5 rounded-md border border-[#9EC2E6] dark:border-slate-600 bg-[#F8FBFF] dark:bg-slate-900 font-mono text-[11px] font-semibold text-slate-900 dark:text-slate-100"
+                          />
                         </td>
-                      );
-                    })}
-                  </tr>
+                      ))}
+                    </tr>
+                    {EYE_WASH_CHECKLIST_ITEMS.map((item, rowIdx) => (
+                      <tr
+                        key={item.key}
+                        className={`${
+                          rowIdx % 2 === 0
+                            ? 'bg-[#F4F8FD] dark:bg-[#102038]'
+                            : 'bg-[#E8F2FC] dark:bg-[#152842]'
+                        } hover:bg-[#D8EAFB] dark:hover:bg-slate-800 transition-colors`}
+                      >
+                        <td className="py-3 px-3 text-center font-mono font-bold text-[#0054A6] dark:text-sky-300 border-r border-[#C5DCF2] dark:border-slate-700 tabular-nums">
+                          {item.no}
+                        </td>
+                        <td className="py-3 px-3.5 font-semibold text-slate-900 dark:text-slate-100 border-r border-[#C5DCF2] dark:border-slate-700">
+                          {item.label}
+                        </td>
+                        {EYE_WASH_WEEKS.map((wk, colIdx) => {
+                          const mark = weeks[wk.key].checks[item.key] || '';
+                          return (
+                            <td
+                              key={wk.key}
+                              onClick={() => toggleCell(wk.key, item.key)}
+                              className={`py-2.5 px-2 text-center cursor-pointer ${
+                                colIdx < EYE_WASH_WEEKS.length - 1
+                                  ? 'border-r border-[#C5DCF2] dark:border-slate-700'
+                                  : ''
+                              }`}
+                            >
+                              <span
+                                className={`inline-flex items-center justify-center w-10 h-8 rounded-md border font-bold text-xs transition-transform active:scale-95 ${weekMarkClass(mark)}`}
+                              >
+                                {mark === 'V' ? '✓' : mark === 'X' ? 'X' : '–'}
+                              </span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 2 && (
+            <div className="space-y-4">
+              {/* Saran / Rekomendasi */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                  Saran / Rekomendasi ({selectedMonth} {unit.year}):
+                </label>
+                <textarea
+                  rows={4}
+                  value={saranRekomendasi}
+                  onChange={(e) => setSaranRekomendasi(e.target.value)}
+                  placeholder="Catat hasil flushing, perbaikan maintenance, atau rekomendasi..."
+                  className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-1 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                <p className="font-bold text-slate-800 dark:text-slate-100">Catatan Standar Pemeliharaan:</p>
+                {EYE_WASH_NOTES.map((n, i) => (
+                  <p key={i}>• {n}</p>
                 ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Saran / Rekomendasi */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-              Saran / Rekomendasi:
-            </label>
-            <textarea
-              rows={2}
-              value={saranRekomendasi}
-              onChange={(e) => setSaranRekomendasi(e.target.value)}
-              placeholder="Catat hasil flushing, perbaikan maintenance, atau rekomendasi..."
-              className="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
-            />
-          </div>
-
-          {/* Signatories with Digital Signatures */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-slate-800 dark:text-white">Kepala Unit Ruangan</p>
-              <input
-                type="text"
-                value={kepalaUnitName}
-                onChange={(e) => setKepalaUnitName(e.target.value)}
-                placeholder="Nama Kepala Unit Ruangan"
-                className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
-              />
-              <DigitalSignatureField
-                label="TTD Digital Kepala Unit Ruangan"
-                signerName={kepalaUnitName || 'Kepala Unit Ruangan'}
-                value={kepalaUnitSig}
-                onChange={setKepalaUnitSig}
-                compact
-              />
+              </div>
             </div>
+          )}
 
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-slate-800 dark:text-white">Unit Head HSE</p>
-              <input
-                type="text"
-                value={unitHeadHseName}
-                onChange={(e) => setUnitHeadHseName(e.target.value)}
-                placeholder="Dedi Handoko"
-                className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
-              />
-              <DigitalSignatureField
-                label="TTD Digital Unit Head HSE"
-                signerName={unitHeadHseName || 'Dedi Handoko'}
-                value={unitHeadHseSig}
-                onChange={setUnitHeadHseSig}
-                compact
-              />
+          {wizardStep === 3 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-slate-800 dark:text-white">Kepala Unit Ruangan</p>
+                <input
+                  type="text"
+                  value={kepalaUnitName}
+                  onChange={(e) => setKepalaUnitName(e.target.value)}
+                  placeholder="Nama Kepala Unit Ruangan"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <DigitalSignatureField
+                  label="TTD Digital Kepala Unit Ruangan"
+                  signerName={kepalaUnitName || 'Kepala Unit Ruangan'}
+                  value={kepalaUnitSig}
+                  onChange={setKepalaUnitSig}
+                  compact
+                />
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-slate-800 dark:text-white">Unit Head HSE</p>
+                <input
+                  type="text"
+                  value={unitHeadHseName}
+                  onChange={(e) => setUnitHeadHseName(e.target.value)}
+                  placeholder="Dedi Handoko"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <DigitalSignatureField
+                  label="TTD Digital Unit Head HSE"
+                  signerName={unitHeadHseName || 'Dedi Handoko'}
+                  value={unitHeadHseSig}
+                  onChange={setUnitHeadHseSig}
+                  compact
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {error && <p className="text-xs font-semibold text-red-700 dark:text-red-300">{error}</p>}
           {notice && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{notice}</p>}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
-              {EYE_WASH_NOTES.map((n, i) => (
-                <p key={i}>• {n}</p>
-              ))}
-            </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSave}
-              className="min-h-[40px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-            >
-              <Save className="w-4 h-4" />
-              <span>{saving ? 'Menyimpan...' : `Simpan Inspeksi ${selectedMonth}`}</span>
-            </button>
-          </div>
+          <ChecklistWizardFooter
+            step={wizardStep}
+            onPrev={() => setWizardStep((prev) => (prev === 3 ? 2 : 1))}
+            onNext={() => setWizardStep((prev) => (prev === 1 ? 2 : 3))}
+            onSave={handleSave}
+            saving={saving}
+            nextStep2Label="Selanjutnya: Rekomendasi"
+            saveLabel={`Simpan Inspeksi ${selectedMonth}`}
+          />
         </div>
       </div>
+  );
+
+  if (inlineMode) {
+    return cardInner;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Inspeksi ${unit.equipmentType} ${unit.nomor}`}
+    >
+      {cardInner}
     </div>
   );
 }
@@ -524,6 +580,8 @@ export function EyeWashSection({
   units,
   initialInspectUnitId,
   onClearInitialInspect,
+  scanPriorityMode = false,
+  onExitScanPriority,
   onCreateUnit,
   onUpdateUnit,
   onSaveInspection,
@@ -536,11 +594,12 @@ export function EyeWashSection({
   const [qrUnitId, setQrUnitId] = useState<string | null>(null);
   const [batchQrOpen, setBatchQrOpen] = useState(false);
   const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
+  const [inspectInlineMode, setInspectInlineMode] = useState(false);
   const [formModal, setFormModal] = useState<'closed' | 'create' | 'edit'>('closed');
   const [editingUnit, setEditingUnit] = useState<EyeWashUnit | null>(null);
 
   const [nomor, setNomor] = useState('');
-  const [equipmentType, setEquipmentType] = useState<EyeWashEquipmentType>('Eye Wash');
+  const [equipmentType, setEquipmentType] = useState<EyeWashEquipmentType>('Set Eye & Shower Emergency');
   const [lantai, setLantai] = useState('BASEMENT');
   const [unitArea, setUnitArea] = useState('');
   const [lokasiDetail, setLokasiDetail] = useState('');
@@ -552,11 +611,14 @@ export function EyeWashSection({
     if (!initialInspectUnitId) return;
     if (units.some((u) => u.id === initialInspectUnitId)) {
       setInspectUnitId(initialInspectUnitId);
+      setInspectInlineMode(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       onClearInitialInspect?.();
     }
   }, [initialInspectUnitId, units, onClearInitialInspect]);
 
   const summary = useMemo(() => computeEyeWashInspectionSummary(units), [units]);
+  const setEmergencyCount = units.filter((u) => u.equipmentType === 'Set Eye & Shower Emergency').length;
   const eyeWashCount = units.filter((u) => u.equipmentType === 'Eye Wash').length;
   const bodyWasherCount = units.filter((u) => u.equipmentType === 'Body Washer').length;
 
@@ -628,8 +690,38 @@ export function EyeWashSection({
     }
   };
 
+  const showInlineChecklist = Boolean((inspectInlineMode || scanPriorityMode) && inspectUnit);
+
   return (
     <div className="space-y-5">
+      {/* Inline Checklist Form at VERY TOP when opened via QR / Barcode scan */}
+      {showInlineChecklist && inspectUnit && (
+        <div className="space-y-4">
+          <EyeWashInspectionCardModal
+            unit={inspectUnit}
+            user={user}
+            inlineMode
+            onClose={() => {
+              setInspectUnitId(null);
+              setInspectInlineMode(false);
+              onExitScanPriority?.();
+            }}
+            onSaveInspection={onSaveInspection}
+            onOpenBarcodeLabel={(u) => setQrUnitId(u.id)}
+            onExportCard={(u, month) =>
+              onOpenPrintReport(buildEyeWashInspectionCardReport(u, month, user.name))
+            }
+          />
+          <div className="flex items-center gap-2 pt-2">
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Data Inventaris Eye Wash &amp; Emergency Shower
+            </span>
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+          </div>
+        </div>
+      )}
+
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
@@ -638,7 +730,8 @@ export function EyeWashSection({
             {summary.total}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            {eyeWashCount} Eye Wash · {bodyWasherCount} Body Washer
+            {setEmergencyCount} Set Eye &amp; Shower · {eyeWashCount} Eye Wash
+            {bodyWasherCount > 0 ? ` · ${bodyWasherCount} Body Washer` : ''}
           </p>
         </div>
 
@@ -700,7 +793,14 @@ export function EyeWashSection({
 
           <div className="flex flex-wrap items-center gap-2 max-w-full">
             <div className="inline-flex flex-wrap max-w-full rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-900">
-              {(['ALL', 'Eye Wash', 'Body Washer'] as const).map((t) => (
+              {(
+                [
+                  'ALL',
+                  'Set Eye & Shower Emergency',
+                  'Eye Wash',
+                  ...(bodyWasherCount > 0 ? (['Body Washer'] as const) : []),
+                ] as const
+              ).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -757,7 +857,7 @@ export function EyeWashSection({
                       <div className="flex items-center gap-1.5">
                         <span
                           className={`font-mono font-bold px-2 py-0.5 rounded text-white ${
-                            u.equipmentType === 'Body Washer' ? 'bg-[#003B73]' : 'bg-[#0284C7]'
+                            u.equipmentType === 'Eye Wash' ? 'bg-[#0284C7]' : 'bg-[#003B73]'
                           }`}
                         >
                           {u.nomor}
@@ -801,7 +901,10 @@ export function EyeWashSection({
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setInspectUnitId(u.id)}
+                          onClick={() => {
+                            setInspectInlineMode(false);
+                            setInspectUnitId(u.id);
+                          }}
                           className="h-8 px-2.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                         >
                           <ClipboardCheck className="w-3.5 h-3.5" />
@@ -881,6 +984,7 @@ export function EyeWashSection({
                     onChange={(e) => setEquipmentType(e.target.value as EyeWashEquipmentType)}
                     className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
                   >
+                    <option value="Set Eye & Shower Emergency">Set Eye &amp; Shower Emergency</option>
                     <option value="Eye Wash">Eye Wash</option>
                     <option value="Body Washer">Body Washer</option>
                   </select>
@@ -999,19 +1103,21 @@ export function EyeWashSection({
         onClose={() => setBatchQrOpen(false)}
       />
 
-      <EyeWashInspectionCardModal
-        unit={inspectUnit}
-        user={user}
-        onClose={() => setInspectUnitId(null)}
-        onSaveInspection={onSaveInspection}
-        onOpenBarcodeLabel={(u) => {
-          setInspectUnitId(null);
-          setQrUnitId(u.id);
-        }}
-        onExportCard={(u, month) =>
-          onOpenPrintReport(buildEyeWashInspectionCardReport(u, month, user.name))
-        }
-      />
+      {!showInlineChecklist && (
+        <EyeWashInspectionCardModal
+          unit={inspectUnit}
+          user={user}
+          onClose={() => setInspectUnitId(null)}
+          onSaveInspection={onSaveInspection}
+          onOpenBarcodeLabel={(u) => {
+            setInspectUnitId(null);
+            setQrUnitId(u.id);
+          }}
+          onExportCard={(u, month) =>
+            onOpenPrintReport(buildEyeWashInspectionCardReport(u, month, user.name))
+          }
+        />
+      )}
     </div>
   );
 }

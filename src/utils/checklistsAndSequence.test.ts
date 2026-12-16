@@ -105,20 +105,23 @@ test('Kotak P3K Type A barcode system covers 19 official items and resolves QR c
 test('Eye Wash & Body Washer barcode system covers 6 official items and distinguishes EW vs BW', () => {
   assert.equal(EYE_WASH_CHECKLIST_ITEMS.length, 6);
   assert.equal(EYE_WASH_DOC_CODE, 'FRM/MHG/FGA/004-01');
+  assert.equal(eyeWashUnits.length, 6);
 
+  const setShowerUnit = eyeWashUnits.find((u) => u.equipmentType === 'Set Eye & Shower Emergency');
   const ewUnit = eyeWashUnits.find((u) => u.equipmentType === 'Eye Wash');
-  const bwUnit = eyeWashUnits.find((u) => u.equipmentType === 'Body Washer');
-  assert.ok(ewUnit && bwUnit);
+  assert.ok(setShowerUnit && ewUnit);
 
+  const setShowerCode = getEyeWashBarcodeValue(setShowerUnit);
   const ewCode = getEyeWashBarcodeValue(ewUnit);
-  const bwCode = getEyeWashBarcodeValue(bwUnit);
+  const bwCode = getEyeWashBarcodeValue({ nomor: 'BW-01', equipmentType: 'Body Washer' });
+  assert.match(setShowerCode, /^MHKN-EW-/);
   assert.match(ewCode, /^MHKN-EW-/);
   assert.match(bwCode, /^MHKN-BW-/);
+  assert.equal(resolveEyeWashFromBarcode(setShowerCode, eyeWashUnits)?.id, setShowerUnit.id);
   assert.equal(resolveEyeWashFromBarcode(ewCode, eyeWashUnits)?.id, ewUnit.id);
-  assert.equal(resolveEyeWashFromBarcode(bwCode, eyeWashUnits)?.id, bwUnit.id);
 
   const summary = computeEyeWashInspectionSummary(eyeWashUnits);
-  assert.equal(summary.total, eyeWashUnits.length);
+  assert.equal(summary.total, 6);
   assert.ok(summary.inspectedCount > 0 && summary.percentage > 0);
 });
 

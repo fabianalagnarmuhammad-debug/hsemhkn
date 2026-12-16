@@ -67,11 +67,13 @@ export function AparBarcodeScannerModal({
   onResolvedEyeWash,
   onResolvedSpillKit,
 }: AparBarcodeScannerModalProps) {
+  const [scanMode, setScanMode] = useState<'camera' | 'upload'>('camera');
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualInput, setManualInput] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [scanningImage, setScanningImage] = useState(false);
+  const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -100,6 +102,7 @@ export function AparBarcodeScannerModal({
       stopCamera();
       setLookupError(null);
       setCameraError(null);
+      setUploadedPreviewUrl(null);
       return;
     }
     // Autofocus input so USB/Bluetooth barcode scanners work immediately upon opening
@@ -113,9 +116,9 @@ export function AparBarcodeScannerModal({
   }, [open, stopCamera]);
 
   const handleDecodedValue = useCallback(
-    (rawValue: string) => {
+    (rawValue: string): boolean => {
       const cleaned = rawValue.trim();
-      if (!cleaned) return;
+      if (!cleaned) return false;
       setLookupError(null);
 
       // Explicit prefix checks first so unit codes never collide
@@ -132,7 +135,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedKotakK3(matched, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -149,7 +152,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedKotakP3k(matched, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -166,7 +169,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedEyeWash(matched, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -183,7 +186,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedSpillKit(matchedSpillKit, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -198,7 +201,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedHydrant(matchedHydrant, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -208,7 +211,7 @@ export function AparBarcodeScannerModal({
         setManualInput('');
         onResolvedUnit(matchedApar, cleaned);
         onClose();
-        return;
+        return true;
       }
 
       if (onResolvedHydrant && hydrantUnits.length > 0) {
@@ -218,7 +221,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedHydrant(matchedHydrant, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -229,7 +232,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedKotakK3(matchedK3, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -240,7 +243,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedKotakP3k(matchedP3k, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -251,7 +254,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedEyeWash(matchedEw, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -262,7 +265,7 @@ export function AparBarcodeScannerModal({
           setManualInput('');
           onResolvedSpillKit(matchedSpillKit, cleaned);
           onClose();
-          return;
+          return true;
         }
       }
 
@@ -270,6 +273,7 @@ export function AparBarcodeScannerModal({
       setLookupError(
         `Kode "${cleaned}" tidak cocok dengan inventaris APAR, Hydrant, Kotak Emergency, Kotak P3K, Eye Wash/Body Washer, maupun Spill Kit MHKN. Pastikan barcode adalah label resmi terdaftar.`
       );
+      return false;
     },
     [
       aparUnits,
@@ -381,10 +385,7 @@ export function AparBarcodeScannerModal({
     }
   };
 
-  const handleUploadBarcodeImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const decodeImageFile = async (file: File) => {
     setScanningImage(true);
     setLookupError(null);
     setCameraError(null);
@@ -396,6 +397,7 @@ export function AparBarcodeScannerModal({
         reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
         reader.readAsDataURL(file);
       });
+      setUploadedPreviewUrl(dataUrl);
 
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const image = new Image();
@@ -404,7 +406,7 @@ export function AparBarcodeScannerModal({
         image.src = dataUrl;
       });
 
-      // Try native BarcodeDetector first (reads 1D Code-128 and 2D QR)
+      // 1. Try native BarcodeDetector first (reads 1D Code-128 and 2D QR)
       if (typeof window !== 'undefined' && typeof window.BarcodeDetector === 'function') {
         try {
           const detector = new window.BarcodeDetector({
@@ -417,29 +419,48 @@ export function AparBarcodeScannerModal({
             return;
           }
         } catch {
-          // continue to jsQR
+          // continue to multi-pass jsQR
         }
       }
 
-      // Universal jsQR scan on uploaded image
+      // 2. Multi-pass jsQR scan (full image, resized 1200px, and center-crop 75% for smartphone photos)
       const canvas = document.createElement('canvas');
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: 'attemptBoth',
-        });
-        if (decoded?.data) {
-          handleDecodedValue(decoded.data);
-          return;
+        const tryRegion = (sx: number, sy: number, sw: number, sh: number, maxDim: number): string | null => {
+          const scale = Math.min(1, maxDim / Math.max(1, sw, sh));
+          const dw = Math.max(1, Math.round(sw * scale));
+          const dh = Math.max(1, Math.round(sh * scale));
+          canvas.width = dw;
+          canvas.height = dh;
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+          const imageData = ctx.getImageData(0, 0, dw, dh);
+          const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'attemptBoth',
+          });
+          return decoded?.data ?? null;
+        };
+
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const attempts: Array<() => string | null> = [
+          () => tryRegion(0, 0, w, h, 1400),
+          () => tryRegion(0, 0, w, h, 800),
+          () => tryRegion(w * 0.12, h * 0.12, w * 0.76, h * 0.76, 1000),
+          () => tryRegion(0, 0, w, h, 2400),
+        ];
+
+        for (const attempt of attempts) {
+          const hit = attempt();
+          if (hit) {
+            handleDecodedValue(hit);
+            return;
+          }
         }
       }
 
       setLookupError(
-        'Barcode/QR pada gambar tidak terbaca. Pastikan foto jelas atau ketik nomor APAR secara langsung.'
+        'Barcode/QR pada foto tidak terbaca. Pastikan foto fokus & terang, atau cari kode inventaris di kolom pencarian di bawah.'
       );
     } catch (err) {
       setLookupError(err instanceof Error ? err.message : 'Gagal memindai gambar barcode.');
@@ -448,8 +469,24 @@ export function AparBarcodeScannerModal({
     }
   };
 
+  const handleUploadBarcodeImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await decodeImageFile(file);
+  };
+
   const quickSuggestions = useMemo(() => {
     const q = manualInput.trim().toLowerCase();
+
+    const finishAndClose = (invoke: () => void) => {
+      stopCamera();
+      setLookupError(null);
+      setManualInput('');
+      invoke();
+      onClose();
+    };
+
     const aparMatches = (
       !q
         ? aparUnits.slice(0, 4)
@@ -460,13 +497,17 @@ export function AparBarcodeScannerModal({
               u.lantai.toLowerCase().includes(q) ||
               getAparBarcodeValue(u).toLowerCase().includes(q)
           )
-    ).map((u) => ({
-      kind: 'APAR' as const,
-      id: `apar-${u.id}`,
-      nomor: u.nomor,
-      subtitle: `${u.posisi} · ${u.lantai}`,
-      code: getAparBarcodeValue(u),
-    }));
+    ).map((u) => {
+      const code = getAparBarcodeValue(u);
+      return {
+        kind: 'APAR' as const,
+        id: `apar-${u.id}`,
+        nomor: u.nomor,
+        subtitle: `${u.posisi} · ${u.lantai}`,
+        code,
+        triggerOpen: () => finishAndClose(() => onResolvedUnit(u, code)),
+      };
+    });
 
     const hydrantMatches = (
       !q
@@ -478,13 +519,20 @@ export function AparBarcodeScannerModal({
               u.lantai.toLowerCase().includes(q) ||
               getHydrantBarcodeValue(u).toLowerCase().includes(q)
           )
-    ).map((u) => ({
-      kind: 'HYDRANT' as const,
-      id: `hyd-${u.id}`,
-      nomor: u.nomor,
-      subtitle: `${u.lokasi} · ${u.lantai}`,
-      code: getHydrantBarcodeValue(u),
-    }));
+    ).map((u) => {
+      const code = getHydrantBarcodeValue(u);
+      return {
+        kind: 'HYDRANT' as const,
+        id: `hyd-${u.id}`,
+        nomor: u.nomor,
+        subtitle: `${u.lokasi} · ${u.lantai}`,
+        code,
+        triggerOpen: () =>
+          onResolvedHydrant
+            ? finishAndClose(() => onResolvedHydrant(u, code))
+            : handleDecodedValue(code),
+      };
+    });
 
     const spillKitMatches = (
       !q
@@ -499,13 +547,20 @@ export function AparBarcodeScannerModal({
               rec.location.toLowerCase().includes(q)
             );
           })
-    ).map((rec) => ({
-      kind: 'SPILL KIT' as const,
-      id: `spk-${rec.id}`,
-      nomor: rec.inventoryData?.assetCode || rec.code,
-      subtitle: `${rec.inventoryData?.itemName || rec.title} · ${rec.location}`,
-      code: getSpillKitBarcodeValue(rec),
-    }));
+    ).map((rec) => {
+      const code = getSpillKitBarcodeValue(rec);
+      return {
+        kind: 'SPILL KIT' as const,
+        id: `spk-${rec.id}`,
+        nomor: rec.inventoryData?.assetCode || rec.code,
+        subtitle: `${rec.inventoryData?.itemName || rec.title} · ${rec.location}`,
+        code,
+        triggerOpen: () =>
+          onResolvedSpillKit
+            ? finishAndClose(() => onResolvedSpillKit(rec, code))
+            : handleDecodedValue(code),
+      };
+    });
 
     const kotakK3Matches = (
       !q
@@ -519,13 +574,20 @@ export function AparBarcodeScannerModal({
               u.nomor.toLowerCase().replace(/^kk3-/, 'k3 ').includes(q) ||
               getKotakK3BarcodeValue(u).toLowerCase().includes(q)
           )
-    ).map((u) => ({
-      kind: 'KOTAK EMERGENCY' as const,
-      id: `kk3-${u.id}`,
-      nomor: u.nomor,
-      subtitle: `${u.posisi} · ${u.lantai}`,
-      code: getKotakK3BarcodeValue(u),
-    }));
+    ).map((u) => {
+      const code = getKotakK3BarcodeValue(u);
+      return {
+        kind: 'KOTAK EMERGENCY' as const,
+        id: `kk3-${u.id}`,
+        nomor: u.nomor,
+        subtitle: `${u.posisi} · ${u.lantai}`,
+        code,
+        triggerOpen: () =>
+          onResolvedKotakK3
+            ? finishAndClose(() => onResolvedKotakK3(u, code))
+            : handleDecodedValue(code),
+      };
+    });
 
     const kotakP3kMatches = (
       !q
@@ -537,13 +599,20 @@ export function AparBarcodeScannerModal({
               u.lantai.toLowerCase().includes(q) ||
               getKotakP3kBarcodeValue(u).toLowerCase().includes(q)
           )
-    ).map((u) => ({
-      kind: 'KOTAK P3K' as const,
-      id: `p3k-${u.id}`,
-      nomor: u.nomor,
-      subtitle: `${u.lokasi} · ${u.lantai}`,
-      code: getKotakP3kBarcodeValue(u),
-    }));
+    ).map((u) => {
+      const code = getKotakP3kBarcodeValue(u);
+      return {
+        kind: 'KOTAK P3K' as const,
+        id: `p3k-${u.id}`,
+        nomor: u.nomor,
+        subtitle: `${u.lokasi} · ${u.lantai}`,
+        code,
+        triggerOpen: () =>
+          onResolvedKotakP3k
+            ? finishAndClose(() => onResolvedKotakP3k(u, code))
+            : handleDecodedValue(code),
+      };
+    });
 
     const eyeWashMatches = (
       !q
@@ -556,13 +625,20 @@ export function AparBarcodeScannerModal({
               u.lantai.toLowerCase().includes(q) ||
               getEyeWashBarcodeValue(u).toLowerCase().includes(q)
           )
-    ).map((u) => ({
-      kind: u.equipmentType === 'Body Washer' ? ('BODY WASHER' as const) : ('EYE WASH' as const),
-      id: `ew-${u.id}`,
-      nomor: u.nomor,
-      subtitle: `${u.unitArea} · ${u.lantai}`,
-      code: getEyeWashBarcodeValue(u),
-    }));
+    ).map((u) => {
+      const code = getEyeWashBarcodeValue(u);
+      return {
+        kind: u.equipmentType === 'Body Washer' ? ('BODY WASHER' as const) : ('EYE WASH' as const),
+        id: `ew-${u.id}`,
+        nomor: u.nomor,
+        subtitle: `${u.unitArea} · ${u.lantai}`,
+        code,
+        triggerOpen: () =>
+          onResolvedEyeWash
+            ? finishAndClose(() => onResolvedEyeWash(u, code))
+            : handleDecodedValue(code),
+      };
+    });
 
     return [
       ...kotakP3kMatches,
@@ -571,8 +647,25 @@ export function AparBarcodeScannerModal({
       ...spillKitMatches,
       ...hydrantMatches,
       ...aparMatches,
-    ].slice(0, 10);
-  }, [aparUnits, hydrantUnits, kotakK3Units, kotakP3kUnits, eyeWashUnits, spillKitRecords, manualInput]);
+    ].slice(0, q ? 16 : 10);
+  }, [
+    aparUnits,
+    hydrantUnits,
+    kotakK3Units,
+    kotakP3kUnits,
+    eyeWashUnits,
+    spillKitRecords,
+    manualInput,
+    onClose,
+    onResolvedUnit,
+    onResolvedHydrant,
+    onResolvedKotakK3,
+    onResolvedKotakP3k,
+    onResolvedEyeWash,
+    onResolvedSpillKit,
+    handleDecodedValue,
+    stopCamera,
+  ]);
 
   if (!open) return null;
 
@@ -612,62 +705,136 @@ export function AparBarcodeScannerModal({
         </div>
 
         <div className="p-5 space-y-4">
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Arahkan kamera ke kartu <strong>Barcode QR APAR, Hydrant, Kotak Emergency, Kotak P3K, Eye Wash/Body Washer, atau Spill Kit B3</strong> atau pindai memakai
-            scanner USB untuk langsung membuka <strong>Kartu Pemeriksaan / Checklist</strong> unit tersebut.
-          </p>
-
-          {/* Action Buttons: Camera & Image Upload */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {!cameraActive ? (
-              <button
-                type="button"
-                onClick={startCamera}
-                className="min-h-[42px] px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Camera className="w-4 h-4" />
-                <span>Aktifkan Kamera Scan</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={stopCamera}
-                className="min-h-[42px] px-4 rounded-xl border border-[#8BBCE6] dark:border-sky-700 bg-[#EFF6FC] dark:bg-sky-950/40 text-[#003B73] dark:text-sky-200 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <CameraOff className="w-4 h-4" />
-                <span>Hentikan Kamera</span>
-              </button>
-            )}
-
+          {/* Clear 2-Mode Switcher: Scan Kamera vs Upload Foto Barcode */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <button
               type="button"
-              disabled={scanningImage}
-              onClick={() => fileInputRef.current?.click()}
-              className="min-h-[42px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              onClick={() => {
+                setScanMode('camera');
+                setLookupError(null);
+              }}
+              className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                scanMode === 'camera'
+                  ? 'bg-[#0054A6] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <ImageUp className="w-4 h-4 text-[#00A651]" />
-              <span>{scanningImage ? 'Memindai Gambar...' : 'Scan dari Foto Label'}</span>
+              <Camera className="w-4 h-4" />
+              <span>Scan Kamera</span>
             </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleUploadBarcodeImage}
-              className="hidden"
-            />
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera();
+                setScanMode('upload');
+                setLookupError(null);
+              }}
+              className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                scanMode === 'upload'
+                  ? 'bg-[#00A651] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ImageUp className="w-4 h-4" />
+              <span>Upload Foto Barcode</span>
+            </button>
           </div>
 
-          {/* Live Camera Viewfinder */}
-          {cameraActive && (
-            <div className="relative rounded-xl overflow-hidden bg-slate-950 aspect-[4/3] max-h-[260px] w-full flex items-center justify-center">
-              <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
-              <canvas ref={canvasRef} className="hidden" />
-              <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                <div className="w-56 h-36 border-2 border-[#00A651] rounded-xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]" />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleUploadBarcodeImage}
+            className="hidden"
+          />
+
+          {/* MODE 1: Live Camera Scanner */}
+          {scanMode === 'camera' ? (
+            <div className="space-y-3">
+              {!cameraActive ? (
+                <div className="rounded-xl border border-dashed border-[#0054A6]/35 dark:border-sky-500/40 bg-[#EFF6FC]/60 dark:bg-sky-950/25 p-5 text-center space-y-3">
+                  <div className="w-11 h-11 rounded-2xl bg-[#0054A6]/12 dark:bg-sky-500/20 text-[#0054A6] dark:text-sky-300 flex items-center justify-center mx-auto">
+                    <Camera className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">
+                      Scan Langsung Menggunakan Kamera
+                    </p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                      Arahkan kamera ke stiker QR APAR, Hydrant, Kotak Emergency, P3K, Eye Wash, atau Spill Kit.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={startCamera}
+                    className="min-h-[40px] px-5 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>Aktifkan Kamera Scan</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="relative rounded-xl overflow-hidden bg-slate-950 aspect-[4/3] max-h-[250px] w-full flex items-center justify-center">
+                    <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
+                    <canvas ref={canvasRef} className="hidden" />
+                    <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                      <div className="w-48 h-48 border-2 border-[#00A651] rounded-xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]" />
+                    </div>
+                    <p className="absolute bottom-2.5 left-0 right-0 text-center text-[11px] font-medium text-white">
+                      Posisikan QR Barcode di dalam kotak pemindai
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={stopCamera}
+                    className="w-full min-h-[38px] px-4 rounded-xl border border-[#8BBCE6] dark:border-sky-700 bg-[#EFF6FC] dark:bg-sky-950/40 text-[#003B73] dark:text-sky-200 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <CameraOff className="w-4 h-4" />
+                    <span>Hentikan Kamera</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            /* MODE 2: Upload Foto Barcode */
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) void decodeImageFile(dropped);
+              }}
+              className="rounded-xl border-2 border-dashed border-[#00A651]/45 dark:border-emerald-500/45 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 text-center space-y-3"
+            >
+              {uploadedPreviewUrl ? (
+                <img
+                  src={uploadedPreviewUrl}
+                  alt="Pratinjau foto barcode"
+                  className="max-h-36 mx-auto rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white"
+                />
+              ) : (
+                <div className="w-11 h-11 rounded-2xl bg-[#00A651]/15 text-[#008742] dark:text-emerald-300 flex items-center justify-center mx-auto">
+                  <ImageUp className="w-5 h-5" />
+                </div>
+              )}
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  Upload Foto Stiker / Gambar Barcode QR
+                </p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                  Pilih foto barcode dari galeri HP atau komputer (JPG, PNG, WebP) untuk langsung membuka kartu ceklisnya.
+                </p>
               </div>
-              <p className="absolute bottom-2.5 left-0 right-0 text-center text-[11px] font-medium text-white">
-                Posisikan Barcode / QR APAR di dalam kotak pemindai
-              </p>
+              <button
+                type="button"
+                disabled={scanningImage}
+                onClick={() => fileInputRef.current?.click()}
+                className="min-h-[40px] px-5 rounded-xl bg-[#00A651] hover:bg-[#008742] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ImageUp className="w-4 h-4" />
+                <span>{scanningImage ? 'Membaca Barcode dari Foto...' : 'Pilih Foto Barcode'}</span>
+              </button>
             </div>
           )}
 
@@ -683,81 +850,111 @@ export function AparBarcodeScannerModal({
             </p>
           )}
 
-          {/* USB Scanner / Manual Input */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleDecodedValue(manualInput);
-            }}
-            className="flex gap-2"
-          >
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                ref={manualInputRef}
-                type="text"
-                value={manualInput}
-                onChange={(e) => {
-                  setManualInput(e.target.value);
-                  setLookupError(null);
-                }}
-                placeholder="Scan QR atau ketik kode (cth: AB-01 / HB-01 / K3 L1-03 / P3K-A-01 / EW-B-01)"
-                className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-[#0054A6]"
-              />
+          {/* Inventory Code Search Below Scanner */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="scanner-inventory-search"
+                className="text-xs font-bold text-slate-800 dark:text-slate-100"
+              >
+                Cari Ceklis Berdasarkan Kode Inventaris
+              </label>
+              <span className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                {manualInput.trim() ? `${quickSuggestions.length} cocok` : '6 Kategori Alat'}
+              </span>
             </div>
-            <button
-              type="submit"
-              className="min-h-[40px] px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Buka Kartu
-            </button>
-          </form>
 
-          {/* Quick Pick Matching Units */}
-          {quickSuggestions.length > 0 && (
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {manualInput.trim() ? 'Hasil Pencocokan Barcode:' : 'Pilih Cepat Label Terdaftar:'}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[180px] overflow-y-auto">
-                {quickSuggestions.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => handleDecodedValue(u.code)}
-                    className="text-left px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] hover:bg-sky-50/50 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                            u.kind === 'HYDRANT'
-                              ? 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
-                              : u.kind === 'SPILL KIT' || u.kind === 'KOTAK P3K'
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                : u.kind === 'KOTAK EMERGENCY'
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                                  : u.kind === 'EYE WASH' || u.kind === 'BODY WASHER'
-                                    ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300'
-                                    : 'bg-sky-100 text-[#0054A6] dark:bg-sky-950/60 dark:text-sky-300'
-                          }`}
-                        >
-                          {u.kind}
-                        </span>
-                        <p className="font-mono text-xs font-bold text-[#0054A6] dark:text-sky-300 truncate">
-                          {u.nomor}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const trimmed = manualInput.trim();
+                if (!trimmed) return;
+                if (handleDecodedValue(trimmed)) {
+                  return;
+                }
+                if (quickSuggestions.length > 0) {
+                  quickSuggestions[0].triggerOpen();
+                }
+              }}
+              className="flex gap-2"
+            >
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="scanner-inventory-search"
+                  ref={manualInputRef}
+                  type="text"
+                  value={manualInput}
+                  onChange={(e) => {
+                    setManualInput(e.target.value);
+                    setLookupError(null);
+                  }}
+                  placeholder="Ketik kode inventaris (cth: AB-01, HB-01, EW-SH-01, MHKN-SPK-B-01, P3K-A-01)"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-[#0054A6]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="min-h-[40px] px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Buka Ceklis
+              </button>
+            </form>
+
+            {/* Quick Pick Matching Units */}
+            {quickSuggestions.length > 0 ? (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  {manualInput.trim()
+                    ? 'Klik hasil kode inventaris untuk langsung mengisi ceklis:'
+                    : 'Pilih cepat kode inventaris terdaftar:'}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[185px] overflow-y-auto">
+                  {quickSuggestions.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={u.triggerOpen}
+                      className="text-left px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] hover:bg-sky-50/50 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                              u.kind === 'HYDRANT'
+                                ? 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
+                                : u.kind === 'SPILL KIT' || u.kind === 'KOTAK P3K'
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                  : u.kind === 'KOTAK EMERGENCY'
+                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                    : u.kind === 'EYE WASH' || u.kind === 'BODY WASHER'
+                                      ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300'
+                                      : 'bg-sky-100 text-[#0054A6] dark:bg-sky-950/60 dark:text-sky-300'
+                            }`}
+                          >
+                            {u.kind}
+                          </span>
+                          <p className="font-mono text-xs font-bold text-[#0054A6] dark:text-sky-300 truncate">
+                            {u.nomor}
+                          </p>
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                          {u.subtitle}
                         </p>
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
-                        {u.subtitle}
-                      </p>
-                    </div>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#00A651] shrink-0" />
-                  </button>
-                ))}
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#00A651] shrink-0" />
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            ) : (
+              manualInput.trim() && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-2 text-center">
+                  Kode inventaris "{manualInput.trim()}" tidak ditemukan.
+                </p>
+              )
+            )}
+          </div>
         </div>
       </div>
     </div>

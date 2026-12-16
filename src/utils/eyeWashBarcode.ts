@@ -132,8 +132,8 @@ export function resolveEyeWashFromBarcode(
       extracted === canonical ||
       extracted === nomorUpper ||
       extracted === unit.id.toUpperCase() ||
-      (targetNoPrefix && targetNoPrefix === unitNoPrefix &&
-        // Keep EW vs BW distinct when prefix is explicit
+      (targetNoPrefix &&
+        targetNoPrefix === unitNoPrefix &&
         !((extracted.includes('MHKN-EW-') || extracted.startsWith('EW-')) && unit.equipmentType === 'Body Washer') &&
         !((extracted.includes('MHKN-BW-') || extracted.startsWith('BW-')) && unit.equipmentType === 'Eye Wash'))
     ) {

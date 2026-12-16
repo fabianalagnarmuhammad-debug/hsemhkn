@@ -10,12 +10,14 @@ import {
   Printer,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Siren,
   Trash2,
   X,
 } from 'lucide-react';
 import {
   isDisasterDrillRecord,
+  isHsiRecord,
   isHvaRecord,
 } from '../data/emergencyDisasterConfig';
 import {
@@ -41,7 +43,19 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import { DisasterDrillSection, type DisasterDrillHandle } from './DisasterDrillSection';
+import {
+  HospitalSafetyIndexSection,
+  type HospitalSafetyIndexHandle,
+} from './HospitalSafetyIndexSection';
 import { HvaAnalysisSection, type HvaAnalysisHandle } from './HvaAnalysisSection';
+import {
+  computeHvaOverallSummary,
+  loadHvaWorkbooks,
+} from '../data/hvaOfficial2026Data';
+import {
+  computeHsiSummary,
+  loadHsiWorkbooks,
+} from '../data/hsiOfficial2026Data';
 
 interface EmergencyDisasterWorkspaceProps {
   user: SessionUser;
@@ -60,7 +74,7 @@ interface EmergencyDisasterWorkspaceProps {
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
-type DisasterPillar = 'hva' | 'disaster_drill' | 'evacuation_inventory';
+type DisasterPillar = 'hva' | 'disaster_drill' | 'evacuation_inventory' | 'hsi';
 
 interface DraftFormState {
   category: EvacuationEquipmentCategory;
@@ -118,6 +132,7 @@ export function EmergencyDisasterWorkspace({
   const [activePillar, setActivePillar] = useState<DisasterPillar>('hva');
   const hvaRef = useRef<HvaAnalysisHandle | null>(null);
   const drillRef = useRef<DisasterDrillHandle | null>(null);
+  const hsiRef = useRef<HospitalSafetyIndexHandle | null>(null);
 
   // Evacuation equipment sub-tab state (preserved inside Pillar 3)
   const [activeCategory, setActiveCategory] = useState<EvacuationEquipmentCategory>('TANDU');
@@ -154,13 +169,26 @@ export function EmergencyDisasterWorkspace({
     [items]
   );
 
+  const [hvaEventCount, setHvaEventCount] = useState<number>(() => {
+    const wbs = loadHvaWorkbooks();
+    const target = wbs[2026] ?? Object.values(wbs)[0];
+    return target ? computeHvaOverallSummary(target).totalEvents : 114;
+  });
+
+  const [hsiItemCount, setHsiItemCount] = useState<number>(() => {
+    const wbs = loadHsiWorkbooks();
+    const target = wbs[2026] ?? Object.values(wbs)[0];
+    return target ? computeHsiSummary(target).totalItems : 151;
+  });
+
   const pillarCounts = useMemo(
     () => ({
-      hva: records.filter(isHvaRecord).length,
+      hva: hvaEventCount,
       disaster_drill: records.filter(isDisasterDrillRecord).length,
       evacuation_inventory: overallSummary.totalUnits,
+      hsi: hsiItemCount,
     }),
-    [records, overallSummary.totalUnits]
+    [hvaEventCount, hsiItemCount, records, overallSummary.totalUnits]
   );
 
   // Route incoming record deep-link from Global Search / Notifications
@@ -169,6 +197,7 @@ export function EmergencyDisasterWorkspace({
     const target = records.find((r) => r.id === initialInspectRecordId);
     if (target) {
       if (isHvaRecord(target)) setActivePillar('hva');
+      else if (isHsiRecord(target)) setActivePillar('hsi');
       else if (isDisasterDrillRecord(target)) setActivePillar('disaster_drill');
       onClearInitialInspect?.();
     }
@@ -331,12 +360,17 @@ export function EmergencyDisasterWorkspace({
       drillRef.current?.openExportReport();
       return;
     }
+    if (activePillar === 'hsi') {
+      hsiRef.current?.openExportReport();
+      return;
+    }
     handleExportEvacuation();
   };
 
   const primaryActionLabel = useMemo(() => {
     if (activePillar === 'hva') return 'Input Analisis HVA';
     if (activePillar === 'disaster_drill') return 'Input / Unggah Simulasi';
+    if (activePillar === 'hsi') return 'Input Penilaian HSI';
     return `Tambah ${EVACUATION_CATEGORY_META[activeCategory].shortLabel}`;
   }, [activePillar, activeCategory]);
 
@@ -349,6 +383,10 @@ export function EmergencyDisasterWorkspace({
     }
     if (activePillar === 'disaster_drill') {
       drillRef.current?.openCreateModal();
+      return;
+    }
+    if (activePillar === 'hsi') {
+      hsiRef.current?.openCreateModal();
       return;
     }
     openCreateModal(activeCategory);
@@ -414,6 +452,13 @@ export function EmergencyDisasterWorkspace({
             count: pillarCounts.evacuation_inventory,
             Icon: HeartPulse,
           },
+          {
+            id: 'hsi' as const,
+            num: '4',
+            label: 'Hospitality Safety Index',
+            count: pillarCounts.hsi,
+            Icon: ShieldCheck,
+          },
         ].map(({ id, num, label, count, Icon }) => {
           const active = activePillar === id;
           return (
@@ -462,6 +507,7 @@ export function EmergencyDisasterWorkspace({
           onCreateRecord={onCreateRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
+          onEventCountChange={setHvaEventCount}
         />
       ) : activePillar === 'disaster_drill' ? (
         /* PILLAR 2: SIMULASI WABAH & KEDARURATAN BENCANA */
@@ -473,6 +519,18 @@ export function EmergencyDisasterWorkspace({
           onCreateRecord={onCreateRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
+        />
+      ) : activePillar === 'hsi' ? (
+        /* PILLAR 4: HOSPITALITY SAFETY INDEX */
+        <HospitalSafetyIndexSection
+          ref={hsiRef}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+          onItemCountChange={setHsiItemCount}
         />
       ) : (
         /* PILLAR 3: INVENTARIS ALAT EVAKUASI (PRESERVED) */

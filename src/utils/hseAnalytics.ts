@@ -726,7 +726,7 @@ export function computeChecklistInspectionProgress(input: {
       percentage: ew.percentage,
       issueCount: ew.issueCount,
       unitLabel: 'unit',
-      targetModuleId: 'ling_limbah_b3',
+      targetModuleId: 'ling_inventaris',
     },
     {
       id: 'spill_kit',

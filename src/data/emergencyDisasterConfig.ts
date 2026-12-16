@@ -3,6 +3,7 @@ import type { ChecklistItem, HseRecord, RiskLevel } from '../types/hse';
 export const HVA_SUBCATEGORY = 'Identifikasi Risiko Bencana Internal dan Eksternal (HVA)';
 export const DISASTER_DRILL_SUBCATEGORY =
   'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Disaster Drill)';
+export const HSI_SUBCATEGORY = 'Hospitality Safety Index';
 
 export type HvaScope = 'Internal' | 'Eksternal';
 
@@ -240,6 +241,83 @@ export function computeDrillScore(checklist?: ChecklistItem[]): {
   };
 }
 
+export interface HsiDomainItem {
+  id: string;
+  label: string;
+  moduleGroup: 'Struktural' | 'Non-Struktural' | 'Manajemen Darurat' | 'Hospitality & Layanan';
+  criterion: string;
+}
+
+export const HSI_ASSESSMENT_ITEMS: HsiDomainItem[] = [
+  {
+    id: 'hsi-1',
+    label: 'Keamanan Struktural Gedung & Ketahanan Gempa',
+    moduleGroup: 'Struktural',
+    criterion: 'Struktur kolom, balok, fondasi, serta integritas bangunan memenuhi standar keselamatan gedung RS.',
+  },
+  {
+    id: 'hsi-2',
+    label: 'Keandalan Utilitas Kritis (Listrik/Genset, Air Bersih, Gas Medis & HVAC)',
+    moduleGroup: 'Non-Struktural',
+    criterion: 'Cadangan daya genset, pasokan air bersih, tangki oksigen/gas medis, dan tata udara darurat siap beroperasi.',
+  },
+  {
+    id: 'hsi-3',
+    label: 'Proteksi Kebakaran, Jalur Evakuasi & Titik Kumpul Aman',
+    moduleGroup: 'Non-Struktural',
+    criterion: 'Sistem deteksi/alarm kebakaran, sprinkler, APAR, tangga darurat bebas hambatan, dan rambu evakuasi lengkap.',
+  },
+  {
+    id: 'hsi-4',
+    label: 'Kesiapan Komite Bencana (HICS) & Prosedur Tanggap Darurat',
+    moduleGroup: 'Manajemen Darurat',
+    criterion: 'Struktur komando, SOP kode darurat, logistik bencana, dan jadwal simulasi rutin terdokumentasi.',
+  },
+  {
+    id: 'hsi-5',
+    label: 'Keamanan Pasien, Pengunjung & Area Publik (Hospitality Safety)',
+    moduleGroup: 'Hospitality & Layanan',
+    criterion: 'Aksesibilitas ramah pasien, pencahayaan, lantai anti-slip, pengamanan akses, dan signage informasi jelas.',
+  },
+  {
+    id: 'hsi-6',
+    label: 'Kontinuitas Layanan Klinis & Rujukan Saat Kedaruratan',
+    moduleGroup: 'Hospitality & Layanan',
+    criterion: 'Kesiapan IGD, triase massal, ruang isolasi, rekam medis cadangan, serta jejaring rujukan eksternal terjaga.',
+  },
+];
+
+export function computeHsiCategory(scorePct: number): {
+  category: 'A' | 'B' | 'C';
+  label: string;
+  riskLevel: RiskLevel;
+  description: string;
+} {
+  const safe = Math.max(0, Math.min(100, Math.round(scorePct)));
+  if (safe >= 66) {
+    return {
+      category: 'A',
+      label: 'Kategori A — Aman Beroperasi',
+      riskLevel: 'Rendah',
+      description: 'Rumah sakit mampu melindungi nyawa dan tetap beroperasi optimal dalam kondisi darurat.',
+    };
+  }
+  if (safe >= 36) {
+    return {
+      category: 'B',
+      label: 'Kategori B — Perlu Intervensi Jangka Pendek',
+      riskLevel: 'Sedang',
+      description: 'Diperlukan perbaikan bertahap pada komponen non-struktural atau manajemen darurat.',
+    };
+  }
+  return {
+    category: 'C',
+    label: 'Kategori C — Intervensi Segera',
+    riskLevel: 'Tinggi',
+    description: 'Diperlukan langkah perbaikan prioritas tinggi untuk menjamin keselamatan fasilitas dan pasien.',
+  };
+}
+
 // Matchers for k3_kedaruratan_bencana records
 export function isHvaRecord(record: HseRecord): boolean {
   if (record.moduleId !== 'k3_kedaruratan_bencana') return false;
@@ -248,9 +326,21 @@ export function isHvaRecord(record: HseRecord): boolean {
   return sub.includes('hva') || sub.includes('risiko bencana') || code.startsWith('hva-');
 }
 
+export function isHsiRecord(record: HseRecord): boolean {
+  if (record.moduleId !== 'k3_kedaruratan_bencana') return false;
+  const sub = (record.subCategory || '').toLowerCase();
+  const code = (record.code || '').toLowerCase();
+  return (
+    sub.includes('safety index') ||
+    sub.includes('hospitality safety') ||
+    sub.includes('hsi') ||
+    code.startsWith('hsi-')
+  );
+}
+
 export function isDisasterDrillRecord(record: HseRecord): boolean {
   if (record.moduleId !== 'k3_kedaruratan_bencana') return false;
-  return !isHvaRecord(record);
+  return !isHvaRecord(record) && !isHsiRecord(record);
 }
 
 export function resolveHvaScope(record: HseRecord): HvaScope {

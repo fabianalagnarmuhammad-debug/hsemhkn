@@ -1,35 +1,62 @@
-import { forwardRef, useImperativeHandle, useMemo, useState, type FormEvent } from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  Building2,
-  CheckCircle2,
-  Eye,
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  Check,
+  ChevronRight,
+  CopyPlus,
+  Edit3,
   FileDown,
-  Globe,
+  GitBranch,
+  Pencil,
   Plus,
+  RotateCcw,
   Search,
+  Table2,
+  Trash2,
+  Trophy,
   X,
 } from 'lucide-react';
 import {
-  DISASTER_LOCATIONS,
-  HVA_HAZARD_GROUPS,
-  HVA_SCORE_FACTORS,
-  HVA_SUBCATEGORY,
-  computeHvaRelativeRisk,
-  encodeHvaScoresToChecklist,
-  extractHvaScoresFromRecord,
-  isHvaRecord,
-  resolveHvaHazardGroup,
-  resolveHvaScope,
-  type HvaHazardGroup,
-  type HvaScope,
-  type HvaScores,
-} from '../data/emergencyDisasterConfig';
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import type { HvaScope } from '../data/emergencyDisasterConfig';
+import {
+  HVA_FMS_META,
+  HVA_FMS_ORDER,
+  HVA_MITIGATION_SCALE_LABELS,
+  HVA_PROBABILITY_RUBRIC,
+  HVA_SEVERITY_RUBRIC,
+  computeHvaEventRiskPct,
+  computeHvaOverallSummary,
+  createOfficialHva2026Workbook,
+  getHvaRiskTier,
+  loadHvaWorkbooks,
+  saveHvaWorkbooks,
+  type HvaEventRow,
+  type HvaFmsId,
+  type HvaScoreValue,
+  type HvaSignatory,
+  type HvaYearWorkbook,
+} from '../data/hvaOfficial2026Data';
 import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import {
-  buildHvaMatrixReport,
-  buildSingleHvaReport,
+  buildOfficialHvaWorkbookReport,
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
@@ -44,777 +71,2917 @@ interface HvaAnalysisSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
-  onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
+  onVerifyRecord: (
+    recordId: string,
+    status: RecordStatus,
+    verificationNote: string
+  ) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
+  onEventCountChange?: (count: number) => void;
 }
 
-function formatDateId(isoDate?: string): string {
-  if (!isoDate) return '-';
-  const parsed = new Date(`${isoDate}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return parsed.toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+type HvaSubTab = 'summary' | 'tables' | 'top3' | 'instructions' | 'jci';
+type RiskTierFilter = 'ALL' | 'KRITIS' | 'TINGGI' | 'SEDANG' | 'RENDAH';
+
+const SCORE_VALUES: HvaScoreValue[] = [0, 1, 2, 3];
+
+function formatDecimal2(v: number): string {
+  return v.toFixed(2);
 }
 
-const DEFAULT_HVA_SCORES: HvaScores = {
-  probability: 2,
-  humanImpact: 2,
-  propertyImpact: 2,
-  businessImpact: 2,
-  preparedness: 1,
-  internalResponse: 1,
-  externalResponse: 2,
-};
+function getScoreSelectTone(val: HvaScoreValue, isDark: boolean): string {
+  if (val === 3) {
+    return isDark
+      ? 'border-red-700/70 bg-red-950/50 text-red-200 font-bold'
+      : 'border-red-300 bg-red-50 text-red-700 font-bold';
+  }
+  if (val === 2) {
+    return isDark
+      ? 'border-amber-700/60 bg-amber-950/40 text-amber-200 font-semibold'
+      : 'border-amber-300 bg-amber-50/80 text-amber-800 font-semibold';
+  }
+  if (val === 1) {
+    return isDark
+      ? 'border-sky-800/60 bg-sky-950/30 text-sky-200 font-medium'
+      : 'border-sky-200 bg-sky-50/70 text-[#0054A6] font-medium';
+  }
+  return isDark
+    ? 'border-slate-700 bg-slate-900 text-slate-400'
+    : 'border-slate-200 bg-white text-slate-500';
+}
+
+interface DraftNewEvent {
+  fmsId: HvaFmsId;
+  event: string;
+  probability: HvaScoreValue;
+  humanImpact: HvaScoreValue;
+  propertyImpact: HvaScoreValue;
+  businessImpact: HvaScoreValue;
+  preparedness: HvaScoreValue;
+  internalResponse: HvaScoreValue;
+  externalResponse: HvaScoreValue;
+  notes: string;
+}
+
+function createEmptyEventDraft(fmsId: HvaFmsId): DraftNewEvent {
+  return {
+    fmsId,
+    event: '',
+    probability: 1,
+    humanImpact: 2,
+    propertyImpact: 1,
+    businessImpact: 1,
+    preparedness: 0,
+    internalResponse: 0,
+    externalResponse: 0,
+    notes: '',
+  };
+}
 
 export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSectionProps>(
   function HvaAnalysisSection(
-    { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+    { user, theme, onOpenPrintReport, onEventCountChange },
     ref
   ) {
     const isDark = theme === 'dark';
-    const canVerify = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
 
-    const hvaRecords = useMemo(
+    const [workbooks, setWorkbooks] = useState<Record<number, HvaYearWorkbook>>(() =>
+      loadHvaWorkbooks()
+    );
+    const availableYears = useMemo(
       () =>
-        records
-          .filter(isHvaRecord)
-          .sort(
-            (a, b) =>
-              (b.numericValue ?? 0) - (a.numericValue ?? 0) ||
-              b.date.localeCompare(a.date) ||
-              b.createdAt.localeCompare(a.createdAt)
-          ),
-      [records]
+        Object.keys(workbooks)
+          .map(Number)
+          .filter(Number.isFinite)
+          .sort((a, b) => b - a),
+      [workbooks]
     );
 
-    const [scopeFilter, setScopeFilter] = useState<'ALL' | HvaScope>('ALL');
-    const [groupFilter, setGroupFilter] = useState<'ALL' | HvaHazardGroup>('ALL');
+    const [activeYear, setActiveYear] = useState<number>(() =>
+      workbooks[2026] ? 2026 : availableYears[0] ?? 2026
+    );
+    const [activeSubTab, setActiveSubTab] = useState<HvaSubTab>('summary');
+    const [selectedFmsId, setSelectedFmsId] = useState<HvaFmsId>('fms5');
+
+    // Table search & filters
     const [searchQuery, setSearchQuery] = useState('');
+    const [riskFilter, setRiskFilter] = useState<RiskTierFilter>('ALL');
 
-    // Form state
-    const [formOpen, setFormOpen] = useState(false);
-    const [scope, setScope] = useState<HvaScope>('Eksternal');
-    const [hazardGroup, setHazardGroup] = useState<HvaHazardGroup>('Bencana Alam (Natural)');
-    const [hazardTitle, setHazardTitle] = useState('');
-    const [location, setLocation] = useState(DISASTER_LOCATIONS[0]);
-    const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-    const [pic, setPic] = useState(user.name);
-    const [scores, setScores] = useState<HvaScores>(DEFAULT_HVA_SCORES);
-    const [vulnerabilityDetail, setVulnerabilityDetail] = useState('');
-    const [mitigationPlan, setMitigationPlan] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-    const [formError, setFormError] = useState('');
+    // Chart scale option (official 0.00-1.00 vs zoomed)
+    const [useOfficialAxisScale, setUseOfficialAxisScale] = useState(true);
 
-    // Detail modal state
-    const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
-    const [verifyNote, setVerifyNote] = useState('');
-    const [verifying, setVerifying] = useState(false);
+    // Inline editing of event title
+    const [editingRowId, setEditingRowId] = useState<string | null>(null);
+    const [editingRowName, setEditingRowName] = useState('');
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-    const summary = useMemo(() => {
-      let internalCount = 0;
-      let externalCount = 0;
-      let highRiskCount = 0;
-      for (const rec of hvaRecords) {
-        if (resolveHvaScope(rec) === 'Internal') internalCount += 1;
-        else externalCount += 1;
-        if ((rec.numericValue ?? 0) >= 40 || rec.riskLevel === 'Kritis' || rec.riskLevel === 'Tinggi') {
-          highRiskCount += 1;
-        }
-      }
-      return { internalCount, externalCount, highRiskCount };
-    }, [hvaRecords]);
+    // Reset 2026 inline confirm
+    const [confirmReset2026, setConfirmReset2026] = useState(false);
 
-    const filteredRecords = useMemo(() => {
+    // Add New Year Modal
+    const [addYearModalOpen, setAddYearModalOpen] = useState(false);
+    const [newYearInput, setNewYearInput] = useState<string>('');
+    const [newYearMode, setNewYearMode] = useState<'clone' | 'official'>('clone');
+    const [newYearError, setNewYearError] = useState<string | null>(null);
+
+    // Add Event Modal
+    const [addEventModalOpen, setAddEventModalOpen] = useState(false);
+    const [eventDraft, setEventDraft] = useState<DraftNewEvent>(() =>
+      createEmptyEventDraft('fms5')
+    );
+    const [eventFormError, setEventFormError] = useState<string | null>(null);
+
+    // Instructions rubric FMS filter
+    const [rubricFilterFms, setRubricFilterFms] = useState<'ALL' | HvaFmsId>('ALL');
+
+    // Signatories edit mode
+    const [editingSignatories, setEditingSignatories] = useState(false);
+    const [signatoriesDraft, setSignatoriesDraft] = useState<HvaSignatory[]>([]);
+
+    // Toast feedback banner
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+    // Persist workbooks automatically
+    useEffect(() => {
+      saveHvaWorkbooks(workbooks);
+    }, [workbooks]);
+
+    // Auto-clear toast
+    useEffect(() => {
+      if (!toastMessage) return;
+      const timer = window.setTimeout(() => setToastMessage(null), 3200);
+      return () => window.clearTimeout(timer);
+    }, [toastMessage]);
+
+    const currentWorkbook: HvaYearWorkbook = useMemo(() => {
+      return workbooks[activeYear] ?? createOfficialHva2026Workbook(activeYear);
+    }, [workbooks, activeYear]);
+
+    const summary = useMemo(
+      () => computeHvaOverallSummary(currentWorkbook),
+      [currentWorkbook]
+    );
+
+    useEffect(() => {
+      onEventCountChange?.(summary.totalEvents);
+    }, [summary.totalEvents, onEventCountChange]);
+
+    const activeFmsMeta = HVA_FMS_META[selectedFmsId];
+    const activeFmsRows = currentWorkbook.categories[selectedFmsId] ?? [];
+    const activeFmsStats = summary.byCategory[selectedFmsId];
+
+    const filteredFmsRows = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return hvaRecords.filter((rec) => {
-        if (scopeFilter !== 'ALL' && resolveHvaScope(rec) !== scopeFilter) return false;
-        if (groupFilter !== 'ALL' && resolveHvaHazardGroup(rec) !== groupFilter) return false;
-        if (!q) return true;
-        return [
-          rec.code,
-          rec.title,
-          rec.location,
-          rec.documentRef ?? '',
-          rec.flowDetail ?? '',
-          rec.rcaSummary ?? '',
-          rec.notes ?? '',
-          rec.pic,
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(q);
+      return activeFmsRows.filter((r) => {
+        if (q && !r.event.toLowerCase().includes(q)) return false;
+        if (riskFilter !== 'ALL') {
+          const pct = computeHvaEventRiskPct(r);
+          if (riskFilter === 'KRITIS' && pct < 60) return false;
+          if (riskFilter === 'TINGGI' && (pct < 30 || pct >= 60)) return false;
+          if (riskFilter === 'SEDANG' && (pct < 15 || pct >= 30)) return false;
+          if (riskFilter === 'RENDAH' && pct >= 15) return false;
+        }
+        return true;
       });
-    }, [hvaRecords, scopeFilter, groupFilter, searchQuery]);
+    }, [activeFmsRows, searchQuery, riskFilter]);
 
-    const openCreateModal = (defaultScope?: HvaScope) => {
-      setScope(defaultScope ?? (scopeFilter !== 'ALL' ? scopeFilter : 'Eksternal'));
-      setHazardGroup('Bencana Alam (Natural)');
-      setHazardTitle('');
-      setLocation(DISASTER_LOCATIONS[0]);
-      setDate(new Date().toISOString().slice(0, 10));
-      setPic(user.name);
-      setScores({ ...DEFAULT_HVA_SCORES });
-      setVulnerabilityDetail('');
-      setMitigationPlan('');
-      setFormError('');
-      setFormOpen(true);
+    // Chart 1 data (8 FMS Relative Risk)
+    const fmsChartData = useMemo(
+      () =>
+        HVA_FMS_ORDER.map((id) => {
+          const meta = HVA_FMS_META[id];
+          const st = summary.byCategory[id];
+          return {
+            fmsId: id,
+            code: meta.code,
+            label: `${meta.code}`,
+            shortName: meta.shortName,
+            indonesianTitle: meta.indonesianTitle,
+            relativeRisk: Number(st.relativeRisk.toFixed(2)),
+            relativeRiskPct: st.relativeRiskPct,
+            probability: Number(st.avgProbability.toFixed(2)),
+            severity: Number(st.avgSeverity.toFixed(2)),
+            eventCount: st.eventCount,
+            topEvent: st.top3[0]?.event ?? '-',
+            topEventPct: st.top3[0]?.riskPct ?? 0,
+            color: meta.chartColor,
+          };
+        }),
+      [summary]
+    );
+
+    // Chart 2 data (Overall Probability vs Severity)
+    const probSevChartData = useMemo(
+      () => [
+        {
+          key: 'probability',
+          name: 'Probability',
+          value: Number(summary.totalProbability.toFixed(2)),
+          pct: Math.round(summary.totalProbability * 100),
+          color: '#EAB308',
+          description: 'Rata-rata kemungkinan kejadian dari 8 program FMS',
+        },
+        {
+          key: 'severity',
+          name: 'Severity',
+          value: Number(summary.totalSeverity.toFixed(2)),
+          pct: Math.round(summary.totalSeverity * 100),
+          color: '#991B1B',
+          description: 'Rata-rata keparahan dampak & kerentanan mitigasi 8 program FMS',
+        },
+      ],
+      [summary]
+    );
+
+    // Top 3 tab: peak event per FMS chart data
+    const peakRiskPerFmsData = useMemo(
+      () =>
+        HVA_FMS_ORDER.map((id) => {
+          const meta = HVA_FMS_META[id];
+          const top1 = summary.byCategory[id].top3[0];
+          return {
+            fmsId: id,
+            code: meta.code,
+            event: top1?.event ?? '-',
+            shortEvent:
+              top1 && top1.event.length > 34
+                ? `${top1.event.slice(0, 32)}…`
+                : top1?.event ?? '-',
+            riskPct: top1?.riskPct ?? 0,
+            riskDecimal: top1 ? Number(top1.riskDecimal.toFixed(2)) : 0,
+            color: meta.chartColor,
+          };
+        }),
+      [summary]
+    );
+
+    // Mutation helpers
+    const updateActiveWorkbook = (
+      updater: (prev: HvaYearWorkbook) => HvaYearWorkbook
+    ) => {
+      setWorkbooks((prev) => {
+        const base = prev[activeYear] ?? createOfficialHva2026Workbook(activeYear);
+        const updated = updater(base);
+        return {
+          ...prev,
+          [activeYear]: {
+            ...updated,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          },
+        };
+      });
     };
 
-    const openExportReport = () => {
-      onOpenPrintReport(buildHvaMatrixReport(filteredRecords, user.name));
+    const handleScoreChange = (
+      fmsId: HvaFmsId,
+      rowId: string,
+      field:
+        | 'probability'
+        | 'humanImpact'
+        | 'propertyImpact'
+        | 'businessImpact'
+        | 'preparedness'
+        | 'internalResponse'
+        | 'externalResponse',
+      value: HvaScoreValue
+    ) => {
+      updateActiveWorkbook((wb) => ({
+        ...wb,
+        categories: {
+          ...wb.categories,
+          [fmsId]: (wb.categories[fmsId] ?? []).map((r) =>
+            r.id === rowId ? { ...r, [field]: value } : r
+          ),
+        },
+      }));
     };
 
-    useImperativeHandle(ref, () => ({
-      openCreateModal,
-      openExportReport,
-    }));
+    const handleStartEditName = (r: HvaEventRow) => {
+      setEditingRowId(r.id);
+      setEditingRowName(r.event);
+      setConfirmDeleteId(null);
+    };
 
-    const liveCalc = useMemo(() => computeHvaRelativeRisk(scores), [scores]);
+    const handleSaveEditName = (fmsId: HvaFmsId, rowId: string) => {
+      const trimmed = editingRowName.trim();
+      if (!trimmed) return;
+      updateActiveWorkbook((wb) => ({
+        ...wb,
+        categories: {
+          ...wb.categories,
+          [fmsId]: (wb.categories[fmsId] ?? []).map((r) =>
+            r.id === rowId ? { ...r, event: trimmed } : r
+          ),
+        },
+      }));
+      setEditingRowId(null);
+      setEditingRowName('');
+    };
 
-    const handleSubmit = async (e: FormEvent) => {
+    const handleDeleteRow = (fmsId: HvaFmsId, rowId: string) => {
+      updateActiveWorkbook((wb) => ({
+        ...wb,
+        categories: {
+          ...wb.categories,
+          [fmsId]: (wb.categories[fmsId] ?? []).filter((r) => r.id !== rowId),
+        },
+      }));
+      setConfirmDeleteId(null);
+      setToastMessage('Peristiwa berhasil dihapus dari tabel HVA.');
+    };
+
+    const openAddEventModalFor = (targetFms: HvaFmsId) => {
+      setEventDraft(createEmptyEventDraft(targetFms));
+      setEventFormError(null);
+      setAddEventModalOpen(true);
+    };
+
+    const handleSaveNewEvent = (e: FormEvent) => {
       e.preventDefault();
-      if (!hazardTitle.trim() || !location.trim()) {
-        setFormError('Nama bahaya/bencana dan lokasi terdampak wajib diisi.');
+      const trimmed = eventDraft.event.trim();
+      if (!trimmed) {
+        setEventFormError('Nama peristiwa bahaya wajib diisi.');
         return;
       }
-      setSubmitting(true);
-      setFormError('');
-      try {
-        const calc = computeHvaRelativeRisk(scores);
-        await onCreateRecord({
-          moduleId: 'k3_kedaruratan_bencana',
-          subCategory: HVA_SUBCATEGORY,
-          title: hazardTitle.trim(),
-          flowDetail: hazardGroup,
-          reportTitle: `Analisis HVA (${scope}) — ${hazardTitle.trim()}`,
-          location: location.trim(),
-          date,
-          pic: pic.trim() || user.name,
-          assigneeUnit: 'QR',
-          riskLevel: calc.riskLevel,
-          numericValue: calc.relativeRiskPct,
-          numericTarget: 100,
-          numericUnit: '%',
-          status: calc.relativeRiskPct >= 50 ? 'Perlu Tindak Lanjut' : 'Sesuai',
-          documentRef: scope,
-          rcaSummary:
-            vulnerabilityDetail.trim() ||
-            `Analisis kerentanan bahaya ${scope.toLowerCase()} kategori ${hazardGroup} di ${location.trim()}.`,
-          checklist: encodeHvaScoresToChecklist(scores),
-          notes:
-            mitigationPlan.trim() ||
-            `Skor Relative Risk HVA ${calc.relativeRiskPct}% (${calc.riskLevel}) — rencana mitigasi terdokumentasi.`,
-        });
-        setFormOpen(false);
-      } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan analisis HVA.');
-      } finally {
-        setSubmitting(false);
-      }
+      const newRow: HvaEventRow = {
+        id: `${eventDraft.fmsId}-${Date.now()}`,
+        event: trimmed,
+        probability: eventDraft.probability,
+        humanImpact: eventDraft.humanImpact,
+        propertyImpact: eventDraft.propertyImpact,
+        businessImpact: eventDraft.businessImpact,
+        preparedness: eventDraft.preparedness,
+        internalResponse: eventDraft.internalResponse,
+        externalResponse: eventDraft.externalResponse,
+        notes: eventDraft.notes.trim() || undefined,
+      };
+      updateActiveWorkbook((wb) => ({
+        ...wb,
+        categories: {
+          ...wb.categories,
+          [eventDraft.fmsId]: [...(wb.categories[eventDraft.fmsId] ?? []), newRow],
+        },
+      }));
+      setSelectedFmsId(eventDraft.fmsId);
+      setActiveSubTab('tables');
+      setAddEventModalOpen(false);
+      setToastMessage(
+        `Peristiwa ditambahkan ke ${HVA_FMS_META[eventDraft.fmsId].indonesianTitle}.`
+      );
     };
 
-    const handleVerify = async (status: RecordStatus) => {
-      if (!inspectRecord) return;
-      setVerifying(true);
-      try {
-        await onVerifyRecord(inspectRecord.id, status, verifyNote.trim());
-        setInspectRecord((prev) =>
-          prev
-            ? {
-                ...prev,
-                status,
-                verifiedBy: user.name,
-                verifiedAt: new Date().toISOString(),
-                verificationNote: verifyNote.trim() || undefined,
-              }
-            : null
-        );
-      } finally {
-        setVerifying(false);
-      }
+    const handleOpenAddYearModal = () => {
+      const nextYear = (availableYears[0] ?? 2026) + 1;
+      setNewYearInput(String(nextYear));
+      setNewYearMode('clone');
+      setNewYearError(null);
+      setAddYearModalOpen(true);
     };
 
-    const cardSurface = isDark
-      ? 'bg-[#0F1E34] border-slate-800 text-slate-100'
-      : 'bg-white border-[#DCE7F3] text-slate-900';
-    const subtleText = isDark ? 'text-slate-400' : 'text-slate-500';
-    const inputSurface = isDark
-      ? 'bg-slate-900/90 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-[#00A651]'
-      : 'bg-white border-[#CBDCEB] text-slate-900 placeholder:text-slate-400 focus:border-[#0054A6]';
+    const handleCreateYearWorkbook = (e: FormEvent) => {
+      e.preventDefault();
+      const yr = Number(newYearInput);
+      if (!Number.isInteger(yr) || yr < 2020 || yr > 2050) {
+        setNewYearError('Masukkan tahun valid antara 2020 hingga 2050.');
+        return;
+      }
+      if (workbooks[yr]) {
+        setNewYearError(`Dokumen HVA tahun ${yr} sudah tersedia.`);
+        return;
+      }
+      const sourceWb =
+        newYearMode === 'clone'
+          ? currentWorkbook
+          : createOfficialHva2026Workbook(yr);
+      const clonedCategories = {} as Record<HvaFmsId, HvaEventRow[]>;
+      for (const id of HVA_FMS_ORDER) {
+        clonedCategories[id] = (sourceWb.categories[id] ?? []).map((item) => ({
+          ...item,
+        }));
+      }
+      const created: HvaYearWorkbook = {
+        year: yr,
+        updatedAt: new Date().toISOString().slice(0, 10),
+        categories: clonedCategories,
+        signatories: sourceWb.signatories.map((s) => ({ ...s })),
+      };
+      setWorkbooks((prev) => ({ ...prev, [yr]: created }));
+      setActiveYear(yr);
+      setAddYearModalOpen(false);
+      setToastMessage(`Workbook HVA Tahun ${yr} berhasil dibuat.`);
+    };
+
+    const handleResetOfficial2026 = () => {
+      setWorkbooks((prev) => ({
+        ...prev,
+        2026: createOfficialHva2026Workbook(2026),
+      }));
+      setConfirmReset2026(false);
+      setToastMessage('Data HVA 2026 dipulihkan ke dokumen resmi MHKN.');
+    };
+
+    const handleJumpToFms = (fmsId: HvaFmsId) => {
+      setSelectedFmsId(fmsId);
+      setSearchQuery('');
+      setRiskFilter('ALL');
+      setActiveSubTab('tables');
+    };
+
+    const handleExportReport = (scopeOverride?: 'all' | HvaFmsId) => {
+      const targetScope =
+        scopeOverride ?? (activeSubTab === 'tables' ? selectedFmsId : 'all');
+      const report = buildOfficialHvaWorkbookReport(
+        currentWorkbook,
+        targetScope,
+        user.name
+      );
+      onOpenPrintReport(report);
+    };
+
+    const handleStartEditSignatories = () => {
+      setSignatoriesDraft(currentWorkbook.signatories.map((s) => ({ ...s })));
+      setEditingSignatories(true);
+    };
+
+    const handleSaveSignatories = () => {
+      updateActiveWorkbook((wb) => ({
+        ...wb,
+        signatories: signatoriesDraft.map((s) => ({
+          roleLabel: s.roleLabel.trim() || 'Pejabat',
+          name: s.name.trim() || '-',
+          title: s.title.trim() || '-',
+        })),
+      }));
+      setEditingSignatories(false);
+      setToastMessage('Lembar pengesahan HVA berhasil diperbarui.');
+    };
+
+    // Imperative handle for EmergencyDisasterWorkspace top action buttons
+    useImperativeHandle(
+      ref,
+      () => ({
+        openCreateModal: (defaultScope?: HvaScope) => {
+          const defaultFms: HvaFmsId =
+            defaultScope === 'Eksternal' ? 'fms11' : selectedFmsId;
+          openAddEventModalFor(defaultFms);
+        },
+        openExportReport: () => handleExportReport(),
+      }),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [currentWorkbook, activeSubTab, selectedFmsId, user.name]
+    );
+
+    // Live risk preview inside Add Event modal
+    const draftPreviewPct = useMemo(() => {
+      const fakeRow: HvaEventRow = {
+        id: 'draft',
+        event: eventDraft.event,
+        probability: eventDraft.probability,
+        humanImpact: eventDraft.humanImpact,
+        propertyImpact: eventDraft.propertyImpact,
+        businessImpact: eventDraft.businessImpact,
+        preparedness: eventDraft.preparedness,
+        internalResponse: eventDraft.internalResponse,
+        externalResponse: eventDraft.externalResponse,
+      };
+      return computeHvaEventRiskPct(fakeRow);
+    }, [eventDraft]);
+
+    const draftPreviewTier = getHvaRiskTier(draftPreviewPct);
+
+    const chartAxisStroke = isDark ? '#94A3B8' : '#475569';
+    const chartGridStroke = isDark ? '#1E293B' : '#E2E8F0';
 
     return (
-      <div className="space-y-4">
-        {/* Banner + Internal/External Scope Cards */}
+      <div className="space-y-5">
+        {/* Top HVA Workbook Control Header */}
         <div
-          className={`rounded-xl border px-5 py-4 space-y-3.5 ${
+          className={`rounded-xl border p-4 sm:p-5 ${
             isDark
-              ? 'bg-[#0F2440] border-sky-800/70 text-slate-100'
-              : 'bg-[#EFF6FC] border-[#B8D4EE] text-[#003B73]'
+              ? 'border-slate-800 bg-slate-900'
+              : 'border-slate-200 bg-white'
           }`}
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
-              <Activity className="w-4 h-4 shrink-0" />
-              <span>Identifikasi Risiko Bencana Internal &amp; Eksternal — Formulir &amp; Matriks HVA</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={openExportReport}
-                className={`min-h-[38px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                  isDark
-                    ? 'border-sky-700 bg-slate-900 text-sky-200 hover:bg-slate-800'
-                    : 'border-[#B8D4EE] bg-white text-[#0054A6] hover:bg-sky-50'
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2
+                  className={`text-lg font-bold tracking-tight sm:text-xl ${
+                    isDark ? 'text-slate-100' : 'text-slate-900'
+                  }`}
+                >
+                  Hazard Vulnerability Assessment (HVA) {activeYear}
+                </h2>
+                <span
+                  className={`text-xs font-medium ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  · JCI 7th Edition (FMS 5 – FMS 12)
+                </span>
+              </div>
+              <p
+                className={`mt-1 text-xs sm:text-sm ${
+                  isDark ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                <FileDown className="w-3.5 h-3.5" />
-                <span>Export Matriks HVA</span>
-              </button>
+                Tabel penilaian interaktif, diagram batang otomatis, peringkat 3 risiko
+                tertinggi per FMS, panduan skoring, dan pemetaan standar JCI Mayapada
+                Hospital Kuningan.
+              </p>
+            </div>
+
+            {/* Right Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="hva-year-select"
+                  className={`text-xs font-medium ${
+                    isDark ? 'text-slate-400' : 'text-slate-600'
+                  }`}
+                >
+                  Tahun:
+                </label>
+                <select
+                  id="hva-year-select"
+                  value={activeYear}
+                  onChange={(e) => {
+                    setActiveYear(Number(e.target.value));
+                    setConfirmReset2026(false);
+                  }}
+                  className={`h-9 rounded-lg border px-2.5 text-xs font-semibold font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                    isDark
+                      ? 'border-slate-700 bg-slate-800 text-slate-100'
+                      : 'border-slate-300 bg-white text-slate-900'
+                  }`}
+                >
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <button
                 type="button"
-                onClick={() => openCreateModal()}
-                className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                onClick={handleOpenAddYearModal}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
               >
-                <Plus className="w-4 h-4" />
-                <span>Input Analisis HVA</span>
+                <CopyPlus className="h-3.5 w-3.5" />
+                Tahun Baru
+              </button>
+
+              {activeYear === 2026 &&
+                (!confirmReset2026 ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset2026(true)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                    title="Kembalikan nilai HVA 2026 sesuai dokumen resmi"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset 2026
+                  </button>
+                ) : (
+                  <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-2.5 text-xs dark:border-amber-700 dark:bg-amber-950/50">
+                    <span className="font-medium text-amber-900 dark:text-amber-200">
+                      Reset ke resmi?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleResetOfficial2026}
+                      className="rounded bg-amber-600 px-2 py-0.5 font-semibold text-white hover:bg-amber-700"
+                    >
+                      Ya
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset2026(false)}
+                      className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-amber-100 dark:text-slate-300 dark:hover:bg-amber-900/50"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ))}
+
+              <button
+                type="button"
+                onClick={() => openAddEventModalFor(selectedFmsId)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Peristiwa
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleExportReport()}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                  isDark
+                    ? 'border-emerald-800/70 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-950/70'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                }`}
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                Export Laporan
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <button
-              type="button"
-              onClick={() => setScopeFilter((prev) => (prev === 'Internal' ? 'ALL' : 'Internal'))}
-              className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                scopeFilter === 'Internal'
-                  ? 'bg-[#0054A6] text-white border-[#0054A6]'
-                  : isDark
-                    ? 'bg-[#0C1A2E] border-slate-800 text-slate-100 hover:border-sky-500/60'
-                    : 'bg-white border-[#DCE7F3] text-slate-900 hover:border-[#0054A6]/60'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <Building2
-                    className={`w-4 h-4 shrink-0 ${
-                      scopeFilter === 'Internal' ? 'text-emerald-300' : 'text-[#0054A6] dark:text-sky-400'
-                    }`}
-                  />
-                  <span>Risiko Bencana Internal</span>
-                </span>
-                <span
-                  className={`font-mono text-xs font-bold tabular-nums ${
-                    scopeFilter === 'Internal' ? 'text-emerald-200' : 'text-[#00A651] dark:text-emerald-400'
-                  }`}
-                >
-                  {summary.internalCount} Bahaya
-                </span>
-              </div>
-              <p
-                className={`text-[11px] mt-1.5 leading-relaxed ${
-                  scopeFilter === 'Internal' ? 'text-sky-100/90' : subtleText
-                }`}
+          {toastMessage && (
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span>{toastMessage}</span>
+              <button
+                type="button"
+                onClick={() => setToastMessage(null)}
+                className="ml-2 text-emerald-700 hover:text-emerald-900 dark:text-emerald-300"
+                aria-label="Tutup notifikasi"
               >
-                Kegagalan utilitas listrik/air/gas medis, kebakaran internal, tumpahan Hazmat/B3, dan gangguan SIMRS.
-              </p>
-            </button>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() => setScopeFilter((prev) => (prev === 'Eksternal' ? 'ALL' : 'Eksternal'))}
-              className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                scopeFilter === 'Eksternal'
-                  ? 'bg-[#0054A6] text-white border-[#0054A6]'
-                  : isDark
-                    ? 'bg-[#0C1A2E] border-slate-800 text-slate-100 hover:border-sky-500/60'
-                    : 'bg-white border-[#DCE7F3] text-slate-900 hover:border-[#0054A6]/60'
+          {/* 4 Executive KPI Metrics */}
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div
+              className={`rounded-lg border p-3.5 ${
+                isDark
+                  ? 'border-slate-800 bg-slate-950/50'
+                  : 'border-slate-200 bg-slate-50/70'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <Globe
-                    className={`w-4 h-4 shrink-0 ${
-                      scopeFilter === 'Eksternal' ? 'text-emerald-300' : 'text-[#0054A6] dark:text-sky-400'
-                    }`}
-                  />
-                  <span>Risiko Bencana Eksternal</span>
+              <p
+                className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                Hazard Specific Relative Risk
+              </p>
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold tabular-nums text-[#0054A6] dark:text-sky-400">
+                  {summary.totalRelativeRiskPct}%
                 </span>
                 <span
-                  className={`font-mono text-xs font-bold tabular-nums ${
-                    scopeFilter === 'Eksternal' ? 'text-emerald-200' : 'text-[#00A651] dark:text-emerald-400'
+                  className={`font-mono text-xs tabular-nums ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
                   }`}
                 >
-                  {summary.externalCount} Bahaya
+                  ({formatDecimal2(summary.totalRelativeRisk)})
                 </span>
               </div>
               <p
-                className={`text-[11px] mt-1.5 leading-relaxed ${
-                  scopeFilter === 'Eksternal' ? 'text-sky-100/90' : subtleText
+                className={`mt-1 text-xs ${
+                  isDark ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                Gempa bumi, banjir ekstrem, wabah/KLB penyakit menular, serta insiden korban massal (MCI).
+                Total 8 program FMS · {summary.totalEvents} peristiwa aktif
               </p>
-            </button>
+            </div>
 
             <div
-              className={`rounded-xl border p-3.5 ${
-                isDark ? 'bg-[#0C1A2E] border-slate-800 text-slate-100' : 'bg-white border-[#DCE7F3] text-slate-900'
+              className={`rounded-lg border p-3.5 ${
+                isDark
+                  ? 'border-slate-800 bg-slate-950/50'
+                  : 'border-slate-200 bg-slate-50/70'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
-                  <span>Prioritas Mitigasi (≥ 40%)</span>
-                </span>
-                <span className="font-mono text-xs font-bold tabular-nums text-rose-600 dark:text-rose-400">
-                  {summary.highRiskCount} Top Risk
-                </span>
-              </div>
-              <p className={`text-[11px] mt-1.5 leading-relaxed ${subtleText}`}>
-                Bahaya dengan Relative Risk tinggi/kritis menjadi dasar skenario Disaster Drill tahunan MHKN.
+              <p
+                className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                Rata-Rata Probability
               </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Filter Bar */}
-        <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 ${cardSurface}`}>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(['ALL', 'Internal', 'Eksternal'] as Array<'ALL' | HvaScope>).map((sc) => {
-              const active = scopeFilter === sc;
-              return (
-                <button
-                  key={sc}
-                  type="button"
-                  onClick={() => setScopeFilter(sc)}
-                  className={`min-h-[34px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-[#0054A6] text-white'
-                      : isDark
-                        ? 'bg-slate-800/80 text-slate-300 hover:bg-slate-800'
-                        : 'bg-[#F3F8FC] text-slate-600 hover:bg-[#E4F0FA] hover:text-[#0054A6]'
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                  {formatDecimal2(summary.totalProbability)}
+                </span>
+                <span
+                  className={`font-mono text-xs tabular-nums ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
                   }`}
                 >
-                  {sc === 'ALL' ? 'Semua Lingkup' : `Bencana ${sc}`}
+                  ({Math.round(summary.totalProbability * 100)}%)
+                </span>
+              </div>
+              <p
+                className={`mt-1 text-xs ${
+                  isDark ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
+                Skala probabilitas 0.00 – 1.00 (FMS 5 – 12)
+              </p>
+            </div>
+
+            <div
+              className={`rounded-lg border p-3.5 ${
+                isDark
+                  ? 'border-slate-800 bg-slate-950/50'
+                  : 'border-slate-200 bg-slate-50/70'
+              }`}
+            >
+              <p
+                className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                Rata-Rata Severity
+              </p>
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold tabular-nums text-red-700 dark:text-red-400">
+                  {formatDecimal2(summary.totalSeverity)}
+                </span>
+                <span
+                  className={`font-mono text-xs tabular-nums ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  ({Math.round(summary.totalSeverity * 100)}%)
+                </span>
+              </div>
+              <p
+                className={`mt-1 text-xs ${
+                  isDark ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
+                Gabungan dampak & kerentanan kesiapsiagaan
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleJumpToFms(summary.highestCategory.fmsId)}
+              className={`rounded-lg border p-3.5 text-left transition-colors ${
+                isDark
+                  ? 'border-slate-800 bg-slate-950/50 hover:border-slate-700'
+                  : 'border-slate-200 bg-slate-50/70 hover:border-slate-300'
+              }`}
+            >
+              <p
+                className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                Prioritas Tertinggi
+              </p>
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
+                  {HVA_FMS_META[summary.highestCategory.fmsId].code}
+                </span>
+                <span className="font-mono text-sm font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                  {summary.highestCategory.relativeRiskPct}%
+                </span>
+              </div>
+              <p
+                className={`mt-1 truncate text-xs ${
+                  isDark ? 'text-slate-400' : 'text-slate-600'
+                }`}
+                title={summary.highestEvent?.event}
+              >
+                Top 1: {summary.highestEvent?.event ?? '-'} (
+                <span className="font-mono tabular-nums font-semibold">
+                  {summary.highestEvent?.riskPct ?? 0}%
+                </span>
+                )
+              </p>
+            </button>
+          </div>
+
+          {/* 5 Sub-Tabs Navigation */}
+          <div
+            className={`mt-5 flex flex-wrap gap-1 border-b ${
+              isDark ? 'border-slate-800' : 'border-slate-200'
+            }`}
+            role="tablist"
+            aria-label="Navigasi Modul HVA"
+          >
+            {(
+              [
+                {
+                  id: 'summary',
+                  label: 'Ringkasan & Diagram Batang',
+                  icon: BarChart3,
+                },
+                {
+                  id: 'tables',
+                  label: 'Tabel Penilaian FMS 5–12',
+                  icon: Table2,
+                },
+                {
+                  id: 'top3',
+                  label: '3 Risiko Tertinggi per FMS',
+                  icon: Trophy,
+                },
+                {
+                  id: 'instructions',
+                  label: 'Instruksi & Rubrik Skor',
+                  icon: BookOpen,
+                },
+                {
+                  id: 'jci',
+                  label: 'Pemetaan JCI & Pengesahan',
+                  icon: GitBranch,
+                },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveSubTab(tab.id)}
+                  className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                    isActive
+                      ? 'border-[#0054A6] text-[#0054A6] dark:border-sky-400 dark:text-sky-400'
+                      : isDark
+                        ? 'border-transparent text-slate-400 hover:text-slate-200'
+                        : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
-
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 lg:ml-auto">
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value as 'ALL' | HvaHazardGroup)}
-              aria-label="Filter kelompok bahaya HVA"
-              className={`h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-            >
-              <option value="ALL">Semua Kelompok Bahaya</option>
-              {HVA_HAZARD_GROUPS.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-
-            <div className="relative flex-1 sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari jenis bahaya, lokasi, mitigasi..."
-                className={`w-full h-9 pl-9 pr-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-              />
-            </div>
-          </div>
         </div>
 
-        {/* HVA Matrix Table */}
-        <div className={`rounded-xl border overflow-hidden ${cardSurface}`}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[980px] text-xs">
-              <thead>
-                <tr
-                  className={`border-b text-[11px] font-semibold uppercase tracking-wide ${
+        {/* ===================================================================== */}
+        {/* SUB-TAB 1: SUMMARY MATRIX & INTEGRATED BAR CHARTS (PAGE 11)           */}
+        {/* ===================================================================== */}
+        {activeSubTab === 'summary' && (
+          <div className="space-y-5">
+            {/* Two Integrated Bar Charts side by side */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              {/* Chart 1: Hazard Specific Relative Risk across 8 FMS */}
+              <div
+                className={`rounded-xl border p-4 sm:p-5 lg:col-span-8 ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-900'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3
+                      className={`text-sm font-bold sm:text-base ${
+                        isDark ? 'text-slate-100' : 'text-slate-900'
+                      }`}
+                    >
+                      Hazard Specific Relative Risk to Mayapada Hospital Kuningan
+                    </h3>
+                    <p
+                      className={`mt-0.5 text-xs ${
+                        isDark ? 'text-slate-400' : 'text-slate-500'
+                      }`}
+                    >
+                      Terintegrasi langsung dengan tabel FMS 5–12. Klik batang untuk
+                      membuka & mengedit tabel kategori terkait.
+                    </p>
+                  </div>
+                  <div
+                    className={`inline-flex shrink-0 rounded-lg border p-0.5 text-[11px] font-semibold ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-800'
+                        : 'border-slate-200 bg-slate-100'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setUseOfficialAxisScale(true)}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${
+                        useOfficialAxisScale
+                          ? 'bg-[#0054A6] text-white'
+                          : isDark
+                            ? 'text-slate-400 hover:text-slate-200'
+                            : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Skala 0–1.00
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUseOfficialAxisScale(false)}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${
+                        !useOfficialAxisScale
+                          ? 'bg-[#0054A6] text-white'
+                          : isDark
+                            ? 'text-slate-400 hover:text-slate-200'
+                            : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Auto-Zoom
+                    </button>
+                  </div>
+                </div>
+
+                <div className="h-80 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={fmsChartData}
+                      margin={{ top: 24, right: 12, left: 0, bottom: 16 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke={chartGridStroke}
+                      />
+                      <XAxis
+                        dataKey="code"
+                        tick={{ fill: chartAxisStroke, fontSize: 11, fontWeight: 600 }}
+                        axisLine={{ stroke: chartGridStroke }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        domain={useOfficialAxisScale ? [0, 1] : [0, 'auto']}
+                        tickFormatter={(v: number) => v.toFixed(2)}
+                        tick={{
+                          fill: chartAxisStroke,
+                          fontSize: 11,
+                          fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                        }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={42}
+                      />
+                      <Tooltip
+                        cursor={{
+                          fill: isDark
+                            ? 'rgba(148, 163, 184, 0.08)'
+                            : 'rgba(15, 23, 42, 0.04)',
+                        }}
+                        content={({ active, payload }) => {
+                          if (!active || !payload?.length) return null;
+                          const d = payload[0].payload as (typeof fmsChartData)[number];
+                          return (
+                            <div
+                              className={`rounded-lg border p-3 text-xs shadow-lg ${
+                                isDark
+                                  ? 'border-slate-700 bg-slate-900/95 text-slate-100'
+                                  : 'border-slate-200 bg-white/95 text-slate-900'
+                              }`}
+                            >
+                              <div className="font-bold">{d.indonesianTitle}</div>
+                              <div
+                                className={`text-[11px] ${
+                                  isDark ? 'text-slate-400' : 'text-slate-500'
+                                }`}
+                              >
+                                {d.shortName} · {d.eventCount} peristiwa
+                              </div>
+                              <div className="mt-2 grid grid-cols-3 gap-2 font-mono tabular-nums">
+                                <div>
+                                  <div className="text-[10px] text-slate-400">Prob</div>
+                                  <div className="font-bold">
+                                    {formatDecimal2(d.probability)}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[10px] text-slate-400">Sev</div>
+                                  <div className="font-bold">
+                                    {formatDecimal2(d.severity)}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[10px] text-slate-400">Risk</div>
+                                  <div className="font-bold text-[#0054A6] dark:text-sky-400">
+                                    {d.relativeRiskPct}% ({formatDecimal2(d.relativeRisk)})
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="mt-2 border-t border-slate-200 pt-1.5 text-[11px] dark:border-slate-700">
+                                <span className="font-semibold">Top 1:</span> {d.topEvent}{' '}
+                                <span className="font-mono font-bold">
+                                  ({d.topEventPct}%)
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Bar
+                        dataKey="relativeRisk"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={48}
+                        className="cursor-pointer"
+                        onClick={(barData) => {
+                          const payload = (
+                            barData as { payload?: { fmsId?: HvaFmsId } }
+                          )?.payload;
+                          if (payload?.fmsId) {
+                            handleJumpToFms(payload.fmsId);
+                          }
+                        }}
+                      >
+                        {fmsChartData.map((entry) => (
+                          <Cell key={entry.fmsId} fill={entry.color} />
+                        ))}
+                        <LabelList
+                          dataKey="relativeRisk"
+                          position="top"
+                          formatter={(val: unknown) =>
+                            typeof val === 'number' ? val.toFixed(2) : String(val ?? '')
+                          }
+                          style={{
+                            fill: isDark ? '#E2E8F0' : '#0F172A',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                          }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Compact Legend */}
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                  {fmsChartData.map((item) => (
+                    <button
+                      key={item.fmsId}
+                      type="button"
+                      onClick={() => handleJumpToFms(item.fmsId)}
+                      className={`inline-flex items-center gap-1.5 transition-colors hover:underline ${
+                        isDark ? 'text-slate-300' : 'text-slate-700'
+                      }`}
+                    >
+                      <span
+                        className="inline-block h-2.5 w-2.5 rounded-sm"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="font-semibold">{item.code}</span>
+                      <span
+                        className={isDark ? 'text-slate-400' : 'text-slate-500'}
+                      >
+                        {item.shortName}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Chart 2: Probability & Severity of Hazards to Medical Center */}
+              <div
+                className={`rounded-xl border p-4 sm:p-5 lg:col-span-4 ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-900'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <div className="mb-4">
+                  <h3
+                    className={`text-sm font-bold sm:text-base ${
+                      isDark ? 'text-slate-100' : 'text-slate-900'
+                    }`}
+                  >
+                    Probability and Severity of Hazards to Medical Center
+                  </h3>
+                  <p
+                    className={`mt-0.5 text-xs ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    Perbandingan rata-rata probabilitas dan keparahan seluruh FMS.
+                  </p>
+                </div>
+
+                <div className="h-80 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={probSevChartData}
+                      margin={{ top: 24, right: 16, left: 0, bottom: 16 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke={chartGridStroke}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fill: chartAxisStroke, fontSize: 12, fontWeight: 600 }}
+                        axisLine={{ stroke: chartGridStroke }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        domain={[0, 1]}
+                        tickFormatter={(v: number) => v.toFixed(2)}
+                        tick={{
+                          fill: chartAxisStroke,
+                          fontSize: 11,
+                          fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                        }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={42}
+                      />
+                      <Tooltip
+                        cursor={{
+                          fill: isDark
+                            ? 'rgba(148, 163, 184, 0.08)'
+                            : 'rgba(15, 23, 42, 0.04)',
+                        }}
+                        content={({ active, payload }) => {
+                          if (!active || !payload?.length) return null;
+                          const d = payload[0]
+                            .payload as (typeof probSevChartData)[number];
+                          return (
+                            <div
+                              className={`rounded-lg border p-3 text-xs shadow-lg ${
+                                isDark
+                                  ? 'border-slate-700 bg-slate-900/95 text-slate-100'
+                                  : 'border-slate-200 bg-white/95 text-slate-900'
+                              }`}
+                            >
+                              <div className="font-bold">{d.name}</div>
+                              <div className="mt-1 font-mono text-sm font-bold tabular-nums">
+                                {formatDecimal2(d.value)} ({d.pct}%)
+                              </div>
+                              <div
+                                className={`mt-1 text-[11px] ${
+                                  isDark ? 'text-slate-400' : 'text-slate-500'
+                                }`}
+                              >
+                                {d.description}
+                              </div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={68}>
+                        {probSevChartData.map((entry) => (
+                          <Cell key={entry.key} fill={entry.color} />
+                        ))}
+                        <LabelList
+                          dataKey="value"
+                          position="top"
+                          formatter={(val: unknown) =>
+                            typeof val === 'number' ? val.toFixed(2) : String(val ?? '')
+                          }
+                          style={{
+                            fill: isDark ? '#E2E8F0' : '#0F172A',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                          }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div
+                  className={`mt-3 flex items-center justify-between border-t pt-3 text-xs ${
                     isDark
-                      ? 'bg-slate-900/70 border-slate-800 text-slate-300'
-                      : 'bg-[#F4F9FD] border-[#DCE7F3] text-[#003B73]'
+                      ? 'border-slate-800 text-slate-400'
+                      : 'border-slate-100 text-slate-600'
                   }`}
                 >
-                  <th className="py-3 px-4">Kode</th>
-                  <th className="py-3 px-3">Lingkup</th>
-                  <th className="py-3 px-3">Jenis Bahaya &amp; Kelompok</th>
-                  <th className="py-3 px-3 text-center">Prob</th>
-                  <th className="py-3 px-3 text-center">Dampak (M/P/L)</th>
-                  <th className="py-3 px-3 text-center">Kesiapan (P/I/E)</th>
-                  <th className="py-3 px-3 text-center">Relative Risk</th>
-                  <th className="py-3 px-3">Status</th>
-                  <th className="py-3 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-[#EDF3F9]'}>
-                {filteredRecords.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-10 px-4 text-center">
-                      <p className={`text-sm font-medium ${subtleText}`}>
-                        Belum ada data analisis HVA sesuai filter.
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRecords.map((rec) => {
-                    const recScope = resolveHvaScope(rec);
-                    const recGroup = resolveHvaHazardGroup(rec);
-                    const recScores = extractHvaScoresFromRecord(rec);
-                    const hasEncodedChecklist =
-                      rec.checklist?.some((c) => c.id === 'hva-prob') ?? false;
-                    const riskPct =
-                      typeof rec.numericValue === 'number'
-                        ? rec.numericValue
-                        : hasEncodedChecklist
-                          ? computeHvaRelativeRisk(recScores).relativeRiskPct
-                          : null;
+                  <span>Rumus Risiko Relatif</span>
+                  <span className="font-mono font-bold tabular-nums text-[#0054A6] dark:text-sky-400">
+                    {formatDecimal2(summary.totalProbability)} ×{' '}
+                    {formatDecimal2(summary.totalSeverity)} ={' '}
+                    {formatDecimal2(summary.totalRelativeRisk)} (
+                    {summary.totalRelativeRiskPct}%)
+                  </span>
+                </div>
+              </div>
+            </div>
 
-                    return (
-                      <tr
-                        key={rec.id}
-                        className={isDark ? 'hover:bg-slate-800/40' : 'hover:bg-[#F7FBFF]'}
-                      >
-                        <td className="py-3 px-4 font-mono font-semibold text-[#0054A6] dark:text-sky-300 whitespace-nowrap">
-                          {rec.code}
-                        </td>
-                        <td className="py-3 px-3 font-semibold whitespace-nowrap text-[#0054A6] dark:text-sky-300">
-                          {recScope}
-                        </td>
-                        <td className="py-3 px-3">
-                          <div className="font-semibold">{rec.title}</div>
-                          <div className={`text-[11px] mt-0.5 ${subtleText}`}>
-                            {recGroup} · {rec.location}
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 text-center font-mono font-semibold tabular-nums">
-                          {hasEncodedChecklist ? `${recScores.probability}/3` : '-'}
-                        </td>
-                        <td className="py-3 px-3 text-center font-mono tabular-nums">
-                          {hasEncodedChecklist
-                            ? `${recScores.humanImpact} / ${recScores.propertyImpact} / ${recScores.businessImpact}`
-                            : '-'}
-                        </td>
-                        <td className="py-3 px-3 text-center font-mono tabular-nums">
-                          {hasEncodedChecklist
-                            ? `${recScores.preparedness} / ${recScores.internalResponse} / ${recScores.externalResponse}`
-                            : '-'}
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <div
-                            className={`font-mono font-bold tabular-nums ${
-                              (riskPct ?? 0) >= 60 || rec.riskLevel === 'Kritis'
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : (riskPct ?? 0) >= 40 || rec.riskLevel === 'Tinggi'
-                                  ? 'text-amber-600 dark:text-amber-300'
-                                  : 'text-[#00A651] dark:text-emerald-400'
-                            }`}
-                          >
-                            {riskPct !== null ? `${riskPct}%` : '-'} · {rec.riskLevel || 'Sedang'}
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 whitespace-nowrap font-semibold">
-                          <span
-                            className={
-                              rec.status === 'Sesuai' || rec.status === 'Selesai'
-                                ? 'text-[#00A651] dark:text-emerald-400'
-                                : 'text-amber-600 dark:text-amber-300'
-                            }
-                          >
-                            {rec.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setInspectRecord(rec);
-                                setVerifyNote(rec.verificationNote ?? '');
-                              }}
-                              className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                                isDark
-                                  ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
-                                  : 'border-[#CBDCEB] text-[#0054A6] hover:bg-[#EFF6FC]'
-                              }`}
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>Detail</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onOpenPrintReport(buildSingleHvaReport(rec, user.name))}
-                              aria-label={`Export HVA ${rec.code}`}
-                              className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
-                                isDark
-                                  ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
-                                  : 'border-[#CBDCEB] text-[#00A651] hover:bg-emerald-50'
-                              }`}
-                            >
-                              <FileDown className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* CREATE HVA FORM MODAL */}
-        {formOpen && (
-          <div
-            className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Input Analisis HVA"
-          >
-            <div className={`rounded-2xl border w-full max-w-2xl shadow-2xl my-auto overflow-hidden ${cardSurface}`}>
+            {/* Summary Matrix Table (Page 11 Bottom Table) */}
+            <div
+              className={`rounded-xl border ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
               <div
-                className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${
-                  isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
+                className={`flex flex-col gap-2 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+                  isDark ? 'border-slate-800' : 'border-slate-200'
                 }`}
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-                    Hazard Vulnerability Analysis (HVA) · Internal &amp; Eksternal
+                  <h3
+                    className={`text-sm font-bold sm:text-base ${
+                      isDark ? 'text-slate-100' : 'text-slate-900'
+                    }`}
+                  >
+                    Summary of Mayapada Hospital Kuningan Hazards Analysis ({activeYear})
+                  </h3>
+                  <p
+                    className={`text-xs ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    Klik kode FMS pada header tabel untuk membuka dan mengedit skor
+                    peristiwa di kategori tersebut.
                   </p>
-                  <h3 className="font-display font-bold text-lg">Input Identifikasi Risiko Bencana</h3>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setFormOpen(false)}
-                  aria-label="Tutup modal"
-                  className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  onClick={() => handleExportReport('all')}
+                  className={`inline-flex items-center gap-1.5 self-start rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors sm:self-auto ${
+                    isDark
+                      ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
                 >
-                  <X className="w-4 h-4" />
+                  <FileDown className="h-3.5 w-3.5" />
+                  Export Ringkasan
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
-                {formError && (
-                  <div className="text-xs font-medium text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3.5 py-2.5 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>{formError}</span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold mb-1.5">Lingkup Bencana *</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(['Internal', 'Eksternal'] as HvaScope[]).map((sc) => (
-                        <button
-                          key={sc}
-                          type="button"
-                          onClick={() => setScope(sc)}
-                          className={`h-9 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
-                            scope === sc
-                              ? 'bg-[#0054A6] text-white border-[#0054A6]'
-                              : isDark
-                                ? 'bg-slate-900 border-slate-700 text-slate-300'
-                                : 'bg-white border-[#CBDCEB] text-slate-700 hover:border-[#0054A6]'
-                          }`}
-                        >
-                          Bencana {sc}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1.5">Kelompok Bahaya *</label>
-                    <select
-                      value={hazardGroup}
-                      onChange={(e) => setHazardGroup(e.target.value as HvaHazardGroup)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] border-collapse text-xs">
+                  <thead>
+                    <tr
+                      className={
+                        isDark
+                          ? 'border-b border-slate-800 bg-slate-950/60 text-slate-300'
+                          : 'border-b border-slate-200 bg-slate-50 text-slate-700'
+                      }
                     >
-                      {HVA_HAZARD_GROUPS.map((g) => (
-                        <option key={g} value={g}>
-                          {g}
-                        </option>
+                      <th className="px-4 py-3 text-left font-bold">
+                        Indikator Analisis
+                      </th>
+                      {HVA_FMS_ORDER.map((id) => {
+                        const meta = HVA_FMS_META[id];
+                        return (
+                          <th key={id} className="px-2.5 py-3 text-center font-bold">
+                            <button
+                              type="button"
+                              onClick={() => handleJumpToFms(id)}
+                              className="group inline-flex flex-col items-center gap-0.5 transition-colors hover:text-[#0054A6] dark:hover:text-sky-400"
+                              title={`Buka tabel ${meta.indonesianTitle}`}
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                <span
+                                  className="h-2 w-2 rounded-sm"
+                                  style={{ backgroundColor: meta.chartColor }}
+                                />
+                                <span>{meta.code}</span>
+                              </span>
+                              <span
+                                className={`text-[10px] font-normal ${
+                                  isDark ? 'text-slate-400' : 'text-slate-500'
+                                }`}
+                              >
+                                {meta.shortName.split(' ')[0]}
+                              </span>
+                            </button>
+                          </th>
+                        );
+                      })}
+                      <th className="bg-[#0054A6]/10 px-3.5 py-3 text-center font-bold text-[#0054A6] dark:bg-sky-950/40 dark:text-sky-300">
+                        Total for FMS
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    className={`divide-y ${
+                      isDark ? 'divide-slate-800' : 'divide-slate-200'
+                    }`}
+                  >
+                    <tr>
+                      <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-200">
+                        Probability
+                      </td>
+                      {HVA_FMS_ORDER.map((id) => (
+                        <td
+                          key={id}
+                          className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300"
+                        >
+                          {formatDecimal2(summary.byCategory[id].avgProbability)}
+                        </td>
                       ))}
+                      <td className="bg-[#0054A6]/5 px-3.5 py-3 text-center font-mono font-bold tabular-nums text-slate-900 dark:bg-sky-950/20 dark:text-slate-100">
+                        {formatDecimal2(summary.totalProbability)}
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-200">
+                        Severity
+                      </td>
+                      {HVA_FMS_ORDER.map((id) => (
+                        <td
+                          key={id}
+                          className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300"
+                        >
+                          {formatDecimal2(summary.byCategory[id].avgSeverity)}
+                        </td>
+                      ))}
+                      <td className="bg-[#0054A6]/5 px-3.5 py-3 text-center font-mono font-bold tabular-nums text-slate-900 dark:bg-sky-950/20 dark:text-slate-100">
+                        {formatDecimal2(summary.totalSeverity)}
+                      </td>
+                    </tr>
+
+                    <tr
+                      className={
+                        isDark ? 'bg-slate-800/40' : 'bg-slate-50/80'
+                      }
+                    >
+                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-slate-100">
+                        Hazard Specific Relative Risk
+                      </td>
+                      {HVA_FMS_ORDER.map((id) => {
+                        const st = summary.byCategory[id];
+                        const isMax = id === summary.highestCategory.fmsId;
+                        return (
+                          <td
+                            key={id}
+                            className={`px-2.5 py-3 text-center font-mono tabular-nums ${
+                              isMax
+                                ? 'font-bold text-red-600 dark:text-red-400'
+                                : 'font-semibold text-slate-900 dark:text-slate-100'
+                            }`}
+                          >
+                            <div>{formatDecimal2(st.relativeRisk)}</div>
+                            <div
+                              className={`text-[10px] ${
+                                isMax
+                                  ? 'text-red-600 dark:text-red-400'
+                                  : isDark
+                                    ? 'text-slate-400'
+                                    : 'text-slate-500'
+                              }`}
+                            >
+                              {st.relativeRiskPct}%
+                            </div>
+                          </td>
+                        );
+                      })}
+                      <td className="bg-[#0054A6]/10 px-3.5 py-3 text-center font-mono font-bold tabular-nums text-[#0054A6] dark:bg-sky-950/40 dark:text-sky-300">
+                        <div>{formatDecimal2(summary.totalRelativeRisk)}</div>
+                        <div className="text-[10px]">
+                          {summary.totalRelativeRiskPct}%
+                        </div>
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                        Jumlah Peristiwa Dinilai
+                      </td>
+                      {HVA_FMS_ORDER.map((id) => (
+                        <td
+                          key={id}
+                          className="px-2.5 py-2.5 text-center font-mono tabular-nums text-slate-500 dark:text-slate-400"
+                        >
+                          {summary.byCategory[id].eventCount}
+                        </td>
+                      ))}
+                      <td className="bg-[#0054A6]/5 px-3.5 py-2.5 text-center font-mono font-semibold tabular-nums text-slate-700 dark:bg-sky-950/20 dark:text-slate-300">
+                        {summary.totalEvents}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* SUB-TAB 2: EDITABLE FMS 5 - FMS 12 ASSESSMENT TABLES (PAGES 3-10)     */}
+        {/* ===================================================================== */}
+        {activeSubTab === 'tables' && (
+          <div className="space-y-4">
+            {/* 8 FMS Category Selector Grid */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+              {HVA_FMS_ORDER.map((id) => {
+                const meta = HVA_FMS_META[id];
+                const st = summary.byCategory[id];
+                const selected = id === selectedFmsId;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedFmsId(id);
+                      setEditingRowId(null);
+                      setConfirmDeleteId(null);
+                    }}
+                    className={`flex flex-col justify-between rounded-lg border p-2.5 text-left transition-colors ${
+                      selected
+                        ? 'border-[#0054A6] bg-[#0054A6]/8 dark:border-sky-400 dark:bg-sky-950/40'
+                        : isDark
+                          ? 'border-slate-800 bg-slate-900 hover:border-slate-700'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                          style={{ backgroundColor: meta.chartColor }}
+                        />
+                        {meta.code}
+                      </span>
+                      <span
+                        className={`font-mono text-xs font-bold tabular-nums ${
+                          st.relativeRiskPct >= 30
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-[#0054A6] dark:text-sky-400'
+                        }`}
+                      >
+                        {st.relativeRiskPct}%
+                      </span>
+                    </div>
+                    <div
+                      className={`mt-1 truncate text-[11px] ${
+                        isDark ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                      title={meta.indonesianTitle}
+                    >
+                      {meta.shortName}
+                    </div>
+                    <div
+                      className={`mt-1 font-mono text-[10px] tabular-nums ${
+                        isDark ? 'text-slate-500' : 'text-slate-400'
+                      }`}
+                    >
+                      {st.eventCount} peristiwa
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active FMS Editable Sheet Card */}
+            <div
+              className={`rounded-xl border ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              {/* Sheet Title & Filter Toolbar */}
+              <div
+                className={`border-b p-4 sm:p-5 ${
+                  isDark ? 'border-slate-800' : 'border-slate-200'
+                }`}
+              >
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="inline-block h-3 w-3 rounded-sm"
+                        style={{ backgroundColor: activeFmsMeta.chartColor }}
+                      />
+                      <h3
+                        className={`text-sm font-bold sm:text-base ${
+                          isDark ? 'text-slate-100' : 'text-slate-900'
+                        }`}
+                      >
+                        {activeFmsMeta.sheetSubtitle}
+                      </h3>
+                    </div>
+                    <p
+                      className={`mt-1 text-xs ${
+                        isDark ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      <span className="font-semibold">Sumber Data Kemungkinan:</span>{' '}
+                      {activeFmsMeta.probabilitySource}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openAddEventModalFor(selectedFmsId)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Tambah ke {activeFmsMeta.code}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExportReport(selectedFmsId)}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                        isDark
+                          ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <FileDown className="h-3.5 w-3.5" />
+                      Export {activeFmsMeta.code}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Search & Risk Tier Filter */}
+                <div className="mt-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="relative flex-1 sm:max-w-sm">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={`Cari peristiwa di ${activeFmsMeta.code}...`}
+                      className={`h-8 w-full rounded-lg border pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                        isDark
+                          ? 'border-slate-700 bg-slate-950 text-slate-100 placeholder:text-slate-500'
+                          : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+                      Filter Risiko:
+                    </span>
+                    <select
+                      value={riskFilter}
+                      onChange={(e) => setRiskFilter(e.target.value as RiskTierFilter)}
+                      className={`h-8 rounded-lg border px-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                        isDark
+                          ? 'border-slate-700 bg-slate-950 text-slate-200'
+                          : 'border-slate-300 bg-white text-slate-800'
+                      }`}
+                    >
+                      <option value="ALL">Semua Tingkat ({activeFmsRows.length})</option>
+                      <option value="KRITIS">Kritis (≥ 60%)</option>
+                      <option value="TINGGI">Tinggi (30% – 59%)</option>
+                      <option value="SEDANG">Sedang (15% – 29%)</option>
+                      <option value="RENDAH">Rendah (&lt; 15%)</option>
                     </select>
                   </div>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Jenis Bahaya / Bencana *</label>
-                    <input
-                      type="text"
-                      required
-                      value={hazardTitle}
-                      onChange={(e) => setHazardTitle(e.target.value)}
-                      placeholder="Contoh: Gempa Bumi / Gangguan Gas Medis O2 / Wabah"
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Area / Lokasi Terdampak *</label>
-                    <input
-                      type="text"
-                      list="hva-locs-list"
-                      required
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    />
-                    <datalist id="hva-locs-list">
-                      {DISASTER_LOCATIONS.map((loc) => (
-                        <option key={loc} value={loc} />
-                      ))}
-                    </datalist>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Tanggal Kajian HVA *</label>
-                    <input
-                      type="date"
-                      required
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">PIC Penyusun</label>
-                    <input
-                      type="text"
-                      value={pic}
-                      onChange={(e) => setPic(e.target.value)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    />
-                  </div>
-                </div>
-
-                {/* Live HVA Scoring Matrix (0–3) */}
-                <div
-                  className={`rounded-xl border p-4 space-y-3 ${
-                    isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-[#F8FBFE] border-[#DCE7F3]'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
-                    <div>
-                      <p className="text-xs font-bold text-[#0054A6] dark:text-sky-300">
-                        Skoring Matriks HVA (Skala 0 – 3)
-                      </p>
-                      <p className={`text-[11px] ${subtleText}`}>
-                        Relative Risk dihitung otomatis sesuai formula HVA rumah sakit.
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                        Hasil Relative Risk
-                      </span>
-                      <span
-                        className={`font-mono text-lg font-bold tabular-nums ${
-                          liveCalc.relativeRiskPct >= 60
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : liveCalc.relativeRiskPct >= 40
-                              ? 'text-amber-600 dark:text-amber-300'
-                              : 'text-[#00A651] dark:text-emerald-400'
-                        }`}
+              {/* Editable Kaiser Permanente Matrix Table */}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[980px] border-collapse text-xs">
+                  <thead>
+                    {/* Top Grouped Header Row */}
+                    <tr
+                      className={
+                        isDark
+                          ? 'border-b border-slate-800 bg-slate-950 text-slate-200'
+                          : 'border-b border-slate-200 bg-slate-100/90 text-slate-800'
+                      }
+                    >
+                      <th
+                        rowSpan={2}
+                        className="w-10 border-r border-slate-200 px-2 py-2.5 text-center font-bold dark:border-slate-800"
                       >
-                        {liveCalc.relativeRiskPct}% ({liveCalc.riskLevel})
-                      </span>
-                    </div>
-                  </div>
+                        NO
+                      </th>
+                      <th
+                        rowSpan={2}
+                        className="min-w-[260px] border-r border-slate-200 px-3 py-2.5 text-left font-bold dark:border-slate-800"
+                      >
+                        PERISTIWA / HAZARD
+                      </th>
+                      <th className="border-r border-slate-200 px-2 py-2 text-center font-bold dark:border-slate-800">
+                        KEMUNGKINAN
+                      </th>
+                      <th
+                        colSpan={3}
+                        className="border-r border-slate-200 bg-amber-50/70 px-2 py-2 text-center font-bold text-amber-900 dark:border-slate-800 dark:bg-amber-950/30 dark:text-amber-300"
+                      >
+                        TINGKAT KEPARAHAN (DAMPAK)
+                      </th>
+                      <th
+                        colSpan={3}
+                        className="border-r border-slate-200 bg-sky-50/70 px-2 py-2 text-center font-bold text-[#0054A6] dark:border-slate-800 dark:bg-sky-950/30 dark:text-sky-300"
+                      >
+                        KESIAPSIAGAAN & MITIGASI
+                      </th>
+                      <th
+                        rowSpan={2}
+                        className="w-28 border-r border-slate-200 px-2.5 py-2.5 text-center font-bold dark:border-slate-800"
+                      >
+                        RISIKO
+                      </th>
+                      <th rowSpan={2} className="w-20 px-2 py-2.5 text-center font-bold">
+                        AKSI
+                      </th>
+                    </tr>
+                    {/* Second Header Row */}
+                    <tr
+                      className={
+                        isDark
+                          ? 'border-b border-slate-700 bg-slate-900/90 text-[11px] text-slate-400'
+                          : 'border-b border-slate-300 bg-slate-50 text-[11px] text-slate-600'
+                      }
+                    >
+                      <th
+                        className="border-r border-slate-200 px-2 py-2 text-center font-semibold dark:border-slate-800"
+                        title="0 = Tidak Terdata, 1 = Rendah, 2 = Sedang, 3 = Tinggi"
+                      >
+                        Prob (0–3)
+                      </th>
+                      <th
+                        className="border-r border-slate-200 px-2 py-2 text-center font-semibold dark:border-slate-800"
+                        title="Dampak terhadap Manusia (0–3)"
+                      >
+                        Manusia
+                      </th>
+                      <th
+                        className="border-r border-slate-200 px-2 py-2 text-center font-semibold dark:border-slate-800"
+                        title="Dampak terhadap Peralatan / Properti (0–3)"
+                      >
+                        Peralatan
+                      </th>
+                      <th
+                        className="border-r border-slate-200 px-2 py-2 text-center font-semibold dark:border-slate-800"
+                        title="Dampak terhadap Bisnis / Layanan RS (0–3)"
+                      >
+                        Bisnis
+                      </th>
+                      <th
+                        className="border-r border-slate-200 px-2 py-2 text-center font-semibold dark:border-slate-800"
+                        title="0 = Tinggi (Optimal), 1 = Sedang, 2 = Rendah, 3 = Tidak Pernah"
+                      >
+                        Kesiapan
+                      </th>
+                      <th
+                        className="border-r border-slate-200 px-2 py-2 text-center font-semibold dark:border-slate-800"
+                        title="Tanggap Internal: 0 = Optimal, 3 = Tidak Pernah"
+                      >
+                        Internal
+                      </th>
+                      <th
+                        className="border-r border-slate-200 px-2 py-2 text-center font-semibold dark:border-slate-800"
+                        title="Tanggap Eksternal: 0 = Optimal, 3 = Tidak Pernah"
+                      >
+                        Eksternal
+                      </th>
+                    </tr>
+                  </thead>
 
-                  <div className="space-y-2.5">
-                    {HVA_SCORE_FACTORS.map((factor) => {
-                      const val = scores[factor.key];
-                      return (
-                        <div
-                          key={factor.key}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  <tbody
+                    className={`divide-y ${
+                      isDark ? 'divide-slate-800' : 'divide-slate-200'
+                    }`}
+                  >
+                    {filteredFmsRows.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={11}
+                          className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400"
                         >
-                          <div>
-                            <p className="text-xs font-semibold">{factor.label}</p>
-                            <p className={`text-[11px] ${subtleText}`}>{factor.scaleHint}</p>
-                          </div>
-                          <div className="inline-flex items-center gap-1 shrink-0">
-                            {[0, 1, 2, 3].map((n) => (
-                              <button
-                                key={n}
-                                type="button"
-                                onClick={() => setScores((prev) => ({ ...prev, [factor.key]: n }))}
-                                className={`w-8 h-8 rounded-md font-mono text-xs font-bold transition-colors cursor-pointer ${
-                                  val === n
-                                    ? n >= 3
-                                      ? 'bg-rose-600 text-white'
-                                      : n === 2
-                                        ? 'bg-[#0054A6] text-white'
-                                        : 'bg-[#00A651] text-white'
-                                    : isDark
-                                      ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                                      : 'bg-white border border-[#CBDCEB] text-slate-700 hover:border-[#0054A6]'
+                          Tidak ada peristiwa yang cocok dengan filter pencarian.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredFmsRows.map((item, idx) => {
+                        const riskPct = computeHvaEventRiskPct(item);
+                        const tier = getHvaRiskTier(riskPct);
+                        const isEditingName = editingRowId === item.id;
+                        const isDeleting = confirmDeleteId === item.id;
+
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`transition-colors ${tier.rowBg} ${
+                              isDark ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50/90'
+                            }`}
+                          >
+                            <td className="border-r border-slate-200 px-2 py-2 text-center font-mono tabular-nums text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                              {idx + 1}
+                            </td>
+
+                            {/* Editable Event Name */}
+                            <td className="border-r border-slate-200 px-3 py-2 dark:border-slate-800">
+                              {isEditingName ? (
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={editingRowName}
+                                    onChange={(e) => setEditingRowName(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        handleSaveEditName(selectedFmsId, item.id);
+                                      } else if (e.key === 'Escape') {
+                                        setEditingRowId(null);
+                                      }
+                                    }}
+                                    autoFocus
+                                    className={`h-7 flex-1 rounded border px-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                                      isDark
+                                        ? 'border-slate-600 bg-slate-950 text-slate-100'
+                                        : 'border-slate-300 bg-white text-slate-900'
+                                    }`}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSaveEditName(selectedFmsId, item.id)
+                                    }
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded bg-emerald-600 text-white hover:bg-emerald-700"
+                                    aria-label="Simpan nama peristiwa"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingRowId(null)}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                                    aria-label="Batal ubah"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-medium text-slate-900 dark:text-slate-100">
+                                    {item.event}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+
+                            {/* 7 Editable Score Cells */}
+                            {(
+                              [
+                                'probability',
+                                'humanImpact',
+                                'propertyImpact',
+                                'businessImpact',
+                                'preparedness',
+                                'internalResponse',
+                                'externalResponse',
+                              ] as const
+                            ).map((field) => (
+                              <td
+                                key={field}
+                                className="border-r border-slate-200 px-1.5 py-1.5 text-center dark:border-slate-800"
+                              >
+                                <select
+                                  aria-label={`${field} untuk ${item.event}`}
+                                  value={item[field]}
+                                  onChange={(e) =>
+                                    handleScoreChange(
+                                      selectedFmsId,
+                                      item.id,
+                                      field,
+                                      Number(e.target.value) as HvaScoreValue
+                                    )
+                                  }
+                                  className={`h-7 w-12 cursor-pointer rounded border text-center font-mono text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${getScoreSelectTone(
+                                    item[field],
+                                    isDark
+                                  )}`}
+                                >
+                                  {SCORE_VALUES.map((val) => (
+                                    <option key={val} value={val}>
+                                      {val}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                            ))}
+
+                            {/* Live Risk % + Text Risk Label */}
+                            <td className="border-r border-slate-200 px-2.5 py-2 text-center dark:border-slate-800">
+                              <div
+                                className={`font-mono text-xs tabular-nums ${tier.textClass}`}
+                              >
+                                {riskPct}%
+                              </div>
+                              <div
+                                className={`text-[10px] ${
+                                  isDark ? 'text-slate-400' : 'text-slate-500'
                                 }`}
                               >
-                                {n}
-                              </button>
-                            ))}
-                          </div>
+                                {tier.label}
+                              </div>
+                            </td>
+
+                            {/* Row Actions */}
+                            <td className="px-2 py-2 text-center">
+                              {isDeleting ? (
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDeleteRow(selectedFmsId, item.id)
+                                    }
+                                    className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-red-700"
+                                  >
+                                    Hapus
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="rounded px-1 py-0.5 text-[10px] text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
+                                  >
+                                    Batal
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStartEditName(item)}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-[#0054A6] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400"
+                                    title="Edit nama peristiwa"
+                                    aria-label={`Edit ${item.event}`}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(item.id)}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 transition-colors hover:bg-red-100 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/60 dark:hover:text-red-400"
+                                    title="Hapus baris"
+                                    aria-label={`Hapus ${item.event}`}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+
+                  {/* AVERAGE SCORE FOOTER ROW */}
+                  <tfoot>
+                    <tr
+                      className={
+                        isDark
+                          ? 'border-t-2 border-slate-700 bg-slate-950 font-bold text-slate-100'
+                          : 'border-t-2 border-slate-300 bg-slate-100 font-bold text-slate-900'
+                      }
+                    >
+                      <td
+                        colSpan={2}
+                        className="border-r border-slate-200 px-3 py-2.5 text-right text-xs uppercase tracking-wide dark:border-slate-800"
+                      >
+                        AVERAGE SCORE ({activeFmsStats.eventCount} Peristiwa)
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums dark:border-slate-800">
+                        {formatDecimal2(activeFmsStats.avgProbability)}
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums dark:border-slate-800">
+                        {formatDecimal2(activeFmsStats.avgHumanImpact)}
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums dark:border-slate-800">
+                        {formatDecimal2(activeFmsStats.avgPropertyImpact)}
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums dark:border-slate-800">
+                        {formatDecimal2(activeFmsStats.avgBusinessImpact)}
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums dark:border-slate-800">
+                        {formatDecimal2(activeFmsStats.avgPreparedness)}
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums dark:border-slate-800">
+                        {formatDecimal2(activeFmsStats.avgInternalResponse)}
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums dark:border-slate-800">
+                        {formatDecimal2(activeFmsStats.avgExternalResponse)}
+                      </td>
+                      <td className="border-r border-slate-200 px-2 py-2.5 text-center font-mono tabular-nums text-[#0054A6] dark:border-slate-800 dark:text-sky-400">
+                        {activeFmsStats.relativeRiskPct}%
+                      </td>
+                      <td className="px-2 py-2.5 text-center font-mono text-[11px] tabular-nums text-slate-500">
+                        {formatDecimal2(activeFmsStats.relativeRisk)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              {/* Formula & Top 3 of Active FMS */}
+              <div
+                className={`border-t p-4 sm:p-5 ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-950/40'
+                    : 'border-slate-200 bg-slate-50/60'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 text-xs">
+                  <span className="font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
+                    RISK = PROBABILITY × SEVERITY ({activeFmsMeta.code})
+                  </span>
+                  <span className="font-mono font-bold tabular-nums text-[#0054A6] dark:text-sky-400">
+                    {formatDecimal2(activeFmsStats.avgProbability)} ×{' '}
+                    {formatDecimal2(activeFmsStats.avgSeverity)} ={' '}
+                    {formatDecimal2(activeFmsStats.relativeRisk)} (
+                    {activeFmsStats.relativeRiskPct}%)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  {[0, 1, 2].map((rankIdx) => {
+                    const topItem = activeFmsStats.top3[rankIdx];
+                    const tier = getHvaRiskTier(topItem?.riskPct ?? 0);
+                    return (
+                      <div
+                        key={rankIdx}
+                        className={`rounded-lg border p-3 ${
+                          isDark
+                            ? 'border-slate-800 bg-slate-900'
+                            : 'border-slate-200 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            Risiko Tertinggi #{rankIdx + 1}
+                          </span>
+                          <span
+                            className={`font-mono font-bold tabular-nums ${tier.textClass}`}
+                          >
+                            {topItem
+                              ? `${topItem.riskPct}% (${formatDecimal2(
+                                  topItem.riskDecimal
+                                )})`
+                              : '-'}
+                          </span>
                         </div>
+                        <p className="mt-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          {topItem?.event ?? 'Belum ada data'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* SUB-TAB 3: TOP 3 HIGHEST RISKS PER FMS (PAGE 12)                      */}
+        {/* ===================================================================== */}
+        {activeSubTab === 'top3' && (
+          <div className="space-y-5">
+            {/* Horizontal Peak Risks Comparison Chart */}
+            <div
+              className={`rounded-xl border p-4 sm:p-5 ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div className="mb-4">
+                <h3
+                  className={`text-sm font-bold sm:text-base ${
+                    isDark ? 'text-slate-100' : 'text-slate-900'
+                  }`}
+                >
+                  Perbandingan Risiko Puncak (#1) di Setiap Kategori FMS ({activeYear})
+                </h3>
+                <p
+                  className={`mt-0.5 text-xs ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  Menampilkan peristiwa dengan skor persentase risiko tertinggi pada
+                  masing-masing program FMS 5–12.
+                </p>
+              </div>
+
+              <div className="h-80 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={peakRiskPerFmsData}
+                    layout="vertical"
+                    margin={{ top: 4, right: 44, left: 10, bottom: 4 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      horizontal={false}
+                      stroke={chartGridStroke}
+                    />
+                    <XAxis
+                      type="number"
+                      domain={[0, 100]}
+                      tickFormatter={(v: number) => `${v}%`}
+                      tick={{
+                        fill: chartAxisStroke,
+                        fontSize: 11,
+                        fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                      }}
+                      axisLine={{ stroke: chartGridStroke }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="code"
+                      tick={{ fill: chartAxisStroke, fontSize: 11, fontWeight: 700 }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={56}
+                    />
+                    <Tooltip
+                      cursor={{
+                        fill: isDark
+                          ? 'rgba(148, 163, 184, 0.08)'
+                          : 'rgba(15, 23, 42, 0.04)',
+                      }}
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const d = payload[0]
+                          .payload as (typeof peakRiskPerFmsData)[number];
+                        return (
+                          <div
+                            className={`max-w-xs rounded-lg border p-3 text-xs shadow-lg ${
+                              isDark
+                                ? 'border-slate-700 bg-slate-900/95 text-slate-100'
+                                : 'border-slate-200 bg-white/95 text-slate-900'
+                            }`}
+                          >
+                            <div className="font-bold">
+                              {HVA_FMS_META[d.fmsId].indonesianTitle}
+                            </div>
+                            <div className="mt-1 font-medium">{d.event}</div>
+                            <div className="mt-1.5 font-mono font-bold tabular-nums text-red-600 dark:text-red-400">
+                              Risiko: {d.riskPct}% ({formatDecimal2(d.riskDecimal)})
+                            </div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Bar
+                      dataKey="riskPct"
+                      radius={[0, 6, 6, 0]}
+                      barSize={22}
+                      className="cursor-pointer"
+                      onClick={(barData) => {
+                        const payload = (
+                          barData as { payload?: { fmsId?: HvaFmsId } }
+                        )?.payload;
+                        if (payload?.fmsId) {
+                          handleJumpToFms(payload.fmsId);
+                        }
+                      }}
+                    >
+                      {peakRiskPerFmsData.map((entry) => (
+                        <Cell key={entry.fmsId} fill={entry.color} />
+                      ))}
+                      <LabelList
+                        dataKey="riskPct"
+                        position="right"
+                        formatter={(val: unknown) => `${val ?? 0}%`}
+                        style={{
+                          fill: isDark ? '#E2E8F0' : '#0F172A',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                        }}
+                      />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Official Top 3 Table (Page 12) */}
+            <div
+              className={`rounded-xl border ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-5 ${
+                  isDark ? 'border-slate-800' : 'border-slate-200'
+                }`}
+              >
+                <div>
+                  <h3
+                    className={`text-sm font-bold sm:text-base ${
+                      isDark ? 'text-slate-100' : 'text-slate-900'
+                    }`}
+                  >
+                    3 Risiko Tertinggi di Masing-Masing Kategori FMS ({activeYear})
+                  </h3>
+                  <p
+                    className={`text-xs ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    Otomatis diperbarui setiap kali skor pada tabel FMS 5–12 diubah.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleExportReport('all')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    isDark
+                      ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <FileDown className="h-3.5 w-3.5" />
+                  Export Top 3
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] border-collapse text-xs">
+                  <thead>
+                    <tr
+                      className={
+                        isDark
+                          ? 'border-b border-slate-800 bg-slate-950/60 text-slate-300'
+                          : 'border-b border-slate-200 bg-slate-50 text-slate-700'
+                      }
+                    >
+                      <th className="w-48 px-4 py-3 text-left font-bold">
+                        Kategori FMS
+                      </th>
+                      <th className="px-4 py-3 text-left font-bold">
+                        3 Risiko Tertinggi (Top 1 – Top 3)
+                      </th>
+                      <th className="w-24 px-3 py-3 text-center font-bold">Desimal</th>
+                      <th className="w-24 px-3 py-3 text-center font-bold">Persen</th>
+                      <th className="w-24 px-3 py-3 text-center font-bold">Tabel</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    className={`divide-y ${
+                      isDark ? 'divide-slate-800' : 'divide-slate-200'
+                    }`}
+                  >
+                    {HVA_FMS_ORDER.map((id) => {
+                      const meta = HVA_FMS_META[id];
+                      const st = summary.byCategory[id];
+                      return (
+                        <tr
+                          key={id}
+                          className={
+                            isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/70'
+                          }
+                        >
+                          <td className="px-4 py-3 align-top">
+                            <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-100">
+                              <span
+                                className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                                style={{ backgroundColor: meta.chartColor }}
+                              />
+                              <span>{meta.indonesianTitle}</span>
+                            </div>
+                            <div
+                              className={`mt-1 font-mono text-[11px] tabular-nums ${
+                                isDark ? 'text-slate-400' : 'text-slate-500'
+                              }`}
+                            >
+                              Relative Risk: {st.relativeRiskPct}% (
+                              {formatDecimal2(st.relativeRisk)})
+                            </div>
+                          </td>
+
+                          <td className="px-4 py-3 align-top">
+                            <ol className="space-y-1.5">
+                              {st.top3.map((item, rIdx) => (
+                                <li
+                                  key={item.id}
+                                  className="flex items-start gap-2 text-slate-800 dark:text-slate-200"
+                                >
+                                  <span className="font-mono text-[11px] font-bold text-slate-400">
+                                    {rIdx + 1}.
+                                  </span>
+                                  <span className={rIdx === 0 ? 'font-semibold' : ''}>
+                                    {item.event}
+                                  </span>
+                                </li>
+                              ))}
+                            </ol>
+                          </td>
+
+                          <td className="px-3 py-3 align-top text-center font-mono tabular-nums">
+                            <div className="space-y-1.5">
+                              {st.top3.map((item) => (
+                                <div
+                                  key={item.id}
+                                  className="text-slate-700 dark:text-slate-300"
+                                >
+                                  {formatDecimal2(item.riskDecimal)}
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+
+                          <td className="px-3 py-3 align-top text-center font-mono tabular-nums">
+                            <div className="space-y-1.5">
+                              {st.top3.map((item) => {
+                                const tier = getHvaRiskTier(item.riskPct);
+                                return (
+                                  <div key={item.id} className={tier.textClass}>
+                                    {item.riskPct}%
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </td>
+
+                          <td className="px-3 py-3 align-top text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleJumpToFms(id)}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                                isDark
+                                  ? 'border-slate-700 bg-slate-800 text-sky-400 hover:bg-slate-700'
+                                  : 'border-slate-200 bg-slate-50 text-[#0054A6] hover:bg-slate-100'
+                              }`}
+                            >
+                              Buka
+                              <ChevronRight className="h-3 w-3" />
+                            </button>
+                          </td>
+                        </tr>
                       );
                     })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* SUB-TAB 4: INSTRUCTIONS & SCORING RUBRIC (PAGES 1-2)                  */}
+        {/* ===================================================================== */}
+        {activeSubTab === 'instructions' && (
+          <div className="space-y-5">
+            {/* General Scoring Scales */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {/* Probability Rubric */}
+              <div
+                className={`rounded-xl border p-4 ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-900'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  1. Kemungkinan (Probability)
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Frekuensi historis & potensi keterjadian di rumah sakit.
+                </p>
+                <div className="mt-3 divide-y divide-slate-200 text-xs dark:divide-slate-800">
+                  {HVA_PROBABILITY_RUBRIC.map((r) => (
+                    <div key={r.score} className="py-2">
+                      <div className="font-mono font-bold text-[#0054A6] dark:text-sky-400">
+                        {r.label}
+                      </div>
+                      <div className="mt-0.5 text-slate-600 dark:text-slate-300">
+                        {r.description}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Severity Rubric */}
+              <div
+                className={`rounded-xl border p-4 ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-900'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  2. Tingkat Keparahan (Severity)
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Dampak terhadap manusia, peralatan/properti, dan bisnis/layanan.
+                </p>
+                <div className="mt-3 divide-y divide-slate-200 text-xs dark:divide-slate-800">
+                  {HVA_SEVERITY_RUBRIC.map((r) => (
+                    <div key={r.score} className="py-2">
+                      <div className="font-mono font-bold text-amber-700 dark:text-amber-400">
+                        {r.label}
+                      </div>
+                      <div className="mt-0.5 text-slate-600 dark:text-slate-300">
+                        {r.description}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Mitigation Scale */}
+              <div
+                className={`rounded-xl border p-4 ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-900'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  3. Kesiapsiagaan & Mitigasi
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Berlaku untuk Kesiapsiagaan, Tanggap Internal, dan Tanggap Eksternal.
+                  Semakin kecil skor (0), semakin baik kesiapan RS.
+                </p>
+                <div className="mt-3 divide-y divide-slate-200 text-xs dark:divide-slate-800">
+                  {HVA_MITIGATION_SCALE_LABELS.map((r) => (
+                    <div
+                      key={r.score}
+                      className="flex items-center justify-between py-2.5"
+                    >
+                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                        {r.label}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {r.score === 0
+                          ? 'Pengendalian lengkap'
+                          : r.score === 1
+                            ? 'Sebagian besar siap'
+                            : r.score === 2
+                              ? 'Perlu penguatan'
+                              : 'Belum ada upaya'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div
+                  className={`mt-3 rounded-lg border p-2.5 text-[11px] ${
+                    isDark
+                      ? 'border-slate-800 bg-slate-950/60 text-slate-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
+                  }`}
+                >
+                  <div className="font-bold text-slate-800 dark:text-slate-200">
+                    Rumus Kaiser Permanente HVA:
+                  </div>
+                  <div className="mt-1 font-mono">
+                    Risiko = (Prob / 3) × ((Manusia + Alat + Bisnis + Siap + Int + Eks) /
+                    18)
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* FMS-Specific Detailed Rubric */}
+            <div
+              className={`rounded-xl border ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div
+                className={`flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+                  isDark ? 'border-slate-800' : 'border-slate-200'
+                }`}
+              >
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
+                    Panduan Kriteria Penilaian Spesifik per Program (FMS 5 – FMS 12)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Sesuai Instruksi Pengisian Dokumen Resmi HVA Mayapada Hospital
+                    Kuningan.
+                  </p>
+                </div>
+                <select
+                  value={rubricFilterFms}
+                  onChange={(e) =>
+                    setRubricFilterFms(e.target.value as 'ALL' | HvaFmsId)
+                  }
+                  className={`h-8 rounded-lg border px-3 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                    isDark
+                      ? 'border-slate-700 bg-slate-800 text-slate-100'
+                      : 'border-slate-300 bg-white text-slate-900'
+                  }`}
+                >
+                  <option value="ALL">Tampilkan Semua (FMS 5 – FMS 12)</option>
+                  {HVA_FMS_ORDER.map((id) => (
+                    <option key={id} value={id}>
+                      {HVA_FMS_META[id].indonesianTitle}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                {(rubricFilterFms === 'ALL'
+                  ? HVA_FMS_ORDER
+                  : [rubricFilterFms]
+                ).map((id) => {
+                  const meta = HVA_FMS_META[id];
+                  return (
+                    <div key={id} className="p-4 sm:p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-3 w-3 rounded-sm"
+                            style={{ backgroundColor: meta.chartColor }}
+                          />
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {meta.indonesianTitle} — {meta.shortName}
+                          </h4>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleJumpToFms(id)}
+                          className="text-xs font-semibold text-[#0054A6] hover:underline dark:text-sky-400"
+                        >
+                          Buka Tabel {meta.code} →
+                        </button>
+                      </div>
+
+                      <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <span className="font-semibold">Sumber Data Kemungkinan:</span>{' '}
+                        {meta.probabilitySource}
+                      </p>
+
+                      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+                        {/* Preparedness */}
+                        <div
+                          className={`rounded-lg border p-3 text-xs ${
+                            isDark
+                              ? 'border-slate-800 bg-slate-950/50'
+                              : 'border-slate-200 bg-slate-50/70'
+                          }`}
+                        >
+                          <div className="font-bold text-slate-900 dark:text-slate-100">
+                            Kesiapsiagaan / Pencegahan Bahaya
+                          </div>
+                          <div className="mt-2 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                            0 = Tinggi (Optimal)
+                          </div>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
+                            {meta.preparedness0.map((line, i) => (
+                              <li key={i}>{line}</li>
+                            ))}
+                          </ul>
+                          <div className="mt-2 space-y-0.5 border-t border-slate-200 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                            <div>
+                              <span className="font-mono font-bold">1 = Sedang:</span>{' '}
+                              {meta.preparedness1}
+                            </div>
+                            <div>
+                              <span className="font-mono font-bold">2 = Rendah:</span>{' '}
+                              {meta.preparedness2}
+                            </div>
+                            <div>
+                              <span className="font-mono font-bold">
+                                3 = Tidak Pernah:
+                              </span>{' '}
+                              {meta.preparedness3}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Internal Response */}
+                        <div
+                          className={`rounded-lg border p-3 text-xs ${
+                            isDark
+                              ? 'border-slate-800 bg-slate-950/50'
+                              : 'border-slate-200 bg-slate-50/70'
+                          }`}
+                        >
+                          <div className="font-bold text-slate-900 dark:text-slate-100">
+                            Tanggap Internal
+                          </div>
+                          <div className="mt-2 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                            0 = Tinggi (Optimal)
+                          </div>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
+                            {meta.internal0.map((line, i) => (
+                              <li key={i}>{line}</li>
+                            ))}
+                          </ul>
+                          <div className="mt-2 space-y-0.5 border-t border-slate-200 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                            <div>
+                              <span className="font-mono font-bold">1 = Sedang:</span>{' '}
+                              {meta.internal1}
+                            </div>
+                            <div>
+                              <span className="font-mono font-bold">2 = Rendah:</span>{' '}
+                              {meta.internal2}
+                            </div>
+                            <div>
+                              <span className="font-mono font-bold">
+                                3 = Tidak Pernah:
+                              </span>{' '}
+                              {meta.internal3}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* External Response */}
+                        <div
+                          className={`rounded-lg border p-3 text-xs ${
+                            isDark
+                              ? 'border-slate-800 bg-slate-950/50'
+                              : 'border-slate-200 bg-slate-50/70'
+                          }`}
+                        >
+                          <div className="font-bold text-slate-900 dark:text-slate-100">
+                            Tanggap Eksternal
+                          </div>
+                          <div className="mt-2 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                            0 = Tinggi (Optimal)
+                          </div>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
+                            {meta.external0.map((line, i) => (
+                              <li key={i}>{line}</li>
+                            ))}
+                          </ul>
+                          <div className="mt-2 space-y-0.5 border-t border-slate-200 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                            <div>
+                              <span className="font-mono font-bold">1 = Sedang:</span>{' '}
+                              {meta.external1}
+                            </div>
+                            <div>
+                              <span className="font-mono font-bold">2 = Rendah:</span>{' '}
+                              {meta.external2}
+                            </div>
+                            <div>
+                              <span className="font-mono font-bold">
+                                3 = Tidak Pernah:
+                              </span>{' '}
+                              {meta.external3}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* SUB-TAB 5: JCI 6TH -> 7TH MAPPING DIAGRAM & APPROVAL SHEET (PAGE 13)  */}
+        {/* ===================================================================== */}
+        {activeSubTab === 'jci' && (
+          <div className="space-y-5">
+            {/* JCI Standards Crosswalk SVG Diagram */}
+            <div
+              className={`rounded-xl border p-4 sm:p-5 ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div className="mb-4">
+                <h3
+                  className={`text-sm font-bold sm:text-base ${
+                    isDark ? 'text-slate-100' : 'text-slate-900'
+                  }`}
+                >
+                  Pemetaan Standar JCI 6th Edition / SNARS 1.1 → JCI 7th Edition (FMS
+                  1–13)
+                </h3>
+                <p
+                  className={`mt-0.5 text-xs ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  8 Program inti HVA mencakup <span className="font-semibold">FMS 5 – FMS 12</span>{' '}
+                  termasuk program baru <span className="font-semibold">FMS 12 (Construction & Renovation)</span>.
+                  Klik program FMS 5–12 di sisi kanan untuk langsung membuka tabel penilaiannya.
+                </p>
+              </div>
+
+              <div className="overflow-x-auto">
+                <JciFmsMappingSvg
+                  isDark={isDark}
+                  onSelectFms={handleJumpToFms}
+                />
+              </div>
+            </div>
+
+            {/* Editable 4-Signatory Approval Sheet */}
+            <div
+              className={`rounded-xl border p-4 sm:p-5 ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3
+                    className={`text-sm font-bold sm:text-base ${
+                      isDark ? 'text-slate-100' : 'text-slate-900'
+                    }`}
+                  >
+                    Lembar Pengesahan Dokumen HVA {activeYear}
+                  </h3>
+                  <p
+                    className={`text-xs ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    Otomatis dicantumkan pada dokumen cetak dan ekspor PDF laporan HVA.
+                  </p>
+                </div>
+
+                {!editingSignatories ? (
+                  <button
+                    type="button"
+                    onClick={handleStartEditSignatories}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Ubah Pejabat Pengesahan
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSaveSignatories}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0054A6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00448A]"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Simpan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingSignatories(false)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                        isDark
+                          ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                          : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      Batal
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {(editingSignatories
+                  ? signatoriesDraft
+                  : currentWorkbook.signatories
+                ).map((sig, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-lg border p-4 ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    {editingSignatories ? (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={sig.roleLabel}
+                          onChange={(e) =>
+                            setSignatoriesDraft((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, roleLabel: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Label (mis. Dibuat Oleh)"
+                          className={`h-8 w-full rounded border px-2 text-xs font-semibold ${
+                            isDark
+                              ? 'border-slate-700 bg-slate-900 text-slate-200'
+                              : 'border-slate-300 bg-white text-slate-800'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          value={sig.name}
+                          onChange={(e) =>
+                            setSignatoriesDraft((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, name: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Nama Lengkap & Gelar"
+                          className={`h-8 w-full rounded border px-2 text-xs ${
+                            isDark
+                              ? 'border-slate-700 bg-slate-900 text-slate-100'
+                              : 'border-slate-300 bg-white text-slate-900'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          value={sig.title}
+                          onChange={(e) =>
+                            setSignatoriesDraft((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, title: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Jabatan"
+                          className={`h-8 w-full rounded border px-2 text-xs ${
+                            isDark
+                              ? 'border-slate-700 bg-slate-900 text-slate-300'
+                              : 'border-slate-300 bg-white text-slate-700'
+                          }`}
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex h-full flex-col justify-between text-center">
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          {sig.roleLabel}
+                        </div>
+                        <div className="my-7 border-b border-dashed border-slate-300 dark:border-slate-700" />
+                        <div>
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                            {sig.name}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            {sig.title}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* MODAL: TAMBAH PERISTIWA HVA BARU                                      */}
+        {/* ===================================================================== */}
+        {addEventModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+            <div
+              className={`max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border p-5 shadow-2xl ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900 text-slate-100'
+                  : 'border-slate-200 bg-white text-slate-900'
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
+                <div>
+                  <h3 className="text-base font-bold">
+                    Tambah Peristiwa Bahaya HVA ({activeYear})
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Skor risiko relatif dan diagram batang akan langsung diperbarui.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddEventModalOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                  aria-label="Tutup modal"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveNewEvent} className="mt-4 space-y-4">
+                {eventFormError && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                    {eventFormError}
+                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">
+                    Kategori FMS (Standar JCI 7th Ed.)
+                  </label>
+                  <select
+                    value={eventDraft.fmsId}
+                    onChange={(e) =>
+                      setEventDraft((prev) => ({
+                        ...prev,
+                        fmsId: e.target.value as HvaFmsId,
+                      }))
+                    }
+                    className={`h-9 w-full rounded-lg border px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-950 text-slate-100'
+                        : 'border-slate-300 bg-white text-slate-900'
+                    }`}
+                  >
+                    {HVA_FMS_ORDER.map((id) => (
+                      <option key={id} value={id}>
+                        {HVA_FMS_META[id].indonesianTitle} — {HVA_FMS_META[id].shortName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">
+                    Nama Peristiwa / Potensi Bahaya *
+                  </label>
+                  <input
+                    type="text"
+                    value={eventDraft.event}
+                    onChange={(e) =>
+                      setEventDraft((prev) => ({ ...prev, event: e.target.value }))
+                    }
+                    placeholder="Contoh: Kebocoran gas medis di ruang ICU"
+                    className={`h-9 w-full rounded-lg border px-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-950 text-slate-100 placeholder:text-slate-500'
+                        : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
+                    }`}
+                  />
+                </div>
+
+                {/* 7 Score Inputs */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {(
+                    [
+                      { key: 'probability', label: 'Kemungkinan (0–3)' },
+                      { key: 'humanImpact', label: 'Dampak Manusia (0–3)' },
+                      { key: 'propertyImpact', label: 'Dampak Peralatan (0–3)' },
+                      { key: 'businessImpact', label: 'Dampak Bisnis (0–3)' },
+                      { key: 'preparedness', label: 'Kesiapsiagaan (0–3)' },
+                      { key: 'internalResponse', label: 'Tanggap Internal (0–3)' },
+                      { key: 'externalResponse', label: 'Tanggap Eksternal (0–3)' },
+                    ] as const
+                  ).map((f) => (
+                    <div key={f.key}>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        {f.label}
+                      </label>
+                      <select
+                        value={eventDraft[f.key]}
+                        onChange={(e) =>
+                          setEventDraft((prev) => ({
+                            ...prev,
+                            [f.key]: Number(e.target.value) as HvaScoreValue,
+                          }))
+                        }
+                        className={`h-9 w-full rounded-lg border px-2.5 font-mono text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                          isDark
+                            ? 'border-slate-700 bg-slate-950 text-slate-100'
+                            : 'border-slate-300 bg-white text-slate-900'
+                        }`}
+                      >
+                        {SCORE_VALUES.map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Live Preview Box */}
+                <div
+                  className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-xs ${
+                    isDark
+                      ? 'border-slate-800 bg-slate-950'
+                      : 'border-slate-200 bg-slate-50'
+                  }`}
+                >
+                  <div>
+                    <div className="font-semibold text-slate-700 dark:text-slate-300">
+                      Pratinjau Risiko Relatif (Kaiser Permanente)
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Kategori Risiko: {draftPreviewTier.label}
+                    </div>
+                  </div>
+                  <div
+                    className={`font-mono text-xl font-bold tabular-nums ${draftPreviewTier.textClass}`}
+                  >
+                    {draftPreviewPct}%
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Analisis Kerentanan &amp; Dampak terhadap Rumah Sakit *
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={vulnerabilityDetail}
-                    onChange={(e) => setVulnerabilityDetail(e.target.value)}
-                    placeholder="Contoh: Dampak terhadap layanan ICU/OK, pasokan logistik, serta evakuasi pasien non-ambulan..."
-                    className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Rencana Mitigasi &amp; Peningkatan Kesiapsiagaan
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={mitigationPlan}
-                    onChange={(e) => setMitigationPlan(e.target.value)}
-                    placeholder="Contoh: Penguatan SOP HICS, cadangan utilitas 72 jam, serta penjadwalan simulasi bencana berkala..."
-                    className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
                   <button
                     type="button"
-                    onClick={() => setFormOpen(false)}
-                    className="min-h-[38px] px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                    onClick={() => setAddEventModalOpen(false)}
+                    className={`h-9 rounded-lg border px-4 text-xs font-semibold ${
+                      isDark
+                        ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                        : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    className="h-9 rounded-lg bg-[#0054A6] px-4 text-xs font-semibold text-white hover:bg-[#00448A]"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Analisis HVA'}
+                    Simpan ke Tabel HVA
                   </button>
                 </div>
               </form>
@@ -822,140 +2989,101 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           </div>
         )}
 
-        {/* DETAIL HVA MODAL */}
-        {inspectRecord && (
-          <div
-            className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Detail HVA ${inspectRecord.code}`}
-          >
-            <div className={`rounded-2xl border w-full max-w-2xl shadow-2xl my-auto overflow-hidden ${cardSurface}`}>
-              <div
-                className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${
-                  isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
-                }`}
-              >
-                <div>
-                  <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-                    {inspectRecord.code} · Bencana {resolveHvaScope(inspectRecord)} ·{' '}
-                    {resolveHvaHazardGroup(inspectRecord)}
-                  </p>
-                  <h3 className="font-display font-bold text-base mt-0.5">{inspectRecord.title}</h3>
-                </div>
+        {/* ===================================================================== */}
+        {/* MODAL: TAMBAH TAHUN WORKBOOK HVA BARU                                 */}
+        {/* ===================================================================== */}
+        {addYearModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+            <div
+              className={`w-full max-w-md rounded-xl border p-5 shadow-2xl ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900 text-slate-100'
+                  : 'border-slate-200 bg-white text-slate-900'
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
+                <h3 className="text-base font-bold">Buat Workbook HVA Tahun Baru</h3>
                 <button
                   type="button"
-                  onClick={() => setInspectRecord(null)}
-                  aria-label="Tutup detail"
-                  className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  onClick={() => setAddYearModalOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  aria-label="Tutup modal"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <p className={subtleText}>Area Terdampak</p>
-                    <p className="font-semibold mt-0.5">{inspectRecord.location}</p>
+              <form onSubmit={handleCreateYearWorkbook} className="mt-4 space-y-4">
+                {newYearError && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                    {newYearError}
                   </div>
-                  <div>
-                    <p className={subtleText}>Relative Risk</p>
-                    <p className="font-mono font-bold text-[#0054A6] dark:text-sky-300 mt-0.5 tabular-nums">
-                      {inspectRecord.numericValue ?? '-'}% ({inspectRecord.riskLevel || 'Sedang'})
-                    </p>
-                  </div>
-                  <div>
-                    <p className={subtleText}>Tanggal Kajian</p>
-                    <p className="font-mono font-semibold mt-0.5">{formatDateId(inspectRecord.date)}</p>
-                  </div>
-                  <div>
-                    <p className={subtleText}>Status</p>
-                    <p className="font-semibold text-[#00A651] dark:text-emerald-400 mt-0.5">
-                      {inspectRecord.status}
-                    </p>
-                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">
+                    Tahun Penilaian HVA
+                  </label>
+                  <input
+                    type="number"
+                    min={2020}
+                    max={2050}
+                    value={newYearInput}
+                    onChange={(e) => setNewYearInput(e.target.value)}
+                    className={`h-9 w-full rounded-lg border px-3 font-mono text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-950 text-slate-100'
+                        : 'border-slate-300 bg-white text-slate-900'
+                    }`}
+                  />
                 </div>
 
-                {inspectRecord.rcaSummary && (
-                  <div
-                    className={`rounded-xl border p-3 ${
-                      isDark ? 'border-slate-800 bg-slate-900/60' : 'border-[#DCE7F3] bg-[#F8FBFE]'
+                <div className="space-y-2 text-xs">
+                  <div className="font-semibold">Sumber Data Awal:</div>
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="radio"
+                      checked={newYearMode === 'clone'}
+                      onChange={() => setNewYearMode('clone')}
+                      className="mt-0.5 accent-[#0054A6]"
+                    />
+                    <span>
+                      Salin dari data aktif tahun{' '}
+                      <span className="font-mono font-bold">{activeYear}</span> (untuk
+                      evaluasi tahunan lanjutan)
+                    </span>
+                  </label>
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="radio"
+                      checked={newYearMode === 'official'}
+                      onChange={() => setNewYearMode('official')}
+                      className="mt-0.5 accent-[#0054A6]"
+                    />
+                    <span>Gunakan template resmi MHKN 2026 (114 peristiwa)</span>
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setAddYearModalOpen(false)}
+                    className={`h-9 rounded-lg border px-4 text-xs font-semibold ${
+                      isDark
+                        ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                        : 'border-slate-300 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <p className={`text-[11px] font-semibold ${subtleText}`}>
-                      Analisis Kerentanan &amp; Dampak
-                    </p>
-                    <p className="mt-0.5 leading-relaxed">{inspectRecord.rcaSummary}</p>
-                  </div>
-                )}
-
-                {inspectRecord.checklist && inspectRecord.checklist.length > 0 && (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-[#DCE7F3] dark:border-slate-800 rounded-xl overflow-hidden">
-                    {inspectRecord.checklist.map((item, idx) => (
-                      <div key={item.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-                        <span className="font-medium">
-                          {idx + 1}. {item.label}
-                        </span>
-                        <span className="font-mono font-bold text-[#0054A6] dark:text-sky-300 tabular-nums">
-                          Skor {item.note || '-'} / 3
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {inspectRecord.notes && (
-                  <div>
-                    <p className={`text-[11px] font-semibold ${subtleText}`}>Mitigasi &amp; Pengendalian</p>
-                    <p className="mt-1 leading-relaxed">{inspectRecord.notes}</p>
-                  </div>
-                )}
-
-                {canVerify && (
-                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-                    <input
-                      type="text"
-                      value={verifyNote}
-                      onChange={(e) => setVerifyNote(e.target.value)}
-                      placeholder="Catatan verifikasi QR / Unit Head HSE..."
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenPrintReport(buildSingleHvaReport(inspectRecord, user.name))
-                        }
-                        className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <FileDown className="w-3.5 h-3.5" />
-                        <span>Export Lembar HVA</span>
-                      </button>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={verifying}
-                          onClick={() => handleVerify('Perlu Tindak Lanjut')}
-                          className="min-h-[36px] px-3.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs font-semibold cursor-pointer disabled:opacity-60"
-                        >
-                          Perlu Tindak Lanjut
-                        </button>
-                        <button
-                          type="button"
-                          disabled={verifying}
-                          onClick={() => handleVerify('Sesuai')}
-                          className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Verifikasi HVA</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="h-9 rounded-lg bg-[#0054A6] px-4 text-xs font-semibold text-white hover:bg-[#00448A]"
+                  >
+                    Buat Workbook
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
@@ -963,3 +3091,336 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     );
   }
 );
+
+// ============================================================================
+// PAGE 13: JCI 6TH / SNARS 1.1 -> JCI 7TH EDITION INTERACTIVE SVG DIAGRAM
+// ============================================================================
+
+const JCI_6TH_ITEMS: Array<{ code: string; label: string }> = [
+  { code: 'FMS 1', label: 'Laws & Regulations' },
+  { code: 'FMS 2', label: 'Facility Safety Plan' },
+  { code: 'FMS 3', label: 'Qualified Individual' },
+  { code: 'FMS 4', label: 'Safety & Security' },
+  { code: 'FMS 5', label: 'Hazardous Materials & Waste' },
+  { code: 'FMS 6', label: 'Disaster Preparedness' },
+  { code: 'FMS 7', label: 'Fire Safety' },
+  { code: 'FMS 8', label: 'Medical Equipment' },
+  { code: 'FMS 9', label: 'Utility Systems' },
+  { code: 'FMS 10', label: 'Monitoring Data' },
+  { code: 'FMS 11', label: 'Education & Training' },
+];
+
+const JCI_7TH_ITEMS: Array<{
+  code: string;
+  label: string;
+  fmsId?: HvaFmsId;
+  isNew?: boolean;
+}> = [
+  { code: 'FMS 1', label: 'Leadership & Planning' },
+  { code: 'FMS 2', label: 'Laws, Regulations & Inspections' },
+  { code: 'FMS 3', label: 'Qualified Individual & Risk Plan' },
+  { code: 'FMS 4', label: 'Staff Education & Training' },
+  { code: 'FMS 5', label: 'Safety', fmsId: 'fms5' },
+  { code: 'FMS 6', label: 'Security', fmsId: 'fms6' },
+  { code: 'FMS 7', label: 'Hazardous Materials & Waste', fmsId: 'fms7' },
+  { code: 'FMS 8', label: 'Fire Safety', fmsId: 'fms8' },
+  { code: 'FMS 9', label: 'Medical Equipment', fmsId: 'fms9' },
+  { code: 'FMS 10', label: 'Utility Systems', fmsId: 'fms10' },
+  { code: 'FMS 11', label: 'Disaster Preparedness', fmsId: 'fms11' },
+  { code: 'FMS 12', label: 'Construction & Renovation', fmsId: 'fms12', isNew: true },
+  { code: 'FMS 13', label: 'FMS Monitoring & Improvement' },
+];
+
+// Official Page 13 arrow pairs (left index -> right index)
+const JCI_MAPPING_ARROWS: Array<{ from: number; to: number; accent?: string }> = [
+  { from: 0, to: 1 },
+  { from: 1, to: 0 },
+  { from: 2, to: 2 },
+  { from: 3, to: 4, accent: '#F59E0B' },
+  { from: 3, to: 5, accent: '#9333EA' },
+  { from: 4, to: 6, accent: '#10B981' },
+  { from: 5, to: 10, accent: '#DC2626' },
+  { from: 6, to: 7, accent: '#2563EB' },
+  { from: 7, to: 8, accent: '#6366F1' },
+  { from: 8, to: 9, accent: '#0054A6' },
+  { from: 9, to: 12 },
+  { from: 10, to: 3 },
+];
+
+function JciFmsMappingSvg({
+  isDark,
+  onSelectFms,
+}: {
+  isDark: boolean;
+  onSelectFms: (id: HvaFmsId) => void;
+}) {
+  const rowHeight = 38;
+  const startY = 56;
+  const leftX = 20;
+  const boxW = 290;
+  const rightX = 510;
+  const svgHeight = startY + JCI_7TH_ITEMS.length * rowHeight + 28;
+
+  const getLeftCenterY = (i: number) => startY + i * rowHeight + 16;
+  const getRightCenterY = (i: number) => startY + i * rowHeight + 16;
+
+  // Bracket around FMS 5 (index 4) to FMS 12 (index 11)
+  const bracketTop = startY + 4 * rowHeight + 2;
+  const bracketBottom = startY + 11 * rowHeight + 30;
+  const bracketX = rightX + boxW + 18;
+
+  return (
+    <svg
+      viewBox={`0 0 920 ${svgHeight}`}
+      className="mx-auto w-full min-w-[780px] max-w-[920px]"
+      role="img"
+      aria-label="Diagram Pemetaan Standar JCI 6th Edition ke JCI 7th Edition FMS 1 sampai 13"
+    >
+      <defs>
+        <marker
+          id="jci-arrow-default"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path
+            d="M 0 1 L 10 5 L 0 9 z"
+            fill={isDark ? '#64748B' : '#94A3B8'}
+          />
+        </marker>
+      </defs>
+
+      {/* Column Headers */}
+      <rect
+        x={leftX}
+        y={10}
+        width={boxW}
+        height={34}
+        rx={8}
+        fill={isDark ? '#1E293B' : '#F1F5F9'}
+        stroke={isDark ? '#334155' : '#CBD5E1'}
+      />
+      <text
+        x={leftX + boxW / 2}
+        y={32}
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="700"
+        fill={isDark ? '#E2E8F0' : '#0F172A'}
+      >
+        JCI 6th Edition / SNARS 1.1
+      </text>
+
+      <rect
+        x={rightX}
+        y={10}
+        width={boxW}
+        height={34}
+        rx={8}
+        fill="#0054A6"
+      />
+      <text
+        x={rightX + boxW / 2}
+        y={32}
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="700"
+        fill="#FFFFFF"
+      >
+        JCI 7th Edition (FMS 1 – 13)
+      </text>
+
+      {/* Curved Mapping Arrows */}
+      {JCI_MAPPING_ARROWS.map((arrow, idx) => {
+        const x1 = leftX + boxW + 4;
+        const y1 = getLeftCenterY(arrow.from);
+        const x2 = rightX - 6;
+        const y2 = getRightCenterY(arrow.to);
+        const midX = (x1 + x2) / 2;
+        const strokeColor =
+          arrow.accent ?? (isDark ? '#475569' : '#94A3B8');
+        return (
+          <path
+            key={idx}
+            d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={arrow.accent ? 2 : 1.5}
+            strokeOpacity={arrow.accent ? 0.85 : 0.65}
+            markerEnd="url(#jci-arrow-default)"
+          />
+        );
+      })}
+
+      {/* Left Boxes: JCI 6th */}
+      {JCI_6TH_ITEMS.map((item, idx) => {
+        const y = startY + idx * rowHeight;
+        return (
+          <g key={item.code}>
+            <rect
+              x={leftX}
+              y={y}
+              width={boxW}
+              height={32}
+              rx={6}
+              fill={isDark ? '#0F172A' : '#FFFFFF'}
+              stroke={isDark ? '#334155' : '#CBD5E1'}
+            />
+            <text
+              x={leftX + 12}
+              y={y + 20}
+              fontSize="11.5"
+              fontWeight="700"
+              fontFamily="ui-monospace, SFMono-Regular, monospace"
+              fill={isDark ? '#94A3B8' : '#475569'}
+            >
+              {item.code}
+            </text>
+            <text
+              x={leftX + 70}
+              y={y + 20}
+              fontSize="11.5"
+              fontWeight="500"
+              fill={isDark ? '#CBD5E1' : '#334155'}
+            >
+              {item.label}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Right Boxes: JCI 7th */}
+      {JCI_7TH_ITEMS.map((item, idx) => {
+        const y = startY + idx * rowHeight;
+        const isHvaProgram = Boolean(item.fmsId);
+        const color = item.fmsId ? HVA_FMS_META[item.fmsId].chartColor : undefined;
+
+        return (
+          <g
+            key={item.code}
+            onClick={() => {
+              if (item.fmsId) onSelectFms(item.fmsId);
+            }}
+            style={{ cursor: isHvaProgram ? 'pointer' : 'default' }}
+          >
+            <rect
+              x={rightX}
+              y={y}
+              width={boxW}
+              height={32}
+              rx={6}
+              fill={
+                isHvaProgram
+                  ? isDark
+                    ? '#111C33'
+                    : '#F8FAFC'
+                  : isDark
+                    ? '#0F172A'
+                    : '#FFFFFF'
+              }
+              stroke={
+                isHvaProgram
+                  ? color
+                  : isDark
+                    ? '#334155'
+                    : '#CBD5E1'
+              }
+              strokeWidth={isHvaProgram ? 1.5 : 1}
+            />
+            {isHvaProgram && (
+              <rect
+                x={rightX + 8}
+                y={y + 10}
+                width={10}
+                height={12}
+                rx={2}
+                fill={color}
+              />
+            )}
+            <text
+              x={rightX + (isHvaProgram ? 26 : 12)}
+              y={y + 20}
+              fontSize="11.5"
+              fontWeight="700"
+              fontFamily="ui-monospace, SFMono-Regular, monospace"
+              fill={isDark ? '#F1F5F9' : '#0F172A'}
+            >
+              {item.code}
+            </text>
+            <text
+              x={rightX + (isHvaProgram ? 86 : 70)}
+              y={y + 20}
+              fontSize="11.5"
+              fontWeight={isHvaProgram ? '600' : '500'}
+              fill={isDark ? '#E2E8F0' : '#1E293B'}
+            >
+              {item.label}
+            </text>
+            {item.isNew && (
+              <g>
+                <rect
+                  x={rightX + boxW - 44}
+                  y={y + 7}
+                  width={36}
+                  height={18}
+                  rx={4}
+                  fill="#DC2626"
+                />
+                <text
+                  x={rightX + boxW - 26}
+                  y={y + 19.5}
+                  textAnchor="middle"
+                  fontSize="9.5"
+                  fontWeight="800"
+                  fill="#FFFFFF"
+                >
+                  NEW
+                </text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+
+      {/* Right Bracket: 8 Programs (HVA Scope) */}
+      <path
+        d={`M ${bracketX - 6} ${bracketTop} L ${bracketX + 6} ${bracketTop} L ${bracketX + 6} ${bracketBottom} L ${bracketX - 6} ${bracketBottom}`}
+        fill="none"
+        stroke="#0054A6"
+        strokeWidth="2.5"
+      />
+      <g transform={`translate(${bracketX + 20}, ${(bracketTop + bracketBottom) / 2})`}>
+        <text
+          x={0}
+          y={-8}
+          fontSize="12"
+          fontWeight="800"
+          fill={isDark ? '#38BDF8' : '#0054A6'}
+        >
+          8 Programs
+        </text>
+        <text
+          x={0}
+          y={10}
+          fontSize="10.5"
+          fontWeight="600"
+          fill={isDark ? '#94A3B8' : '#475569'}
+        >
+          Cakupan HVA
+        </text>
+        <text
+          x={0}
+          y={25}
+          fontSize="10"
+          fontFamily="ui-monospace, SFMono-Regular, monospace"
+          fill={isDark ? '#94A3B8' : '#64748B'}
+        >
+          FMS 5 – FMS 12
+        </text>
+      </g>
+    </svg>
+  );
+}

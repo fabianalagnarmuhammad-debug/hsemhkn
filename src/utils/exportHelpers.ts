@@ -100,6 +100,24 @@ import {
   isWorkEnvPlanRecord,
   isWorkEnvRealizationRecord,
 } from '../data/workEnvironmentConfig';
+import {
+  HVA_FMS_META,
+  HVA_FMS_ORDER,
+  computeHvaCategoryStats,
+  computeHvaEventRiskPct,
+  computeHvaOverallSummary,
+  getHvaRiskTier,
+  type HvaFmsId,
+  type HvaYearWorkbook,
+} from '../data/hvaOfficial2026Data';
+import {
+  HSI_MODULES_META,
+  HSI_MODULE_ORDER,
+  computeHsiSummary,
+  type HsiModuleId,
+  type HsiRating,
+  type HsiYearWorkbook,
+} from '../data/hsiOfficial2026Data';
 import type {
   AparMonthKey,
   AparSpareEntry,
@@ -2468,9 +2486,10 @@ export function buildKotakK3RekapReport(
 
 export function buildWorkAccidentStats2026Report(
   incidents: IncidentReport[],
-  preparedBy: string
+  preparedBy: string,
+  year?: number
 ): PrintableReportData {
-  const stats = computeWorkAccident2026Stats(incidents);
+  const stats = computeWorkAccident2026Stats(incidents, undefined, year);
 
   const rows: string[][] = stats.monthlyRows.map((row) => [
     row.monthUpper,
@@ -4505,6 +4524,340 @@ export function buildSingleHvaReport(
       { heading: 'Penyusun HVA,', name: record.pic, role: 'Unit Head HSE' },
       { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
     ],
+  };
+}
+
+export function buildOfficialHvaWorkbookReport(
+  workbook: HvaYearWorkbook,
+  scope: 'all' | HvaFmsId,
+  preparedBy: string
+): PrintableReportData {
+  const generatedAt = new Date().toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  });
+  const signatories = workbook.signatories.map((s) => ({
+    heading: s.roleLabel,
+    name: s.name,
+    role: s.title,
+  }));
+
+  if (scope === 'all') {
+    const summary = computeHvaOverallSummary(workbook);
+    const rows: string[][] = HVA_FMS_ORDER.map((id) => {
+      const meta = HVA_FMS_META[id];
+      const st = summary.byCategory[id];
+      const formatTop = (idx: number) => {
+        const item = st.top3[idx];
+        return item ? `${item.event} (${item.riskPct}%)` : '-';
+      };
+      return [
+        meta.code,
+        `${meta.indonesianTitle} · ${meta.shortName}`,
+        String(st.eventCount),
+        st.avgProbability.toFixed(2),
+        st.avgSeverity.toFixed(2),
+        `${st.relativeRisk.toFixed(2)} (${st.relativeRiskPct}%)`,
+        formatTop(0),
+        formatTop(1),
+        formatTop(2),
+      ];
+    });
+
+    rows.push([
+      'TOTAL',
+      'Total for FMS (Rata-Rata 8 Program)',
+      String(summary.totalEvents),
+      summary.totalProbability.toFixed(2),
+      summary.totalSeverity.toFixed(2),
+      `${summary.totalRelativeRisk.toFixed(2)} (${summary.totalRelativeRiskPct}%)`,
+      summary.highestEvent
+        ? `Puncak: ${summary.highestEvent.event} (${summary.highestEvent.riskPct}%)`
+        : '-',
+      `FMS Tertinggi: ${HVA_FMS_META[summary.highestCategory.fmsId].code} (${summary.highestCategory.relativeRiskPct}%)`,
+      `Standar JCI 7th Ed.`,
+    ]);
+
+    return {
+      title: `HAZARD VULNERABILITY ASSESSMENT (HVA) ${workbook.year} — RINGKASAN & 3 RISIKO TERTINGGI PER FMS`,
+      subtitle: 'Mayapada Hospital Kuningan · Kaiser Permanente HVA Methodology (JCI 7th Ed. FMS 5 – FMS 12)',
+      metaLines: [
+        `Total Peristiwa Dinilai : ${summary.totalEvents} peristiwa pada 8 kategori FMS (FMS 5 – FMS 12)`,
+        `Total Probability : ${summary.totalProbability.toFixed(2)} · Total Severity : ${summary.totalSeverity.toFixed(2)} · Hazard Specific Relative Risk : ${summary.totalRelativeRisk.toFixed(2)} (${summary.totalRelativeRiskPct}%)`,
+        `FMS Risiko Tertinggi : ${HVA_FMS_META[summary.highestCategory.fmsId].indonesianTitle} (${summary.highestCategory.relativeRiskPct}%)`,
+      ],
+      generatedAt,
+      preparedBy,
+      filenameBase: `hva-ringkasan-mhkn-${workbook.year}`,
+      summaryMetrics: [
+        { label: 'Relative Risk Total', value: `${summary.totalRelativeRiskPct}%` },
+        { label: 'Avg Probability', value: summary.totalProbability.toFixed(2) },
+        { label: 'Avg Severity', value: summary.totalSeverity.toFixed(2) },
+        { label: 'Total Peristiwa', value: String(summary.totalEvents) },
+      ],
+      headers: [
+        'KODE',
+        'KATEGORI FMS',
+        'ITEM',
+        'PROB',
+        'SEV',
+        'RELATIVE RISK',
+        'RISIKO TERTINGGI #1',
+        'RISIKO TERTINGGI #2',
+        'RISIKO TERTINGGI #3',
+      ],
+      rows,
+      signatories,
+    };
+  }
+
+  const meta = HVA_FMS_META[scope];
+  const categoryRows = workbook.categories[scope] ?? [];
+  const stats = computeHvaCategoryStats(scope, categoryRows);
+
+  const rows: string[][] = categoryRows.map((item, idx) => {
+    const pct = computeHvaEventRiskPct(item);
+    const tier = getHvaRiskTier(pct);
+    return [
+      String(idx + 1),
+      item.event,
+      String(item.probability),
+      String(item.humanImpact),
+      String(item.propertyImpact),
+      String(item.businessImpact),
+      String(item.preparedness),
+      String(item.internalResponse),
+      String(item.externalResponse),
+      `${pct}%`,
+      tier.label,
+    ];
+  });
+
+  rows.push([
+    'AVG',
+    `AVERAGE SCORE (${stats.eventCount} Peristiwa)`,
+    stats.avgProbability.toFixed(2),
+    stats.avgHumanImpact.toFixed(2),
+    stats.avgPropertyImpact.toFixed(2),
+    stats.avgBusinessImpact.toFixed(2),
+    stats.avgPreparedness.toFixed(2),
+    stats.avgInternalResponse.toFixed(2),
+    stats.avgExternalResponse.toFixed(2),
+    `${stats.relativeRiskPct}%`,
+    `Risk ${stats.relativeRisk.toFixed(2)}`,
+  ]);
+
+  return {
+    title: `PENILAIAN KERENTANAN BAHAYA (HVA ${workbook.year}) — ${meta.indonesianTitle.toUpperCase()}`,
+    subtitle: `${meta.sheetSubtitle} · Mayapada Hospital Kuningan`,
+    metaLines: [
+      `Standar JCI 7th Ed. : ${meta.englishTitle} · Jumlah Peristiwa : ${stats.eventCount}`,
+      `Average Probability : ${stats.avgProbability.toFixed(2)} · Average Severity : ${stats.avgSeverity.toFixed(2)} · Relative Risk : ${stats.relativeRisk.toFixed(2)} (${stats.relativeRiskPct}%)`,
+      `Top 3 Risiko : ${
+        stats.top3.map((t, i) => `#${i + 1} ${t.event} (${t.riskPct}%)`).join(' | ') || '-'
+      }`,
+    ],
+    generatedAt,
+    preparedBy,
+    filenameBase: `hva-${scope}-mhkn-${workbook.year}`,
+    summaryMetrics: [
+      { label: 'Relative Risk', value: `${stats.relativeRiskPct}%` },
+      { label: 'Avg Probability', value: stats.avgProbability.toFixed(2) },
+      { label: 'Avg Severity', value: stats.avgSeverity.toFixed(2) },
+      { label: 'Jumlah Peristiwa', value: String(stats.eventCount) },
+    ],
+    headers: [
+      'NO',
+      'PERISTIWA / HAZARD',
+      'PROB',
+      'MANUSIA',
+      'ALAT',
+      'BISNIS',
+      'SIAP',
+      'INT',
+      'EKS',
+      'RISIKO',
+      'TINGKAT',
+    ],
+    rows,
+    signatories,
+  };
+}
+
+function formatHsiRatingLabel(r: HsiRating): string {
+  if (r === 'low') return 'Rendah (Low)';
+  if (r === 'average') return 'Sedang (Average)';
+  if (r === 'high') return 'Tinggi (High)';
+  return 'Tidak diisi (Blank)';
+}
+
+export function buildOfficialHsiWorkbookReport(
+  workbook: HsiYearWorkbook,
+  scope: 'summary' | HsiModuleId | 'all_items',
+  preparedBy: string
+): PrintableReportData {
+  const generatedAt = new Date().toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  });
+  const summary = computeHsiSummary(workbook);
+  const signatories = workbook.signatories.map((s) => ({
+    heading: s.roleLabel,
+    name: s.name,
+    role: s.title,
+  }));
+
+  if (scope === 'summary') {
+    const rows: string[][] = HSI_MODULE_ORDER.map((id) => {
+      const meta = HSI_MODULES_META[id];
+      const st = summary.byModule[id];
+      return [
+        meta.indonesianTitle,
+        `${st.countLow} / ${st.countAverage} / ${st.countHigh}${
+          st.countBlank > 0 ? ` (${st.countBlank} Blank)` : ''
+        }`,
+        `${st.weightedLow.toFixed(2)}%`,
+        `${st.weightedAverage.toFixed(2)}%`,
+        `${st.weightedHigh.toFixed(2)}%`,
+        st.crudeIndex.toFixed(3),
+        st.safetyIndex.toFixed(3),
+        st.vulnerabilityIndex.toFixed(3),
+        st.category,
+        `${st.verticalWeight}%`,
+      ];
+    });
+
+    rows.push([
+      'OVERALL HOSPITAL SAFETY INDEX',
+      `${summary.totalLow} / ${summary.totalAverage} / ${summary.totalHigh} (${summary.totalItems} Item)`,
+      '-',
+      '-',
+      '-',
+      '-',
+      `${summary.overallSafetyIndex.toFixed(3)} (${summary.overallSafetyIndex.toFixed(2)})`,
+      summary.overallVulnerabilityIndex.toFixed(3),
+      summary.overallCategory,
+      `${summary.verticalWeightTotal}%`,
+    ]);
+
+    return {
+      title: `HOSPITAL SAFETY INDEX (HSI) ${workbook.year} — RINGKASAN DASHBOARD & HASIL PER MODUL`,
+      subtitle:
+        'Mayapada Hospital Kuningan · Standar WHO/PAHO Hospital Safety Index (2nd Edition)',
+      metaLines: [
+        `Overall Safety Index : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
+        `Overall Vulnerability Index : ${summary.overallVulnerabilityIndex.toFixed(3)} · Total Item Dinilai : ${summary.totalItems} item`,
+        `Distribusi Rating : ${summary.totalHigh} Tinggi · ${summary.totalAverage} Sedang · ${summary.totalLow} Rendah · ${summary.totalBlank} Tidak diisi`,
+      ],
+      generatedAt,
+      preparedBy,
+      filenameBase: `hsi-ringkasan-mhkn-${workbook.year}`,
+      summaryMetrics: [
+        {
+          label: 'Overall Safety Index',
+          value: `${summary.overallSafetyIndex.toFixed(2)} (Kat. ${summary.overallCategory})`,
+        },
+        {
+          label: 'Vulnerability Index',
+          value: summary.overallVulnerabilityIndex.toFixed(3),
+        },
+        { label: 'Total Item', value: String(summary.totalItems) },
+        {
+          label: 'Tinggi / Sedang / Rendah',
+          value: `${summary.totalHigh} / ${summary.totalAverage} / ${summary.totalLow}`,
+        },
+      ],
+      headers: [
+        'MODUL',
+        'ITEM (R/S/T)',
+        'RENDAH (%)',
+        'SEDANG (%)',
+        'TINGGI (%)',
+        'CRUDE',
+        'SAFETY INDEX',
+        'VULNERABILITY',
+        'KAT.',
+        'BOBOT',
+      ],
+      rows,
+      signatories,
+    };
+  }
+
+  if (scope === 'all_items') {
+    const sorted = [...workbook.items].sort((a, b) => a.number - b.number);
+    const rows: string[][] = sorted.map((it) => [
+      String(it.number),
+      HSI_MODULES_META[it.moduleId].code,
+      it.subSectionId,
+      it.title,
+      it.hazard,
+      `${it.weight}%`,
+      formatHsiRatingLabel(it.rating),
+    ]);
+
+    return {
+      title: `DAFTAR RATING & BOBOT SELURUH ITEM HOSPITAL SAFETY INDEX (${workbook.year})`,
+      subtitle: `Mayapada Hospital Kuningan · ${sorted.length} Item Penilaian (Modul 2, 3, dan 4)`,
+      metaLines: [
+        `Overall Safety Index : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
+        `Distribusi : ${summary.totalHigh} Tinggi · ${summary.totalAverage} Sedang · ${summary.totalLow} Rendah · ${summary.totalBlank} Blank`,
+      ],
+      generatedAt,
+      preparedBy,
+      filenameBase: `hsi-seluruh-item-mhkn-${workbook.year}`,
+      summaryMetrics: [
+        {
+          label: 'Overall Safety Index',
+          value: `${summary.overallSafetyIndex.toFixed(2)} (${summary.overallCategory})`,
+        },
+        { label: 'Total Item', value: String(sorted.length) },
+        { label: 'Tinggi', value: String(summary.totalHigh) },
+        { label: 'Sedang / Rendah', value: `${summary.totalAverage} / ${summary.totalLow}` },
+      ],
+      headers: ['NO', 'MODUL', 'SUB', 'ITEM PENILAIAN HSI', 'HAZARD', 'BOBOT', 'RATING'],
+      rows,
+      signatories,
+    };
+  }
+
+  // Specific module export
+  const meta = HSI_MODULES_META[scope];
+  const st = summary.byModule[scope];
+  const modItems = workbook.items
+    .filter((it) => it.moduleId === scope)
+    .sort((a, b) => a.number - b.number);
+
+  const rows: string[][] = modItems.map((it) => [
+    String(it.number),
+    it.subSectionId,
+    it.title,
+    it.hazard,
+    `${it.weight}%`,
+    it.rating !== 'blank' ? 'OK' : it.allowBlank ? 'BLANK' : 'ERROR',
+    formatHsiRatingLabel(it.rating),
+  ]);
+
+  return {
+    title: `CHECKLIST HOSPITAL SAFETY INDEX (${workbook.year}) — ${meta.indonesianTitle.toUpperCase()}`,
+    subtitle: `${meta.englishTitle} · Mayapada Hospital Kuningan`,
+    metaLines: [
+      `Safety Index : ${st.safetyIndex.toFixed(3)} · Vulnerability Index : ${st.vulnerabilityIndex.toFixed(3)} · Kategori : ${st.category}`,
+      `Kontribusi Berbobot : Rendah ${st.weightedLow.toFixed(2)}% · Sedang ${st.weightedAverage.toFixed(2)}% · Tinggi ${st.weightedHigh.toFixed(2)}%`,
+      `Bobot Vertikal Modul : ${st.verticalWeight}% · Jumlah Item : ${st.totalItems}`,
+    ],
+    generatedAt,
+    preparedBy,
+    filenameBase: `hsi-${scope}-mhkn-${workbook.year}`,
+    summaryMetrics: [
+      { label: 'Safety Index', value: `${st.safetyIndex.toFixed(3)} (Kat. ${st.category})` },
+      { label: 'Vulnerability Index', value: st.vulnerabilityIndex.toFixed(3) },
+      { label: 'Crude Index', value: st.crudeIndex.toFixed(3) },
+      { label: 'Total Item', value: String(st.totalItems) },
+    ],
+    headers: ['NO', 'SUB', 'ITEM PENILAIAN', 'HAZARD', 'BOBOT', 'CONTROL', 'RATING'],
+    rows,
+    signatories,
   };
 }
 

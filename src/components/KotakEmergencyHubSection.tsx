@@ -43,6 +43,8 @@ interface KotakEmergencyHubSectionProps {
   apdInventory: ApdInventoryItem[];
   initialInspectUnitId?: string | null;
   onClearInitialInspect?: () => void;
+  scanPriorityMode?: boolean;
+  onExitScanPriority?: () => void;
   onSubTabChange?: (subTab: 'boxes' | 'warehouse') => void;
   onCreateKotakK3: (payload: Partial<KotakK3Unit>) => Promise<void>;
   onUpdateKotakK3: (id: string, payload: Partial<KotakK3Unit>) => Promise<void>;
@@ -78,6 +80,8 @@ export const KotakEmergencyHubSection = forwardRef<
     apdInventory,
     initialInspectUnitId,
     onClearInitialInspect,
+    scanPriorityMode = false,
+    onExitScanPriority,
     onSubTabChange,
     onCreateKotakK3,
     onUpdateKotakK3,
@@ -265,34 +269,36 @@ export const KotakEmergencyHubSection = forwardRef<
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
-          <button
-            type="button"
-            onClick={() => switchSubTab('boxes')}
-            className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-              subTab === 'boxes'
-                ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <ScanLine className="w-3.5 h-3.5" />
-            <span>Kotak Emergency &amp; Barcode ({kotakK3Units.length} Unit)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => switchSubTab('warehouse')}
-            className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-              subTab === 'warehouse'
-                ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <HardHat className="w-3.5 h-3.5" />
-            <span>Stok Cadangan Gudang ({apdInventory.length} Item)</span>
-          </button>
+      {!scanPriorityMode && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+            <button
+              type="button"
+              onClick={() => switchSubTab('boxes')}
+              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                subTab === 'boxes'
+                  ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              <span>Kotak Emergency &amp; Barcode ({kotakK3Units.length} Unit)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchSubTab('warehouse')}
+              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                subTab === 'warehouse'
+                  ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <HardHat className="w-3.5 h-3.5" />
+              <span>Stok Cadangan Gudang ({apdInventory.length} Item)</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {subTab === 'boxes' ? (
         <KotakK3Section
@@ -302,6 +308,8 @@ export const KotakEmergencyHubSection = forwardRef<
           kotakK3Units={kotakK3Units}
           initialInspectUnitId={initialInspectUnitId}
           onClearInitialInspect={onClearInitialInspect}
+          scanPriorityMode={scanPriorityMode}
+          onExitScanPriority={onExitScanPriority}
           onCreateKotakK3={onCreateKotakK3}
           onUpdateKotakK3={onUpdateKotakK3}
           onSaveKotakK3Inspection={onSaveKotakK3Inspection}

@@ -12,7 +12,19 @@ import {
   Trash2,
 } from 'lucide-react';
 import { HOSPITAL_LOCATIONS } from '../data/flowchartCatalog';
-import type { HseRecord, IncidentCategory, ModuleId, ReportAttachment, RiskLevel, SessionUser } from '../types/hse';
+import type {
+  AparUnit,
+  EyeWashUnit,
+  HseRecord,
+  HydrantUnit,
+  IncidentCategory,
+  KotakK3Unit,
+  KotakP3kUnit,
+  ModuleId,
+  ReportAttachment,
+  RiskLevel,
+  SessionUser,
+} from '../types/hse';
 import { MayapadaLogo } from './MayapadaLogo';
 import { QrEquipmentScanner } from './QrEquipmentScanner';
 
@@ -22,6 +34,12 @@ interface MobileFieldOpsProps {
   user: SessionUser;
   customLogoUrl?: string | null;
   records: HseRecord[];
+  aparUnits?: AparUnit[];
+  hydrantUnits?: HydrantUnit[];
+  kotakK3Units?: KotakK3Unit[];
+  kotakP3kUnits?: KotakP3kUnit[];
+  eyeWashUnits?: EyeWashUnit[];
+  spillKitRecords?: HseRecord[];
   initialTab?: MobileOpsTab;
   onSubmitIncident: (payload: {
     reportTitle?: string;
@@ -45,6 +63,12 @@ interface MobileFieldOpsProps {
   ) => void;
   onOpenModule: (moduleId: ModuleId, recordId?: string) => void;
   onResolveEquipmentQr?: (rawQr: string) => boolean;
+  onResolvedApar?: (unit: AparUnit) => void;
+  onResolvedHydrant?: (unit: HydrantUnit) => void;
+  onResolvedKotakK3?: (unit: KotakK3Unit) => void;
+  onResolvedKotakP3k?: (unit: KotakP3kUnit) => void;
+  onResolvedEyeWash?: (unit: EyeWashUnit) => void;
+  onResolvedSpillKit?: (record: HseRecord) => void;
 }
 
 const FIELD_CHECKLIST_SHORTCUTS: {
@@ -102,11 +126,23 @@ export function MobileFieldOps({
   user,
   customLogoUrl,
   records,
+  aparUnits = [],
+  hydrantUnits = [],
+  kotakK3Units = [],
+  kotakP3kUnits = [],
+  eyeWashUnits = [],
+  spillKitRecords = [],
   initialTab = 'incident',
   onSubmitIncident,
   onOpenQuickChecklist,
   onOpenModule,
   onResolveEquipmentQr,
+  onResolvedApar,
+  onResolvedHydrant,
+  onResolvedKotakK3,
+  onResolvedKotakP3k,
+  onResolvedEyeWash,
+  onResolvedSpillKit,
 }: MobileFieldOpsProps) {
   const [activeTab, setActiveTab] = useState<MobileOpsTab>(initialTab);
 
@@ -246,7 +282,19 @@ export function MobileFieldOps({
       {activeTab === 'qr_scan' ? (
         <QrEquipmentScanner
           records={records}
+          aparUnits={aparUnits}
+          hydrantUnits={hydrantUnits}
+          kotakK3Units={kotakK3Units}
+          kotakP3kUnits={kotakP3kUnits}
+          eyeWashUnits={eyeWashUnits}
+          spillKitRecords={spillKitRecords}
           onResolveEquipmentQr={onResolveEquipmentQr}
+          onResolvedApar={onResolvedApar}
+          onResolvedHydrant={onResolvedHydrant}
+          onResolvedKotakK3={onResolvedKotakK3}
+          onResolvedKotakP3k={onResolvedKotakP3k}
+          onResolvedEyeWash={onResolvedEyeWash}
+          onResolvedSpillKit={onResolvedSpillKit}
           onStartChecklist={({ moduleId, subCategory, location: assetLoc, title: assetTitle }) =>
             onOpenQuickChecklist(moduleId, subCategory, assetLoc, assetTitle)
           }

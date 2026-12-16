@@ -375,6 +375,8 @@ export interface InventoryRecordPayload {
   msdsStatus?: 'Tersedia & Mutakhir' | 'Perlu Pembaruan' | 'Belum Ada';
   // Spill Kit-specific metadata (18-item box contents + Barcode system)
   spillKitType?: string; // B3 Kimia, Infeksius / Cairan Tubuh, Sitotoksik / Kemoterapi, Merkuri
+  ownership?: 'MHKN' | 'VENDOR'; // Kepemilikan sesuai Inventaris Spill Kit MHKN Juni 2026
+  floorGroup?: string; // Basement, Lantai 1..9, Binakarsa Lantai 15
   setCount?: number;
   sealStatus?: 'Tersegel Utuh' | 'Segel Terbuka / Terpakai' | 'Rusak';
   completenessStatus?: 'Lengkap' | 'Kurang Komponen';
@@ -1356,7 +1358,7 @@ export interface KotakP3kUnit {
   updatedAt?: string;
 }
 
-export type EyeWashEquipmentType = 'Eye Wash' | 'Body Washer';
+export type EyeWashEquipmentType = 'Eye Wash' | 'Body Washer' | 'Set Eye & Shower Emergency';
 export type EyeWashWeekKey = 'M1' | 'M2' | 'M3' | 'M4';
 export type EyeWashWeekMark = 'V' | 'X' | '';
 

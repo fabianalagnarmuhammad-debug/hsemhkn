@@ -3,12 +3,10 @@ import {
   ArrowRight,
   Biohazard,
   ClipboardCheck,
-  Droplets,
   FileDown,
   FileSpreadsheet,
   Package,
   Plus,
-  ScanLine,
 } from 'lucide-react';
 import { formatB3KgId, formatTonId } from '../data/b3WasteLogbookSeed';
 import {
@@ -17,7 +15,6 @@ import {
 } from '../data/limbahB3Config';
 import type {
   B3WasteLogbookEntry,
-  EyeWashUnit,
   HseRecord,
   RecordStatus,
   SessionUser,
@@ -30,10 +27,6 @@ import {
   type B3PickupPayload,
 } from './B3WasteLogbookSection';
 import {
-  EyeWashSection,
-  type EyeWashInspectionSavePayload,
-} from './EyeWashSection';
-import {
   LimbahB3ChecklistSection,
   LimbahB3MonitoringSection,
   type LimbahB3ChecklistHandle,
@@ -41,7 +34,6 @@ import {
 } from './LimbahB3Sections';
 
 type LimbahB3Tab = 'logbook' | 'monitoring' | 'checklist';
-type ChecklistSubTab = 'limbah_b3' | 'eye_wash';
 
 interface LimbahB3WorkspaceProps {
   user: SessionUser;
@@ -49,22 +41,14 @@ interface LimbahB3WorkspaceProps {
   customLogoUrl?: string | null;
   records: HseRecord[];
   b3WasteEntries: B3WasteLogbookEntry[];
-  eyeWashUnits: EyeWashUnit[];
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
-  initialInspectEyeWashId?: string | null;
-  onClearInitialEyeWash?: () => void;
-  onOpenBarcodeScanner?: () => void;
   onCreateB3Waste: (payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
   onUpdateB3Waste: (id: string, payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
   onDeleteB3Waste: (id: string) => Promise<void>;
   onImportB3Waste: (entries: Partial<B3WasteLogbookEntry>[]) => Promise<number>;
   onPickupB3Waste: (payload: B3PickupPayload) => Promise<void>;
   onOpenB3TpsScanMode?: () => void;
-  onCreateEyeWash: (payload: Partial<EyeWashUnit>) => Promise<void>;
-  onUpdateEyeWash: (id: string, payload: Partial<EyeWashUnit>) => Promise<void>;
-  onSaveEyeWashInspection: (id: string, payload: EyeWashInspectionSavePayload) => Promise<void>;
-  onDeleteEyeWash: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
@@ -80,29 +64,20 @@ export function LimbahB3Workspace({
   customLogoUrl,
   records,
   b3WasteEntries,
-  eyeWashUnits,
   initialInspectRecordId,
   onClearInitialInspect,
-  initialInspectEyeWashId,
-  onClearInitialEyeWash,
-  onOpenBarcodeScanner,
   onCreateB3Waste,
   onUpdateB3Waste,
   onDeleteB3Waste,
   onImportB3Waste,
   onPickupB3Waste,
   onOpenB3TpsScanMode,
-  onCreateEyeWash,
-  onUpdateEyeWash,
-  onSaveEyeWashInspection,
-  onDeleteEyeWash,
   onCreateRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: LimbahB3WorkspaceProps) {
   const isDark = theme === 'dark';
   const [activeTab, setActiveTab] = useState<LimbahB3Tab>('logbook');
-  const [checklistSubTab, setChecklistSubTab] = useState<ChecklistSubTab>('limbah_b3');
   const [pendingChecklistArea, setPendingChecklistArea] = useState<
     string | null
   >(null);
@@ -127,7 +102,7 @@ export function LimbahB3Workspace({
 
   // Handoff from Pemantauan -> Checklist pre-filled with chosen unit/TPS area
   useEffect(() => {
-    if (activeTab === 'checklist' && checklistSubTab === 'limbah_b3' && pendingChecklistArea) {
+    if (activeTab === 'checklist' && pendingChecklistArea) {
       const area = pendingChecklistArea;
       setPendingChecklistArea(null);
       const timer = setTimeout(() => {
@@ -136,14 +111,7 @@ export function LimbahB3Workspace({
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [activeTab, checklistSubTab, pendingChecklistArea]);
-
-  // Route incoming Eye Wash QR scan / ?eyewash= deep-link straight into Checklist -> Eye Wash & Body Washer
-  useEffect(() => {
-    if (!initialInspectEyeWashId) return;
-    setActiveTab('checklist');
-    setChecklistSubTab('eye_wash');
-  }, [initialInspectEyeWashId]);
+  }, [activeTab, pendingChecklistArea]);
 
   // Deep-link from Dashboard / Notifications / Search
   useEffect(() => {
@@ -155,7 +123,6 @@ export function LimbahB3Workspace({
     }
     if (isLimbahB3ChecklistRecord(found)) {
       setActiveTab('checklist');
-      setChecklistSubTab('limbah_b3');
       setTimeout(() => checklistRef.current?.openRecordById(found.id), 50);
     } else {
       setActiveTab('monitoring');
@@ -166,7 +133,6 @@ export function LimbahB3Workspace({
 
   const handleStartChecklistForArea = (area: string) => {
     setPendingChecklistArea(area);
-    setChecklistSubTab('limbah_b3');
     setActiveTab('checklist');
   };
 
@@ -190,8 +156,6 @@ export function LimbahB3Workspace({
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
 
-  const isEyeWashActive = activeTab === 'checklist' && checklistSubTab === 'eye_wash';
-
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -212,18 +176,7 @@ export function LimbahB3Workspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {activeTab === 'logbook' ? null : isEyeWashActive ? (
-              onOpenBarcodeScanner && (
-                <button
-                  type="button"
-                  onClick={onOpenBarcodeScanner}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
-                >
-                  <ScanLine className="w-4 h-4" />
-                  Scan Barcode QR
-                </button>
-              )
-            ) : (
+            {activeTab === 'logbook' ? null : (
               <>
                 <button
                   type="button"
@@ -300,7 +253,7 @@ export function LimbahB3Workspace({
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            Checklist &amp; Eye Wash / Body Washer
+            Checklist Limbah B3
           </button>
         </div>
       </div>
@@ -429,7 +382,7 @@ export function LimbahB3Workspace({
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              Inspeksi Limbah B3, TPS, Eye Wash &amp; Body Washer
+              Inspeksi Pengelolaan Limbah B3 &amp; Ruang TPS
             </span>
             <span
               className={`px-2 py-0.5 rounded-md text-xs font-bold tabular-nums ${
@@ -440,7 +393,7 @@ export function LimbahB3Workspace({
                     : 'bg-slate-100 text-slate-700'
               }`}
             >
-              {summary.checklistCount} Checklist · {eyeWashUnits.length} Eye Wash
+              {summary.checklistCount} Checklist
             </span>
           </div>
           <div className="mt-2 flex items-center gap-2">
@@ -452,7 +405,7 @@ export function LimbahB3Workspace({
             <span className="text-sm font-bold">Checklist</span>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Checklist Pengelolaan Limbah B3 (pemilahan, simbol B3, ruang TPS, manifes) serta ceklis berkala Eye Wash &amp; Body Washer area B3.
+            Checklist Pengelolaan Limbah B3 meliputi pemilahan, pelabelan simbol B3, kondisi ruang TPS, dan kelengkapan manifes.
           </p>
         </button>
       </div>
@@ -483,60 +436,15 @@ export function LimbahB3Workspace({
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : (
-        <div className="space-y-4">
-          {/* Sub-switcher inside Checklist: Pengelolaan Limbah B3 vs Eye Wash & Body Washer */}
-          <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setChecklistSubTab('limbah_b3')}
-              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                checklistSubTab === 'limbah_b3'
-                  ? 'bg-white dark:bg-[#111C2E] text-[#00A651] dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>Checklist Pengelolaan Limbah B3 ({summary.checklistCount})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setChecklistSubTab('eye_wash')}
-              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                checklistSubTab === 'eye_wash'
-                  ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Droplets className="w-3.5 h-3.5" />
-              <span>Eye Wash &amp; Body Washer ({eyeWashUnits.length} Unit)</span>
-            </button>
-          </div>
-
-          {checklistSubTab === 'limbah_b3' ? (
-            <LimbahB3ChecklistSection
-              ref={checklistRef}
-              user={user}
-              theme={theme}
-              records={b3Records}
-              onCreateRecord={onCreateRecord}
-              onVerifyRecord={onVerifyRecord}
-              onOpenPrintReport={onOpenPrintReport}
-            />
-          ) : (
-            <EyeWashSection
-              user={user}
-              units={eyeWashUnits}
-              initialInspectUnitId={initialInspectEyeWashId}
-              onClearInitialInspect={onClearInitialEyeWash}
-              onCreateUnit={onCreateEyeWash}
-              onUpdateUnit={onUpdateEyeWash}
-              onSaveInspection={onSaveEyeWashInspection}
-              onDeleteUnit={onDeleteEyeWash}
-              onOpenScanner={onOpenBarcodeScanner}
-              onOpenPrintReport={onOpenPrintReport}
-            />
-          )}
-        </div>
+        <LimbahB3ChecklistSection
+          ref={checklistRef}
+          user={user}
+          theme={theme}
+          records={b3Records}
+          onCreateRecord={onCreateRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
       )}
     </div>
   );

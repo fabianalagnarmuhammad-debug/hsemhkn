@@ -7,6 +7,7 @@ interface MayapadaLogoProps {
   customLogoUrl?: string | null;
   size?: 'sm' | 'md' | 'lg';
   showWordmark?: boolean;
+  hospitalTitle?: string;
   subtitle?: string;
   inverted?: boolean;
   forceWhite?: boolean;
@@ -17,7 +18,8 @@ export function MayapadaLogo({
   customLogoUrl,
   size = 'md',
   showWordmark = true,
-  subtitle = 'HSE',
+  hospitalTitle,
+  subtitle = 'Health, Safety, and Environment',
   inverted = false,
   forceWhite = false,
   className = '',
@@ -32,7 +34,7 @@ export function MayapadaLogo({
   const useWhiteLogo = forceWhite || inverted;
 
   return (
-    <div className={`inline-flex flex-col items-start gap-1 min-w-0 ${className}`}>
+    <div className={`inline-flex flex-col items-start gap-0.5 min-w-0 ${className}`}>
       <div className="inline-flex items-center bg-transparent shrink-0">
         {useWhiteLogo ? (
           <img
@@ -68,10 +70,20 @@ export function MayapadaLogo({
         )}
       </div>
 
+      {showWordmark && hospitalTitle && (
+        <p
+          className={`mt-1 text-[11.5px] font-bold tracking-tight leading-snug pl-0.5 ${
+            inverted ? 'text-white' : 'text-[#003F7D] dark:text-sky-100'
+          }`}
+        >
+          {hospitalTitle}
+        </p>
+      )}
+
       {showWordmark && subtitle && (
         <p
-          className={`text-[11px] font-medium tracking-wide truncate pl-0.5 ${
-            inverted ? 'text-sky-100/90' : 'text-slate-500 dark:text-slate-400'
+          className={`text-[10.5px] font-semibold tracking-tight leading-snug pl-0.5 ${
+            inverted ? 'text-sky-100/90' : 'text-[#0054A6] dark:text-sky-300'
           }`}
         >
           {subtitle}

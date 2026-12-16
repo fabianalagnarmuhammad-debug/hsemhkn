@@ -245,12 +245,9 @@ export function A6HangingBarcodeCardModal({
           </div>
 
           <div className="p-4 sm:p-5 space-y-4">
-            {/* Exact 1:1 Printable Sheet Preview (210:296 ratio with exact 8mm proportional margins) */}
-            <div className="flex justify-center rounded-xl bg-slate-200/75 dark:bg-slate-950/80 p-3 sm:p-4">
-              <div
-                className="w-full max-w-[396px] aspect-[210/296] bg-white shadow-lg border border-slate-300 box-border flex items-center justify-center"
-                style={{ padding: '2.703% 3.81%' }}
-              >
+            {/* Exact 1:1 Compact Sticker Preview (same 740×800 bitmap printed at 62mm × 67mm) */}
+            <div className="flex flex-col items-center justify-center rounded-xl bg-slate-200/75 dark:bg-slate-950/80 p-5 sm:p-6">
+              <div className="w-full max-w-[300px] aspect-[740/800] bg-white rounded-xl shadow-lg border border-slate-300 box-border flex items-center justify-center overflow-hidden">
                 {cardImageUrl && !rendering ? (
                   <img
                     src={cardImageUrl}
@@ -264,6 +261,9 @@ export function A6HangingBarcodeCardModal({
                   </div>
                 )}
               </div>
+              <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400 text-center">
+                Ukuran stiker ringkas siap tempel · tampilan cetak sama persis dengan pratinjau
+              </p>
             </div>
 
             {/* Footer Action Buttons */}
@@ -301,7 +301,7 @@ export function A6HangingBarcodeCardModal({
                   className={`min-h-[38px] px-4 rounded-lg ${palette.primaryButtonClass} disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer`}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{rendering ? 'Menyiapkan...' : 'Unduh Kartu (PNG)'}</span>
+                  <span>{rendering ? 'Menyiapkan...' : 'Unduh Stiker (PNG)'}</span>
                 </button>
               </div>
             </div>
@@ -309,14 +309,14 @@ export function A6HangingBarcodeCardModal({
         </div>
       </div>
 
-      {/* Prints the EXACT same card image at 210mm × 296mm with 8mm uniform safe margins */}
+      {/* Prints the EXACT same compact sticker bitmap at physical 62mm × 67mm size */}
       <BarcodePrintPortal active={Boolean(cardImageUrl)}>
-        <div className="barcode-print-page">
+        <div className="barcode-print-page barcode-print-page-sticker">
           {cardImageUrl && (
             <img
               src={cardImageUrl}
               alt={`Kartu Barcode ${unitCode}`}
-              className="barcode-sheet-img"
+              className="barcode-sticker-single-img"
             />
           )}
         </div>

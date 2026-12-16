@@ -104,6 +104,7 @@ export function WorkSafetyWorkspace({
   onOpenPrintReport,
 }: WorkSafetyWorkspaceProps) {
   const [activePillar, setActivePillar] = useState<WorkSafetyPillar>('work_permit');
+  const [p3kScanPriority, setP3kScanPriority] = useState(false);
   const workPermitRef = useRef<WorkPermitJsaHandle | null>(null);
   const facilityRoundRef = useRef<FacilityRoundSectionHandle | null>(null);
   const tenantAuditRef = useRef<TenantAuditSectionHandle | null>(null);
@@ -122,10 +123,12 @@ export function WorkSafetyWorkspace({
 
   // Route incoming barcode scan / dashboard deep-link to Kotak P3K or target pillar
   useEffect(() => {
-    if (initialPillar) {
-      setActivePillar(initialPillar);
-    } else if (initialInspectP3kId) {
+    if (initialInspectP3kId) {
       setActivePillar('kotak_p3k');
+      setP3kScanPriority(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (initialPillar) {
+      setActivePillar(initialPillar);
     }
   }, [initialPillar, initialInspectP3kId]);
 
@@ -194,9 +197,25 @@ export function WorkSafetyWorkspace({
   };
 
   const hasSelfManagedToolbar = activePillar === 'kotak_p3k';
+  const isP3kPriorityActive = p3kScanPriority && activePillar === 'kotak_p3k';
 
   return (
     <div className="space-y-5 pb-20 md:pb-8">
+      {isP3kPriorityActive ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Tampilan Scan Barcode · Ceklis Kotak P3K &amp; Data Inventaris
+          </span>
+          <button
+            type="button"
+            onClick={() => setP3kScanPriority(false)}
+            className="min-h-[36px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
+          >
+            Tampilkan Menu Lengkap Keselamatan Kerja
+          </button>
+        </div>
+      ) : (
+        <>
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
@@ -319,6 +338,8 @@ export function WorkSafetyWorkspace({
           );
         })}
       </div>
+        </>
+      )}
 
       {activePillar === 'work_permit' ? (
         <WorkPermitJsaSection
@@ -370,6 +391,8 @@ export function WorkSafetyWorkspace({
           units={kotakP3kUnits}
           initialInspectUnitId={initialInspectP3kId}
           onClearInitialInspect={onClearInitialSafetyTarget}
+          scanPriorityMode={isP3kPriorityActive}
+          onExitScanPriority={() => setP3kScanPriority(false)}
           onCreateUnit={onCreateKotakP3k}
           onUpdateUnit={onUpdateKotakP3k}
           onSaveInspection={onSaveKotakP3kInspection}

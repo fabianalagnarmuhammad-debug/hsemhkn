@@ -27,16 +27,18 @@ export interface TpsPosterRenderInput {
 }
 
 /**
- * Exact print page dimensions in mm:
- * - A4 portrait: 210mm × 296mm (296mm avoids 1px trailing blank page across browsers)
+ * Compact square QR sticker dimensions in mm (matching reference sticker layout):
+ * - A4 portrait: 210mm × 296mm (296mm prevents trailing blank page across browsers)
  * - Uniform safe page margin: 8mm
- * - Single card printable box: 194mm × 280mm (ratio 0.69286)
- * - Batch 2×2 card slot (with 5mm gap): 94.5mm × 137.5mm (ratio 0.68727)
+ * - Batch 3×4 grid (12 stickers per A4 sheet, 4mm gap): 62mm × 67mm per sticker (ratio 0.925)
+ * - Single sticker uses the exact same 62mm × 67mm proportions so preview & print are 100% identical.
  */
 export const BARCODE_SINGLE_CANVAS_WIDTH = 1240;
 export const BARCODE_SINGLE_CANVAS_HEIGHT = 1790;
-export const BARCODE_BATCH_CANVAS_WIDTH = 760;
-export const BARCODE_BATCH_CANVAS_HEIGHT = 1106;
+export const BARCODE_STICKER_CANVAS_WIDTH = 740;
+export const BARCODE_STICKER_CANVAS_HEIGHT = 800;
+export const BARCODE_BATCH_CANVAS_WIDTH = 740;
+export const BARCODE_BATCH_CANVAS_HEIGHT = 800;
 
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 let whiteK3CanvasPromise: Promise<HTMLCanvasElement | null> | null = null;
@@ -191,15 +193,154 @@ export function filterPrintableCardMetadata(
     .slice(0, 4);
 }
 
+function drawCategoryIconBadge(
+  ctx: CanvasRenderingContext2D,
+  themeKey: BarcodeEquipmentThemeKey,
+  x: number,
+  y: number,
+  size: number,
+  gradientStops: [string, string, string]
+) {
+  ctx.save();
+  const radius = Math.round(size * 0.24);
+  drawRoundedRect(ctx, x, y, size, size, radius);
+  const grad = ctx.createLinearGradient(x, y, x + size, y + size);
+  grad.addColorStop(0, gradientStops[0]);
+  grad.addColorStop(0.55, gradientStops[1]);
+  grad.addColorStop(1, gradientStops[2]);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Subtle crisp inner highlight ring
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.stroke();
+
+  // Draw crisp white category vector icon centered inside the colored badge
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const u = size / 64; // normalized 64x64 coordinate scale
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (themeKey === 'apar') {
+    // Bold Flame / Fire Extinguisher icon
+    ctx.beginPath();
+    ctx.moveTo(cx + 2 * u, cy - 20 * u);
+    ctx.bezierCurveTo(cx + 12 * u, cy - 10 * u, cx + 17 * u, cy - 1 * u, cx + 15 * u, cy + 9 * u);
+    ctx.bezierCurveTo(cx + 13 * u, cy + 17 * u, cx + 6 * u, cy + 21 * u, cx, cy + 21 * u);
+    ctx.bezierCurveTo(cx - 8 * u, cy + 21 * u, cx - 15 * u, cy + 15 * u, cx - 15 * u, cy + 6 * u);
+    ctx.bezierCurveTo(cx - 15 * u, cy - 2 * u, cx - 9 * u, cy - 8 * u, cx - 5 * u, cy - 12 * u);
+    ctx.bezierCurveTo(cx - 6 * u, cy - 6 * u, cx - 3 * u, cy - 3 * u, cx - 1 * u, cy - 4 * u);
+    ctx.bezierCurveTo(cx + 2 * u, cy - 7 * u, cx + 3 * u, cy - 14 * u, cx + 2 * u, cy - 20 * u);
+    ctx.closePath();
+    ctx.fill();
+    // Inner flame cutout tint
+    ctx.fillStyle = gradientStops[1];
+    ctx.beginPath();
+    ctx.moveTo(cx + 1 * u, cy + 1 * u);
+    ctx.bezierCurveTo(cx + 6 * u, cy + 6 * u, cx + 6 * u, cy + 14 * u, cx, cy + 14 * u);
+    ctx.bezierCurveTo(cx - 5 * u, cy + 14 * u, cx - 6 * u, cy + 7 * u, cx + 1 * u, cy + 1 * u);
+    ctx.closePath();
+    ctx.fill();
+  } else if (themeKey === 'hydrant') {
+    // Water droplet + hydrant body silhouette
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 20 * u);
+    ctx.bezierCurveTo(cx + 11 * u, cy - 6 * u, cx + 16 * u, cy + 3 * u, cx + 15 * u, cy + 10 * u);
+    ctx.bezierCurveTo(cx + 14 * u, cy + 17 * u, cx + 8 * u, cy + 21 * u, cx, cy + 21 * u);
+    ctx.bezierCurveTo(cx - 8 * u, cy + 21 * u, cx - 14 * u, cy + 17 * u, cx - 15 * u, cy + 10 * u);
+    ctx.bezierCurveTo(cx - 16 * u, cy + 3 * u, cx - 11 * u, cy - 6 * u, cx, cy - 20 * u);
+    ctx.closePath();
+    ctx.fill();
+    // Crisp specular droplet shine
+    ctx.strokeStyle = gradientStops[1];
+    ctx.lineWidth = 3.2 * u;
+    ctx.beginPath();
+    ctx.arc(cx - 2 * u, cy + 8 * u, 6.5 * u, Math.PI * 0.72, Math.PI * 1.18);
+    ctx.stroke();
+  } else if (themeKey === 'kotak_emergency') {
+    // Shield + Emergency alert exclamation
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 20 * u);
+    ctx.lineTo(cx + 16 * u, cy - 13 * u);
+    ctx.lineTo(cx + 15 * u, cy + 2 * u);
+    ctx.bezierCurveTo(cx + 14 * u, cy + 12 * u, cx + 7 * u, cy + 18 * u, cx, cy + 21 * u);
+    ctx.bezierCurveTo(cx - 7 * u, cy + 18 * u, cx - 14 * u, cy + 12 * u, cx - 15 * u, cy + 2 * u);
+    ctx.lineTo(cx - 16 * u, cy - 13 * u);
+    ctx.closePath();
+    ctx.fill();
+    // Exclamation inside shield
+    ctx.fillStyle = gradientStops[0];
+    drawRoundedRect(ctx, cx - 2.6 * u, cy - 10 * u, 5.2 * u, 14 * u, 2.5 * u);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy + 10 * u, 3 * u, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (themeKey === 'kotak_p3k') {
+    // Crisp Medical First-Aid Cross
+    drawRoundedRect(ctx, cx - 6.5 * u, cy - 18 * u, 13 * u, 36 * u, 3.5 * u);
+    ctx.fill();
+    drawRoundedRect(ctx, cx - 18 * u, cy - 6.5 * u, 36 * u, 13 * u, 3.5 * u);
+    ctx.fill();
+  } else if (themeKey === 'eye_wash') {
+    // Eye outline + twin rinsing droplets
+    ctx.lineWidth = 4 * u;
+    ctx.beginPath();
+    ctx.moveTo(cx - 18 * u, cy - 3 * u);
+    ctx.quadraticCurveTo(cx, cy - 18 * u, cx + 18 * u, cy - 3 * u);
+    ctx.quadraticCurveTo(cx, cy + 11 * u, cx - 18 * u, cy - 3 * u);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy - 3 * u, 5.5 * u, 0, Math.PI * 2);
+    ctx.fill();
+    // Spray droplets underneath
+    for (const dx of [-10, 0, 10]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx * u, cy + 15 * u, 3.2 * u, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // spill_kit: Erlenmeyer Chemical Flask + containment wave
+    ctx.beginPath();
+    ctx.moveTo(cx - 6 * u, cy - 19 * u);
+    ctx.lineTo(cx + 6 * u, cy - 19 * u);
+    ctx.lineTo(cx + 6 * u, cy - 8 * u);
+    ctx.lineTo(cx + 17 * u, cy + 13 * u);
+    ctx.bezierCurveTo(cx + 19 * u, cy + 17 * u, cx + 16 * u, cy + 20 * u, cx + 11 * u, cy + 20 * u);
+    ctx.lineTo(cx - 11 * u, cy + 20 * u);
+    ctx.bezierCurveTo(cx - 16 * u, cy + 20 * u, cx - 19 * u, cy + 17 * u, cx - 17 * u, cy + 13 * u);
+    ctx.lineTo(cx - 6 * u, cy - 8 * u);
+    ctx.closePath();
+    ctx.fill();
+    // Liquid wave band inside flask
+    ctx.fillStyle = gradientStops[1];
+    ctx.beginPath();
+    ctx.moveTo(cx - 10 * u, cy + 6 * u);
+    ctx.lineTo(cx + 10 * u, cy + 6 * u);
+    ctx.lineTo(cx + 13 * u, cy + 14 * u);
+    ctx.lineTo(cx - 13 * u, cy + 14 * u);
+    ctx.closePath();
+    ctx.fill();
+    // Top flask lip
+    ctx.fillStyle = '#FFFFFF';
+    drawRoundedRect(ctx, cx - 9 * u, cy - 21 * u, 18 * u, 4 * u, 2 * u);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
 /**
- * Renders an exact canonical equipment barcode card bitmap used identically for:
- * - On-screen preview
- * - Browser Print (via BarcodePrintPortal)
- * - Single PNG download / 4-up PDF export
+ * Renders a compact, scannable square QR sticker bitmap matching the hospital sticker
+ * format while preserving each category's distinctive colored icon & theme accent
+ * (dashed cut border, colored category icon badge, hospital title, colored SCAN QR CEKLIS
+ * header, high-contrast centered QR code, bold unit code + location, and bottom code bar).
  *
- * Rendering to a single canonical bitmap guarantees 100% pixel parity between preview
- * and print, and ensures full-color gradient headers and white logos always print even
- * when browser "Background graphics" is disabled.
+ * Used identically for Single Preview, Single Print, Multi-Card A4 Batch Preview,
+ * Batch Print, and Batch PDF export so preview and print always match 1:1.
  */
 export async function renderEquipmentBarcodeCardImage(
   input: EquipmentBarcodeRenderInput,
@@ -207,9 +348,8 @@ export async function renderEquipmentBarcodeCardImage(
 ): Promise<string> {
   const palette = BARCODE_EQUIPMENT_THEMES[input.themeKey];
   const isBatch = input.variant === 'batch';
-  const W = isBatch ? BARCODE_BATCH_CANVAS_WIDTH : BARCODE_SINGLE_CANVAS_WIDTH;
-  const H = isBatch ? BARCODE_BATCH_CANVAS_HEIGHT : BARCODE_SINGLE_CANVAS_HEIGHT;
-  const s = W / BARCODE_SINGLE_CANVAS_WIDTH;
+  const W = BARCODE_STICKER_CANVAS_WIDTH;
+  const H = BARCODE_STICKER_CANVAS_HEIGHT;
 
   const canvas = reusableCanvas ?? document.createElement('canvas');
   if (canvas.width !== W) canvas.width = W;
@@ -218,246 +358,134 @@ export async function renderEquipmentBarcodeCardImage(
   if (!ctx) return '';
 
   const qrPayload = buildEquipmentQrScanUrl(input.themeKey, input.barcodeValue);
-  const [mayapadaImg, whiteK3Canvas, qrDataUrl] = await Promise.all([
-    getCachedLogoImage(OFFICIAL_MAYAPADA_DARK_LOGO_URL),
-    getCachedWhiteK3Canvas(),
-    QRCode.toDataURL(qrPayload, {
-      width: isBatch ? 520 : 860,
-      margin: 2,
-      errorCorrectionLevel: 'M',
-      color: { dark: palette.qrDarkHex, light: '#FFFFFF' },
-    }),
-  ]);
+  const qrDataUrl = await QRCode.toDataURL(qrPayload, {
+    width: 600,
+    margin: 1,
+    errorCorrectionLevel: 'M',
+    color: { dark: '#0F172A', light: '#FFFFFF' },
+  });
   const qrImg = await loadImageElement(qrDataUrl);
 
-  const visibleMetadata = filterPrintableCardMetadata(input.metadataItems);
   const sansFont = '"Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
   const monoFont = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
-  // 1. White base + crisp outer border frame
+  // 1. Clean pure white sticker canvas
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
 
-  const frameInset = isBatch ? 3 : 4;
-  const frameRadius = isBatch ? 8 : 26;
-  const frameBorderWidth = isBatch ? 5 : 5;
-  const frameBorderColor = isBatch ? '#0F172A' : '#CBD5E1';
-
-  drawRoundedRect(
-    ctx,
-    frameInset,
-    frameInset,
-    W - frameInset * 2,
-    H - frameInset * 2,
-    frameRadius
-  );
+  // Subtle dashed outer cut-guide border tinted lightly by category color
+  const inset = 14;
+  const radius = 24;
+  ctx.save();
+  drawRoundedRect(ctx, inset, inset, W - inset * 2, H - inset * 2, radius);
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
+  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#94A3B8';
+  ctx.stroke();
+  ctx.restore();
 
-  // Clip inner card content so header corners sit cleanly inside outer frame
+  // Top colored accent ribbon clipped cleanly inside the rounded sticker
   ctx.save();
-  drawRoundedRect(
-    ctx,
-    frameInset + frameBorderWidth / 2,
-    frameInset + frameBorderWidth / 2,
-    W - (frameInset + frameBorderWidth / 2) * 2,
-    H - (frameInset + frameBorderWidth / 2) * 2,
-    Math.max(2, frameRadius - 2)
-  );
+  drawRoundedRect(ctx, inset + 2, inset + 2, W - (inset + 2) * 2, H - (inset + 2) * 2, radius - 2);
   ctx.clip();
+  const topBarGrad = ctx.createLinearGradient(inset, 0, W - inset, 0);
+  topBarGrad.addColorStop(0, palette.gradientStops[0]);
+  topBarGrad.addColorStop(0.55, palette.gradientStops[1]);
+  topBarGrad.addColorStop(1, palette.gradientStops[2]);
+  ctx.fillStyle = topBarGrad;
+  ctx.fillRect(inset, inset, W - inset * 2, 16);
+  ctx.restore();
 
-  // 2. Unified Equipment-Colored Gradient Header with White Mayapada & White K3 Logos
-  const innerLeft = frameInset + frameBorderWidth / 2;
-  const innerTop = frameInset + frameBorderWidth / 2;
-  const innerW = W - innerLeft * 2;
-  const padX = Math.round(52 * s);
-  const bandH = Math.round(274 * s);
+  const padX = 38;
+  const contentW = W - padX * 2;
 
-  const grad = ctx.createLinearGradient(innerLeft, innerTop, innerLeft + innerW, innerTop + bandH);
-  grad.addColorStop(0, palette.gradientStops[0]);
-  grad.addColorStop(0.55, palette.gradientStops[1]);
-  grad.addColorStop(1, palette.gradientStops[2]);
-  ctx.fillStyle = grad;
-  ctx.fillRect(innerLeft, innerTop, innerW, bandH);
+  // 2. Top Header Row: Colored Category Icon Badge (Left) + Hospital Title & Colored Prompt (Right)
+  const iconSize = 86;
+  const iconX = padX;
+  const iconY = 48;
+  drawCategoryIconBadge(ctx, input.themeKey, iconX, iconY, iconSize, palette.gradientStops);
 
-  // Top row INSIDE colored header: White Mayapada Logo (left) + White K3 Logo (right)
-  if (mayapadaImg) {
-    const targetH = Math.round(80 * s);
-    const ratio = mayapadaImg.naturalWidth / Math.max(1, mayapadaImg.naturalHeight);
-    const targetW = Math.min(Math.round(380 * s), targetH * ratio);
-    ctx.drawImage(mayapadaImg, innerLeft + padX, innerTop + Math.round(24 * s), targetW, targetH);
-  }
-
-  if (whiteK3Canvas) {
-    const k3H = Math.round(86 * s);
-    const k3Ratio = whiteK3Canvas.width / Math.max(1, whiteK3Canvas.height);
-    const k3W = k3H * k3Ratio;
-    ctx.drawImage(
-      whiteK3Canvas,
-      innerLeft + innerW - padX - k3W,
-      innerTop + Math.round(20 * s),
-      k3W,
-      k3H
-    );
-  }
-
-  // Translucent white divider inside header
-  const headerDividerY = innerTop + Math.round(126 * s);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = Math.max(1.5, 2 * s);
-  ctx.beginPath();
-  ctx.moveTo(innerLeft + padX, headerDividerY);
-  ctx.lineTo(innerLeft + innerW - padX, headerDividerY);
-  ctx.stroke();
-
-  // Right-aligned badge (auto-fitted)
-  ctx.textAlign = 'right';
+  const textStartX = iconX + iconSize + 20;
+  const textMaxW = W - padX - textStartX;
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#FFFFFF';
-  fitSingleLineFont(
-    ctx,
-    input.headerBadge,
-    '700',
-    28 * s,
-    17 * s,
-    monoFont,
-    340 * s
-  );
-  const badgeW = ctx.measureText(input.headerBadge).width;
-  ctx.fillText(input.headerBadge, innerLeft + innerW - padX, innerTop + Math.round(188 * s));
 
-  // Left-aligned category title + subtitle (auto-fitted, zero clipping)
-  const fullTitle = `${input.equipmentCategoryTitle.toUpperCase()} · MHKN`;
-  const maxTitleW = Math.max(420 * s, innerW - padX * 2 - badgeW - 28 * s);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#FFFFFF';
-  fitSingleLineFont(ctx, fullTitle, '800', 40 * s, 22 * s, sansFont, maxTitleW);
-  ctx.fillText(fullTitle, innerLeft + padX, innerTop + Math.round(188 * s));
+  const topHeaderText = 'MAYAPADA HOSPITAL KUNINGAN';
+  ctx.fillStyle = '#64748B';
+  fitSingleLineFont(ctx, topHeaderText, '700', 22, 14, sansFont, textMaxW);
+  ctx.fillText(topHeaderText, textStartX, iconY + 33);
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
-  const subtitleText = 'Mayapada Hospital Kuningan · Health Safety Environment';
-  fitSingleLineFont(ctx, subtitleText, '600', 23 * s, 15 * s, sansFont, innerW - padX * 2);
-  ctx.fillText(subtitleText, innerLeft + padX, innerTop + Math.round(236 * s));
+  const categoryShort = input.equipmentCategoryTitle.replace(/^kartu\s+/i, '').toUpperCase();
+  const scanPromptText = `SCAN QR · ${categoryShort}`;
+  ctx.fillStyle = palette.borderHex;
+  fitSingleLineFont(ctx, scanPromptText, '800', 27, 15, sansFont, textMaxW);
+  ctx.fillText(scanPromptText, textStartX, iconY + 72);
 
-  // 3. Bottom Unit Identity & Metadata Block (anchored cleanly from bottom edge)
-  const metaRows = Math.max(1, Math.ceil(visibleMetadata.length / 2));
-  const bottomMargin = Math.round(46 * s);
-  const metaRowHeight = Math.round(86 * s);
-  const unitHeaderBlockH = Math.round(156 * s); // divider -> unitCode -> location -> gap
-  const infoSectionHeight = unitHeaderBlockH + metaRows * metaRowHeight;
-  const dividerY = H - bottomMargin - infoSectionHeight;
-
-  // Divider line above unit info
+  // Thin divider under header
   ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = Math.max(2, 3 * s);
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(innerLeft + padX, dividerY);
-  ctx.lineTo(innerLeft + innerW - padX, dividerY);
+  ctx.moveTo(padX, 150);
+  ctx.lineTo(W - padX, 150);
   ctx.stroke();
 
-  // Unit Code
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#0F172A';
-  fitSingleLineFont(ctx, input.unitCode, '800', 56 * s, 28 * s, monoFont, innerW - padX * 2);
-  ctx.fillText(input.unitCode, innerLeft + padX, dividerY + Math.round(74 * s));
+  // 3. Large Dominant Centered QR Code
+  const qrSize = 392;
+  const qrX = Math.round((W - qrSize) / 2);
+  const qrY = 162;
 
-  // Unit Primary & Sub Location
+  if (qrImg) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+    ctx.imageSmoothingEnabled = true;
+  }
+
+  // 4. Unit Code + Location directly beneath QR
+  const unitHeading = input.unitCode.trim();
+  ctx.fillStyle = '#0F172A';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  fitSingleLineFont(ctx, unitHeading, '800', 42, 22, sansFont, contentW);
+  ctx.fillText(unitHeading, W / 2, 602);
+
   const locationStr = input.unitSubLocation
     ? `${input.unitPrimaryLocation} · ${input.unitSubLocation}`
     : input.unitPrimaryLocation;
-  ctx.fillStyle = palette.accentHex;
-  fitSingleLineFont(ctx, locationStr, '700', 31 * s, 18 * s, sansFont, innerW - padX * 2);
-  ctx.fillText(locationStr, innerLeft + padX, dividerY + Math.round(126 * s));
-
-  // 2-Column Metadata Grid (Inspeksi Terakhir excluded)
-  const colLeftX = innerLeft + padX;
-  const colRightX = W / 2 + Math.round(18 * s);
-  const maxColW = W / 2 - padX - Math.round(32 * s);
-  visibleMetadata.forEach((meta, idx) => {
-    const x = idx % 2 === 0 ? colLeftX : colRightX;
-    const rowY = dividerY + Math.round(186 * s) + Math.floor(idx / 2) * metaRowHeight;
-
-    ctx.fillStyle = '#64748B';
-    fitSingleLineFont(ctx, meta.label, '600', 21 * s, 14 * s, sansFont, maxColW);
-    ctx.fillText(meta.label, x, rowY);
-
-    ctx.fillStyle = '#0F172A';
-    fitSingleLineFont(ctx, meta.value || '-', '700', 26 * s, 16 * s, sansFont, maxColW);
-    ctx.fillText(meta.value || '-', x, rowY + Math.round(35 * s));
-  });
-
-  // 4. Center Zone: Dominant Scannable QR Code + Monospace Barcode Pill
-  const centerTop = innerTop + bandH;
-  const centerBottom = dividerY;
-  const centerAvailH = Math.max(200 * s, centerBottom - centerTop);
-
-  const pillH = Math.round(64 * s);
-  const qrFramePad = Math.round(22 * s);
-  const gapBetweenQrAndPill = Math.round(32 * s);
-  const verticalBreathing = Math.round(52 * s);
-
-  const maxQrByHeight = centerAvailH - verticalBreathing * 2 - qrFramePad * 2 - gapBetweenQrAndPill - pillH;
-  const maxQrByWidth = innerW - padX * 2 - qrFramePad * 2 - Math.round(60 * s);
-  const qrSize = Math.max(Math.round(240 * s), Math.min(Math.round(780 * s), maxQrByHeight, maxQrByWidth));
-
-  const totalCenterContentH = qrSize + qrFramePad * 2 + gapBetweenQrAndPill + pillH;
-  const blockStartY = centerTop + (centerAvailH - totalCenterContentH) / 2;
-  const qrX = (W - qrSize) / 2;
-  const qrY = blockStartY + qrFramePad;
-
-  // QR outer frame
-  drawRoundedRect(
-    ctx,
-    qrX - qrFramePad,
-    qrY - qrFramePad,
-    qrSize + qrFramePad * 2,
-    qrSize + qrFramePad * 2,
-    Math.round(24 * s)
-  );
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.lineWidth = Math.max(2.5, 4 * s);
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.stroke();
-
-  if (qrImg) {
-    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+  ctx.fillStyle = '#475569';
+  ctx.font = `600 22px ${sansFont}`;
+  const locLines = wrapTextLines(ctx, locationStr, contentW, 2);
+  if (locLines.length === 1) {
+    fitSingleLineFont(ctx, locLines[0], '600', 23, 15, sansFont, contentW);
+    ctx.fillText(locLines[0], W / 2, 642);
+  } else {
+    locLines.forEach((line, idx) => {
+      fitSingleLineFont(ctx, line, '600', 20, 14, sansFont, contentW);
+      ctx.fillText(line, W / 2, 634 + idx * 25);
+    });
   }
 
-  // Monospace Barcode Pill directly below QR frame
-  const pillW = Math.min(innerW - padX * 2, Math.max(qrSize + qrFramePad * 2, Math.round(740 * s)));
-  const pillX = (W - pillW) / 2;
-  const pillY = qrY + qrSize + qrFramePad + gapBetweenQrAndPill;
+  // 5. Bottom Rounded Colored-Border Barcode Code Bar
+  const barH = 64;
+  const barW = contentW;
+  const barX = padX;
+  const barY = H - inset - 24 - barH;
 
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, Math.round(14 * s));
-  ctx.fillStyle = '#F1F5F9';
+  drawRoundedRect(ctx, barX, barY, barW, barH, 16);
+  ctx.fillStyle = '#F8FAFC';
   ctx.fill();
-  ctx.lineWidth = Math.max(2, 3 * s);
-  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = palette.borderHex;
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#0F172A';
-  fitSingleLineFont(ctx, input.barcodeValue, '700', 33 * s, 18 * s, monoFont, pillW - Math.round(44 * s));
-  ctx.fillText(input.barcodeValue, W / 2, pillY + pillH / 2 + 1);
+  ctx.fillStyle = palette.accentHex;
+  fitSingleLineFont(ctx, input.barcodeValue, '800', 26, 15, monoFont, barW - 28);
+  ctx.fillText(input.barcodeValue, W / 2, barY + barH / 2 + 1);
 
-  ctx.restore();
-
-  // Draw crisp outer frame border on top
-  drawRoundedRect(
-    ctx,
-    frameInset,
-    frameInset,
-    W - frameInset * 2,
-    H - frameInset * 2,
-    frameRadius
-  );
-  ctx.lineWidth = frameBorderWidth;
-  ctx.strokeStyle = frameBorderColor;
-  ctx.stroke();
-
-  return isBatch ? canvas.toDataURL('image/jpeg', 0.94) : canvas.toDataURL('image/png');
+  return isBatch ? canvas.toDataURL('image/jpeg', 0.95) : canvas.toDataURL('image/png');
 }
 
 /**

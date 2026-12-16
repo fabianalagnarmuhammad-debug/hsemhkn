@@ -516,7 +516,7 @@ export default function App() {
     const matched = resolveEyeWashFromBarcode(param, eyeWashUnits);
     if (matched) {
       setOpenInspectEyeWashId(matched.id);
-      setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
+      setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
       params.delete('eyewash');
       params.delete('bw');
       const nextSearch = params.toString();
@@ -541,7 +541,8 @@ export default function App() {
       ) {
         const matched = resolveKotakK3FromBarcode(cleaned, kotakK3Units);
         if (matched) {
-          setScannedKotakK3Id(matched.id);
+          setOpenCardKotakK3Id(matched.id);
+          setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
           return true;
         }
       }
@@ -559,7 +560,7 @@ export default function App() {
         const matched = resolveEyeWashFromBarcode(cleaned, eyeWashUnits);
         if (matched) {
           setOpenInspectEyeWashId(matched.id);
-          setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
+          setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
           return true;
         }
       }
@@ -598,7 +599,8 @@ export default function App() {
 
       const kotakK3Fallback = resolveKotakK3FromBarcode(cleaned, kotakK3Units);
       if (kotakK3Fallback) {
-        setScannedKotakK3Id(kotakK3Fallback.id);
+        setOpenCardKotakK3Id(kotakK3Fallback.id);
+        setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
         return true;
       }
 
@@ -612,7 +614,7 @@ export default function App() {
       const eyeWashFallback = resolveEyeWashFromBarcode(cleaned, eyeWashUnits);
       if (eyeWashFallback) {
         setOpenInspectEyeWashId(eyeWashFallback.id);
-        setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
+        setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
         return true;
       }
 
@@ -2516,6 +2518,12 @@ export default function App() {
               user={user}
               customLogoUrl={customLogoUrl}
               records={records}
+              aparUnits={aparUnits}
+              hydrantUnits={hydrantUnits}
+              kotakK3Units={kotakK3Units}
+              kotakP3kUnits={kotakP3kUnits}
+              eyeWashUnits={eyeWashUnits}
+              spillKitRecords={spillKitRecords}
               initialTab={mobileOpsTab}
               onSubmitIncident={handleSubmitIncident}
               onOpenQuickChecklist={(moduleId, defaultSubCategory, defaultLocation, defaultTitle) =>
@@ -2532,6 +2540,30 @@ export default function App() {
                 setActiveView({ kind: 'module', moduleId });
               }}
               onResolveEquipmentQr={handleResolveEquipmentQr}
+              onResolvedApar={(unit) => {
+                setOpenCardAparId(unit.id);
+                setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+              }}
+              onResolvedHydrant={(unit) => {
+                setOpenCardHydrantId(unit.id);
+                setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+              }}
+              onResolvedKotakK3={(unit) => {
+                setOpenCardKotakK3Id(unit.id);
+                setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+              }}
+              onResolvedKotakP3k={(unit) => {
+                setInitialSafetyTarget({ pillar: 'kotak_p3k', unitId: unit.id });
+                setActiveView({ kind: 'module', moduleId: 'k3_keselamatan_kerja' });
+              }}
+              onResolvedEyeWash={(unit) => {
+                setOpenInspectEyeWashId(unit.id);
+                setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
+              }}
+              onResolvedSpillKit={(rec) => {
+                setOpenCardSpillKitId(rec.id);
+                setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
+              }}
             />
           ) : activeView.moduleId === 'k3_pelaporan_insiden' ? (
             <IncidentPortal
@@ -2704,6 +2736,8 @@ export default function App() {
               onClearInitialInspect={() => setInspectRecordId(null)}
               initialCardSpillKitId={openCardSpillKitId}
               onClearInitialCardSpillKit={() => setOpenCardSpillKitId(null)}
+              initialInspectEyeWashId={openInspectEyeWashId}
+              onClearInitialEyeWash={() => setOpenInspectEyeWashId(null)}
               onOpenBarcodeScanner={() => setAparScannerOpen(true)}
               onCreateEyeWash={handleCreateEyeWash}
               onUpdateEyeWash={handleUpdateEyeWash}
@@ -2753,22 +2787,14 @@ export default function App() {
               customLogoUrl={customLogoUrl}
               records={records}
               b3WasteEntries={b3WasteLogbook}
-              eyeWashUnits={eyeWashUnits}
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
-              initialInspectEyeWashId={openInspectEyeWashId}
-              onClearInitialEyeWash={() => setOpenInspectEyeWashId(null)}
-              onOpenBarcodeScanner={() => setAparScannerOpen(true)}
               onCreateB3Waste={handleCreateB3Waste}
               onUpdateB3Waste={handleUpdateB3Waste}
               onDeleteB3Waste={handleDeleteB3Waste}
               onImportB3Waste={handleImportB3Waste}
               onPickupB3Waste={handlePickupB3Waste}
               onOpenB3TpsScanMode={enterB3TpsScanMode}
-              onCreateEyeWash={handleCreateEyeWash}
-              onUpdateEyeWash={handleUpdateEyeWash}
-              onSaveEyeWashInspection={handleSaveEyeWashInspection}
-              onDeleteEyeWash={handleDeleteEyeWash}
               onCreateRecord={handleCreateRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
@@ -2917,7 +2943,8 @@ export default function App() {
         }}
         onResolvedKotakK3={(unit) => {
           setAparScannerOpen(false);
-          setScannedKotakK3Id(unit.id);
+          setOpenCardKotakK3Id(unit.id);
+          setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
         }}
         onResolvedKotakP3k={(unit) => {
           setAparScannerOpen(false);
@@ -2927,7 +2954,7 @@ export default function App() {
         onResolvedEyeWash={(unit) => {
           setAparScannerOpen(false);
           setOpenInspectEyeWashId(unit.id);
-          setActiveView({ kind: 'module', moduleId: 'ling_limbah_b3' });
+          setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
         }}
         onResolvedSpillKit={(rec) => {
           setAparScannerOpen(false);

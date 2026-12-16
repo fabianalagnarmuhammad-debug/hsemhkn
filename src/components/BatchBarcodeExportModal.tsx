@@ -41,7 +41,51 @@ interface BatchBarcodeExportModalProps {
   onClose: () => void;
 }
 
-const CARDS_PER_PAGE = 4;
+type SheetDensityId = '20up' | '16up' | '12up';
+
+interface SheetDensityConfig {
+  id: SheetDensityId;
+  cols: number;
+  rows: number;
+  perPage: number;
+  marginMm: number;
+  gapMm: number;
+  label: string;
+  printClass: string;
+}
+
+const SHEET_DENSITY_OPTIONS: Record<SheetDensityId, SheetDensityConfig> = {
+  '20up': {
+    id: '20up',
+    cols: 4,
+    rows: 5,
+    perPage: 20,
+    marginMm: 6,
+    gapMm: 3,
+    label: '20 kartu (4 × 5)',
+    printClass: 'barcode-batch-grid-4x5',
+  },
+  '16up': {
+    id: '16up',
+    cols: 4,
+    rows: 4,
+    perPage: 16,
+    marginMm: 6,
+    gapMm: 4,
+    label: '16 kartu (4 × 4)',
+    printClass: 'barcode-batch-grid-4x4',
+  },
+  '12up': {
+    id: '12up',
+    cols: 3,
+    rows: 4,
+    perPage: 12,
+    marginMm: 8,
+    gapMm: 4,
+    label: '12 kartu (3 × 4)',
+    printClass: 'barcode-batch-grid-3x4',
+  },
+};
 
 export function BatchBarcodeExportModal({
   open,
@@ -52,6 +96,7 @@ export function BatchBarcodeExportModal({
   onClose,
 }: BatchBarcodeExportModalProps) {
   const palette = BARCODE_EQUIPMENT_THEMES[themeKey];
+  const [densityId, setDensityId] = useState<SheetDensityId>('20up');
   const [currentPage, setCurrentPage] = useState(0);
   const [cardImageMap, setCardImageMap] = useState<Record<string, string>>({});
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -60,13 +105,16 @@ export function BatchBarcodeExportModal({
   const [printAllReady, setPrintAllReady] = useState(false);
   const cardCacheRef = useRef<Record<string, string>>({});
 
+  const density = SHEET_DENSITY_OPTIONS[densityId];
+  const cardsPerPage = density.perPage;
+
   const pages = useMemo(() => {
     const chunked: BatchBarcodeCardItem[][] = [];
-    for (let i = 0; i < items.length; i += CARDS_PER_PAGE) {
-      chunked.push(items.slice(i, i + CARDS_PER_PAGE));
+    for (let i = 0; i < items.length; i += cardsPerPage) {
+      chunked.push(items.slice(i, i + cardsPerPage));
     }
     return chunked;
-  }, [items]);
+  }, [items, cardsPerPage]);
 
   const totalPages = Math.max(1, pages.length);
   const safePage = Math.min(currentPage, totalPages - 1);
@@ -83,7 +131,11 @@ export function BatchBarcodeExportModal({
     }
   }, [open, themeKey, items.length]);
 
-  // Render the exact 4 printable card bitmaps for the currently previewed page
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [densityId]);
+
+  // Render the exact printable card bitmaps for the currently previewed page
   useEffect(() => {
     if (!open || visiblePageItems.length === 0) return;
     let cancelled = false;
@@ -186,32 +238,38 @@ export function BatchBarcodeExportModal({
         compress: true,
       });
 
-      // Exact same page margins (8mm) & 2×2 grid gap (5mm) as Preview and Print Portal
-      const marginX = 8;
-      const marginY = 8;
-      const gapX = 5;
-      const gapY = 5;
-      const cardW = (210 - marginX * 2 - gapX) / 2; // 94.5 mm
-      const cardH = (297 - marginY * 2 - gapY) / 2; // 138 mm
+      const { cols, rows, marginMm, gapMm } = density;
+      const slotW = (210 - marginMm * 2 - gapMm * (cols - 1)) / cols;
+      const slotH = (297 - marginMm * 2 - gapMm * (rows - 1)) / rows;
+      const cardAspect = BARCODE_BATCH_CANVAS_WIDTH / BARCODE_BATCH_CANVAS_HEIGHT;
+
+      let drawW = slotW;
+      let drawH = slotW / cardAspect;
+      if (drawH > slotH) {
+        drawH = slotH;
+        drawW = slotH * cardAspect;
+      }
+      const offsetX = (slotW - drawW) / 2;
+      const offsetY = (slotH - drawH) / 2;
 
       for (let i = 0; i < items.length; i += 1) {
         const item = items[i];
-        const slot = i % CARDS_PER_PAGE;
+        const slot = i % cardsPerPage;
         if (i > 0 && slot === 0) {
           pdf.addPage();
         }
         const imgData = allImages[item.id];
         if (imgData) {
-          const col = slot % 2;
-          const row = Math.floor(slot / 2);
-          const x = marginX + col * (cardW + gapX);
-          const y = marginY + row * (cardH + gapY);
-          pdf.addImage(imgData, 'JPEG', x, y, cardW, cardH, undefined, 'FAST');
+          const col = slot % cols;
+          const row = Math.floor(slot / cols);
+          const x = marginMm + col * (slotW + gapMm) + offsetX;
+          const y = marginMm + row * (slotH + gapMm) + offsetY;
+          pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
         }
       }
 
       const today = new Date().toISOString().slice(0, 10);
-      pdf.save(`Barcode-${fileSlug}-${today}.pdf`);
+      pdf.save(`Barcode-${fileSlug}-${cardsPerPage}perA4-${today}.pdf`);
     } finally {
       setExportingPdf(false);
       setProgress(null);
@@ -238,6 +296,11 @@ export function BatchBarcodeExportModal({
     }
   };
 
+  const padYPercent = `${((density.marginMm / 296) * 100).toFixed(3)}%`;
+  const padXPercent = `${((density.marginMm / 210) * 100).toFixed(3)}%`;
+  const colGapPercent = `${((density.gapMm / 210) * 100).toFixed(3)}%`;
+  const rowGapPercent = `${((density.gapMm / 296) * 100).toFixed(3)}%`;
+
   return (
     <>
       <div
@@ -261,7 +324,7 @@ export function BatchBarcodeExportModal({
                   Export Semua Barcode {categoryLabel}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {items.length} barcode · {totalPages} halaman · 4 barcode per halaman (2 × 2)
+                  {items.length} stiker barcode · {totalPages} lembar HVS A4 · {density.label} per lembar
                 </p>
               </div>
             </div>
@@ -281,7 +344,7 @@ export function BatchBarcodeExportModal({
                 <span>
                   {exportingPdf && progress
                     ? `Membuat PDF (${progress.done}/${progress.total})...`
-                    : 'Unduh PDF (4/Halaman)'}
+                    : `Unduh PDF (${cardsPerPage}/Lembar)`}
                 </span>
               </button>
 
@@ -320,8 +383,8 @@ export function BatchBarcodeExportModal({
               <div className="flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
                 <span>
                   {exportingPdf
-                    ? 'Merender halaman PDF (4 barcode per halaman)...'
-                    : 'Menyiapkan seluruh halaman cetak...'}
+                    ? `Merender halaman PDF (${cardsPerPage} stiker barcode per lembar HVS A4)...`
+                    : 'Menyiapkan seluruh lembar cetak...'}
                 </span>
                 <span className="font-mono font-bold">
                   {progress.done} / {progress.total} (
@@ -340,16 +403,39 @@ export function BatchBarcodeExportModal({
             </div>
           )}
 
-          {/* Page Navigation Bar */}
-          <div className="px-4 sm:px-5 py-2.5 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              Pratinjau Halaman{' '}
-              <span className="font-mono font-bold text-slate-900 dark:text-white">
-                {safePage + 1} / {totalPages}
-              </span>{' '}
-              <span className="text-slate-400">
-                (Menampilkan barcode #{safePage * CARDS_PER_PAGE + 1}–
-                {Math.min((safePage + 1) * CARDS_PER_PAGE, items.length)} dari {items.length})
+          {/* Density Selector + Page Navigation Bar */}
+          <div className="px-4 sm:px-5 py-2.5 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Isi per HVS A4:
+              </span>
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5">
+                {(['20up', '16up', '12up'] as SheetDensityId[]).map((id) => {
+                  const opt = SHEET_DENSITY_OPTIONS[id];
+                  const active = densityId === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setDensityId(id)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-[#0054A6] text-white'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {opt.perPage} ({opt.cols}×{opt.rows})
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                · Hal.{' '}
+                <strong className="font-mono text-slate-900 dark:text-white">
+                  {safePage + 1}/{totalPages}
+                </strong>{' '}
+                (#{safePage * cardsPerPage + 1}–
+                {Math.min((safePage + 1) * cardsPerPage, items.length)})
               </span>
             </div>
 
@@ -389,7 +475,7 @@ export function BatchBarcodeExportModal({
             )}
           </div>
 
-          {/* Exact 1:1 4-Up Sheet Preview (exact 210:296 sheet, 8mm margins & 5mm grid gap) */}
+          {/* Exact 1:1 Multi-Card HVS A4 Sheet Preview (matches PDF & Print Portal identically) */}
           <div className="p-4 sm:p-6 bg-slate-200/80 dark:bg-slate-950/90 overflow-y-auto flex-1 flex justify-center">
             {items.length === 0 ? (
               <div className="text-center py-14 text-sm text-slate-500 dark:text-slate-400">
@@ -397,11 +483,13 @@ export function BatchBarcodeExportModal({
               </div>
             ) : (
               <div
-                className="w-full max-w-[660px] aspect-[210/296] bg-white shadow-xl border border-slate-300 grid grid-cols-2 grid-rows-2 shrink-0 self-start box-border"
+                className="w-full max-w-[660px] aspect-[210/296] bg-white shadow-xl border border-slate-300 grid shrink-0 self-start box-border"
                 style={{
-                  padding: '2.703% 3.81%',
-                  columnGap: '2.381%',
-                  rowGap: '1.689%',
+                  gridTemplateColumns: `repeat(${density.cols}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${density.rows}, minmax(0, 1fr))`,
+                  padding: `${padYPercent} ${padXPercent}`,
+                  columnGap: colGapPercent,
+                  rowGap: rowGapPercent,
                 }}
               >
                 {visiblePageItems.map((item) => {
@@ -418,9 +506,9 @@ export function BatchBarcodeExportModal({
                           className="w-full h-full block object-contain select-none"
                         />
                       ) : (
-                        <div className="w-full h-full border border-slate-200 flex flex-col items-center justify-center gap-1.5 text-[11px] text-slate-400">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Memuat {item.unitCode}...</span>
+                        <div className="w-full h-full border border-slate-200 flex flex-col items-center justify-center gap-1 text-[10px] text-slate-400">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>{item.unitCode}</span>
                         </div>
                       )}
                     </div>
@@ -433,7 +521,7 @@ export function BatchBarcodeExportModal({
           {/* Footer Quick Action */}
           <div className="px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] flex items-center justify-between gap-2 shrink-0">
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Setiap QR dapat langsung dipindai via kamera HP untuk membuka kartu ceklis unit terkait.
+              Setiap stiker berukuran ringkas (≈ 4,7 × 5,1 cm pada 20/lembar) dan langsung dapat dipindai lewat HP.
             </span>
             <button
               type="button"
@@ -448,13 +536,13 @@ export function BatchBarcodeExportModal({
         </div>
       </div>
 
-      {/* Dedicated multi-page 4-per-page print portal using the EXACT same rendered card bitmaps */}
+      {/* Dedicated multi-page print portal using the EXACT same rendered card bitmaps & selected A4 grid */}
       {printAllReady && pages.length > 0 && (
         <BarcodePrintPortal active={printAllReady}>
           {pages.map((pageItems, pageIdx) => (
             <div
               key={pageIdx}
-              className={`barcode-batch-4up-page ${
+              className={`barcode-batch-4up-page ${density.printClass} ${
                 pageIdx === pages.length - 1 ? 'barcode-batch-4up-page-last' : ''
               }`}
             >

@@ -60,6 +60,8 @@ interface InventoryDataWorkspaceProps {
   onClearInitialInspect?: () => void;
   initialCardSpillKitId?: string | null;
   onClearInitialCardSpillKit?: () => void;
+  initialInspectEyeWashId?: string | null;
+  onClearInitialEyeWash?: () => void;
   onOpenBarcodeScanner?: () => void;
   onCreateEyeWash: (payload: Partial<EyeWashUnit>) => Promise<void>;
   onUpdateEyeWash: (id: string, payload: Partial<EyeWashUnit>) => Promise<void>;
@@ -70,8 +72,7 @@ interface InventoryDataWorkspaceProps {
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
-type InventoryPillar = 'b3' | 'spill_kit' | 'checklist' | 'monitoring';
-type InventoryChecklistSubTab = 'b3_spillkit' | 'eye_wash';
+type InventoryPillar = 'b3' | 'spill_kit' | 'eye_wash' | 'checklist' | 'monitoring';
 
 export function InventoryDataWorkspace({
   user,
@@ -82,6 +83,8 @@ export function InventoryDataWorkspace({
   onClearInitialInspect,
   initialCardSpillKitId,
   onClearInitialCardSpillKit,
+  initialInspectEyeWashId,
+  onClearInitialEyeWash,
   onOpenBarcodeScanner,
   onCreateEyeWash,
   onUpdateEyeWash,
@@ -94,7 +97,7 @@ export function InventoryDataWorkspace({
   const isDark = theme === 'dark';
   const [activePillar, setActivePillar] = useState<InventoryPillar>('b3');
   const [b3ViewMode, setB3ViewMode] = useState<'table' | 'explorer'>('table');
-  const [checklistSubTab, setChecklistSubTab] = useState<InventoryChecklistSubTab>('b3_spillkit');
+  const [eyeWashScanPriority, setEyeWashScanPriority] = useState(false);
 
   const b3Ref = useRef<InventorySectionHandle | null>(null);
   const spillKitRef = useRef<InventorySectionHandle | null>(null);
@@ -107,6 +110,7 @@ export function InventoryDataWorkspace({
   const [barcodeLabelRecord, setBarcodeLabelRecord] = useState<HseRecord | null>(null);
   const [batchSpillKitQrOpen, setBatchSpillKitQrOpen] = useState(false);
   const [inspectionCardRecord, setInspectionCardRecord] = useState<HseRecord | null>(null);
+  const [inspectionInlineMode, setInspectionInlineMode] = useState(false);
 
   const spillKitRecords = useMemo(
     () => records.filter(isSpillKitInventoryRecord),
@@ -159,7 +163,7 @@ export function InventoryDataWorkspace({
     onClearInitialInspect?.();
   }, [initialInspectRecordId, onClearInitialInspect, records]);
 
-  // Route incoming Spill Kit Barcode scan / ?spillkit= deep-link directly into the official card
+  // Route incoming Spill Kit Barcode scan / ?spillkit= deep-link directly into the official card at the top
   useEffect(() => {
     if (!initialCardSpillKitId) return;
     const target = records.find(
@@ -168,22 +172,33 @@ export function InventoryDataWorkspace({
     if (target) {
       setActivePillar('spill_kit');
       setInspectionCardRecord(target);
+      setInspectionInlineMode(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     onClearInitialCardSpillKit?.();
   }, [initialCardSpillKitId, onClearInitialCardSpillKit, records]);
 
+  // Route incoming Eye Wash / Body Washer QR scan or ?eyewash= deep-link straight to Eye Wash pillar
+  useEffect(() => {
+    if (!initialInspectEyeWashId) return;
+    setInspectionInlineMode(false);
+    setInspectionCardRecord(null);
+    setActivePillar('eye_wash');
+    setEyeWashScanPriority(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [initialInspectEyeWashId]);
+
   const handleStartChecklistForItem = (inventoryRecord: HseRecord) => {
     // Spill Kit checks always open the official FRM/MHG/FGA/014-00 Weekly Inspection Card
     if (isSpillKitInventoryRecord(inventoryRecord)) {
+      setInspectionInlineMode(false);
       setInspectionCardRecord(inventoryRecord);
       return;
     }
     if (activePillar === 'checklist') {
-      setChecklistSubTab('b3_spillkit');
       setTimeout(() => checklistRef.current?.openCreateModal(inventoryRecord), 40);
     } else {
       setPendingChecklistItem(inventoryRecord);
-      setChecklistSubTab('b3_spillkit');
       setActivePillar('checklist');
     }
   };
@@ -227,23 +242,113 @@ export function InventoryDataWorkspace({
       icon: PackageCheck,
     },
     {
-      id: 'checklist',
+      id: 'eye_wash',
       num: '3',
+      label: 'Eye Washer & Body Washer (Barcode & Ceklis)',
+      count: eyeWashUnits.length,
+      icon: Droplets,
+    },
+    {
+      id: 'checklist',
+      num: '4',
       label: 'Checklist Pemeriksaan Berkala',
       count: counts.checklist,
       icon: ClipboardCheck,
     },
     {
       id: 'monitoring',
-      num: '4',
+      num: '5',
       label: 'Pemantauan Terpusat (Rekap & Tindak Lanjut)',
       count: counts.monitoring,
       icon: Activity,
     },
   ];
 
+  const showSpillKitScanLayout = Boolean(inspectionInlineMode && inspectionCardRecord);
+  const showEyeWashScanHeader = Boolean(eyeWashScanPriority && activePillar === 'eye_wash');
+
   return (
     <div className="space-y-4">
+      {/* Scan-priority layout: Checklist Form on VERY TOP, Data Inventaris Spill Kit immediately below */}
+      {showSpillKitScanLayout && inspectionCardRecord ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Tampilan Scan Barcode · Ceklis Spill Kit &amp; Data Inventaris
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setInspectionInlineMode(false);
+                setInspectionCardRecord(null);
+              }}
+              className={`min-h-[36px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                isDark
+                  ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Tampilkan Menu Lengkap Inventaris
+            </button>
+          </div>
+
+          <SpillKitInspectionCardModal
+            spillKitRecord={inspectionCardRecord}
+            existingLatestCard={latestSpillKitCard}
+            user={user}
+            inlineMode
+            onClose={() => {
+              setInspectionInlineMode(false);
+              setInspectionCardRecord(null);
+            }}
+            onSaveCard={onCreateRecord}
+            onOpenPrintReport={onOpenPrintReport}
+            onOpenBarcodeLabel={(rec) => setBarcodeLabelRecord(rec)}
+          />
+
+          <div className="flex items-center gap-2 pt-2">
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Data Inventaris Spill Kit ({spillKitRecords.length} Titik)
+            </span>
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+          </div>
+
+          <SpillKitInventorySection
+            ref={spillKitRef}
+            user={user}
+            theme={theme}
+            records={records}
+            onCreateRecord={onCreateRecord}
+            onVerifyRecord={onVerifyRecord}
+            onStartChecklistForItem={handleStartChecklistForItem}
+            onOpenPrintReport={onOpenPrintReport}
+            onOpenBarcodeLabel={setBarcodeLabelRecord}
+            onOpenBarcodeScanner={onOpenBarcodeScanner}
+            onOpenBatchBarcodeExport={() => setBatchSpillKitQrOpen(true)}
+          />
+        </div>
+      ) : (
+        <>
+      {showEyeWashScanHeader ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Tampilan Scan Barcode · Ceklis Mingguan &amp; Data Inventaris Eye Washer / Body Washer
+          </span>
+          <button
+            type="button"
+            onClick={() => setEyeWashScanPriority(false)}
+            className={`min-h-[36px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+              isDark
+                ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            Tampilkan Menu Lengkap Inventaris
+          </button>
+        </div>
+      ) : (
+        <>
       {/* Module Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -252,7 +357,7 @@ export function InventoryDataWorkspace({
             <span>Lingkungan · MHKN</span>
           </div>
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Data Inventaris (B3 &amp; Spill Kit)
+            Data Inventaris (B3, Spill Kit &amp; Eye Washer / Body Washer)
           </h1>
         </div>
 
@@ -282,7 +387,7 @@ export function InventoryDataWorkspace({
               <span>Scan Barcode QR</span>
             </button>
           )}
-          {!(activePillar === 'checklist' && checklistSubTab === 'eye_wash') && (
+          {activePillar !== 'eye_wash' && (
             <>
               <button
                 type="button"
@@ -324,16 +429,16 @@ export function InventoryDataWorkspace({
         }`}
       >
         <span className="font-semibold text-[#0054A6] dark:text-sky-400">Alur Pemeriksaan:</span>
-        <span className="font-medium">1. Pendataan B3 &amp; Spill Kit (18 Item + Barcode QR)</span>
+        <span className="font-medium">1. Pendataan B3, Spill Kit &amp; Eye Washer / Body Washer</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="font-medium">2. Scan Barcode → Kartu Ceklis Mingguan (FRM/MHG/FGA/014-00) &amp; Checklist B3</span>
+        <span className="font-medium">2. Scan Barcode → Ceklis Mingguan &amp; Checklist B3</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         <span className="font-semibold text-[#00A651] dark:text-emerald-400">
           3. Rekapitulasi Pemantauan Terpusat &amp; Tindak Lanjut
         </span>
       </div>
 
-      {/* 4 Downward-Wrapping Pillar Buttons (same layout as Proteksi Kebakaran, zero horizontal scroll) */}
+      {/* 5 Downward-Wrapping Pillar Buttons (same layout as Proteksi Kebakaran, zero horizontal scroll) */}
       <div className="space-y-2.5 border-b border-slate-200 dark:border-slate-800 pb-3.5">
         <div className="flex flex-wrap items-center gap-2">
           {pillars.map(({ id, num, label, count, icon: Icon }) => {
@@ -374,6 +479,8 @@ export function InventoryDataWorkspace({
           })}
         </div>
       </div>
+        </>
+      )}
 
       {/* Active Tab Content */}
       {activePillar === 'b3' && (
@@ -445,62 +552,38 @@ export function InventoryDataWorkspace({
           onOpenPrintReport={onOpenPrintReport}
           onOpenBarcodeLabel={setBarcodeLabelRecord}
           onOpenBarcodeScanner={onOpenBarcodeScanner}
+          onOpenBatchBarcodeExport={() => setBatchSpillKitQrOpen(true)}
+        />
+      )}
+
+      {activePillar === 'eye_wash' && (
+        <EyeWashSection
+          user={user}
+          units={eyeWashUnits}
+          initialInspectUnitId={initialInspectEyeWashId}
+          onClearInitialInspect={onClearInitialEyeWash}
+          scanPriorityMode={eyeWashScanPriority}
+          onExitScanPriority={() => setEyeWashScanPriority(false)}
+          onCreateUnit={onCreateEyeWash}
+          onUpdateUnit={onUpdateEyeWash}
+          onSaveInspection={onSaveEyeWashInspection}
+          onDeleteUnit={onDeleteEyeWash}
+          onOpenScanner={onOpenBarcodeScanner}
+          onOpenPrintReport={onOpenPrintReport}
         />
       )}
 
       {activePillar === 'checklist' && (
-        <div className="space-y-4">
-          <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setChecklistSubTab('b3_spillkit')}
-              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                checklistSubTab === 'b3_spillkit'
-                  ? 'bg-white dark:bg-[#111C2E] text-[#00A651] dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>Checklist B3 &amp; Spill Kit ({counts.checklist})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setChecklistSubTab('eye_wash')}
-              className={`min-h-[36px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                checklistSubTab === 'eye_wash'
-                  ? 'bg-white dark:bg-[#111C2E] text-[#0054A6] dark:text-sky-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Droplets className="w-3.5 h-3.5" />
-              <span>Eye Wash &amp; Body Washer ({eyeWashUnits.length} Unit)</span>
-            </button>
-          </div>
-
-          {checklistSubTab === 'b3_spillkit' ? (
-            <InventoryChecklistSection
-              ref={checklistRef}
-              user={user}
-              theme={theme}
-              records={records}
-              onCreateRecord={onCreateRecord}
-              onVerifyRecord={onVerifyRecord}
-              onOpenPrintReport={onOpenPrintReport}
-              onOpenSpillKitCard={setInspectionCardRecord}
-            />
-          ) : (
-            <EyeWashSection
-              user={user}
-              units={eyeWashUnits}
-              onCreateUnit={onCreateEyeWash}
-              onUpdateUnit={onUpdateEyeWash}
-              onSaveInspection={onSaveEyeWashInspection}
-              onDeleteUnit={onDeleteEyeWash}
-              onOpenScanner={onOpenBarcodeScanner}
-              onOpenPrintReport={onOpenPrintReport}
-            />
-          )}
-        </div>
+        <InventoryChecklistSection
+          ref={checklistRef}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+          onOpenSpillKitCard={setInspectionCardRecord}
+        />
       )}
 
       {activePillar === 'monitoring' && (
@@ -512,6 +595,8 @@ export function InventoryDataWorkspace({
           onOpenPrintReport={onOpenPrintReport}
         />
       )}
+        </>
+      )}
 
       {/* Spill Kit Barcode & QR Sticker Modal */}
       <SpillKitBarcodeLabelModal
@@ -519,6 +604,7 @@ export function InventoryDataWorkspace({
         onClose={() => setBarcodeLabelRecord(null)}
         onOpenInspectionCard={(rec) => {
           setBarcodeLabelRecord(null);
+          setInspectionInlineMode(false);
           setInspectionCardRecord(rec);
         }}
       />
@@ -556,19 +642,21 @@ export function InventoryDataWorkspace({
         onClose={() => setBatchSpillKitQrOpen(false)}
       />
 
-      {/* Official FRM/MHG/FGA/014-00 Weekly Spill Kit Inspection Card Modal */}
-      <SpillKitInspectionCardModal
-        spillKitRecord={inspectionCardRecord}
-        existingLatestCard={latestSpillKitCard}
-        user={user}
-        onClose={() => setInspectionCardRecord(null)}
-        onSaveCard={onCreateRecord}
-        onOpenPrintReport={onOpenPrintReport}
-        onOpenBarcodeLabel={(rec) => {
-          setInspectionCardRecord(null);
-          setBarcodeLabelRecord(rec);
-        }}
-      />
+      {/* Official FRM/MHG/FGA/014-00 Weekly Spill Kit Inspection Card Modal (when not in scan-priority inline mode) */}
+      {!showSpillKitScanLayout && (
+        <SpillKitInspectionCardModal
+          spillKitRecord={inspectionCardRecord}
+          existingLatestCard={latestSpillKitCard}
+          user={user}
+          onClose={() => setInspectionCardRecord(null)}
+          onSaveCard={onCreateRecord}
+          onOpenPrintReport={onOpenPrintReport}
+          onOpenBarcodeLabel={(rec) => {
+            setInspectionCardRecord(null);
+            setBarcodeLabelRecord(rec);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -313,6 +313,60 @@ function loadStore(): PersistedHseStore {
         }
         hydrated.records = normalizedRecords;
 
+        // One-time migration to official June 2026 Eye Washer & Body Washer (6 units) and Spill Kit (32 units)
+        const JUN_2026_INV_MIGRATION_KEY = 'mhkn_hse_jun2026_eyewash_spillkit_v1';
+        let needsJun2026Migration = false;
+        try {
+          needsJun2026Migration =
+            window.localStorage.getItem(JUN_2026_INV_MIGRATION_KEY) !== 'done';
+        } catch {
+          needsJun2026Migration = false;
+        }
+        if (needsJun2026Migration) {
+          hydrated.eyeWashUnits = fresh.eyeWashUnits;
+          const freshSpillKits = fresh.records.filter(
+            (r) => r.inventoryData?.kind === 'inventory_spill_kit'
+          );
+          const nonOldSpillKits = hydrated.records.filter(
+            (r) => r.inventoryData?.kind !== 'inventory_spill_kit'
+          );
+          hydrated.records = [...nonOldSpillKits, ...freshSpillKits];
+          try {
+            window.localStorage.setItem(JUN_2026_INV_MIGRATION_KEY, 'done');
+          } catch {
+            // ignore storage quota errors
+          }
+          persistStore(hydrated);
+        }
+
+        // One-time migration: keep only 2026+ incident records & clear initial dummy Komite K3 reports
+        const INC_2026_P2K3_CLEAN_KEY = 'mhkn_hse_incidents2026_clean_p2k3_v1';
+        let needsIncP2k3Migration = false;
+        try {
+          needsIncP2k3Migration =
+            window.localStorage.getItem(INC_2026_P2K3_CLEAN_KEY) !== 'done';
+        } catch {
+          needsIncP2k3Migration = false;
+        }
+        if (needsIncP2k3Migration) {
+          hydrated.incidents = hydrated.incidents.filter((inc) => {
+            const dt = new Date(inc.occurredAt || inc.createdAt || '');
+            return !Number.isNaN(dt.getTime()) && dt.getFullYear() >= 2026;
+          });
+          hydrated.records = hydrated.records.filter(
+            (r) => r.moduleId !== 'k3_laporan_p2k3'
+          );
+          hydrated.notifications = hydrated.notifications.filter(
+            (n) => n.id !== 'notif-002' && n.moduleId !== 'k3_laporan_p2k3'
+          );
+          try {
+            window.localStorage.setItem(INC_2026_P2K3_CLEAN_KEY, 'done');
+          } catch {
+            // ignore storage quota errors
+          }
+          persistStore(hydrated);
+        }
+
         const expirySync = syncAparExpiryNotificationList(
           hydrated.aparUnits ?? [],
           hydrated.notifications

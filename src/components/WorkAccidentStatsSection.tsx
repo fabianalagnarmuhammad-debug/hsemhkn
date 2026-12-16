@@ -49,6 +49,12 @@ interface WorkAccidentStatsSectionProps {
   incidents: IncidentReport[];
   theme: ThemeMode;
   mode: 'dashboard' | 'full';
+  selectedYear?: number;
+  availableYears?: number[];
+  selectedYearFilter?: number | 'ALL';
+  onChangeYearFilter?: (val: number | 'ALL') => void;
+  selectedMonthFilter?: 'SEMUA' | number;
+  onChangeMonthFilter?: (val: 'SEMUA' | number) => void;
   onOpenIncidentPortal?: () => void;
   onExportStatsReport?: () => void;
   onExportVictimListReport?: () => void;
@@ -113,6 +119,12 @@ export function WorkAccidentStatsSection({
   incidents,
   theme,
   mode,
+  selectedYear,
+  availableYears,
+  selectedYearFilter,
+  onChangeYearFilter,
+  selectedMonthFilter,
+  onChangeMonthFilter,
   onOpenIncidentPortal,
   onExportStatsReport,
   onExportVictimListReport,
@@ -120,10 +132,28 @@ export function WorkAccidentStatsSection({
   const [trendMode, setTrendMode] = useState<TrendChartMode>('monthly_cases');
   const [breakdownTab, setBreakdownTab] = useState<BreakdownTab>('event');
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
-  const [selectedMonthIdx, setSelectedMonthIdx] = useState<number | null>(null);
+  const [localMonthIdx, setLocalMonthIdx] = useState<number | null>(null);
   const [showFullMatrixInDashboard, setShowFullMatrixInDashboard] = useState(false);
 
-  const stats = useMemo(() => computeWorkAccident2026Stats(incidents), [incidents]);
+  const selectedMonthIdx: number | null =
+    selectedMonthFilter !== undefined
+      ? selectedMonthFilter === 'SEMUA'
+        ? null
+        : selectedMonthFilter
+      : localMonthIdx;
+
+  const setSelectedMonthIdx = (idx: number | null) => {
+    if (onChangeMonthFilter) {
+      onChangeMonthFilter(idx === null ? 'SEMUA' : idx);
+    } else {
+      setLocalMonthIdx(idx);
+    }
+  };
+
+  const stats = useMemo(
+    () => computeWorkAccident2026Stats(incidents, undefined, selectedYear),
+    [incidents, selectedYear]
+  );
   const isDark = theme === 'dark';
 
   const chartGridColor = isDark ? '#1E293B' : '#E2E8F0';
@@ -229,7 +259,7 @@ export function WorkAccidentStatsSection({
 
   return (
     <section
-      aria-label="Laporan Statistik Kecelakaan Kerja 2026"
+      aria-label={`Laporan Statistik Kecelakaan Kerja ${stats.year}`}
       className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden"
     >
       {/* Executive Header Band with Safety Rate Gauge */}
@@ -1103,13 +1133,69 @@ export function WorkAccidentStatsSection({
         {showTableMatrix && (
           <div className="space-y-5 pt-1">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
-                  Statistik Bulanan Kecelakaan Kerja {stats.year} (Basis {stats.totalWorkers} Pekerja)
-                </h4>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Persentase = jumlah korban : {stats.totalWorkers} pekerja
-                </span>
+              <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+                <div>
+                  <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
+                    Statistik Bulanan Kecelakaan Kerja {stats.year} (Basis {stats.totalWorkers} Pekerja)
+                  </h4>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Persentase = jumlah korban : {stats.totalWorkers} pekerja
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {availableYears && availableYears.length > 0 && onChangeYearFilter && (
+                    <select
+                      value={selectedYearFilter === 'ALL' ? 'ALL' : String(selectedYearFilter ?? stats.year)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onChangeYearFilter(val === 'ALL' ? 'ALL' : Number(val));
+                      }}
+                      aria-label="Filter tahun tabel statistik bulanan"
+                      className="h-8 px-2.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-white dark:bg-[#111C2E] text-xs font-semibold text-[#003F7D] dark:text-sky-200 focus:outline-none cursor-pointer"
+                    >
+                      {availableYears.map((yr) => (
+                        <option
+                          key={yr}
+                          value={String(yr)}
+                          className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        >
+                          Tahun {yr}
+                        </option>
+                      ))}
+                      <option
+                        value="ALL"
+                        className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      >
+                        Semua Tahun
+                      </option>
+                    </select>
+                  )}
+                  <select
+                    value={selectedMonthIdx === null ? 'SEMUA' : String(selectedMonthIdx)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedMonthIdx(val === 'SEMUA' ? null : Number(val));
+                    }}
+                    aria-label="Filter bulan tabel statistik bulanan"
+                    className="h-8 px-2.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-white dark:bg-[#111C2E] text-xs font-semibold text-[#003F7D] dark:text-sky-200 focus:outline-none cursor-pointer"
+                  >
+                    <option
+                      value="SEMUA"
+                      className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                    >
+                      Semua Bulan (12 Bln)
+                    </option>
+                    {stats.monthlyRows.map((row) => (
+                      <option
+                        key={row.monthUpper}
+                        value={String(row.monthIndex)}
+                        className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      >
+                        {row.monthUpper.charAt(0) + row.monthUpper.slice(1).toLowerCase()} ({row.total})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="overflow-x-auto">
@@ -1141,7 +1227,7 @@ export function WorkAccidentStatsSection({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
-                    {stats.monthlyRows.map((row) => (
+                    {(selectedMonthRow ? [selectedMonthRow] : stats.monthlyRows).map((row) => (
                       <tr
                         key={row.monthUpper}
                         className={
@@ -1185,17 +1271,33 @@ export function WorkAccidentStatsSection({
                   </tbody>
                   <tfoot>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 font-mono tabular-nums font-bold text-slate-900 dark:text-white border-t-2 border-slate-300 dark:border-slate-700">
-                      <td className="px-3 py-2.5 font-sans">TOTAL {stats.year}</td>
+                      <td className="px-3 py-2.5 font-sans">
+                        {selectedMonthRow ? `TOTAL ${selectedMonthRow.monthUpper} ${stats.year}` : `TOTAL ${stats.year}`}
+                      </td>
                       <td className="px-3 py-2.5 text-center text-[#008742] dark:text-emerald-400">0%</td>
-                      <td className="px-2.5 py-2.5 text-center">{stats.lrCount}</td>
-                      <td className="px-2.5 py-2.5 text-center">{stats.lbCount}</td>
-                      <td className="px-2.5 py-2.5 text-center">{stats.mCount}</td>
-                      <td className="px-2.5 py-2.5 text-center">{stats.totalVictims}</td>
-                      <td className="px-2.5 py-2.5 text-center">{stats.lrPctLabel}</td>
-                      <td className="px-2.5 py-2.5 text-center">{stats.lbPctLabel}</td>
-                      <td className="px-2.5 py-2.5 text-center">{stats.mPctLabel}</td>
+                      <td className="px-2.5 py-2.5 text-center">
+                        {selectedMonthRow ? selectedMonthRow.lr : stats.lrCount}
+                      </td>
+                      <td className="px-2.5 py-2.5 text-center">
+                        {selectedMonthRow ? selectedMonthRow.lb : stats.lbCount}
+                      </td>
+                      <td className="px-2.5 py-2.5 text-center">
+                        {selectedMonthRow ? selectedMonthRow.m : stats.mCount}
+                      </td>
+                      <td className="px-2.5 py-2.5 text-center">
+                        {selectedMonthRow ? selectedMonthRow.total : stats.totalVictims}
+                      </td>
+                      <td className="px-2.5 py-2.5 text-center">
+                        {selectedMonthRow ? selectedMonthRow.lrPctLabel : stats.lrPctLabel}
+                      </td>
+                      <td className="px-2.5 py-2.5 text-center">
+                        {selectedMonthRow ? selectedMonthRow.lbPctLabel : stats.lbPctLabel}
+                      </td>
+                      <td className="px-2.5 py-2.5 text-center">
+                        {selectedMonthRow ? selectedMonthRow.mPctLabel : stats.mPctLabel}
+                      </td>
                       <td className="px-2.5 py-2.5 text-center text-[#0054A6] dark:text-sky-300">
-                        {stats.totalPctLabel}
+                        {selectedMonthRow ? selectedMonthRow.totalPctLabel : stats.totalPctLabel}
                       </td>
                     </tr>
                   </tfoot>
@@ -1207,10 +1309,15 @@ export function WorkAccidentStatsSection({
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                 <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
-                    Daftar Korban Kecelakaan Kerja {stats.year} ({stats.totalVictims} Kasus)
+                    Daftar Korban Kecelakaan Kerja {stats.year}
+                    {selectedMonthRow
+                      ? ` — ${selectedMonthRow.monthUpper.charAt(0) + selectedMonthRow.monthUpper.slice(1).toLowerCase()}`
+                      : ''}{' '}
+                    ({filteredCases.length} Kasus)
                   </h4>
                   <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                    Total Kehilangan Jam Kerja: {stats.totalLostTimeHours} jam
+                    Total Kehilangan Jam Kerja:{' '}
+                    {filteredCases.reduce((sum, inc) => sum + (inc.lostTimeHours ?? 0), 0)} jam
                   </span>
                 </div>
 
@@ -1229,7 +1336,7 @@ export function WorkAccidentStatsSection({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                      {stats.chronologicalCases.map((inc, idx) => {
+                      {[...filteredCases].reverse().map((inc, idx) => {
                         const sev = resolveAccidentSeverityCode(inc);
                         const meta = SEVERITY_CODE_META[sev];
                         return (

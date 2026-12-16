@@ -169,6 +169,9 @@ export function IncidentPortal({
   onUpdateIncidentSignature,
   onOpenPrintReport,
 }: IncidentPortalProps) {
+  const currentCalendarYear = Math.max(2026, new Date().getFullYear());
+  const [selectedYear, setSelectedYear] = useState<number | 'ALL'>(currentCalendarYear);
+  const [selectedMonth, setSelectedMonth] = useState<'SEMUA' | number>('SEMUA');
   const [portalTab, setPortalTab] = useState<'workflow' | 'statistik' | 'korban'>('workflow');
   const [showTopStatsPanel, setShowTopStatsPanel] = useState(true);
   const [selectedType, setSelectedType] = useState<'SEMUA' | IncidentReportType>('SEMUA');
@@ -482,8 +485,77 @@ export function IncidentPortal({
     }
   };
 
-  // Traffic-light KPI counts
-  const countsByTone = incidents.reduce(
+  // Auto-expanding yearly list starting from 2026; automatically adds new years every Jan 1 or when newer incidents exist
+  const getIncidentYear = (inc: IncidentReport): number => {
+    const dt = new Date(inc.occurredAt || inc.createdAt || '');
+    return Number.isNaN(dt.getTime()) ? 2026 : dt.getFullYear();
+  };
+
+  const availableYears = (() => {
+    const maxDataYear = incidents.reduce((max, inc) => Math.max(max, getIncidentYear(inc)), 2026);
+    const topYear = Math.max(2026, currentCalendarYear, maxDataYear);
+    const list: number[] = [];
+    for (let y = topYear; y >= 2026; y -= 1) {
+      list.push(y);
+    }
+    return list;
+  })();
+
+  const countsByYear = incidents.reduce<Record<number, number>>((acc, inc) => {
+    const yr = getIncidentYear(inc);
+    acc[yr] = (acc[yr] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const isAllYears = selectedYear === 'ALL';
+  const activeYearNum =
+    !isAllYears && availableYears.includes(selectedYear) ? selectedYear : availableYears[0];
+  const activePeriodLabel = isAllYears
+    ? availableYears.length > 1
+      ? `${availableYears[availableYears.length - 1]}–${availableYears[0]}`
+      : `${availableYears[0]}`
+    : String(activeYearNum);
+
+  const yearScopedIncidents = isAllYears
+    ? incidents
+    : incidents.filter((inc) => getIncidentYear(inc) === activeYearNum);
+
+  const MONTH_LABELS = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ] as const;
+
+  const getIncidentMonth = (inc: IncidentReport): number | null => {
+    const dt = new Date(inc.occurredAt || inc.createdAt || '');
+    return Number.isNaN(dt.getTime()) ? null : dt.getMonth();
+  };
+
+  const countsByMonth = yearScopedIncidents.reduce<Record<number, number>>((acc, inc) => {
+    const m = getIncidentMonth(inc);
+    if (m !== null) acc[m] = (acc[m] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const periodScopedIncidents =
+    selectedMonth === 'SEMUA'
+      ? yearScopedIncidents
+      : yearScopedIncidents.filter((inc) => getIncidentMonth(inc) === selectedMonth);
+
+  const activeMonthLabel =
+    selectedMonth === 'SEMUA' ? 'Semua Bulan' : MONTH_LABELS[selectedMonth] ?? 'Semua Bulan';
+
+  // Traffic-light KPI counts (scoped to selected year & month)
+  const countsByTone = periodScopedIncidents.reduce(
     (acc, inc) => {
       const stage = resolveWorkflowStage(inc);
       const tone = getWorkflowTrafficLight(stage, resolveIncidentType(inc)).tone;
@@ -493,7 +565,7 @@ export function IncidentPortal({
     { red: 0, yellow: 0, green: 0 }
   );
 
-  const countsByType = incidents.reduce(
+  const countsByType = periodScopedIncidents.reduce(
     (acc, inc) => {
       const t = resolveIncidentType(inc);
       acc[t] += 1;
@@ -502,10 +574,14 @@ export function IncidentPortal({
     { umum: 0, tertusuk_jarum: 0, tumpahan_b3: 0 }
   );
 
-  const p2k3Stats = computeWorkAccident2026Stats(incidents);
+  const p2k3Stats = computeWorkAccident2026Stats(yearScopedIncidents, undefined, activeYearNum);
+  const filteredVictimCases =
+    selectedMonth === 'SEMUA'
+      ? p2k3Stats.chronologicalCases
+      : p2k3Stats.chronologicalCases.filter((inc) => getIncidentMonth(inc) === selectedMonth);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filtered = incidents.filter((inc) => {
+  const filtered = periodScopedIncidents.filter((inc) => {
     const incType = resolveIncidentType(inc);
     const stage = resolveWorkflowStage(inc);
     const tone = getWorkflowTrafficLight(stage, incType).tone;
@@ -579,7 +655,7 @@ export function IncidentPortal({
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="max-w-3xl">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-              Pelaporan Insiden &amp; Statistik Kecelakaan Kerja {p2k3Stats.year}
+              Pelaporan Insiden &amp; Statistik Kecelakaan Kerja {activePeriodLabel}
             </h2>
           </div>
 
@@ -587,7 +663,9 @@ export function IncidentPortal({
             <button
               type="button"
               onClick={() =>
-                onOpenPrintReport(buildWorkAccidentStats2026Report(incidents, user.name))
+                onOpenPrintReport(
+                  buildWorkAccidentStats2026Report(yearScopedIncidents, user.name, activeYearNum)
+                )
               }
               className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
@@ -603,6 +681,78 @@ export function IncidentPortal({
               <span>Laporkan Insiden Baru</span>
             </button>
           </div>
+        </div>
+
+        {/* Dedicated Yearly & Monthly Incident Data Dropdown Bar */}
+        <div className="rounded-xl border border-[#DCE7F3] dark:border-sky-900/60 bg-[#F4F9FD] dark:bg-[#0D203B] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#003F7D] dark:text-sky-200">
+              <CalendarClock className="w-4 h-4 text-[#0054A6] dark:text-sky-400 shrink-0" />
+              <label htmlFor="incident-year-filter" className="whitespace-nowrap">
+                Filter Periode Insiden:
+              </label>
+            </div>
+            <select
+              id="incident-year-filter"
+              value={isAllYears ? 'ALL' : String(activeYearNum)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedYear(val === 'ALL' ? 'ALL' : Number(val));
+              }}
+              aria-label="Pilih tahun untuk melihat data pelaporan insiden"
+              className="min-h-[38px] min-w-[195px] px-3 rounded-lg border border-[#0054A6]/40 dark:border-sky-500/50 bg-white dark:bg-[#111C2E] text-xs font-semibold text-[#003F7D] dark:text-sky-100 focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30 cursor-pointer shadow-2xs"
+            >
+              {availableYears.map((yr) => (
+                <option
+                  key={yr}
+                  value={String(yr)}
+                  className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                >
+                  Tahun {yr} ({countsByYear[yr] ?? 0} insiden)
+                </option>
+              ))}
+              <option
+                value="ALL"
+                className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              >
+                Semua Tahun ({incidents.length} insiden)
+              </option>
+            </select>
+            <select
+              id="incident-month-filter"
+              value={selectedMonth === 'SEMUA' ? 'SEMUA' : String(selectedMonth)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedMonth(val === 'SEMUA' ? 'SEMUA' : Number(val));
+              }}
+              aria-label="Pilih bulan untuk melihat data pelaporan insiden"
+              className="min-h-[38px] min-w-[180px] px-3 rounded-lg border border-[#0054A6]/40 dark:border-sky-500/50 bg-white dark:bg-[#111C2E] text-xs font-semibold text-[#003F7D] dark:text-sky-100 focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30 cursor-pointer shadow-2xs"
+            >
+              <option
+                value="SEMUA"
+                className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              >
+                Semua Bulan ({yearScopedIncidents.length} insiden)
+              </option>
+              {MONTH_LABELS.map((monthName, idx) => (
+                <option
+                  key={monthName}
+                  value={String(idx)}
+                  className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                >
+                  {monthName} ({countsByMonth[idx] ?? 0})
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="text-[11px] text-slate-600 dark:text-slate-300">
+            Menampilkan{' '}
+            <span className="font-mono font-bold text-[#0054A6] dark:text-sky-300">
+              {periodScopedIncidents.length}
+            </span>{' '}
+            laporan ({activeMonthLabel} · {isAllYears ? 'Semua Tahun' : `Tahun ${activeYearNum}`}) ·
+            Tahun otomatis bertambah setiap tahun baru.
+          </p>
         </div>
 
         {/* Workspace Navigation Sub-Tabs */}
@@ -623,7 +773,7 @@ export function IncidentPortal({
             }`}
           >
             <ListChecks className="w-4 h-4 shrink-0" />
-            <span>Daftar &amp; Alur Investigasi ({incidents.length})</span>
+            <span>Daftar &amp; Alur Investigasi ({periodScopedIncidents.length})</span>
           </button>
 
           <button
@@ -653,7 +803,7 @@ export function IncidentPortal({
             }`}
           >
             <Users className="w-4 h-4 shrink-0" />
-            <span>Daftar Korban &amp; Kronologis ({p2k3Stats.totalVictims})</span>
+            <span>Daftar Korban &amp; Kronologis ({filteredVictimCases.length})</span>
           </button>
         </div>
 
@@ -681,7 +831,7 @@ export function IncidentPortal({
                 data-kpi-count="true"
                 className="font-mono text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5"
               >
-                {incidents.length}
+                {periodScopedIncidents.length}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 Umum {countsByType.umum} · Jarum {countsByType.tertusuk_jarum} · B3{' '}
@@ -796,11 +946,19 @@ export function IncidentPortal({
             {showTopStatsPanel && (
               <div className="p-3 sm:p-4">
                 <WorkAccidentStatsSection
-                  incidents={incidents}
+                  incidents={yearScopedIncidents}
                   theme={theme}
                   mode="dashboard"
+                  selectedYear={activeYearNum}
+                  availableYears={availableYears}
+                  selectedYearFilter={selectedYear}
+                  onChangeYearFilter={setSelectedYear}
+                  selectedMonthFilter={selectedMonth}
+                  onChangeMonthFilter={setSelectedMonth}
                   onExportStatsReport={() =>
-                    onOpenPrintReport(buildWorkAccidentStats2026Report(incidents, user.name))
+                    onOpenPrintReport(
+                      buildWorkAccidentStats2026Report(yearScopedIncidents, user.name, activeYearNum)
+                    )
                   }
                 />
               </div>
@@ -819,7 +977,7 @@ export function IncidentPortal({
                     : 'bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
-                Semua Insiden ({incidents.length})
+                Semua Insiden ({periodScopedIncidents.length})
               </button>
               {INCIDENT_TYPES_ORDER.map((typeId) => {
                 const meta = INCIDENT_TYPE_CATALOG[typeId];
@@ -841,6 +999,59 @@ export function IncidentPortal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {/* Dropdown Tahun & Bulan pada Rekap Tabel */}
+              <select
+                value={isAllYears ? 'ALL' : String(activeYearNum)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedYear(val === 'ALL' ? 'ALL' : Number(val));
+                }}
+                aria-label="Filter tahun rekap tabel insiden"
+                className="h-8 px-2.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-[#EFF6FC] dark:bg-[#0D203B] text-xs font-semibold text-[#003F7D] dark:text-sky-200 focus:outline-none cursor-pointer"
+              >
+                {availableYears.map((yr) => (
+                  <option
+                    key={yr}
+                    value={String(yr)}
+                    className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  >
+                    Tahun {yr}
+                  </option>
+                ))}
+                <option
+                  value="ALL"
+                  className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                >
+                  Semua Tahun
+                </option>
+              </select>
+
+              <select
+                value={selectedMonth === 'SEMUA' ? 'SEMUA' : String(selectedMonth)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedMonth(val === 'SEMUA' ? 'SEMUA' : Number(val));
+                }}
+                aria-label="Filter bulan rekap tabel insiden"
+                className="h-8 px-2.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-[#EFF6FC] dark:bg-[#0D203B] text-xs font-semibold text-[#003F7D] dark:text-sky-200 focus:outline-none cursor-pointer"
+              >
+                <option
+                  value="SEMUA"
+                  className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                >
+                  Semua Bulan
+                </option>
+                {MONTH_LABELS.map((monthName, idx) => (
+                  <option
+                    key={monthName}
+                    value={String(idx)}
+                    className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  >
+                    {monthName} ({countsByMonth[idx] ?? 0})
+                  </option>
+                ))}
+              </select>
+
               {/* P2K3 Severity Filter */}
               <div className="flex items-center gap-1">
                 {(['SEMUA', 'LR', 'LB', 'M'] as const).map((code) => (
@@ -883,16 +1094,20 @@ export function IncidentPortal({
             </div>
           </div>
 
-          {(selectedTone !== 'SEMUA' || selectedSeverityCode !== 'SEMUA' || searchQuery.trim()) && (
+          {(selectedTone !== 'SEMUA' ||
+            selectedSeverityCode !== 'SEMUA' ||
+            selectedMonth !== 'SEMUA' ||
+            searchQuery.trim()) && (
             <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
               <span>
-                Menampilkan <strong>{filtered.length}</strong> dari {incidents.length} laporan insiden
+                Menampilkan <strong>{filtered.length}</strong> dari {yearScopedIncidents.length} laporan insiden ({activeMonthLabel} · {activePeriodLabel})
               </span>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedTone('SEMUA');
                   setSelectedSeverityCode('SEMUA');
+                  setSelectedMonth('SEMUA');
                   setSearchQuery('');
                 }}
                 className="font-medium text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
@@ -1109,22 +1324,30 @@ export function IncidentPortal({
         </div>
       )}
 
-      {/* ==================== TAB 2: STATISTIK & GRAFIK P2K3 2026 ==================== */}
+      {/* ==================== TAB 2: STATISTIK & GRAFIK P2K3 ==================== */}
       {portalTab === 'statistik' && (
         <WorkAccidentStatsSection
-          incidents={incidents}
+          incidents={yearScopedIncidents}
           theme={theme}
           mode="full"
+          selectedYear={activeYearNum}
+          availableYears={availableYears}
+          selectedYearFilter={selectedYear}
+          onChangeYearFilter={setSelectedYear}
+          selectedMonthFilter={selectedMonth}
+          onChangeMonthFilter={setSelectedMonth}
           onExportStatsReport={() =>
-            onOpenPrintReport(buildWorkAccidentStats2026Report(incidents, user.name))
+            onOpenPrintReport(
+              buildWorkAccidentStats2026Report(yearScopedIncidents, user.name, activeYearNum)
+            )
           }
           onExportVictimListReport={() =>
-            onOpenPrintReport(buildWorkAccidentVictimListReport(incidents, user.name))
+            onOpenPrintReport(buildWorkAccidentVictimListReport(periodScopedIncidents, user.name))
           }
         />
       )}
 
-      {/* ==================== TAB 3: DAFTAR KORBAN & KRONOLOGIS 2026 ==================== */}
+      {/* ==================== TAB 3: DAFTAR KORBAN & KRONOLOGIS ==================== */}
       {portalTab === 'korban' && (
         <div className="space-y-5">
           {/* Daftar Korban Table */}
@@ -1132,23 +1355,76 @@ export function IncidentPortal({
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                  Daftar Korban Kecelakaan Kerja {p2k3Stats.year}
+                  Daftar Korban Kecelakaan Kerja {activePeriodLabel}
+                  {selectedMonth !== 'SEMUA' ? ` — ${activeMonthLabel}` : ''}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Tanda (-) pada kolom umur berarti umur tidak diisi pada form asli. Klik baris untuk
                   membuka alur investigasi &amp; dokumen.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenPrintReport(buildWorkAccidentVictimListReport(incidents, user.name))
-                }
-                className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Printer className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                <span>Export Daftar Korban</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={isAllYears ? 'ALL' : String(activeYearNum)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedYear(val === 'ALL' ? 'ALL' : Number(val));
+                  }}
+                  aria-label="Filter tahun daftar korban"
+                  className="min-h-[36px] px-2.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-[#EFF6FC] dark:bg-[#0D203B] text-xs font-semibold text-[#003F7D] dark:text-sky-200 focus:outline-none cursor-pointer"
+                >
+                  {availableYears.map((yr) => (
+                    <option
+                      key={yr}
+                      value={String(yr)}
+                      className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                    >
+                      Tahun {yr}
+                    </option>
+                  ))}
+                  <option
+                    value="ALL"
+                    className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  >
+                    Semua Tahun
+                  </option>
+                </select>
+                <select
+                  value={selectedMonth === 'SEMUA' ? 'SEMUA' : String(selectedMonth)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedMonth(val === 'SEMUA' ? 'SEMUA' : Number(val));
+                  }}
+                  aria-label="Filter bulan daftar korban"
+                  className="min-h-[36px] px-2.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-[#EFF6FC] dark:bg-[#0D203B] text-xs font-semibold text-[#003F7D] dark:text-sky-200 focus:outline-none cursor-pointer"
+                >
+                  <option
+                    value="SEMUA"
+                    className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  >
+                    Semua Bulan
+                  </option>
+                  {MONTH_LABELS.map((monthName, idx) => (
+                    <option
+                      key={monthName}
+                      value={String(idx)}
+                      className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                    >
+                      {monthName} ({countsByMonth[idx] ?? 0})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPrintReport(buildWorkAccidentVictimListReport(periodScopedIncidents, user.name))
+                  }
+                  className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Printer className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
+                  <span>Export Daftar Korban</span>
+                </button>
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -1169,7 +1445,7 @@ export function IncidentPortal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {p2k3Stats.chronologicalCases.map((inc, idx) => {
+                  {filteredVictimCases.map((inc, idx) => {
                     const sevCode = resolveAccidentSeverityCode(inc);
                     const sevMeta = SEVERITY_CODE_META[sevCode];
                     return (

@@ -21,6 +21,7 @@ import {
   PackageCheck,
   Paperclip,
   Plus,
+  QrCode,
   Search,
   ShieldCheck,
   Upload,
@@ -78,6 +79,7 @@ interface CatalogSectionProps {
   onOpenPrintReport: (report: PrintableReportData) => void;
   onOpenBarcodeLabel?: (record: HseRecord) => void;
   onOpenBarcodeScanner?: () => void;
+  onOpenBatchBarcodeExport?: () => void;
 }
 
 const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
@@ -1471,6 +1473,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
       onOpenPrintReport,
       onOpenBarcodeLabel,
       onOpenBarcodeScanner,
+      onOpenBatchBarcodeExport,
     },
     ref
   ) {
@@ -1492,12 +1495,14 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
 
     const [searchQuery, setSearchQuery] = useState('');
     const [typeFilter, setTypeFilter] = useState<string>('ALL');
+    const [ownershipFilter, setOwnershipFilter] = useState<'ALL' | 'MHKN' | 'VENDOR'>('ALL');
 
     // Create Spill Kit modal
     const [formOpen, setFormOpen] = useState(false);
     const [assetCode, setAssetCode] = useState('');
     const [itemName, setItemName] = useState('');
     const [spillKitType, setSpillKitType] = useState<string>(SPILL_KIT_TYPES[0]);
+    const [ownership, setOwnership] = useState<'MHKN' | 'VENDOR'>('MHKN');
     const [setCount, setSetCount] = useState('1');
     const [location, setLocation] = useState(INVENTORY_UNITS_LOCATIONS[0]);
     const [sealStatus, setSealStatus] = useState<
@@ -1531,14 +1536,22 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
           r.inventoryData?.sealStatus === 'Tersegel Utuh' &&
           r.inventoryData?.completenessStatus === 'Lengkap'
       ).length;
+      const mhknCount = spillKitRecords.filter(
+        (r) => (r.inventoryData?.ownership || 'MHKN') === 'MHKN'
+      ).length;
+      const vendorCount = spillKitRecords.filter(
+        (r) => r.inventoryData?.ownership === 'VENDOR'
+      ).length;
       const needsAction = spillKitRecords.length - readyCount;
-      return { total: spillKitRecords.length, totalSets, readyCount, needsAction };
+      return { total: spillKitRecords.length, totalSets, readyCount, needsAction, mhknCount, vendorCount };
     }, [spillKitRecords]);
 
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
       return spillKitRecords.filter((rec) => {
         if (typeFilter !== 'ALL' && rec.inventoryData?.spillKitType !== typeFilter) return false;
+        const recOwnership = rec.inventoryData?.ownership || 'MHKN';
+        if (ownershipFilter !== 'ALL' && recOwnership !== ownershipFilter) return false;
         if (!q) return true;
         return [
           rec.code,
@@ -1546,6 +1559,8 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
           rec.inventoryData?.assetCode ?? '',
           rec.inventoryData?.itemName ?? rec.title,
           rec.inventoryData?.spillKitType ?? '',
+          recOwnership,
+          rec.inventoryData?.floorGroup ?? '',
           rec.location,
           rec.pic,
         ]
@@ -1553,13 +1568,14 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
           .toLowerCase()
           .includes(q);
       });
-    }, [searchQuery, spillKitRecords, typeFilter]);
+    }, [ownershipFilter, searchQuery, spillKitRecords, typeFilter]);
 
     const resetForm = () => {
       const nextNum = String(spillKitRecords.length + 1).padStart(2, '0');
       setAssetCode(`MHKN-SPK-UNIT-${nextNum}`);
       setItemName('');
       setSpillKitType(SPILL_KIT_TYPES[0]);
+      setOwnership('MHKN');
       setSetCount('1');
       setLocation(INVENTORY_UNITS_LOCATIONS[0]);
       setSealStatus('Tersegel Utuh');
@@ -1648,6 +1664,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
             itemName: itemName.trim(),
             unitLocation: location,
             spillKitType,
+            ownership,
             setCount: countNum,
             sealStatus,
             completenessStatus: resolvedCompleteness,
@@ -1707,7 +1724,9 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
             <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0054A6] dark:text-sky-400">
               {summary.total}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Dilengkapi Barcode QR</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {summary.mhknCount} MHKN · {summary.vendorCount} Vendor
+            </p>
           </div>
           <div className={`rounded-xl border p-4 ${surface}`}>
             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -1766,8 +1785,28 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                   </option>
                 ))}
               </select>
+              <select
+                value={ownershipFilter}
+                onChange={(e) => setOwnershipFilter(e.target.value as 'ALL' | 'MHKN' | 'VENDOR')}
+                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              >
+                <option value="ALL">Semua Kepemilikan ({summary.total})</option>
+                <option value="MHKN">MHKN ({summary.mhknCount})</option>
+                <option value="VENDOR">VENDOR ({summary.vendorCount})</option>
+              </select>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {onOpenBatchBarcodeExport && (
+                <button
+                  type="button"
+                  disabled={spillKitRecords.length === 0}
+                  onClick={onOpenBatchBarcodeExport}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#0054A6]/40 bg-[#EFF6FC] dark:bg-sky-950/50 text-[#0054A6] dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-xs font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  Export Semua Barcode ({spillKitRecords.length})
+                </button>
+              )}
               {onOpenBarcodeScanner && (
                 <button
                   type="button"
@@ -1833,9 +1872,18 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                     return (
                       <tr key={rec.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                         <td className="py-3 px-3 align-top max-w-xs">
-                          <div className="flex items-center gap-1.5 font-mono font-semibold text-[#0054A6] dark:text-sky-400">
+                          <div className="flex flex-wrap items-center gap-1.5 font-mono font-semibold text-[#0054A6] dark:text-sky-400">
                             <Barcode className="w-3.5 h-3.5 shrink-0 text-[#00A651]" />
                             <span>{barcodeVal}</span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide ${
+                                (d?.ownership || 'MHKN') === 'VENDOR'
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  : 'bg-sky-100 text-[#0054A6] dark:bg-sky-950/60 dark:text-sky-300'
+                              }`}
+                            >
+                              {d?.ownership || 'MHKN'}
+                            </span>
                           </div>
                           <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                             {d?.itemName || rec.title}
@@ -2013,7 +2061,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                       className={inputClass}
                     />
                   </div>
-                  <div className="md:col-span-2">
+                  <div>
                     <label className="block text-[11px] font-semibold mb-1">Unit / Lokasi</label>
                     <select
                       value={location}
@@ -2025,6 +2073,17 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                           {loc}
                         </option>
                       ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">Kepemilikan Aset</label>
+                    <select
+                      value={ownership}
+                      onChange={(e) => setOwnership(e.target.value as 'MHKN' | 'VENDOR')}
+                      className={inputClass}
+                    >
+                      <option value="MHKN">MHKN</option>
+                      <option value="VENDOR">VENDOR</option>
                     </select>
                   </div>
                   <div>
@@ -2186,8 +2245,17 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
             >
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
                 <div>
-                  <div className="text-xs font-mono font-bold text-[#0054A6] dark:text-sky-400">
-                    {getSpillKitBarcodeValue(inspectRecord)} · Spill Kit B3 &amp; Infeksius
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono font-bold text-[#0054A6] dark:text-sky-400">
+                    <span>{getSpillKitBarcodeValue(inspectRecord)} · Spill Kit B3 &amp; Infeksius</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        (inspectRecord.inventoryData?.ownership || 'MHKN') === 'VENDOR'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'bg-sky-100 text-[#0054A6] dark:bg-sky-950/60 dark:text-sky-300'
+                      }`}
+                    >
+                      {inspectRecord.inventoryData?.ownership || 'MHKN'}
+                    </span>
                   </div>
                   <h3 className="text-sm font-bold mt-0.5">
                     {inspectRecord.inventoryData?.itemName || inspectRecord.title}

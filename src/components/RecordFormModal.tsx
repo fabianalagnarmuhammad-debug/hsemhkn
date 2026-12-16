@@ -57,6 +57,14 @@ export function RecordFormModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isKomiteK3 = moduleId === 'k3_laporan_p2k3';
+  const currentYear = Math.max(2026, new Date().getFullYear());
+  const semesterYearOptions = Array.from(
+    { length: currentYear - 2026 + 2 },
+    (_, i) => currentYear + 1 - i
+  );
+  const [semesterYear, setSemesterYear] = useState<number>(currentYear);
+
   useEffect(() => {
     if (!mod || !open) return;
     const initialSub = defaultSubCategory || mod.subFlows[0]?.id || mod.title;
@@ -69,19 +77,29 @@ export function RecordFormModal({
         checked: true,
       }))
     );
+    const yr = Math.max(2026, new Date().getFullYear());
+    setSemesterYear(yr);
     const initialTitle = defaultTitle || '';
-    setReportTitle(initialTitle || `Laporan ${mod.title} — ${sf?.label ?? ''}`.trim());
-    setTitle(initialTitle);
-    setLocation(defaultLocation || HOSPITAL_LOCATIONS[0]);
+    if (moduleId === 'k3_laporan_p2k3') {
+      setReportTitle(initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} Tahun ${yr}`);
+      setTitle(initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} ${yr}`);
+      setLocation('Mayapada Hospital Kuningan');
+      setStatus('Selesai');
+    } else {
+      setReportTitle(initialTitle || `Laporan ${mod.title} — ${sf?.label ?? ''}`.trim());
+      setTitle(initialTitle);
+      setLocation(defaultLocation || HOSPITAL_LOCATIONS[0]);
+      setStatus(mod.isP2K3Reminder ? 'Menunggu Verifikasi' : 'Sesuai');
+    }
+    setDueDate('');
     setNumericValue('');
     setSecondaryValue('');
     setDocumentRef('');
     setRcaSummary('');
     setNotes('');
     setAttachment(null);
-    setStatus(mod.isP2K3Reminder ? 'Menunggu Verifikasi' : 'Sesuai');
     setError(null);
-  }, [mod, defaultSubCategory, defaultLocation, defaultTitle, open]);
+  }, [mod, moduleId, defaultSubCategory, defaultLocation, defaultTitle, open]);
 
   if (!open || !mod || !moduleId) return null;
 
@@ -90,7 +108,12 @@ export function RecordFormModal({
   const handleSubChange = (nextSub: string) => {
     setSubCategory(nextSub);
     const sf = mod.subFlows.find((s) => s.id === nextSub);
-    setReportTitle(`Laporan ${mod.title} — ${sf?.label ?? nextSub}`);
+    if (isKomiteK3) {
+      setReportTitle(`Laporan Komite K3 ${sf?.label ?? nextSub} Tahun ${semesterYear}`);
+      setTitle(`Laporan Komite K3 ${sf?.label ?? nextSub} ${semesterYear}`);
+    } else {
+      setReportTitle(`Laporan ${mod.title} — ${sf?.label ?? nextSub}`);
+    }
     setChecklist(
       (sf?.defaultChecklist ?? []).map((label, idx) => ({
         id: `c-${idx + 1}`,
@@ -98,6 +121,15 @@ export function RecordFormModal({
         checked: true,
       }))
     );
+  };
+
+  const handleSemesterYearChange = (nextYear: number) => {
+    setSemesterYear(nextYear);
+    if (isKomiteK3) {
+      const sf = mod.subFlows.find((s) => s.id === subCategory);
+      setReportTitle(`Laporan Komite K3 ${sf?.label ?? 'Semester'} Tahun ${nextYear}`);
+      setTitle(`Laporan Komite K3 ${sf?.label ?? 'Semester'} ${nextYear}`);
+    }
   };
 
   const handleFileChange = (file: File | undefined) => {
@@ -136,12 +168,12 @@ export function RecordFormModal({
     try {
       await onSubmit({
         moduleId,
-        subCategory,
+        subCategory: isKomiteK3 ? `${activeSubFlow?.label ?? subCategory} · ${semesterYear}` : subCategory,
         reportTitle: reportTitle.trim(),
         title: title.trim(),
-        location,
+        location: isKomiteK3 ? 'Mayapada Hospital Kuningan' : location,
         date,
-        dueDate: dueDate || undefined,
+        dueDate: isKomiteK3 ? undefined : dueDate || undefined,
         status,
         riskLevel,
         pic: user.name,
@@ -231,7 +263,7 @@ export function RecordFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="rec-subflow" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                Sub-Alur Flowchart
+                {isKomiteK3 ? 'Periode Semester *' : 'Sub-Alur Flowchart'}
               </label>
               <select
                 id="rec-subflow"
@@ -247,23 +279,43 @@ export function RecordFormModal({
               </select>
             </div>
 
-            <div>
-              <label htmlFor="rec-location" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                Lokasi / Unit RS
-              </label>
-              <select
-                id="rec-location"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
-              >
-                {HOSPITAL_LOCATIONS.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {isKomiteK3 ? (
+              <div>
+                <label htmlFor="rec-semester-year" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  Tahun Laporan *
+                </label>
+                <select
+                  id="rec-semester-year"
+                  value={semesterYear}
+                  onChange={(e) => handleSemesterYearChange(Number(e.target.value))}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 font-mono"
+                >
+                  {semesterYearOptions.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <label htmlFor="rec-location" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  Lokasi / Unit RS
+                </label>
+                <select
+                  id="rec-location"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
+                >
+                  {HOSPITAL_LOCATIONS.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div>
@@ -427,7 +479,7 @@ export function RecordFormModal({
                 </div>
               )}
 
-              {mod.isP2K3Reminder && (
+              {mod.isP2K3Reminder && !isKomiteK3 && (
                 <div>
                   <label htmlFor="rec-due" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Batas Waktu Submit (Reminder)

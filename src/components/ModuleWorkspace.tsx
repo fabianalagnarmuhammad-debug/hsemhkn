@@ -270,47 +270,6 @@ export function ModuleWorkspace({
       </div>
 
       {/* Specialized Module Analytics Widgets (Matching Flowchart Special Nodes) */}
-      {moduleId === 'k3_laporan_p2k3' && p2k3Reminders.length > 0 && (
-        <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <Clock className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-            <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
-              Reminder Status Submit Laporan Komite K3 (Sudah di-Submit / Belum)
-            </h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {p2k3Reminders.map((rem) => (
-              <div
-                key={rem.id}
-                className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{rem.code}</span>
-                  <span
-                    className={
-                      rem.reminderState === 'Sudah di-Submit'
-                        ? 'text-[#008742] dark:text-emerald-400 font-semibold'
-                        : rem.reminderState === 'Terlambat Submit'
-                          ? 'text-[#0054A6] dark:text-sky-400 font-semibold'
-                          : 'text-[#0054A6] dark:text-sky-400 font-semibold'
-                    }
-                  >
-                    {rem.reminderState}
-                  </span>
-                </div>
-                <p className="text-xs font-medium text-slate-900 dark:text-slate-100 mt-1.5 line-clamp-2">
-                  {rem.title}
-                </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 font-mono tabular-nums">
-                  Batas Submit: {rem.dueDate}{' '}
-                  {rem.reminderState !== 'Sudah di-Submit' &&
-                    (rem.daysDelta < 0 ? `(lewat ${Math.abs(rem.daysDelta)} hari)` : `(${rem.daysDelta} hari lagi)`)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {moduleId === 'ling_pest_control' && pestTrend.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
