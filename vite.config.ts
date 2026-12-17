@@ -33,6 +33,39 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // Grup vendor terpisah agar chunk awal kecil; library ekspor/QR/grafik
+          // hanya dimuat saat workspace atau aksi yang membutuhkannya dibuka.
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) {
+              return undefined;
+            }
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+              return 'vendor-react';
+            }
+            if (/[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/.test(id)) {
+              return 'vendor-charts';
+            }
+            if (
+              /[\\/]node_modules[\\/](exceljs|xlsx|jspdf|docx|html-to-image|fflate|jszip|canvg|dompurify)[\\/]/.test(
+                id
+              )
+            ) {
+              return 'vendor-export';
+            }
+            if (/[\\/]node_modules[\\/](jsqr|qrcode|jsbarcode)[\\/]/.test(id)) {
+              return 'vendor-qr';
+            }
+            if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) {
+              return 'vendor-icons';
+            }
+            return 'vendor';
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

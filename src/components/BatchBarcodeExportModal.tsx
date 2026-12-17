@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { jsPDF } from 'jspdf';
 import {
   ChevronLeft,
   ChevronRight,
@@ -231,6 +230,7 @@ export function BatchBarcodeExportModal({
         setProgress({ done, total });
       });
 
+      const { jsPDF } = await import('jspdf');
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',

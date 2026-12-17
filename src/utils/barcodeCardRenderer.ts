@@ -1,4 +1,3 @@
-import QRCode from 'qrcode';
 import { resolvePngLogoDataUrl } from './exportHelpers';
 import { buildEquipmentQrScanUrl } from './equipmentQrUrl';
 import {
@@ -358,6 +357,7 @@ export async function renderEquipmentBarcodeCardImage(
   if (!ctx) return '';
 
   const qrPayload = buildEquipmentQrScanUrl(input.themeKey, input.barcodeValue);
+  const { default: QRCode } = await import('qrcode');
   const qrDataUrl = await QRCode.toDataURL(qrPayload, {
     width: 600,
     margin: 1,
@@ -558,12 +558,14 @@ export async function renderTpsPosterImage(input: TpsPosterRenderInput): Promise
   const [mayapadaImg, whiteK3Canvas, qrDataUrl] = await Promise.all([
     getCachedLogoImage(logoSrc),
     getCachedWhiteK3Canvas(),
-    QRCode.toDataURL(input.targetUrl, {
-      width: 780,
-      margin: 2,
-      errorCorrectionLevel: 'H',
-      color: { dark: theme.qrDark, light: '#FFFFFF' },
-    }),
+    import('qrcode').then((m) =>
+      m.default.toDataURL(input.targetUrl, {
+        width: 780,
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: { dark: theme.qrDark, light: '#FFFFFF' },
+      })
+    ),
   ]);
   const qrImg = await loadImageElement(qrDataUrl);
 

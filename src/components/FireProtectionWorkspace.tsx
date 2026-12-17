@@ -52,7 +52,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import * as XLSX from 'xlsx';
 import {
   APAR_CHECK_ITEMS,
   APAR_FLOORS_ORDER,
@@ -1272,6 +1271,7 @@ export function FireProtectionWorkspace({
     setImporting(true);
     setImportFeedback(null);
     try {
+      const XLSX = await import('xlsx');
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: 'array' });
       const fallbackFloor: AparFloorGroup = selectedFloor === 'ALL' ? 'BASEMENT' : selectedFloor;

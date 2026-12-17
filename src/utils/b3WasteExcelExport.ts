@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import {
   DEFAULT_B3_SIGNATORY_NAME,
   DEFAULT_B3_SIGNATORY_ROLE,
@@ -892,6 +892,7 @@ export async function exportB3WasteOfficialExcel(
   allEntries: B3WasteLogbookEntry[],
   options: B3WasteExcelExportOptions
 ): Promise<{ fileName: string; exportedRows: number; sheetCount: number }> {
+  const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'HSE Portal Mayapada Hospital Kuningan';
   wb.created = new Date();
