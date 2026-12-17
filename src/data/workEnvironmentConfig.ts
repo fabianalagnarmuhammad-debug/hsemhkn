@@ -16,7 +16,7 @@ export const WORK_ENV_ERGONOMICS_METHODS: WorkEnvErgonomicsMethod[] = [
   'RULA',
   'ROSA (Komputer/VDU)',
   'NIOSH Lifting',
-  'Daftar Periksa Ergonomi RS',
+  'Checklist Ergonomi RS',
 ];
 
 export const WORK_ENV_ERGONOMICS_RISK_LEVELS: WorkEnvErgonomicsRisk[] = [
@@ -30,7 +30,7 @@ export const WORK_ENV_MSD_AREAS: string[] = [
   'Leher & Tengkuk',
   'Bahu Kanan / Kiri',
   'Punggung Atas',
-  'Punggung Bawah',
+  'Punggung Bawah (Low Back)',
   'Pergelangan & Tangan',
   'Pinggul / Lutut / Kaki',
   'Kelelahan Mata (Computer Vision)',
@@ -1154,13 +1154,13 @@ export function createInitialWorkEnvironmentSubRecords(): HseRecord[] {
         ergonomicsMethod: 'REBA',
         ergonomicsScore: 6,
         ergonomicsRiskLevel: 'Sedang',
-        workActivity: 'Pemindahan & Mobilisasi Pasien Tirah Baring (Aman penanganan pasien)',
+        workActivity: 'Transfer & Mobilisasi Pasien Tirah Baring (Safe Patient Handling)',
         evaluatedWorkers: 24,
-        msdComplaints: ['Punggung Bawah', 'Bahu Kanan / Kiri'],
+        msdComplaints: ['Punggung Bawah (Low Back)', 'Bahu Kanan / Kiri'],
         postureFindings:
           'Saat memindahkan pasien imobilisasi, tinggi tempat tidur sering belum disamakan dengan pinggang perawat sehingga terjadi fleksi punggung > 30° dan torsi ringan.',
         controlRecommendations:
-          'Wajibkan penggunaan slide lembar & pemindahan board minimal 2 perawat, naikkan tempat tidur pasien setinggi pinggang sebelum pemindahan, dan jadwalkan refresher workshop Aman penanganan pasien.',
+          'Wajibkan penggunaan slide sheet & transfer board minimal 2 perawat, naikkan bed pasien setinggi pinggang sebelum transfer, dan jadwalkan refresher workshop Safe Patient Handling.',
       },
       createdAt: '2026-11-05T11:20:00.000Z',
       createdBy: 'Siti Rahayu',
@@ -1205,9 +1205,9 @@ export function createInitialWorkEnvironmentSubRecords(): HseRecord[] {
         ergonomicsMethod: 'NIOSH Lifting',
         ergonomicsScore: 1.4,
         ergonomicsRiskLevel: 'Sedang',
-        workActivity: 'Bongkar Muat/Unloading Kontainer Instrumen Steril & Kantong Linen Kotor',
+        workActivity: 'Loading/Unloading Kontainer Instrumen Steril & Kantong Linen Kotor',
         evaluatedWorkers: 12,
-        msdComplaints: ['Punggung Bawah', 'Pergelangan & Tangan', 'Bahu Kanan / Kiri'],
+        msdComplaints: ['Punggung Bawah (Low Back)', 'Pergelangan & Tangan', 'Bahu Kanan / Kiri'],
         postureFindings:
           'Frekuensi angkat 6–8 kali/jam dengan jarak horizontal 45 cm; beberapa kontainer berat masih diletakkan pada rak di atas tinggi bahu.',
         controlRecommendations:

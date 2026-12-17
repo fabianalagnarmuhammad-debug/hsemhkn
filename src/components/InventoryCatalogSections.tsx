@@ -394,7 +394,7 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
       setStockUnit('Deligen');
       setLocation(unitFilter !== 'ALL' ? unitFilter : INVENTORY_UNITS_LOCATIONS[0]);
       setCustomLocation('');
-      setStorageContainer('Lemari B3 Berventilasi + Wadah Sekunder');
+      setStorageContainer('Lemari B3 Berventilasi + Secondary Containment');
       setLabelStatus('Lengkap');
       setMsdsStatus('Tersedia & Mutakhir');
       setExpiryDate('Des 2028');
@@ -688,7 +688,7 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
                 className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
               >
                 <FileDown className="w-3.5 h-3.5" />
-                {unitFilter !== 'ALL' ? `Ekspor Unit (${filteredRecords.length})` : 'Ekspor B3'}
+                {unitFilter !== 'ALL' ? `Export Unit (${filteredRecords.length})` : 'Export B3'}
               </button>
               <button
                 type="button"
@@ -1628,7 +1628,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
     const handleSubmit = async (e: FormEvent) => {
       e.preventDefault();
       if (!assetCode.trim() || !itemName.trim()) {
-        setFormError('Kode Kit Penanganan Tumpahan dan nama/titik Kit Penanganan Tumpahan wajib diisi.');
+        setFormError('Kode Spill Kit dan nama/titik Spill Kit wajib diisi.');
         return;
       }
       const missingCount = boxContents.filter((c) => !c.available).length;
@@ -1646,7 +1646,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
           moduleId: 'ling_inventaris',
           subCategory: INVENTORY_SPILLKIT_SUBCATEGORY,
           title: `${itemName.trim()} (${assetCode.trim().toUpperCase()})`,
-          reportTitle: `Data Inventaris Kit Penanganan Tumpahan — ${itemName.trim()}`,
+          reportTitle: `Data Inventaris Spill Kit — ${itemName.trim()}`,
           location,
           date: new Date().toISOString().slice(0, 10),
           dueDate: expiryDate || undefined,
@@ -1676,7 +1676,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
         setFormOpen(false);
         resetForm();
       } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan inventaris Kit Penanganan Tumpahan.');
+        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan inventaris Spill Kit.');
       } finally {
         setSubmitting(false);
       }
@@ -1689,7 +1689,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
         await onVerifyRecord(
           inspectRecord.id,
           status,
-          verifyNote.trim() || `Verifikasi Inventaris Kit Penanganan Tumpahan oleh ${user.name}`
+          verifyNote.trim() || `Verifikasi Inventaris Spill Kit oleh ${user.name}`
         );
         setInspectRecord(null);
         setVerifyNote('');
@@ -1769,7 +1769,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari kode Barcode Kit Penanganan Tumpahan, jenis, lokasi, PIC..."
+                  placeholder="Cari kode Barcode Spill Kit, jenis, lokasi, PIC..."
                   className={`${inputClass} pl-8`}
                 />
               </div>
@@ -1778,7 +1778,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
               >
-                <option value="ALL">Semua Jenis Kit Penanganan Tumpahan</option>
+                <option value="ALL">Semua Jenis Spill Kit</option>
                 {SPILL_KIT_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -1840,11 +1840,11 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
             <table className="w-full min-w-[980px] text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  <th className="py-2.5 px-3">Kode Barcode &amp; Titik Kit Penanganan Tumpahan</th>
+                  <th className="py-2.5 px-3">Kode Barcode &amp; Titik Spill Kit</th>
                   <th className="py-2.5 px-3">Jenis &amp; Jumlah Set</th>
                   <th className="py-2.5 px-3">Lokasi &amp; Kadaluarsa</th>
                   <th className="py-2.5 px-3">Isi Kotak (18 Item) &amp; Segel</th>
-                  <th className="py-2.5 px-3">Kartu Daftar Periksa Terakhir</th>
+                  <th className="py-2.5 px-3">Kartu Ceklis Terakhir</th>
                   <th className="py-2.5 px-3 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -2033,12 +2033,12 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                       required
                       value={itemName}
                       onChange={(e) => setItemName(e.target.value)}
-                      placeholder="Contoh: Kit Penanganan Tumpahan Infeksius Ruang Triase IGD"
+                      placeholder="Contoh: Spill Kit Infeksius Ruang Triase IGD"
                       className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold mb-1">Jenis Kit Penanganan Tumpahan</label>
+                    <label className="block text-[11px] font-semibold mb-1">Jenis Spill Kit</label>
                     <select
                       value={spillKitType}
                       onChange={(e) => setSpillKitType(e.target.value)}
@@ -2167,7 +2167,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                       <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-[10px] uppercase text-slate-600 dark:text-slate-300">
                         <tr>
                           <th className="py-2 px-2.5 w-10 text-center">No</th>
-                          <th className="py-2 px-2.5">Isi Kit Penanganan Tumpahan</th>
+                          <th className="py-2 px-2.5">Isi Spill Kit</th>
                           <th className="py-2 px-2.5 w-24">Standar</th>
                           <th className="py-2 px-2.5 w-28">Aktual</th>
                           <th className="py-2 px-2.5 w-20 text-center">Ada</th>
@@ -2229,7 +2229,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                     disabled={submitting}
                     className="h-9 px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Inventaris Kit Penanganan Tumpahan'}
+                    {submitting ? 'Menyimpan...' : 'Simpan Inventaris Spill Kit'}
                   </button>
                 </div>
               </form>
@@ -2246,7 +2246,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono font-bold text-[#0054A6] dark:text-sky-400">
-                    <span>{getSpillKitBarcodeValue(inspectRecord)} · Kit Penanganan Tumpahan B3 &amp; Infeksius</span>
+                    <span>{getSpillKitBarcodeValue(inspectRecord)} · Spill Kit B3 &amp; Infeksius</span>
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                         (inspectRecord.inventoryData?.ownership || 'MHKN') === 'VENDOR'
@@ -2414,7 +2414,7 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
 
                 {canVerify && (
                   <div className={`rounded-xl border p-3.5 space-y-2.5 ${subtleSurface}`}>
-                    <div className="font-semibold">Verifikasi Data Kit Penanganan Tumpahan</div>
+                    <div className="font-semibold">Verifikasi Data Spill Kit</div>
                     <input
                       type="text"
                       value={verifyNote}

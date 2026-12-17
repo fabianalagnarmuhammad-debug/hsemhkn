@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -74,7 +73,7 @@ function parseInputKg(raw: string): number | null {
 
 function createInitialB3Rows(): B3SheetRow[] {
   return B3_DAILY_QUICK_PRESETS.slice(0, 8).map((preset, idx) => ({
-    rowKey: `b3-tps-${idx}-${displayCategoryLabel(preset.sumberLimbah)}`,
+    rowKey: `b3-tps-${idx}-${preset.sumberLimbah}`,
     jenisLimbah: preset.jenisLimbah,
     sumberLimbah: preset.sumberLimbah,
     jumlahKg: '',
@@ -694,7 +693,7 @@ export function PublicTpsB3InputPage({
                             <input
                               type="text"
                               list="b3-tps-sources-datalist"
-                              value={displayCategoryLabel(r.sumberLimbah)}
+                              value={r.sumberLimbah}
                               onChange={(e) =>
                                 handleUpdateRow(r.rowKey, { sumberLimbah: e.target.value })
                               }
@@ -776,7 +775,7 @@ export function PublicTpsB3InputPage({
                     className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Atur Ulang</span>
+                    <span>Reset</span>
                   </button>
                 </div>
 
@@ -795,7 +794,7 @@ export function PublicTpsB3InputPage({
                     className="h-10 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-sm"
                   >
                     <ClipboardCheck className="w-4 h-4" />
-                    <span>{saving ? 'Menyimpan...' : 'Simpan Buku Catatan B3'}</span>
+                    <span>{saving ? 'Menyimpan...' : 'Simpan Logbook B3'}</span>
                   </button>
                 </div>
               </div>
@@ -897,7 +896,7 @@ export function PublicTpsB3InputPage({
                   type="text"
                   value={singleKeterangan}
                   onChange={(e) => setSingleKeterangan(e.target.value)}
-                  placeholder="Catatan kondisi wadah / kantong kuning / Kotak Pengaman Benda Tajam..."
+                  placeholder="Catatan kondisi wadah / kantong kuning / safety box..."
                   className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                 />
               </div>
@@ -954,7 +953,7 @@ export function PublicTpsB3InputPage({
                   {entriesForDate.map((e) => (
                     <tr key={e.id} className="bg-white dark:bg-slate-900/40">
                       <td className="px-3 py-2 font-semibold">{e.jenisLimbah}</td>
-                      <td className="px-3 py-2">{displayCategoryLabel(e.sumberLimbah)}</td>
+                      <td className="px-3 py-2">{e.sumberLimbah}</td>
                       <td className="px-3 py-2 text-right font-bold tabular-nums">
                         {formatB3KgId(e.jumlahKg, true)}
                       </td>

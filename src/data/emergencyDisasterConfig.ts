@@ -2,7 +2,7 @@ import type { ChecklistItem, HseRecord, RiskLevel } from '../types/hse';
 
 export const HVA_SUBCATEGORY = 'Identifikasi Risiko Bencana Internal dan Eksternal (HVA)';
 export const DISASTER_DRILL_SUBCATEGORY =
-  'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Latihan Penanggulangan Bencana)';
+  'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Disaster Drill)';
 export const HSI_SUBCATEGORY = 'Hospitality Indeks Keselamatan';
 
 export type HvaScope = 'Internal' | 'Eksternal';
@@ -15,10 +15,10 @@ export type HvaHazardGroup =
 
 export type DisasterDrillCategory =
   | 'Simulasi Penanggulangan Wabah / KLB'
-  | 'Simulasi Gempa Bumi & Evakuasi (Kode Hijau)'
-  | 'Simulasi Korban Massal / MCI (Kode Kuning)'
+  | 'Simulasi Gempa Bumi & Evakuasi (Code Green)'
+  | 'Simulasi Korban Massal / MCI (Code Yellow)'
   | 'Simulasi Kegagalan Utilitas / Listrik / Gas Medis'
-  | 'Simulasi Hazmat / Tumpahan B3 (Kode Oranye)';
+  | 'Simulasi Hazmat / Tumpahan B3 (Code Orange)';
 
 export interface HvaScores {
   probability: number; // 0-3 (0=N/A, 1=Rendah, 2=Sedang, 3=Tinggi)
@@ -45,10 +45,10 @@ export const HVA_HAZARD_GROUPS: HvaHazardGroup[] = [
 
 export const DISASTER_DRILL_CATEGORIES: DisasterDrillCategory[] = [
   'Simulasi Penanggulangan Wabah / KLB',
-  'Simulasi Gempa Bumi & Evakuasi (Kode Hijau)',
-  'Simulasi Korban Massal / MCI (Kode Kuning)',
+  'Simulasi Gempa Bumi & Evakuasi (Code Green)',
+  'Simulasi Korban Massal / MCI (Code Yellow)',
   'Simulasi Kegagalan Utilitas / Listrik / Gas Medis',
-  'Simulasi Hazmat / Tumpahan B3 (Kode Oranye)',
+  'Simulasi Hazmat / Tumpahan B3 (Code Orange)',
 ];
 
 export const DISASTER_LOCATIONS: string[] = [
@@ -125,12 +125,12 @@ export const DISASTER_DRILL_CHECKLIST_ITEMS: DrillChecklistTemplate[] = [
   {
     id: 'dd-3',
     label: 'Prosedur triase / isolasi wabah / evakuasi pasien ke titik kumpul sesuai standar',
-    criterion: 'Alur pemilahan pasien (merah/kuning/hijau/isolasi) dan penggunaan tandu/babevac/lembar evakuasi ski tepat.',
+    criterion: 'Alur pemilahan pasien (merah/kuning/hijau/isolasi) dan penggunaan tandu/babevac/ski sheet tepat.',
   },
   {
     id: 'dd-4',
     label: 'Kesiapan logistik darurat, obat/APD khusus wabah & utilitas cadangan teruji',
-    criterion: 'APD tingkat sesuai skenario, oksigen cadangan, serta jalur akses ambulans siap digunakan.',
+    criterion: 'APD level sesuai skenario, oksigen cadangan, serta jalur akses ambulans siap digunakan.',
   },
   {
     id: 'dd-5',
@@ -371,13 +371,13 @@ export function resolveDisasterDrillCategory(record: HseRecord): DisasterDrillCa
     return 'Simulasi Penanggulangan Wabah / KLB';
   }
   if (hay.includes('gempa') || (hay.includes('code green') || hay.includes('kode hijau')) || hay.includes('evakuasi')) {
-    return 'Simulasi Gempa Bumi & Evakuasi (Kode Hijau)';
+    return 'Simulasi Gempa Bumi & Evakuasi (Code Green)';
   }
   if (hay.includes('massal') || hay.includes('mci') || (hay.includes('code yellow') || hay.includes('kode kuning'))) {
-    return 'Simulasi Korban Massal / MCI (Kode Kuning)';
+    return 'Simulasi Korban Massal / MCI (Code Yellow)';
   }
   if (hay.includes('hazmat') || hay.includes('tumpahan') || (hay.includes('code orange') || hay.includes('kode oranye'))) {
-    return 'Simulasi Hazmat / Tumpahan B3 (Kode Oranye)';
+    return 'Simulasi Hazmat / Tumpahan B3 (Code Orange)';
   }
   return 'Simulasi Kegagalan Utilitas / Listrik / Gas Medis';
 }
@@ -587,7 +587,7 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
       subCategory: DISASTER_DRILL_SUBCATEGORY,
       flowDetail: 'Skenario Suspek Penyakit Infeksi Emerging (Airborne) di Triase IGD',
       title: 'Laporan Simulasi Penanggulangan Wabah & Aktivasi Ruang Isolasi 2026',
-      reportTitle: 'Laporan Evaluasi Latihan Penanggulangan Bencana — Penanggulangan Wabah & KLB 2026',
+      reportTitle: 'Laporan Evaluasi Disaster Drill — Penanggulangan Wabah & KLB 2026',
       location: 'IGD, Triase & Area Dekontaminasi Lantai 1',
       date: '2026-11-20',
       status: 'Selesai',
@@ -599,10 +599,10 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
       numericUnit: 'Menit',
       documentRef: 'Simulasi Penanggulangan Wabah / KLB',
       rcaSummary:
-        'Simulasi penanganan 3 pasien suspek infeksi emerging dari ambulans menuju ruang isolasi tekanan negatif termasuk donning/doffing APD tingkat 3 dan sterilisasi jalur pemindahan.',
+        'Simulasi penanganan 3 pasien suspek infeksi emerging dari ambulans menuju ruang isolasi tekanan negatif termasuk donning/doffing APD level 3 dan sterilisasi jalur transfer.',
       checklist: createDrillChecklist(true),
       notes:
-        '42 peserta lintas unit (IGD, PPI, K3, Sekuriti, CS). Waktu pemindahan isolasi 6,5 menit (target ≤ 10 menit), seluruh alur dekontaminasi berjalan sesuai SOP.',
+        '42 peserta lintas unit (IGD, PPI, K3, Sekuriti, CS). Waktu transfer isolasi 6,5 menit (target ≤ 10 menit), seluruh alur dekontaminasi berjalan sesuai SOP.',
       verifiedBy: 'Tim QR & PPI MHKN',
       verifiedAt: '2026-11-21T11:00:00.000Z',
       createdAt: '2026-11-20T15:30:00.000Z',
@@ -615,8 +615,8 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
       branch: 'K3',
       subCategory: DISASTER_DRILL_SUBCATEGORY,
       flowDetail: 'Skenario Gempa 6.5 SR · Evakuasi Pasien Rawat Inap & Bayi (Babevac)',
-      title: 'Laporan Simulasi Bencana Gempa Bumi (Kode Hijau) & Evakuasi Vertikal',
-      reportTitle: 'Laporan Latihan Penanggulangan Bencana Kode Hijau Gempa Bumi MHKN 2026',
+      title: 'Laporan Simulasi Bencana Gempa Bumi (Code Green) & Evakuasi Vertikal',
+      reportTitle: 'Laporan Disaster Drill Code Green Gempa Bumi MHKN 2026',
       location: 'Rawat Inap Tower A & Tower B (Lantai 5–9)',
       date: '2026-10-29',
       status: 'Selesai',
@@ -626,9 +626,9 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
       numericValue: 8.4,
       numericTarget: 85,
       numericUnit: 'Menit',
-      documentRef: 'Simulasi Gempa Bumi & Evakuasi (Kode Hijau)',
+      documentRef: 'Simulasi Gempa Bumi & Evakuasi (Code Green)',
       rcaSummary:
-        'Latihan aktivasi HICS, prosedur Jatuhkan Diri–Lindungi Kepala–Berpegangan (Drop, Cover, Hold On), evakuasi pasien non-ambulan memakai Lembar Evakuasi Ski dan evakuasi bayi menggunakan Babevac menuju titik kumpul.',
+        'Latihan aktivasi HICS, prosedur Drop-Cover-Hold On, evakuasi pasien non-ambulan memakai Ski Sheet dan evakuasi bayi menggunakan Babevac menuju Assembly Point.',
       checklist: createDrillChecklist(true),
       notes:
         '85 peserta dari keperawatan, FMSGA, sekuriti, dan manajemen. Seluruh pasien simulasi tiba di titik kumpul dalam 8,4 menit tanpa hambatan tangga darurat.',
@@ -643,9 +643,9 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
       moduleId: 'k3_kedaruratan_bencana',
       branch: 'K3',
       subCategory: DISASTER_DRILL_SUBCATEGORY,
-      flowDetail: 'Skenario Kecelakaan Massal (15 Korban) · Triase Mulai IGD',
-      title: 'Laporan Simulasi Korban Massal / Insiden Korban Massal (Kode Kuning)',
-      reportTitle: 'Laporan Latihan Penanggulangan Bencana Kode Kuning (MCI) MHKN 2026',
+      flowDetail: 'Skenario Kecelakaan Massal (15 Korban) · Triase START IGD',
+      title: 'Laporan Simulasi Korban Massal / Mass Casualty Incident (Code Yellow)',
+      reportTitle: 'Laporan Disaster Drill Code Yellow (MCI) MHKN 2026',
       location: 'IGD, Triase & Area Dekontaminasi Lantai 1',
       date: '2026-11-24',
       status: 'Perlu Tindak Lanjut',
@@ -655,7 +655,7 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
       numericValue: 9.2,
       numericTarget: 54,
       numericUnit: 'Menit',
-      documentRef: 'Simulasi Korban Massal / MCI (Kode Kuning)',
+      documentRef: 'Simulasi Korban Massal / MCI (Code Yellow)',
       rcaSummary:
         'Uji kesiapan ekspansi area triase lapangan IGD, aktivasi tim cadangan dokter/perawat, serta pengaturan alur keluarga pasien dan media.',
       checklist: DISASTER_DRILL_CHECKLIST_ITEMS.map((item, idx) => ({
@@ -668,7 +668,7 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
             : '',
       })),
       notes:
-        '54 peserta terlibat aktif; rekomendasi perbaikan berupa penambahan papan penanda zona triase Mulai dan pengeras suara cadangan di letakkan-off IGD.',
+        '54 peserta terlibat aktif; rekomendasi perbaikan berupa penambahan papan penanda zona triase START dan pengeras suara cadangan di drop-off IGD.',
       createdAt: '2026-11-24T17:00:00.000Z',
       createdBy: 'Dedi Handoko',
     },

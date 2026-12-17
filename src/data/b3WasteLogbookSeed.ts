@@ -115,14 +115,14 @@ const MONTHS_SHORT_EN = [
   'Feb',
   'Mar',
   'Apr',
-  'Mei',
+  'May',
   'Jun',
   'Jul',
-  'Agu',
+  'Aug',
   'Sep',
-  'Okt',
+  'Oct',
   'Nov',
-  'Des',
+  'Dec',
 ] as const;
 
 export function roundTon(val: number): number {
@@ -217,7 +217,7 @@ export function formatIsoToB3ShortDate(isoDate: string): string {
   const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return isoDate;
   const d = Number(m[3]); // no leading zero matching Screenshot 127 ("1-Aug-26", "22-Sep-26")
-  const mon = MONTHS_SHORT_EN[Number(m[2]) - 1] ?? 'Agu';
+  const mon = MONTHS_SHORT_EN[Number(m[2]) - 1] ?? 'Aug';
   const yy = m[1].slice(-2);
   return `${d}-${mon}-${yy}`;
 }

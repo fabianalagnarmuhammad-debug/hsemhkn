@@ -231,7 +231,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
     const handleFileSelect = (file: File | null) => {
       if (!file) return;
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        setFormError('Ukuran berkas lampiran maksimal 4 MB.');
+        setFormError('Ukuran file lampiran maksimal 4 MB.');
         return;
       }
       const reader = new FileReader();
@@ -298,7 +298,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
         });
         setFormOpen(false);
       } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan daftar periksa.');
+        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan checklist.');
       } finally {
         setSubmitting(false);
       }
@@ -364,7 +364,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
               }`}
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>Ekspor Rekap</span>
+              <span>Export Rekap</span>
             </button>
             <button
               type="button"
@@ -482,7 +482,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                 >
                   <th className="px-4 py-3">Kode &amp; Tanggal</th>
                   <th className="px-3 py-3">Area / Lokasi &amp; Petugas</th>
-                  <th className="px-3 py-3">Hasil Daftar Periksa</th>
+                  <th className="px-3 py-3">Hasil Checklist</th>
                   <th className="px-3 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
@@ -603,7 +603,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                             }`}
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            <span>Lihat Daftar Periksa</span>
+                            <span>Lihat Checklist</span>
                           </button>
                         </td>
                       </tr>
@@ -635,7 +635,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  aria-label="Tutup formulir"
+                  aria-label="Tutup form"
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
@@ -861,7 +861,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                           }`}
                         >
                           <Upload className="h-3.5 w-3.5" />
-                          <span>{attachment ? 'Ganti Berkas' : 'Unggah Dokumen / Foto'}</span>
+                          <span>{attachment ? 'Ganti File' : 'Unggah Dokumen / Foto'}</span>
                         </button>
                         {attachment && (
                           <button
@@ -990,7 +990,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                         }`}
                       >
                         <FileDown className="h-3.5 w-3.5" />
-                        <span>Ekspor Lembar Daftar Periksa</span>
+                        <span>Export Lembar Checklist</span>
                       </button>
                     </div>
                   );

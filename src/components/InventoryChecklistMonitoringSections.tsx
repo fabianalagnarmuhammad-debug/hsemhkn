@@ -226,7 +226,7 @@ export const InventoryChecklistSection = forwardRef<
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!linkedItemName.trim()) {
-      setFormError('Pilih item inventaris B3 atau Kit Penanganan Tumpahan yang akan diperiksa.');
+      setFormError('Pilih item inventaris B3 atau Spill Kit yang akan diperiksa.');
       return;
     }
     const tsNotes = items
@@ -238,7 +238,7 @@ export const InventoryChecklistSection = forwardRef<
       followUpAction.trim() ||
       tsNotes ||
       (liveSummary.tidakSesuai > 0
-        ? 'Segera lengkapi temuan daftar periksa tidak sesuai.'
+        ? 'Segera lengkapi temuan checklist tidak sesuai.'
         : 'Pertahankan inspeksi rutin berkala.');
 
     setSubmitting(true);
@@ -250,8 +250,8 @@ export const InventoryChecklistSection = forwardRef<
           category === 'B3'
             ? INVENTORY_CHECKLIST_B3_SUBCATEGORY
             : INVENTORY_CHECKLIST_SPILLKIT_SUBCATEGORY,
-        title: `Daftar Periksa Pemeriksaan ${category === 'B3' ? 'B3' : 'Kit Penanganan Tumpahan'} — ${linkedItemName.trim()}${linkedAssetCode ? ` (${linkedAssetCode})` : ''}`,
-        reportTitle: `Daftar Periksa Pemeriksaan Berkala ${category === 'B3' ? 'B3' : 'Kit Penanganan Tumpahan'} — ${linkedItemName.trim()}`,
+        title: `Checklist Pemeriksaan ${category === 'B3' ? 'B3' : 'Spill Kit'} — ${linkedItemName.trim()}${linkedAssetCode ? ` (${linkedAssetCode})` : ''}`,
+        reportTitle: `Checklist Pemeriksaan Berkala ${category === 'B3' ? 'B3' : 'Spill Kit'} — ${linkedItemName.trim()}`,
         location,
         date,
         status: liveSummary.tidakSesuai > 0 ? 'Perlu Tindak Lanjut' : 'Sesuai',
@@ -288,7 +288,7 @@ export const InventoryChecklistSection = forwardRef<
       });
       setFormOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan hasil daftar periksa.');
+      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan hasil checklist.');
     } finally {
       setSubmitting(false);
     }
@@ -301,7 +301,7 @@ export const InventoryChecklistSection = forwardRef<
       await onVerifyRecord(
         inspectRecord.id,
         status,
-        verifyNote.trim() || `Verifikasi Daftar Periksa Inventaris oleh ${user.name}`
+        verifyNote.trim() || `Verifikasi Checklist Inventaris oleh ${user.name}`
       );
       setInspectRecord(null);
       setVerifyNote('');
@@ -375,7 +375,7 @@ export const InventoryChecklistSection = forwardRef<
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari kode daftar periksa, aset B3/Kit Penanganan Tumpahan, lokasi..."
+                placeholder="Cari kode checklist, aset B3/Spill Kit, lokasi..."
                 className={`${inputClass} pl-8`}
               />
             </div>
@@ -384,9 +384,9 @@ export const InventoryChecklistSection = forwardRef<
               onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | InventoryCategoryKind)}
               className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
             >
-              <option value="ALL">Semua Kategori (B3 & Kit Penanganan Tumpahan)</option>
-              <option value="B3">Daftar Periksa B3</option>
-              <option value="SPILL_KIT">Daftar Periksa Kit Penanganan Tumpahan</option>
+              <option value="ALL">Semua Kategori (B3 & Spill Kit)</option>
+              <option value="B3">Checklist B3</option>
+              <option value="SPILL_KIT">Checklist Spill Kit</option>
             </select>
           </div>
           <div className="flex items-center gap-2">
@@ -446,7 +446,7 @@ export const InventoryChecklistSection = forwardRef<
                       </td>
                       <td className="py-3 px-3 align-top max-w-xs">
                         <div className="text-[11px] font-semibold text-[#0054A6] dark:text-sky-400">
-                          {d?.category === 'SPILL_KIT' ? 'Kit Penanganan Tumpahan' : 'B3'} ·{' '}
+                          {d?.category === 'SPILL_KIT' ? 'Spill Kit' : 'B3'} ·{' '}
                           <span className="font-mono">{d?.linkedAssetCode || rec.documentRef || '-'}</span>
                         </div>
                         <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
@@ -526,7 +526,7 @@ export const InventoryChecklistSection = forwardRef<
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-[#0054A6] text-white">
               <div>
                 <h3 className="text-sm font-bold">
-                  Formulir Checklist Pemeriksaan Berkala {category === 'B3' ? 'B3 & MSDS' : 'Kit Penanganan Tumpahan'}
+                  Formulir Checklist Pemeriksaan Berkala {category === 'B3' ? 'B3 & MSDS' : 'Spill Kit'}
                 </h3>
                 <p className="text-[11px] text-sky-100">
                   Pemeriksaan kelengkapan, kondisi penyimpanan, label GHS / MSDS — hasil otomatis masuk ke Pemantauan Terpusat
@@ -589,7 +589,7 @@ export const InventoryChecklistSection = forwardRef<
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-2">
                   <label className="block text-[11px] font-semibold mb-1">
-                    Pilih Inventaris {category === 'B3' ? 'B3' : 'Kit Penanganan Tumpahan'} Terdaftar *
+                    Pilih Inventaris {category === 'B3' ? 'B3' : 'Spill Kit'} Terdaftar *
                   </label>
                   <select
                     value={linkedInventoryId}
@@ -739,7 +739,7 @@ export const InventoryChecklistSection = forwardRef<
                     type="text"
                     value={followUpAction}
                     onChange={(e) => setFollowUpAction(e.target.value)}
-                    placeholder="Contoh: Isi Ulang sarung tangan / cetak ulang label GHS..."
+                    placeholder="Contoh: Refill sarung tangan / cetak ulang label GHS..."
                     className={inputClass}
                   />
                 </div>
@@ -767,7 +767,7 @@ export const InventoryChecklistSection = forwardRef<
                   disabled={submitting}
                   className="h-9 px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold disabled:opacity-50"
                 >
-                  {submitting ? 'Menyimpan...' : 'Simpan Hasil Daftar Periksa'}
+                  {submitting ? 'Menyimpan...' : 'Simpan Hasil Checklist'}
                 </button>
               </div>
             </form>
@@ -1069,7 +1069,7 @@ export const InventoryChecklistSection = forwardRef<
 
               {canVerify && (
                 <div className={`rounded-xl border p-3.5 space-y-2.5 ${subtleSurface}`}>
-                  <div className="text-xs font-semibold">Verifikasi Daftar Periksa Pemeriksaan</div>
+                  <div className="text-xs font-semibold">Verifikasi Checklist Pemeriksaan</div>
                   <input
                     type="text"
                     value={verifyNote}
@@ -1206,7 +1206,7 @@ export function InventoryMonitoringSection({
           <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0054A6] dark:text-sky-400">
             {summary.total}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">Gabungan B3 & Kit Penanganan Tumpahan</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">Gabungan B3 & Spill Kit</p>
         </div>
         <div className={`rounded-xl border p-4 ${surface}`}>
           <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -1274,7 +1274,7 @@ export function InventoryMonitoringSection({
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Cari aset B3/Kit Penanganan Tumpahan, unit, temuan, RTL..."
+                placeholder="Cari aset B3/Spill Kit, unit, temuan, RTL..."
                 className={`${inputClass} pl-8`}
               />
             </div>
@@ -1288,7 +1288,7 @@ export function InventoryMonitoringSection({
             >
               <option value="ALL">Semua Kategori</option>
               <option value="B3">B3 (Bahan Berbahaya & Beracun)</option>
-              <option value="SPILL_KIT">Kit Penanganan Tumpahan</option>
+              <option value="SPILL_KIT">Spill Kit</option>
             </select>
             <select
               value={unitFilter}
@@ -1335,7 +1335,7 @@ export function InventoryMonitoringSection({
               <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 <th className="py-2.5 px-3">Kategori & Aset</th>
                 <th className="py-2.5 px-3">Lokasi & Kondisi Label/MSDS/Segel</th>
-                <th className="py-2.5 px-3">Daftar Periksa Terakhir & Skor</th>
+                <th className="py-2.5 px-3">Checklist Terakhir & Skor</th>
                 <th className="py-2.5 px-3">Temuan & Tindak Lanjut</th>
                 <th className="py-2.5 px-3">Status Pemantauan</th>
                 <th className="py-2.5 px-3 text-right">Aksi</th>
@@ -1361,7 +1361,7 @@ export function InventoryMonitoringSection({
                         </span>
                         <span className="text-slate-400">·</span>
                         <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                          {row.category === 'SPILL_KIT' ? 'Kit Penanganan Tumpahan' : 'B3'}
+                          {row.category === 'SPILL_KIT' ? 'Spill Kit' : 'B3'}
                         </span>
                       </div>
                       <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
@@ -1387,7 +1387,7 @@ export function InventoryMonitoringSection({
                           </div>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-400">Belum ada daftar periksa</span>
+                        <span className="text-[11px] text-slate-400">Belum ada checklist</span>
                       )}
                     </td>
                     <td className="py-3 px-3 align-top max-w-sm text-[11px]">

@@ -42,7 +42,7 @@ export const HOSPITAL_LOCATIONS: string[] = [
   'Ruang Utility, Genset & Panel Basement B2',
   'Area Tenant & Kafetaria Lower Ground',
   'IPAL & TPS Limbah B3 Area Belakang',
-  'TPS Sampah Domestik & Area Bongkar Muat',
+  'TPS Sampah Domestik & Loading Dock',
   'Area Parkir & Tangga Darurat',
 ];
 
@@ -52,10 +52,10 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     id: 'sustainability_report',
     branch: 'TATA_KELOLA',
     order: 1,
-    title: 'Laporan Keberlanjutan (ESG & Energi)',
-    shortTitle: 'Laporan Keberlanjutan',
+    title: 'Sustainability Report (ESG & Energi)',
+    shortTitle: 'Sustainability Report',
     description: 'Pemantauan konsumsi energi, air, pengurangan emisi karbon, dan pelaporan ESG MHKN.',
-    flowchartChain: ['Tata Kelola HSE', 'Laporan Keberlanjutan'],
+    flowchartChain: ['Tata Kelola HSE', 'Sustainability Report'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
       {
@@ -89,14 +89,14 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 2,
     title: 'Pelatihan & Kompetensi HSE',
     shortTitle: 'Pelatihan',
-    description: 'Program pelatihan K3 umum, APAR, Kode Merah, Kit Penanganan Tumpahan B3, dan kompetensi keselamatan staf.',
+    description: 'Program pelatihan K3 umum, APAR, Code Red, Spill Kit B3, dan kompetensi keselamatan staf.',
     flowchartChain: ['Tata Kelola HSE', 'Pelatihan'],
     defaultVerifierUnit: 'Human Capital',
     subFlows: [
       {
         id: 'trn_k3',
         label: 'Pelatihan K3 Umum & Orientasi',
-        flowPath: 'Tata Kelola HSE → Pelatihan → K3 Umum & Kode Merah',
+        flowPath: 'Tata Kelola HSE → Pelatihan → K3 Umum & Code Red',
         defaultChecklist: [
           'Daftar hadir peserta terarsip',
           'Materi & uji praktik APAR/evakuasi selesai',
@@ -107,8 +107,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'trn_b3',
-        label: 'Pelatihan B3 & Kit Penanganan Tumpahan',
-        flowPath: 'Tata Kelola HSE → Pelatihan → B3 & Kit Penanganan Tumpahan',
+        label: 'Pelatihan B3 & Spill Kit',
+        flowPath: 'Tata Kelola HSE → Pelatihan → B3 & Spill Kit',
         defaultChecklist: [
           'Simulasi penanganan tumpahan B3 dilaksanakan',
           'Pemahaman SDS/MSDS & APD terverifikasi',
@@ -127,13 +127,13 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Keselamatan Kerja',
     shortTitle: 'Keselamatan Kerja',
     description:
-      'Izin Kerja (JSA: High Work, Confined Space & Pekerjaan Panas), Ronde Fasilitas, Inspeksi Tenant, Daftar Area Berpotensi (Keselamatan, Keamanan & Self-Harm), Daftar Periksa Kotak P3K, dan Inventaris Kotak Emergency.',
+      'Izin Kerja (JSA: High Work, Confined Space & Hot Work), Ronde Fasilitas, Inspeksi Tenant, Daftar Area Berpotensi (Keselamatan, Keamanan & Self-Harm), Checklist Kotak P3K, dan Inventaris Kotak Emergency.',
     flowchartChain: ['K3', 'Keselamatan Kerja'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
       {
         id: 'kk_ptw',
-        label: 'Izin Kerja (Izin Kerja & JSA)',
+        label: 'Izin Kerja (Work Permit & JSA)',
         flowPath: 'K3 → Keselamatan Kerja → Izin Kerja (JSA)',
         defaultChecklist: [
           'Dokumen JSA & identifikasi bahaya disetujui',
@@ -173,8 +173,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'kk_p3k',
-        label: 'Daftar Periksa Kotak P3K',
-        flowPath: 'K3 → Keselamatan Kerja → Daftar Periksa Kotak P3K',
+        label: 'Checklist Kotak P3K',
+        flowPath: 'K3 → Keselamatan Kerja → Checklist Kotak P3K',
         defaultChecklist: [
           'Isi kotak P3K lengkap sesuai Permenaker 15/2008',
           'Tidak ada obat/alkes kedaluwarsa',
@@ -185,8 +185,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'kk_apd',
-        label: 'Inventaris Kotak Darurat',
-        flowPath: 'K3 → Keselamatan Kerja → Inventaris Kotak Darurat',
+        label: 'Inventaris Kotak Emergency',
+        flowPath: 'K3 → Keselamatan Kerja → Inventaris Kotak Emergency',
         defaultChecklist: [
           'Ketersediaan APD di unit sesuai risiko',
           'Kondisi APD layak pakai & terinventarisir',
@@ -235,14 +235,14 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'kes_mcu',
-        label: 'Monitoring Pemeriksaan Kesehatan Staf',
+        label: 'Monitoring Pemeriksaan Kesehatan Staff',
         flowPath: 'K3 → Kesehatan Kerja → Monitoring MCU & Pemeriksaan Khusus',
         defaultChecklist: [
           'Pemeriksaan fisik lengkap & tanda vital oleh dokter pemeriksa',
           'Pemeriksaan laboratorium darah rutin, fungsi hati & metabolik',
           'Skrining penyakit menular & imunitas (HBsAg, Anti-HBs, Foto Toraks)',
           'Pemeriksaan khusus sesuai bahaya unit kerja',
-          'Klasifikasi kelaikan kerja (Layak Kerja / Layak dengan Catatan) diterbitkan',
+          'Klasifikasi kelaikan kerja (Fit to Work / Fit with Note) diterbitkan',
           'Tindak lanjut medis & jadwal evaluasi MCU berikutnya ditetapkan',
         ],
         metricLabel: 'Cakupan MCU',
@@ -253,7 +253,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
         label: 'Daftar Area Berpotensi Kekerasan',
         flowPath: 'K3 → Kesehatan Kerja → Daftar Area Berpotensi Kekerasan (Code Grey)',
         defaultChecklist: [
-          'Tombol panik (Panic Tombol) / sistem aktivasi Kode Abu-abu aktif & teruji',
+          'Tombol panik (Panic Button) / sistem aktivasi Code Grey aktif & teruji',
           'Pemantauan CCTV sudut penuh & pencahayaan area memadai 24 jam',
           'Kontrol akses pintu staf (access card / barrier fisik) berfungsi baik',
           'Respons tim sekuriti (Code Grey) terlatih dengan waktu tanggap ≤ 3 menit',
@@ -270,7 +270,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Proteksi Kebakaran',
     shortTitle: 'Proteksi Kebakaran',
     description:
-      'Pengkajian Risiko Kebakaran (FSRA), Pelatihan APAR & Hidran, Simulasi Latihan Penanggulangan Kebakaran/Code Red/Code Purple, Proteksi Aktif & Pasif, Uji Coba & Pemeliharaan, serta Audit MKKG.',
+      'Pengkajian Risiko Kebakaran (FSRA), Pelatihan APAR & Hydrant, Simulasi Fire Drill/Code Red/Code Purple, Proteksi Aktif & Pasif, Uji Coba & Pemeliharaan, serta Audit MKKG.',
     flowchartChain: ['K3', 'Proteksi Kebakaran'],
     defaultVerifierUnit: 'FMSGA',
     hasDocumentRef: true,
@@ -289,9 +289,9 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'fire_pelatihan',
         label: 'Pelatihan Penanggulangan Kebakaran',
-        flowPath: 'K3 → Proteksi Kebakaran → Pelatihan APAR & Hidran',
+        flowPath: 'K3 → Proteksi Kebakaran → Pelatihan APAR & Hydrant',
         defaultChecklist: [
-          'Pelatihan APAR & Hidran terlaksana sesuai jadwal',
+          'Pelatihan APAR & Hydrant terlaksana sesuai jadwal',
           'Bukti daftar hadir, dokumentasi & evaluasi peserta terarsip',
         ],
         metricLabel: 'Jumlah Peserta',
@@ -299,10 +299,10 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'fire_aktif',
-        label: 'Proteksi Kebakaran Aktif (APAR, Hidran, Sumato, MCFA)',
+        label: 'Proteksi Kebakaran Aktif (APAR, Hydrant, Sumato, MCFA)',
         flowPath: 'K3 → Proteksi Kebakaran → Proteksi Aktif',
         defaultChecklist: [
-          'Inventaris & daftar periksa APAR, Hidran, dan MCFA mutakhir',
+          'Inventaris & checklist APAR, Hydrant, dan MCFA mutakhir',
           'Data inventaris APAR Sumato (SM-05) lengkap',
         ],
       },
@@ -320,7 +320,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
         label: 'Pemeriksaan Uji Coba & Pemeliharaan',
         flowPath: 'K3 → Proteksi Kebakaran → Uji Coba & Pemeliharaan',
         defaultChecklist: [
-          'Daftar Periksa APAR, Hidran, MCFA, Darurat Call Lift, Kotak K3 & Tangga Darurat terlaksana',
+          'Checklist APAR, Hydrant, MCFA, Emergency Call Lift, Kotak K3 & Tangga Darurat terlaksana',
         ],
       },
       {
@@ -328,7 +328,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
         label: 'Audit MKKG & Sertifikat Keselamatan Kebakaran',
         flowPath: 'K3 → Proteksi Kebakaran → Sertifikat Keselamatan Kebakaran',
         defaultChecklist: [
-          'Daftar Periksa Audit MKKG & Sertifikat Keselamatan Kebakaran (SKK) aktif',
+          'Checklist Audit MKKG & Sertifikat Keselamatan Kebakaran (SKK) aktif',
         ],
       },
     ],
@@ -340,7 +340,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Penanganan Kedaruratan Bencana',
     shortTitle: 'Kedaruratan & Bencana',
     description:
-      'Identifikasi Risiko Bencana Internal & Eksternal (HVA / Analisis Kerentanan Bahaya), Pelaksanaan & Arsip Simulasi Wabah serta Kedaruratan Bencana (Bencana Latihan), dan Kesiapan Alat Evakuasi.',
+      'Identifikasi Risiko Bencana Internal & Eksternal (HVA / Analisis Kerentanan Bahaya), Pelaksanaan & Arsip Simulasi Wabah serta Kedaruratan Bencana (Disaster Drill), dan Kesiapan Alat Evakuasi.',
     flowchartChain: ['K3', 'Penanganan Kedaruratan Bencana'],
     defaultVerifierUnit: 'QR',
     hasDocumentRef: true,
@@ -359,8 +359,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'emg_drill',
-        label: 'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Latihan Penanggulangan Bencana)',
-        flowPath: 'K3 → Penanganan Kedaruratan Bencana → Simulasi Wabah & Latihan Penanggulangan Bencana',
+        label: 'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Disaster Drill)',
+        flowPath: 'K3 → Penanganan Kedaruratan Bencana → Simulasi Wabah & Disaster Drill',
         defaultChecklist: [
           'Aktivasi HICS & pembagian peran tim darurat berjalan jelas',
           'Komunikasi kode darurat, triase/isolasi/evakuasi & logistik teruji',
@@ -390,7 +390,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Konstruksi & Renovasi (PCRA / ICRA)',
     shortTitle: 'Konstruksi & Renovasi',
     description:
-      'Asesmen risiko pra-konstruksi (PCRA 8 parameter), Daftar Periksa Penilaian Risiko, tindak lanjut mitigasi, audit kepatuhan kontraktor, dan simulasi kedaruratan proyek.',
+      'Asesmen risiko pra-konstruksi (PCRA 8 parameter), checklist penilaian risiko, tindak lanjut mitigasi, audit kepatuhan kontraktor, dan simulasi kedaruratan proyek.',
     flowchartChain: ['K3', 'Konstruksi & Renovasi (PCRA)'],
     defaultVerifierUnit: 'PPI',
     subFlows: [
@@ -406,9 +406,9 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'pcra_eval',
         label: 'Penilaian Asesmen PCRA',
-        flowPath: 'K3 → Konstruksi & Renovasi → Daftar Periksa Penilaian Risiko PCRA',
+        flowPath: 'K3 → Konstruksi & Renovasi → Checklist Penilaian Risiko PCRA',
         defaultChecklist: [
-          'Daftar Periksa penilaian 24 indikator PCRA telah diisi lengkap',
+          'Checklist penilaian 24 indikator PCRA telah diisi lengkap',
           'Kelas risiko proyek (Kelas I–IV) ditetapkan & dikomunikasikan',
         ],
         metricLabel: 'Indeks Risiko PCRA',
@@ -439,9 +439,9 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'pcra_sim',
         label: 'Simulasi Wabah & Kedaruratan Konstruksi',
-        flowPath: 'K3 → Konstruksi & Renovasi → Simulasi Wabah & Bencana Latihan Konstruksi',
+        flowPath: 'K3 → Konstruksi & Renovasi → Simulasi Wabah & Disaster Drill Konstruksi',
         defaultChecklist: [
-          'Simulasi kedaruratan proyek & induksi keselamatan kode darurat RS dilaksanakan',
+          'Simulasi kedaruratan proyek & safety induction kode darurat RS dilaksanakan',
           'Laporan Simulasi terdokumentasi & diarsipkan oleh Admin HSE',
         ],
         metricLabel: 'Waktu Respons',
@@ -453,9 +453,9 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     id: 'k3_pelaporan_insiden',
     branch: 'K3',
     order: 6,
-    title: 'Pelaporan Insiden K3 (KAK, PAK, Nyaris Celaka & KTA)',
+    title: 'Pelaporan Insiden K3 (KAK, PAK, Near Miss & KTA)',
     shortTitle: 'Pelaporan Insiden',
-    description: 'Pelaporan insiden waktu nyata dan alur verifikasi lintas unit (Human Capital, PPI, QR & Admin HSE).',
+    description: 'Pelaporan insiden real-time dan alur verifikasi lintas unit (Human Capital, PPI, QR & Admin HSE).',
     flowchartChain: ['K3', 'Pelaporan Insiden'],
     defaultVerifierUnit: 'Human Capital',
     isIncidentModule: true,
@@ -474,8 +474,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'inc_nm',
-        label: 'Nyaris Celaka & Kondisi Tidak Aman',
-        flowPath: 'K3 → Insiden → Nyaris Celaka & KTA',
+        label: 'Near Miss & Kondisi Tidak Aman',
+        flowPath: 'K3 → Insiden → Near Miss & KTA',
         defaultChecklist: ['Area diamankan sementara', 'Tindakan korektif permanen dijadwalkan'],
       },
     ],
@@ -544,11 +544,11 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     id: 'ling_inventaris',
     branch: 'LINGKUNGAN',
     order: 2,
-    title: 'Data Inventaris (B3, Kit Penanganan Tumpahan, Daftar Periksa & Pemantauan)',
+    title: 'Data Inventaris (B3, Spill Kit, Checklist & Pemantauan)',
     shortTitle: 'Data Inventaris',
     description:
-      'Pendataan inventaris B3 (Bahan Berbahaya & Beracun) dan Kit Penanganan Tumpahan yang terhubung langsung ke Daftar Periksa pemeriksaan berkala serta rekapitulasi Pemantauan terpusat.',
-    flowchartChain: ['Lingkungan', 'Data Inventaris (B3 & Kit Penanganan Tumpahan)'],
+      'Pendataan inventaris B3 (Bahan Berbahaya & Beracun) dan Spill Kit yang terhubung langsung ke Checklist pemeriksaan berkala serta rekapitulasi Pemantauan terpusat.',
+    flowchartChain: ['Lingkungan', 'Data Inventaris (B3 & Spill Kit)'],
     defaultVerifierUnit: 'PPI',
     subFlows: [
       {
@@ -562,10 +562,10 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'inv_spillkit',
-        label: 'Inventaris Kit Penanganan Tumpahan',
-        flowPath: 'Lingkungan → Data Inventaris → Inventaris Kit Penanganan Tumpahan',
+        label: 'Inventaris Spill Kit',
+        flowPath: 'Lingkungan → Data Inventaris → Inventaris Spill Kit',
         defaultChecklist: [
-          'Isi Kit Penanganan Tumpahan (absorbent, APD, plastik kuning/ungu) lengkap',
+          'Isi Spill Kit (absorbent, APD, plastik kuning/ungu) lengkap',
           'Segel utuh dan tidak melewati tanggal kedaluwarsa',
         ],
         metricLabel: 'Jumlah Set',
@@ -573,8 +573,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'inv_checklist',
-        label: 'Daftar Periksa Pemeriksaan Berkala',
-        flowPath: 'Lingkungan → Data Inventaris → Daftar Periksa B3 & Kit Penanganan Tumpahan',
+        label: 'Checklist Pemeriksaan Berkala',
+        flowPath: 'Lingkungan → Data Inventaris → Checklist B3 & Spill Kit',
         defaultChecklist: [
           'Kelengkapan, kondisi penyimpanan, label GHS, dan MSDS diperiksa berkala',
           'Temuan tidak sesuai (TS) dilengkapi rencana tindak lanjut',
@@ -587,8 +587,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
         label: 'Pemantauan Terpusat',
         flowPath: 'Lingkungan → Data Inventaris → Rekap Pemantauan Kepatuhan',
         defaultChecklist: [
-          'Status kepatuhan seluruh inventaris B3 & Kit Penanganan Tumpahan terekapitulasi',
-          'Tindak lanjut temuan daftar periksa terpantau hingga tuntas',
+          'Status kepatuhan seluruh inventaris B3 & Spill Kit terekapitulasi',
+          'Tindak lanjut temuan checklist terpantau hingga tuntas',
         ],
       },
     ],
@@ -597,17 +597,17 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     id: 'ling_pest_control',
     branch: 'LINGKUNGAN',
     order: 3,
-    title: 'Pengendalian Hama & Pengendalian Vektor',
-    shortTitle: 'Pengendalian Hama',
+    title: 'Pest Control & Pengendalian Vektor',
+    shortTitle: 'Pest Control',
     description: 'Monitoring komplain vektor harian, tren bulanan, dan analisis akar masalah (RCA) pengendalian hama.',
-    flowchartChain: ['Lingkungan', 'Pengendalian Hama'],
+    flowchartChain: ['Lingkungan', 'Pest Control'],
     defaultVerifierUnit: 'FMSGA',
     hasRca: true,
     subFlows: [
       {
         id: 'pest_rekap_komplain',
         label: 'Rekap Komplain Unit Harian',
-        flowPath: 'Lingkungan → Pengendalian Hama → Rekap Komplain Unit Harian',
+        flowPath: 'Lingkungan → Pest Control → Rekap Komplain Unit Harian',
         defaultChecklist: [
           'Seluruh komplain unit ditangani < 24 jam',
           'Lokasi spesifik & jenis hama terdokumentasi',
@@ -620,7 +620,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'pest_temuan_petugas',
         label: 'Temuan Petugas',
-        flowPath: 'Lingkungan → Pengendalian Hama → Temuan Petugas HSE & Vendor',
+        flowPath: 'Lingkungan → Pest Control → Temuan Petugas HSE & Vendor',
         defaultChecklist: [
           'Bait station & insect killer diperiksa rutin',
           'Indikator lapangan & metode treatment tercatat',
@@ -631,8 +631,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'pest_rca',
-        label: 'Analisis RCA Pengendalian Hama',
-        flowPath: 'Lingkungan → Pengendalian Hama → Grafik Pemantauan → Analisis RCA',
+        label: 'Analisis RCA Pest Control',
+        flowPath: 'Lingkungan → Pest Control → Grafik Pemantauan → Analisis RCA',
         defaultChecklist: [
           'Faktor penyebab kemunculan hama teridentifikasi',
           'Analisis akar masalah (5-Why) terdokumentasi',
@@ -763,12 +763,12 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Kawasan Dilarang Merokok (KDM)',
     shortTitle: 'Kawasan Dilarang Merokok',
     description:
-      'Pemantauan kepatuhan Kawasan Dilarang Merokok (KDM), status rambu/poster, catatan temuan pelanggaran/puntung rokok, serta formulir Daftar Periksa inspeksi rutin per lokasi/lantai dan tindak lanjutnya.',
+      'Pemantauan kepatuhan Kawasan Dilarang Merokok (KDM), status rambu/poster, catatan temuan pelanggaran/puntung rokok, serta formulir Checklist inspeksi rutin per lokasi/lantai dan tindak lanjutnya.',
     flowchartChain: [
       'Lingkungan',
       'Kawasan Dilarang Merokok',
       'Pemantauan',
-      'Daftar Periksa',
+      'Checklist',
     ],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
@@ -789,8 +789,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'kdm_checklist',
-        label: 'Daftar Periksa Kawasan Dilarang Merokok',
-        flowPath: 'Lingkungan → Kawasan Dilarang Merokok → Daftar Periksa',
+        label: 'Checklist Kawasan Dilarang Merokok',
+        flowPath: 'Lingkungan → Kawasan Dilarang Merokok → Checklist',
         defaultChecklist: [
           'Tidak ditemukan orang yang merokok atau menggunakan rokok elektrik (vape) di area rumah sakit',
           'Tidak tercium bau asap rokok di ruangan, koridor, tangga darurat, maupun toilet',
@@ -799,7 +799,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
           'Rambu atau poster "Kawasan Dilarang Merokok" terpasang jelas, mudah terlihat, dan kondisi baik',
           'Tidak ditemukan iklan, promosi, sponsor, atau penjualan produk rokok di lingkungan RS',
         ],
-        metricLabel: 'Kepatuhan Daftar Periksa',
+        metricLabel: 'Kepatuhan Checklist',
         metricUnit: '%',
       },
     ],
@@ -811,12 +811,12 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Pengelolaan Limbah B3 Medis',
     shortTitle: 'Limbah B3',
     description:
-      'Pemantauan timbulan limbah B3 harian/berkala tiap unit, penyimpanan di TPS Limbah B3, status masa simpan maksimal, rekap pengangkutan pihak ketiga berizin, serta Daftar Periksa Pengelolaan Limbah B3.',
+      'Pemantauan timbulan limbah B3 harian/berkala tiap unit, penyimpanan di TPS Limbah B3, status masa simpan maksimal, rekap pengangkutan pihak ketiga berizin, serta Checklist Pengelolaan Limbah B3.',
     flowchartChain: [
       'Lingkungan',
       'Limbah B3',
       'Pemantauan',
-      'Daftar Periksa',
+      'Checklist',
     ],
     defaultVerifierUnit: 'FMSGA',
     hasDocumentRef: true,
@@ -835,15 +835,15 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'lb3_checklist',
-        label: 'Daftar Periksa Pengelolaan Limbah B3',
-        flowPath: 'Lingkungan → Limbah B3 → Daftar Periksa',
+        label: 'Checklist Pengelolaan Limbah B3',
+        flowPath: 'Lingkungan → Limbah B3 → Checklist',
         defaultChecklist: [
-          'Pemilahan wadah, kantong kuning, dan Kotak Pengaman Benda Tajam sesuai jenis limbah B3',
+          'Pemilahan wadah, kantong kuning, dan safety box sesuai jenis limbah B3',
           'Pelabelan simbol B3 lengkap dan terbaca jelas',
           'Kondisi ruang TPS Limbah B3 memenuhi standar teknis & suhu',
-          'Kelengkapan dokumen manifes Festronik dan buku catatan harian terjaga',
+          'Kelengkapan dokumen manifes Festronik dan logbook harian terjaga',
         ],
-        metricLabel: 'Kepatuhan Daftar Periksa',
+        metricLabel: 'Kepatuhan Checklist',
         metricUnit: '%',
       },
     ],
@@ -852,7 +852,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     id: 'ling_sampah_domestik',
     branch: 'LINGKUNGAN',
     order: 8,
-    title: 'Buku Catatan Sampah Domestik (TPS)',
+    title: 'Log Book Sampah Domestik (TPS)',
     shortTitle: 'Sampah Domestik',
     description: 'Pencatatan harian sampah domestik (daur ulang, residu, mudah terurai) dan pemantauan efisiensi TPS.',
     flowchartChain: ['Lingkungan', 'Sampah Domestik (TPS)'],
@@ -860,8 +860,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     subFlows: [
       {
         id: 'dw_logbook',
-        label: 'Buku Catatan Harian TPS',
-        flowPath: 'Lingkungan → Sampah Domestik → Buku Catatan TPS',
+        label: 'Log Book Harian TPS',
+        flowPath: 'Lingkungan → Sampah Domestik → Log Book TPS',
         defaultChecklist: [
           'Pemilahan sampah daur ulang dan residu dilakukan',
           'Penimbangan harian oleh petugas TPS terdokumentasi',

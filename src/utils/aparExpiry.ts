@@ -7,9 +7,9 @@ import type {
 
 export type AparExpiryTier =
   | 'EXPIRED'
-  | 'KRITIS_30'
-  | 'PERINGATAN_90'
-  | 'MENDATANG_12M'
+  | 'CRITICAL_30'
+  | 'WARNING_90'
+  | 'UPCOMING_12M'
   | 'SAFE'
   | 'UNKNOWN';
 
@@ -127,14 +127,14 @@ const ENG_SHORT_MONTHS = [
   'Feb',
   'Mar',
   'Apr',
-  'Mei',
+  'May',
   'Jun',
   'Jul',
-  'Agu',
+  'Aug',
   'Sep',
-  'Okt',
+  'Oct',
   'Nov',
-  'Des',
+  'Dec',
 ] as const;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -283,15 +283,15 @@ export function evaluateAparExpiry(
   let actionLabel: string;
   if (daysRemaining < 0) {
     tier = 'EXPIRED';
-    actionLabel = 'Sudah Kedaluwarsa · Isi Ulang Segera';
+    actionLabel = 'Sudah Kedaluwarsa · Refill Segera';
   } else if (daysRemaining <= 30) {
-    tier = 'KRITIS_30';
-    actionLabel = '≤ 30 Hari · Prioritas Isi Ulang';
+    tier = 'CRITICAL_30';
+    actionLabel = '≤ 30 Hari · Prioritas Refill';
   } else if (daysRemaining <= 90) {
-    tier = 'PERINGATAN_90';
-    actionLabel = '1–3 Bulan · Jadwalkan Isi Ulang';
+    tier = 'WARNING_90';
+    actionLabel = '1–3 Bulan · Jadwalkan Refill';
   } else if (daysRemaining <= 365) {
-    tier = 'MENDATANG_12M';
+    tier = 'UPCOMING_12M';
     actionLabel = '3–12 Bulan · Pantauan Berkala';
   } else {
     tier = 'SAFE';
@@ -478,10 +478,10 @@ export function evaluateAparExpiryNotification(
     stage = 'EXPIRED_DAILY';
     stageLabel = 'Sudah Kadaluarsa';
     frequencyLabel = 'Harian (Sudah Kadaluarsa)';
-    scheduleKey = `${unit.id}|${expDateIso}|kedaluwarsa-${refDateIso}`;
+    scheduleKey = `${unit.id}|${expDateIso}|EXPIRED-${refDateIso}`;
     severity = 'Kritis';
     title = `APAR ${unit.nomor} Sudah Kadaluarsa (${overdueDays} hari lewat)`;
-    message = `${unit.posisi} (${unit.lantai}) · ${unit.jenis} ${unit.kapasitasKg} kg kadaluarsa pada ${formattedExp}. Lakukan pengisian ulang & perbarui Tanggal Kedaluwarsa APAR agar notifikasi dihentikan.`;
+    message = `${unit.posisi} (${unit.lantai}) · ${unit.jenis} ${unit.kapasitasKg} kg kadaluarsa pada ${formattedExp}. Lakukan pengisian ulang & update Exp Date APAR agar notifikasi dihentikan.`;
   } else if (daysRemaining <= 7) {
     stage = 'EXPIRY_WEEK_DAILY';
     stageLabel = daysRemaining === 0 ? 'Kadaluarsa Hari Ini' : 'Minggu Kadaluarsa (Harian)';
@@ -492,7 +492,7 @@ export function evaluateAparExpiryNotification(
       daysRemaining === 0
         ? `APAR ${unit.nomor} Kadaluarsa Hari Ini`
         : `Pengingat Harian APAR ${unit.nomor} (H-${daysRemaining})`;
-    message = `${unit.posisi} (${unit.lantai}) · ${unit.jenis} ${unit.kapasitasKg} kg akan kadaluarsa pada ${formattedExp} (${daysRemaining === 0 ? 'hari ini' : `${daysRemaining} hari lagi`}). Segera update data isi ulang/Tanggal Kedaluwarsa APAR untuk menghentikan notifikasi.`;
+    message = `${unit.posisi} (${unit.lantai}) · ${unit.jenis} ${unit.kapasitasKg} kg akan kadaluarsa pada ${formattedExp} (${daysRemaining === 0 ? 'hari ini' : `${daysRemaining} hari lagi`}). Segera update data refill/Exp Date APAR untuk menghentikan notifikasi.`;
   } else if (daysRemaining <= 30) {
     const weekSlot = Math.ceil(daysRemaining / 7);
     const isOneMonthMark = daysRemaining >= 28;

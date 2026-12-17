@@ -76,7 +76,7 @@ test('Ski Sheet Evacuation seed matches official MHKN locations totaling 14 unit
 
   assert.equal(ski.length, 5);
   assert.equal(summary.totalUnits, 14);
-  assert.equal(byJenis.get('LEMBAR EVAKUASI'), 14);
+  assert.equal(byJenis.get('EVACUATION SHEET'), 14);
   assert.deepEqual(
     ski.map((i) => `${i.lantai}:${i.posisi}:${i.jumlah}`),
     [

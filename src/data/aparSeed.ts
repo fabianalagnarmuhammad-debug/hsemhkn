@@ -58,7 +58,7 @@ export const APAR_CHECK_ITEMS: AparCheckItemDefinition[] = [
   { key: 'pinPengaman', label: 'Pin Pengaman' },
   { key: 'valve', label: 'Valve' },
   { key: 'handle', label: 'Handle / Tuas' },
-  { key: 'pressure', label: 'Tekanan' },
+  { key: 'pressure', label: 'Pressure / Tekanan' },
   { key: 'tabung', label: 'Tabung' },
   { key: 'hose', label: 'Hose / Selang' },
   { key: 'nozzle', label: 'Nozzle / Corong' },
@@ -135,7 +135,7 @@ const OFFICIAL_APAR_ROWS: AparRawTuple[] = [
   [54, 'LANTAI 2', 'KONSULTASI POLI', 'POWDER', 3, '27-Feb-28', 'A.L2-54'],
   // LANTAI 3 — 10 APAR (6 POWDER, 4 CO2)
   [55, 'LANTAI 3', 'PANTRY POLI', 'POWDER', 3, '27-Feb-28', 'A.L3-55'],
-  [56, 'LANTAI 3', 'KONSULTASI POLI RUANGAN 10', 'POWDER', 3, '27-Feb-28', 'A.L3-56'],
+  [56, 'LANTAI 3', 'KONSULTASI POLI ROOM 10', 'POWDER', 3, '27-Feb-28', 'A.L3-56'],
   [57, 'LANTAI 3', 'KORIDOR BARAT', 'POWDER', 3, '27-Feb-28', 'A.L3-57'],
   [58, 'LANTAI 3', 'SUBSERVER', 'CO2', 3, '27-Feb-28', 'A.L3-58'],
   [59, 'LANTAI 3', 'KORIDOR TIMUR', 'POWDER', 3, '27-Feb-28', 'A.L3-59'],

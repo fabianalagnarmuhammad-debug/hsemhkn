@@ -37,7 +37,7 @@ describe('Kotak K3 Official MHKN Inventory Seed & Reports (PDF Spec)', () => {
     const bk14 = byNomor.get('KK3-BK-14');
     assert.ok(bk14);
     assert.equal(bk14.lantai, 'BINAKARSA LT 15');
-    const fb14 = bk14.items.find((it) => it.jenisAlat === 'SELIMUT API');
+    const fb14 = bk14.items.find((it) => it.jenisAlat === 'FIRE BLANKET');
     assert.equal(fb14?.jumlah, 0);
     assert.equal(fb14?.keterangan, 'KOSONG');
 
@@ -58,11 +58,11 @@ describe('Kotak K3 Official MHKN Inventory Seed & Reports (PDF Spec)', () => {
     assert.equal(summary.length, 20);
     const byName = new Map(summary.map((s) => [s.jenisAlat, s]));
     assert.equal(byName.get('MASKER RESPIRATOR')?.totalJumlah, 16);
-    assert.equal(byName.get('HELM KESELAMATAN')?.totalJumlah, 70);
+    assert.equal(byName.get('HELM SAFETY')?.totalJumlah, 70);
     assert.equal(byName.get('KAMPAK')?.totalJumlah, 12);
     assert.equal(byName.get('SENTER BESAR')?.totalJumlah, 14);
-    assert.equal(byName.get('SELIMUT API')?.totalJumlah, 9);
-    assert.equal(byName.get('SELIMUT API')?.issueCount, 1);
+    assert.equal(byName.get('FIRE BLANKET')?.totalJumlah, 9);
+    assert.equal(byName.get('FIRE BLANKET')?.issueCount, 1);
     assert.equal(byName.get('AXIAL FAN')?.totalJumlah, 1);
     assert.equal(byName.get('FLEXIBLE HOSE EXHAUST')?.totalJumlah, 1);
     assert.equal(byName.get('BREATHING APPARATUS SET')?.totalJumlah, 2);

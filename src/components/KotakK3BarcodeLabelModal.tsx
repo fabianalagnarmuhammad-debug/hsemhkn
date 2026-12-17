@@ -26,7 +26,7 @@ export function KotakK3BarcodeLabelModal({
   return (
     <A6HangingBarcodeCardModal
       themeKey="kotak_emergency"
-      equipmentCategoryTitle="KOTAK DARURAT"
+      equipmentCategoryTitle="KOTAK EMERGENCY"
       headerBadge={KOTAK_K3_CHECKLIST_DOC_CODE}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.posisi}
@@ -37,8 +37,8 @@ export function KotakK3BarcodeLabelModal({
         { label: 'PIC / PJ', value: unit.pic || 'Dedi Handoko' },
         { label: 'Total Isi', value: `${totalQty} pcs (${unit.items.length} alat)` },
       ]}
-      hangingInstructionTarget="Kotak Darurat (Kotak Darurat)"
-      inspectionCardTitle={`Kartu Pemeriksaan Kotak Darurat (${KOTAK_K3_CHECKLIST_DOC_CODE})`}
+      hangingInstructionTarget="Kotak Emergency (Emergency Box)"
+      inspectionCardTitle={`Kartu Pemeriksaan Emergency Box (${KOTAK_K3_CHECKLIST_DOC_CODE})`}
       openInspectionLabel="Buka Kartu Pemeriksaan"
       downloadFileSlug={`kotak-emergency-${slug}`}
       icon={<BriefcaseMedical className="w-4 h-4" />}

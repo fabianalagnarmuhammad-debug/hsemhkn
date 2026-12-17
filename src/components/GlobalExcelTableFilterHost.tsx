@@ -723,7 +723,7 @@ export function GlobalExcelTableFilterHost() {
             }
 
             const wrap = document.createElement('span');
-            wrap.className = 'excel-th-filter-wrap tidak-cetak';
+            wrap.className = 'excel-th-filter-wrap no-print';
             wrap.dataset.excelFilterUi = 'true';
 
             const btn = document.createElement('button');
@@ -1130,7 +1130,7 @@ export function GlobalExcelTableFilterHost() {
                 className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
               >
                 <FilterX className="w-3.5 h-3.5 text-rose-500" />
-                <span>Atur Ulang</span>
+                <span>Reset</span>
               </button>
               <div className="flex items-center gap-1.5">
                 <button
@@ -1174,7 +1174,7 @@ export function GlobalExcelTableFilterHost() {
             className="h-7 px-2.5 rounded-lg bg-[#0054A6]/10 hover:bg-[#0054A6]/20 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 text-[#0054A6] dark:text-sky-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>Atur Ulang</span>
+            <span>Reset</span>
           </button>
         </div>
       )}

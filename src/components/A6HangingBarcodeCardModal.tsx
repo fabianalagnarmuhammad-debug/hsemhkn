@@ -311,7 +311,7 @@ export function A6HangingBarcodeCardModal({
 
       {/* Prints the EXACT same compact sticker bitmap at physical 62mm × 67mm size */}
       <BarcodePrintPortal active={Boolean(cardImageUrl)}>
-        <div className="barcode-cetak-Halaman barcode-cetak-Halaman-sticker">
+        <div className="barcode-print-page barcode-print-page-sticker">
           {cardImageUrl && (
             <img
               src={cardImageUrl}

@@ -5,7 +5,7 @@ import type {
   KotakP3kUnit,
 } from '../types/hse';
 
-export const KOTAK_P3K_DOC_TITLE = 'DAFTAR PERIKSA KOTAK P3K TIPE A';
+export const KOTAK_P3K_DOC_TITLE = 'CEKLIS PEMERIKSAAN KOTAK P3K TYPE A';
 export const KOTAK_P3K_DOC_SUBTITLE = 'Permenakertrans No. PER.15/MEN/VIII/2008 · Mayapada Hospital Kuningan';
 
 export const KOTAK_P3K_MONTHS: AparMonthKey[] = [

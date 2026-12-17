@@ -271,7 +271,7 @@ export function AparBarcodeScannerModal({
 
       setManualInput(cleaned);
       setLookupError(
-        `Kode "${cleaned}" tidak cocok dengan inventaris APAR, Hidran, Kotak Darurat, Kotak P3K, pencuci mata/Pancuran Badan, maupun Kit Penanganan Tumpahan MHKN. Pastikan barcode adalah label resmi terdaftar.`
+        `Kode "${cleaned}" tidak cocok dengan inventaris APAR, Hydrant, Kotak Emergency, Kotak P3K, Eye Wash/Body Washer, maupun Spill Kit MHKN. Pastikan barcode adalah label resmi terdaftar.`
       );
       return false;
     },
@@ -298,7 +298,7 @@ export function AparBarcodeScannerModal({
     setLookupError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCameraError(
-        'Kamera tidak tersedia pada browser ini. Anda dapat mengunggah foto barcode atau memindai memakai pemindai USB / ketik nomor APAR di bawah.'
+        'Kamera tidak tersedia pada browser ini. Anda dapat mengunggah foto barcode atau memindai memakai scanner USB / ketik nomor APAR di bawah.'
       );
       return;
     }
@@ -394,7 +394,7 @@ export function AparBarcodeScannerModal({
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Gagal membaca berkas gambar.'));
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
         reader.readAsDataURL(file);
       });
       setUploadedPreviewUrl(dataUrl);
@@ -567,7 +567,7 @@ export function AparBarcodeScannerModal({
         ? kotakK3Units.slice(0, 2)
         : kotakK3Units.filter(
             (u) =>
-              ('kotak emergency box k3'.includes(q) || 'kotak darurat'.includes(q)) ||
+              'kotak emergency box k3'.includes(q) ||
               u.lantai.toLowerCase().includes(q) ||
               u.posisi.toLowerCase().includes(q) ||
               u.nomor.toLowerCase().includes(q) ||
@@ -674,7 +674,7 @@ export function AparBarcodeScannerModal({
       className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto no-print"
       role="dialog"
       aria-modal="true"
-      aria-label="Scan QR Barcode Daftar Periksa HSE MHKN"
+      aria-label="Scan QR Barcode Ceklis HSE MHKN"
     >
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl my-auto overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -736,7 +736,7 @@ export function AparBarcodeScannerModal({
               }`}
             >
               <ImageUp className="w-4 h-4" />
-              <span>Unggah Foto Barcode</span>
+              <span>Upload Foto Barcode</span>
             </button>
           </div>
 
@@ -820,7 +820,7 @@ export function AparBarcodeScannerModal({
               )}
               <div className="space-y-1">
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
-                  Unggah Foto Stiker / Gambar Barcode QR
+                  Upload Foto Stiker / Gambar Barcode QR
                 </p>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300">
                   Pilih foto barcode dari galeri HP atau komputer (JPG, PNG, WebP) untuk langsung membuka kartu ceklisnya.
@@ -906,7 +906,7 @@ export function AparBarcodeScannerModal({
               <div className="space-y-1.5">
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   {manualInput.trim()
-                    ? 'Klik hasil kode inventaris untuk langsung mengisi daftar periksa:'
+                    ? 'Klik hasil kode inventaris untuk langsung mengisi ceklis:'
                     : 'Pilih cepat kode inventaris terdaftar:'}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[185px] overflow-y-auto">

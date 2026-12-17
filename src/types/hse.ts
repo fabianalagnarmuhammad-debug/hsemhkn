@@ -622,14 +622,14 @@ export interface KdmInspectionPayload {
 
 export type LimbahB3WasteCategory =
   | 'Infeksius (A337-1)'
-  | 'Benda Tajam / Kotak Pengaman Benda Tajam (337-1)'
+  | 'Benda Tajam / Safety Box (A337-1)'
   | 'Farmasi Kadaluarsa (A337-2)'
   | 'Bahan Kimia / Reagen Lab (A337-3)'
   | 'Sitotoksik (A337-1)'
   | 'Oli Bekas / Aki / Lampu TL (B105d / B107d)';
 
 export type LimbahB3StorageCondition =
-  | 'Penyimpanan Dingin (≤ 0°C / 2–8°C)'
+  | 'Cold Storage (≤ 0°C / 2–8°C)'
   | 'Ruang TPS Suhu Ruang (< 25°C)'
   | 'TPS B3 Non-Medis / Tertutup';
 
@@ -1347,7 +1347,7 @@ export interface KotakP3kUnit {
   id: string;
   no: number;
   nomor: string; // e.g. P3K-A-01
-  tipeKotak: 'Tipe A';
+  tipeKotak: 'TYPE A';
   lantai: string;
   lokasi: string;
   unitRuangan: string;
@@ -1428,9 +1428,9 @@ export interface EvacuationEquipmentItem {
 }
 
 export type FireDrillScenario =
-  | 'Laporan Latihan Penanggulangan Kebakaran'
-  | 'Simulasi Kode Merah'
-  | 'Simulasi Kode Ungu'
+  | 'Laporan Fire Drill'
+  | 'Simulasi Code Red'
+  | 'Simulasi Code Purple'
   | 'Simulasi Evakuasi Kebakaran'
   | 'Praktik Penggunaan APAR'
   | 'Uji Hydrant Indoor & Tim Damkar Internal'

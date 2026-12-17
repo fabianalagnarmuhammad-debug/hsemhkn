@@ -318,7 +318,7 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
           residualR: r.residualD * r.residualP,
         }));
       if (cleanedRows.length === 0) {
-        setFormError('Minimal 1 baris Formulir Pemeriksaan PCRA wajib diisi.');
+        setFormError('Minimal 1 baris Form Pemeriksaan PCRA wajib diisi.');
         return;
       }
 
@@ -334,7 +334,7 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
           moduleId: 'k3_konstruksi_renovasi',
           subCategory: PCRA_ASSESSMENT_SUBCATEGORY,
           title: projectName.trim(),
-          reportTitle: `IDENTIFIKASI RISIKO PRA-KONSTRUKSI (PCRA) TAHUN ${assessmentYear} — ${projectName.trim()}`,
+          reportTitle: `IDENTIFIKASI RISIKO PRE CONSTRUCTION RISK ASSESSMENT (PCRA) TAHUN ${assessmentYear} — ${projectName.trim()}`,
           location,
           date: startDate,
           dueDate: endDate || undefined,
@@ -662,7 +662,7 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                                 onOpenPrintReport(buildSinglePcraRiskAssessmentReport(rec, user.name))
                               }
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#0054A6]/30 text-[11px] font-medium text-[#0054A6] dark:text-sky-300 hover:bg-[#0054A6]/10 cursor-pointer"
-                              title="Ekspor Dokumen PCRA"
+                              title="Export Dokumen PCRA"
                             >
                               <FileDown className="w-3.5 h-3.5" />
                               Export
@@ -875,7 +875,7 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                       <thead>
                         <tr>
                           <th rowSpan={2} className="py-2 px-2 w-10">No</th>
-                          <th rowSpan={2} className="py-2 px-2 w-40">Formulir Pemeriksaan</th>
+                          <th rowSpan={2} className="py-2 px-2 w-40">Form Pemeriksaan</th>
                           <th rowSpan={2} className="py-2 px-2 w-60">Identifikasi Bahaya</th>
                           <th rowSpan={2} className="py-2 px-2 w-52">Konsekuensi / Dampak</th>
                           <th colSpan={3} className="py-1.5 px-2">Penilaian Resiko</th>
@@ -1270,7 +1270,7 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                       <thead>
                         <tr className="bg-[#1F4E78] text-white text-center font-bold">
                           <th rowSpan={2} className="border border-slate-800 px-1.5 py-2 w-8">No</th>
-                          <th rowSpan={2} className="border border-slate-800 px-2 py-2 w-32">Formulir Pemeriksaan</th>
+                          <th rowSpan={2} className="border border-slate-800 px-2 py-2 w-32">Form Pemeriksaan</th>
                           <th rowSpan={2} className="border border-slate-800 px-2 py-2 w-56">Identifikasi Bahaya</th>
                           <th rowSpan={2} className="border border-slate-800 px-2 py-2 w-48">Konsekuensi / Dampak</th>
                           <th colSpan={3} className="border border-slate-800 px-1.5 py-1.5">Penilaian Resiko</th>

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -127,9 +126,9 @@ export function EyeWashBarcodeLabelModal({
         { label: 'Lokasi Detail', value: unit.lokasiDetail },
         { label: 'PIC / PJ', value: `${unit.pic || 'Dedi Handoko'}` },
       ]}
-      hangingInstructionTarget={`unit ${displayCategoryLabel(unit.equipmentType)}`}
-      inspectionCardTitle={`Daftar Periksa Mingguan ${displayCategoryLabel(unit.equipmentType)} ${unit.nomor}`}
-      openInspectionLabel="Buka Daftar Periksa Mingguan"
+      hangingInstructionTarget={`unit ${unit.equipmentType}`}
+      inspectionCardTitle={`Ceklis Mingguan ${unit.equipmentType} ${unit.nomor}`}
+      openInspectionLabel="Buka Ceklis Mingguan"
       downloadFileSlug={`eyewash-${slug}`}
       icon={<Droplets className="w-4 h-4" />}
       onClose={onClose}
@@ -253,7 +252,7 @@ export function EyeWashInspectionCardModal({
         unitHeadHseName: unitHeadHseName.trim() || 'Dedi Handoko',
         unitHeadHseSignatureDataUrl: unitHeadHseSig || undefined,
       });
-      setNotice(`Inspeksi ${displayCategoryLabel(unit.equipmentType)} bulan ${APAR_MONTH_FULL_LABEL[selectedMonth]} ${selectedYear} tersimpan.`);
+      setNotice(`Inspeksi ${unit.equipmentType} bulan ${APAR_MONTH_FULL_LABEL[selectedMonth]} ${selectedYear} tersimpan.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan inspeksi.');
     } finally {
@@ -283,7 +282,7 @@ export function EyeWashInspectionCardModal({
               </span>
             )}
             <p className="text-[11px] font-mono font-semibold text-[#0054A6] dark:text-sky-400">
-              {EYE_WASH_DOC_CODE} · {unit.nomor} · {displayCategoryLabel(unit.equipmentType)}
+              {EYE_WASH_DOC_CODE} · {unit.nomor} · {unit.equipmentType}
             </p>
           </div>
           <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate mt-0.5">
@@ -314,7 +313,7 @@ export function EyeWashInspectionCardModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Daftar Periksa Pencuci Mata"
+            aria-label="Tutup Ceklis Eye Wash"
             className={
               inlineMode
                 ? 'min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer'
@@ -322,7 +321,7 @@ export function EyeWashInspectionCardModal({
             }
           >
             <X className="w-4 h-4" />
-            {inlineMode && <span>Tutup Daftar Periksa</span>}
+            {inlineMode && <span>Tutup Ceklis</span>}
           </button>
         </div>
       </div>
@@ -391,7 +390,7 @@ export function EyeWashInspectionCardModal({
           <ChecklistWizardStepHeader
             step={wizardStep}
             onSelectStep={setWizardStep}
-            stepLabels={['Item Daftar Periksa', 'Rekomendasi', 'Paraf & Simpan']}
+            stepLabels={['Item Ceklis', 'Rekomendasi', 'Paraf & Simpan']}
           />
 
           {wizardStep === 1 && (
@@ -411,7 +410,7 @@ export function EyeWashInspectionCardModal({
                 <div>
                   <span className="text-slate-500 dark:text-slate-400 block">Jenis &amp; Lokasi</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
-                    {displayCategoryLabel(unit.equipmentType)} · {unit.lokasiDetail}
+                    {unit.equipmentType} · {unit.lokasiDetail}
                   </span>
                 </div>
               </div>
@@ -530,7 +529,7 @@ export function EyeWashInspectionCardModal({
                   rows={4}
                   value={saranRekomendasi}
                   onChange={(e) => setSaranRekomendasi(e.target.value)}
-                  placeholder="Catat hasil flushing, perbaikan perawatan, atau rekomendasi..."
+                  placeholder="Catat hasil flushing, perbaikan maintenance, atau rekomendasi..."
                   className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -609,7 +608,7 @@ export function EyeWashInspectionCardModal({
       className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={`Inspeksi ${displayCategoryLabel(unit.equipmentType)} ${unit.nomor}`}
+      aria-label={`Inspeksi ${unit.equipmentType} ${unit.nomor}`}
     >
       {cardInner}
     </div>
@@ -668,7 +667,7 @@ export function EyeWashSection({
     return units.filter((u) => {
       if (typeFilter !== 'ALL' && u.equipmentType !== typeFilter) return false;
       if (!q) return true;
-      return `${u.nomor} ${displayCategoryLabel(u.equipmentType)} ${u.lantai} ${u.unitArea} ${u.lokasiDetail} ${u.pic}`
+      return `${u.nomor} ${u.equipmentType} ${u.lantai} ${u.unitArea} ${u.lokasiDetail} ${u.pic}`
         .toLowerCase()
         .includes(q);
     });
@@ -772,7 +771,7 @@ export function EyeWashSection({
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             {setEmergencyCount} Set Eye &amp; Shower · {eyeWashCount} Eye Wash
-            {bodyWasherCount > 0 ? ` · ${bodyWasherCount} Pancuran Badan` : ''}
+            {bodyWasherCount > 0 ? ` · ${bodyWasherCount} Body Washer` : ''}
           </p>
         </div>
 
@@ -796,7 +795,7 @@ export function EyeWashSection({
             {summary.issueCount}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            {summary.issueCount > 0 ? 'Segera koordinasi perawatan' : 'Aliran air & instalasi optimal'}
+            {summary.issueCount > 0 ? 'Segera koordinasi maintenance' : 'Aliran air & instalasi optimal'}
           </p>
         </div>
 
@@ -904,7 +903,7 @@ export function EyeWashSection({
                           {u.nomor}
                         </span>
                         <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                          {displayCategoryLabel(u.equipmentType)}
+                          {u.equipmentType}
                         </span>
                       </div>
                       <span className="block font-mono text-[10px] text-slate-500 mt-1">
@@ -949,7 +948,7 @@ export function EyeWashSection({
                           className="h-8 px-2.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                         >
                           <ClipboardCheck className="w-3.5 h-3.5" />
-                          <span>Kartu Daftar Periksa</span>
+                          <span>Kartu Ceklis</span>
                         </button>
                         <button
                           type="button"
@@ -962,7 +961,7 @@ export function EyeWashSection({
                         <button
                           type="button"
                           onClick={() => openEdit(u)}
-                          aria-label={`Ubah ${u.nomor}`}
+                          aria-label={`Edit ${u.nomor}`}
                           className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -998,7 +997,7 @@ export function EyeWashSection({
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                 {formModal === 'create'
-                  ? 'Tambah Unit Pencuci Mata / Pancuran Badan'
+                  ? 'Tambah Unit Eye Wash / Body Washer'
                   : `Edit ${editingUnit?.nomor}`}
               </h3>
               <button
@@ -1025,9 +1024,9 @@ export function EyeWashSection({
                     onChange={(e) => setEquipmentType(e.target.value as EyeWashEquipmentType)}
                     className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
                   >
-                    <option value="Set Eye & Shower Emergency">Set Pencuci Mata &amp; Pancuran Darurat</option>
-                    <option value="Eye Wash">Pencuci Mata</option>
-                    <option value="Body Washer">Pancuran Badan</option>
+                    <option value="Set Eye & Shower Emergency">Set Eye &amp; Shower Emergency</option>
+                    <option value="Eye Wash">Eye Wash</option>
+                    <option value="Body Washer">Body Washer</option>
                   </select>
                 </div>
                 <div>
@@ -1124,7 +1123,7 @@ export function EyeWashSection({
       <BatchBarcodeExportModal
         open={batchQrOpen}
         themeKey="eye_wash"
-        categoryLabel="Pencuci Mata & Pancuran Badan"
+        categoryLabel="Eye Wash & Body Washer"
         fileSlug="eye-wash-body-washer"
         items={units.map<BatchBarcodeCardItem>((u) => ({
           id: u.id,

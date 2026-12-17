@@ -44,8 +44,8 @@ export interface HydrantCheckItemDefinition {
 export const HYDRANT_CHECK_ITEMS: HydrantCheckItemDefinition[] = [
   { no: 1, key: 'itemNormal', label: 'Kondisi Umum / Item Normal', standard: 'Bersih & tidak terhalang' },
   { no: 2, key: 'lampuIndikator', label: 'Lampu Indikator', standard: 'Menyala normal' },
-  { no: 3, key: 'pullPushButton', label: 'Tarik / Tekan Tombol (MCP)', standard: 'Utuh & siap fungsi' },
-  { no: 4, key: 'phoneJack', label: 'Telepon Jack', standard: 'Bersih & terpasang baik' },
+  { no: 3, key: 'pullPushButton', label: 'Pull / Push Button (MCP)', standard: 'Utuh & siap fungsi' },
+  { no: 4, key: 'phoneJack', label: 'Phone Jack', standard: 'Bersih & terpasang baik' },
   { no: 5, key: 'hornSirene', label: 'Horn / Sirene', standard: 'Tidak rusak & siap bunyi' },
   { no: 6, key: 'hoseSelang', label: 'Hose / Selang', standard: 'Terlipat rapi, tidak bocor' },
   { no: 7, key: 'nozzle', label: 'Nozzle', standard: 'Terpasang baik & tidak retak' },

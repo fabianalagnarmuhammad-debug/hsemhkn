@@ -328,7 +328,7 @@ export const FACILITY_TOUR_TEMPLATE_ITEMS: FacilityTourTemplateItem[] = [
     section: 'B',
     groupNo: '4',
     groupTitle: 'Detektor Kebakaran',
-    conditionLabel: 'Panas / detektor asap ada',
+    conditionLabel: 'Heat / smoke detector ada',
     safeAnswer: 'Ya',
   },
   {
@@ -536,24 +536,24 @@ export const FACILITY_TOUR_TEMPLATE_ITEMS: FacilityTourTemplateItem[] = [
     section: 'D',
     groupNo: '3',
     groupTitle: 'Penanganan Tumpahan B3',
-    conditionLabel: 'Tersedia fasilitas penanganan tumpahan B3 (Kit Penanganan Tumpahan) dan lengkap',
+    conditionLabel: 'Tersedia fasilitas penanganan tumpahan B3 (Spill Kit) dan lengkap',
     safeAnswer: 'Ya',
   },
   {
     id: 'ft-d-4',
     section: 'D',
     groupNo: '4',
-    groupTitle: 'Pancuran Keselamatan / Mata Washer',
+    groupTitle: 'Safety Shower / Eye Washer',
     conditionLabel:
-      'Tersedia pancuran keselamatan dan/atau pencuci mata (khusus penggunaan B3 di Lab, IFPJ, Farmasi & Khemoterapi)',
+      'Tersedia safety Shower dan atau eye washer (khusus penggunaan B3 di Lab, IFPJ, Farmasi & Khemoterapi)',
     safeAnswer: 'Ya',
   },
   {
     id: 'ft-d-5',
     section: 'D',
     groupNo: '5',
-    groupTitle: 'Fungsi Pancuran Keselamatan / Mata Washer',
-    conditionLabel: 'Pancuran keselamatan dan atau mata washer berfungsi baik',
+    groupTitle: 'Fungsi Safety Shower / Eye Washer',
+    conditionLabel: 'Safety Shower dan atau eye washer berfungsi baik',
     safeAnswer: 'Ya',
   },
 ];
@@ -752,7 +752,7 @@ export function createDefaultFacilityTourData(
     documentationPhotos: [],
     daftarHadir: {
       docCode: FACILITY_TOUR_ATTENDANCE_DOC_CODE,
-      topik: 'Ronde Fasilitas',
+      topik: 'Facility Tour',
       deptUnit: 'FMSGA',
       pembicara: '',
       tanggal: tanggalInspeksi,
@@ -819,8 +819,8 @@ export function resolveFacilityTourData(record: HseRecord): FacilityTourFormData
 export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
   const answerOverrides: Record<string, { answer: FacilityTourAnswer; keterangan?: string }> = {
     'ft-a-1a': { answer: 'Ya', keterangan: 'Terdapat area lantai rusak / berlubang di Lantai Basement' },
-    'ft-a-3a': { answer: 'Ya', keterangan: 'Plafon rusak / bolong di beberapa titik (ruang kendali, RM, Lift Bed)' },
-    'ft-a-3b': { answer: 'Ya', keterangan: 'Plafon bekas bocor / bocor di ruang kendali & depan RM' },
+    'ft-a-3a': { answer: 'Ya', keterangan: 'Plafon rusak / bolong di beberapa titik (Control Room, RM, Lift Bed)' },
+    'ft-a-3b': { answer: 'Ya', keterangan: 'Plafon bekas bocor / bocor di ruang Control Room & depan RM' },
     'ft-a-5a': { answer: 'Tidak', keterangan: 'Sambungan kabel berantakan perlu perapian' },
     'ft-c-1a': { answer: 'NA', keterangan: 'Tidak ada penyimpanan tabung oksigen di Lantai Basement' },
     'ft-c-1b': { answer: 'NA', keterangan: 'Tidak ada penyimpanan tabung oksigen di Lantai Basement' },
@@ -851,7 +851,7 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
     },
     items,
     temuanLainnya: [
-      'Plafon bekas bocor di ruang kendali',
+      'Plafon bekas bocor di ruang Control Room',
       'Dinding bolong',
       'Koridor depan kurang lampu di depan ruang admin',
       'List B3 di ruang General Storage perlu diperbarui',
@@ -864,7 +864,7 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
       'Plafon berjamur di ruang Rekam Medis',
       'Kabel berantakan',
       'Dinding dekat pintu lift bed retak',
-      'Daftar Periksa pemantauan tidak perbarui di ruang Rekam Medis',
+      'Checklist pemantauan tidak update di ruang Rekam Medis',
       'Belum ada penutup MCB / sign tegangan tinggi pada MCB',
       'Tembok retak di ruang Rekam Medis',
       'Plafon berjamur di ruang lift bed',
@@ -879,18 +879,18 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
       'Keran bocor di mushola (sulit ditutup)',
       'Dinding terkelupas',
       'Plafon berjamur di mushola & depan mushola (ada serangga) dinding',
-      'Daftar Periksa suhu dan kelembapan belum diisi di ruang PKG',
-      'Tidak ada sign tegangan listrik di Hidran Pump & LVMDP',
-      'Daftar Periksa suhu dan kelembapan belum diisi di ruang LVMDP',
+      'Checklist suhu dan kelembapan belum diisi di ruang PKG',
+      'Tidak ada sign tegangan listrik di Hydrant Pump & LVMDP',
+      'Checklist suhu dan kelembapan belum diisi di ruang LVMDP',
       'Box APP LVMDP berdebu/kotor',
-      'Tembok pembatas area bongkar muat mau runtuh',
+      'Tembok pembatas loading dock mau runtuh',
       'Dinding dan plafon berjamur di ruang pompa/utilitas (SGS)',
     ],
     documentationDate: '2026-09-04',
     documentationPhotos: [],
     daftarHadir: {
       docCode: FACILITY_TOUR_ATTENDANCE_DOC_CODE,
-      topik: 'Ronde Fasilitas',
+      topik: 'Facility Tour',
       deptUnit: 'FMSGA',
       pembicara: 'Dedi Handoko',
       tanggal: '2026-08-27',
@@ -976,7 +976,7 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
           no: 1,
           topikIssue: MFK_MINUTES_DEFAULT_TOPICS[0].topikIssue,
           keteranganActionPlan:
-            'Berdasarkan Formulir Inspeksi Keselamatan di Ruangan/Instalasi Lantai Basemen tanggal 27/08/2026, dicatat 28 temuan fisik sarana, prasarana, dan fasilitas ruangan yang memerlukan tindak lanjut perbaikan (plafon bekas bocor/berjamur di ruang kendali, Rekam Medis, lift bed, mushola, ruang pompa; dinding retak/bolong/hancur di samping Linen & pembatas area bongkar muat; penerangan koridor depan ruang admin; AC mati ruang lift bed; penutup MCB & meteran air; rambu tegangan listrik Pompa Hidran & LVMDP; keran bocor mushola).',
+            'Berdasarkan Formulir Inspeksi Keselamatan di Ruangan/Instalasi Lantai Basement tanggal 27/08/2026, dicatat 28 temuan fisik sarana, prasarana, dan fasilitas ruangan yang memerlukan tindak lanjut perbaikan (plafon bekas bocor/berjamur di Control Room, Rekam Medis, lift bed, mushola, ruang pompa; dinding retak/bolong/hancur di samping Linen & pembatas loading dock; penerangan koridor depan ruang admin; AC mati ruang lift bed; penutup MCB & meteran air; sign tegangan listrik Hydrant Pump & LVMDP; keran bocor mushola).',
           pic: '1. Selamet Efendi\n2. Dedi Handoko\n3. Uli Puspita Sari',
           ket: 'On Progress Perbaikan',
         },
@@ -985,7 +985,7 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
           no: 2,
           topikIssue: MFK_MINUTES_DEFAULT_TOPICS[1].topikIssue,
           keteranganActionPlan:
-            '1. Kondisi fisik & kelistrikan Lantai Basemen: peralatan kerja, saklar/stop kontak, AC, ventilasi/jendela, serta 5R terpenuhi.\n2. Catatan ketidaksesuaian pada tabel daftar periksa fisik: lantai rusak/berlubang; plafon rusak/bolong & ada kebocoran; kabel tidak rapi.\n3. Pemantauan administrasi B3: Daftar B3 di ruang Umum Penyimpanan perlu diperbarui.\n4. Sarana proteksi kebakaran & kedaruratan (APAR, hidran, sprinkler, detektor, alarm, rambu, sarana evakuasi, daftar regu keselamatan) lengkap & berfungsi.\n5. Sarana penunjang & B3 (toilet, APD, kotak P3K, Kit Penanganan Tumpahan, pancuran keselamatan/mata washer) tersedia.',
+            '1. Kondisi fisik & kelistrikan Lantai Basement: peralatan kerja, saklar/stop kontak, AC, ventilasi/jendela, serta 5R terpenuhi.\n2. Catatan ketidaksesuaian pada tabel ceklis fisik: lantai rusak/berlubang; plafon rusak/bolong & ada kebocoran; kabel tidak rapi.\n3. Pemantauan administrasi B3: List B3 di ruang General Storage perlu diperbarui.\n4. Sarana proteksi kebakaran & kedaruratan (APAR, hidran, sprinkler, detektor, alarm, rambu, sarana evakuasi, daftar regu keselamatan) lengkap & berfungsi.\n5. Sarana penunjang & B3 (toilet, APD, kotak P3K, Spill Kit, safety shower/eye washer) tersedia.',
           pic: '1. Selamet Efendi\n2. Dedi Handoko\n3. Uli Puspita Sari',
           ket: 'On Progress Perbaikan',
         },
@@ -1003,7 +1003,7 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
           no: 4,
           topikIssue: MFK_MINUTES_DEFAULT_TOPICS[3].topikIssue,
           keteranganActionPlan:
-            '1. BUD handsoap di wastafel ruangan Rekam Medis kedaluwarsa.\n2. Daftar Periksa pemantauan tidak perbarui di ruang Rekam Medis (ada bagian terlewat/belum terisi).\n3. Daftar Periksa suhu dan kelembapan belum diisi di ruang PKG.\n4. Daftar Periksa suhu dan kelembapan belum diisi di ruang LVMDP.\n5. Pengujian fungsi sarana proteksi kebakaran (alarm kebakaran, tekanan APAR, kelengkapan hidran, sprinkler, detektor) menunjukkan kondisi berfungsi baik.',
+            '1. BUD handsoap di wastafel ruangan Rekam Medis kedaluwarsa.\n2. Checklist pemantauan tidak update di ruang Rekam Medis (ada bagian terlewat/belum terisi).\n3. Checklist suhu dan kelembapan belum diisi di ruang PKG.\n4. Checklist suhu dan kelembapan belum diisi di ruang LVMDP.\n5. Pengujian fungsi sarana proteksi kebakaran (alarm kebakaran, tekanan APAR, kelengkapan hidran, sprinkler, detector) menunjukkan kondisi berfungsi baik.',
           pic: '1. Selamet Efendi\n2. Dedi Handoko\n3. Uli Puspita Sari',
           ket: 'On Progress Perbaikan',
         },
@@ -1012,7 +1012,7 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
           no: 5,
           topikIssue: MFK_MINUTES_DEFAULT_TOPICS[4].topikIssue,
           keteranganActionPlan:
-            '1. Ditemukan risiko keselamatan struktur dan kelistrikan di Lantai Basemen: tembok pembatas area bongkar muat mau runtuh, tembok samping Linen hancur, belum ada penutup MCB, serta tidak ada rambu bahaya tegangan listrik di ruang Pompa Hidran & LVMDP.\n2. Ditemukan masalah kelembapan, kebocoran, dan vektor lingkungan (plafon bocor/berjamur, AC mati ruang lift bed, sarang laba-laba & serangga) yang memerlukan evaluasi pengendalian risiko lingkungan dan pemeliharaan fasilitas.',
+            '1. Ditemukan risiko keselamatan struktur dan kelistrikan di Lantai Basement: tembok pembatas loading dock mau runtuh, tembok samping Linen hancur, belum ada penutup MCB, serta tidak ada sign bahaya tegangan listrik di ruang Hydrant Pump & LVMDP.\n2. Ditemukan masalah kelembapan, kebocoran, dan vektor lingkungan (plafon bocor/berjamur, AC mati ruang lift bed, sarang laba-laba & serangga) yang memerlukan evaluasi pengendalian risiko lingkungan dan pemeliharaan fasilitas.',
           pic: '1. Selamet Efendi\n2. Dedi Handoko\n3. Uli Puspita Sari',
           ket: 'On Progress Perbaikan',
         },
@@ -1046,7 +1046,7 @@ export function createSeedFacilityTourLobbyCompliant(): FacilityTourFormData {
         : row.no === 2
           ? 'Pelaksanaan program keselamatan fasilitas berjalan konsisten; seluruh 53 indikator yang berlaku sesuai standar (100%).'
           : row.no === 3
-            ? 'Staf jaga IGD dan pendaftaran memahami prosedur kode kedaruratan rumah sakit (Kode Merah, Code Blue, Code Grey).'
+            ? 'Staf jaga IGD dan pendaftaran memahami prosedur kode kedaruratan rumah sakit (Code Red, Code Blue, Code Grey).'
             : row.no === 4
               ? 'Kartu pemantauan APAR, Hidran, Kotak P3K, dan log suhu ruangan terisi rutin dan ter-update.'
               : 'Tidak diperlukan revisi program manajemen risiko fasilitas; pemantauan dilanjutkan sesuai jadwal bulanan.',

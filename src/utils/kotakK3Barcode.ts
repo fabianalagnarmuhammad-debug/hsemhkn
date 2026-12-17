@@ -6,8 +6,8 @@ import type {
 } from '../types/hse';
 
 export const KOTAK_K3_CHECKLIST_DOC_CODE = 'MHKN/K3/030/2025-00';
-export const KOTAK_K3_CHECKLIST_TITLE = 'KARTU PEMERIKSAAN KOTAK DARURAT';
-export const KOTAK_K3_EQUIPMENT_LIST_TITLE = 'DAFTAR PERALATAN KOTAK K3 — MAYAPADA HOSPITAL KUNINGAN';
+export const KOTAK_K3_CHECKLIST_TITLE = 'KARTU PEMERIKSAAN EMERGENCY BOX';
+export const KOTAK_K3_EQUIPMENT_LIST_TITLE = 'LIST EQUIPMENT BOX K3 — MAYAPADA HOSPITAL KUNINGAN';
 
 export const KOTAK_K3_MONTHS: AparMonthKey[] = [
   'Jan',
@@ -50,7 +50,7 @@ export const KOTAK_K3_STANDARD_EQUIPMENT_LIST: KotakK3StandardEquipmentItem[] = 
     unitLabel: '1 pcs',
     colorHex: '#DC2626',
     iconType: 'helmet',
-    roleNote: 'Tim Pemadam Kebakaran (Kode Merah)',
+    roleNote: 'Tim Pemadam Kebakaran (Code Red)',
   },
   {
     key: 'helmOrange',
@@ -99,8 +99,8 @@ export const KOTAK_K3_STANDARD_EQUIPMENT_LIST: KotakK3StandardEquipmentItem[] = 
   {
     key: 'fireBlanket',
     no: 6,
-    cardLabel: 'Selimut Api',
-    posterLabel: 'Selimut Api',
+    cardLabel: 'Fire Blanket',
+    posterLabel: 'Fire Blanket',
     qty: 1,
     unitLabel: '1 pcs',
     colorHex: '#DC2626',

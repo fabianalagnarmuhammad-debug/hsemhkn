@@ -1094,7 +1094,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor berkas inventaris APAR.');
+      throw new Error(data.error || 'Gagal mengimpor file inventaris APAR.');
     }
     if (Array.isArray(data.units)) {
       setAparUnits((prev) => {
@@ -1121,7 +1121,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menambahkan unit Hidran.');
+      throw new Error(data.error || 'Gagal menambahkan unit Hydrant.');
     }
     if (data.unit) {
       setHydrantUnits((prev) =>
@@ -1197,7 +1197,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal memperbarui data unit Hidran.');
+      throw new Error(data.error || 'Gagal memperbarui data unit Hydrant.');
     }
     if (data.unit) {
       setHydrantUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
@@ -1220,7 +1220,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menyimpan hasil daftar periksa Hidran.');
+      throw new Error(data.error || 'Gagal menyimpan hasil checklist Hydrant.');
     }
     if (data.unit) {
       setHydrantUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
@@ -1237,7 +1237,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menghapus unit Hidran.');
+      throw new Error(data.error || 'Gagal menghapus unit Hydrant.');
     }
     setHydrantUnits((prev) => prev.filter((u) => u.id !== id));
   };
@@ -1254,7 +1254,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor berkas inventaris Hidran.');
+      throw new Error(data.error || 'Gagal mengimpor file inventaris Hydrant.');
     }
     if (Array.isArray(data.units)) {
       setHydrantUnits((prev) => {
@@ -1387,7 +1387,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menyimpan hasil daftar periksa Kotak K3.');
+      throw new Error(data.error || 'Gagal menyimpan hasil ceklis Kotak K3.');
     }
     if (data.unit) {
       setKotakK3Units((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
@@ -1449,7 +1449,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menyimpan hasil daftar periksa Kotak P3K.');
+      throw new Error(data.error || 'Gagal menyimpan hasil ceklis Kotak P3K.');
     }
     if (data.unit) {
       setKotakP3kUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
@@ -1483,7 +1483,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menambahkan unit Pencuci Mata / Pancuran Badan.');
+      throw new Error(data.error || 'Gagal menambahkan unit Eye Wash / Body Washer.');
     }
     if (data.unit) {
       setEyeWashUnits((prev) =>
@@ -1504,7 +1504,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal memperbarui unit Pencuci Mata / Pancuran Badan.');
+      throw new Error(data.error || 'Gagal memperbarui unit Eye Wash / Body Washer.');
     }
     if (data.unit) {
       setEyeWashUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
@@ -1526,7 +1526,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menyimpan hasil inspeksi Pencuci Mata / Pancuran Badan.');
+      throw new Error(data.error || 'Gagal menyimpan hasil inspeksi Eye Wash / Body Washer.');
     }
     if (data.unit) {
       setEyeWashUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
@@ -1543,7 +1543,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menghapus unit Pencuci Mata / Pancuran Badan.');
+      throw new Error(data.error || 'Gagal menghapus unit Eye Wash / Body Washer.');
     }
     setEyeWashUnits((prev) => prev.filter((u) => u.id !== id));
   };
@@ -1618,7 +1618,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menyimpan dokumen laporan Latihan Penanggulangan Kebakaran.');
+      throw new Error(data.error || 'Gagal menyimpan dokumen laporan Fire Drill.');
     }
     if (data.report) {
       setFireDrillReports((prev) =>
@@ -1639,7 +1639,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal memperbarui dokumen laporan Latihan Penanggulangan Kebakaran.');
+      throw new Error(data.error || 'Gagal memperbarui dokumen laporan Fire Drill.');
     }
     if (data.report) {
       setFireDrillReports((prev) => prev.map((r) => (r.id === data.report.id ? data.report : r)));
@@ -1656,7 +1656,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menghapus dokumen laporan Latihan Penanggulangan Kebakaran.');
+      throw new Error(data.error || 'Gagal menghapus dokumen laporan Fire Drill.');
     }
     setFireDrillReports((prev) => prev.filter((r) => r.id !== id));
   };
@@ -1673,7 +1673,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menambahkan item Inventaris Kotak Darurat.');
+      throw new Error(data.error || 'Gagal menambahkan item Inventaris Kotak Emergency.');
     }
     if (data.item) {
       setApdInventory((prev) =>
@@ -1694,7 +1694,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal memperbarui item Inventaris Kotak Darurat.');
+      throw new Error(data.error || 'Gagal memperbarui item Inventaris Kotak Emergency.');
     }
     if (data.item) {
       setApdInventory((prev) => prev.map((i) => (i.id === data.item.id ? data.item : i)));
@@ -1711,7 +1711,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal menghapus item Inventaris Kotak Darurat.');
+      throw new Error(data.error || 'Gagal menghapus item Inventaris Kotak Emergency.');
     }
     setApdInventory((prev) => prev.filter((i) => i.id !== id));
   };
@@ -1838,7 +1838,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor berkas inventaris APAR Sumato.');
+      throw new Error(data.error || 'Gagal mengimpor file inventaris APAR Sumato.');
     }
     if (Array.isArray(data.units)) {
       setSumatoUnits((prev) => {
@@ -1917,7 +1917,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor berkas buku catatan sampah domestik.');
+      throw new Error(data.error || 'Gagal mengimpor file log book sampah domestik.');
     }
     if (Array.isArray(data.entries)) {
       setDomesticWaste((prev) => {
@@ -1996,7 +1996,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor data buku catatan limbah B3.');
+      throw new Error(data.error || 'Gagal mengimpor data logbook limbah B3.');
     }
     if (Array.isArray(data.entries)) {
       setB3WasteLogbook((prev) => {
@@ -2445,7 +2445,7 @@ export default function App() {
         >
           {viewTransitioning && !(loadingData && records.length === 0) && !loadError && (
             <div
-              className="mhkn-lihat-spinner-overlay tidak-cetak"
+              className="mhkn-view-spinner-overlay no-print"
               role="status"
               aria-live="polite"
               aria-label="Memuat tampilan modul"

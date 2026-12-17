@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   BarChart3,
@@ -326,7 +325,7 @@ function HydrantBoxSchematic() {
         viewBox="0 0 380 165"
         className="w-full max-w-[350px] h-auto"
         role="img"
-        aria-label="Diagram Komponen Pemeriksaan Kotak Hidran Dalam Ruangan"
+        aria-label="Diagram Komponen Pemeriksaan Hydrant Box Indoor"
       >
         <defs>
           <linearGradient id="mhkHydrantBox" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -372,7 +371,7 @@ function HydrantBoxSchematic() {
           <text x="122" y="31" textAnchor="end">Lampu Indikator</text>
           <line x1="126" y1="28" x2="157" y2="30" stroke="#94A3B8" strokeWidth="1" />
 
-          <text x="122" y="48" textAnchor="end">Telepon Jack</text>
+          <text x="122" y="48" textAnchor="end">Phone Jack</text>
           <line x1="126" y1="45" x2="158" y2="44" stroke="#94A3B8" strokeWidth="1" />
 
           <text x="122" y="96" textAnchor="end">Hose (Selang)</text>
@@ -384,7 +383,7 @@ function HydrantBoxSchematic() {
           <text x="258" y="24" textAnchor="start">Horn (Sirene)</text>
           <line x1="198" y1="30" x2="254" y2="21" stroke="#94A3B8" strokeWidth="1" />
 
-          <text x="258" y="42" textAnchor="start">Tombol Tarik/Tekan</text>
+          <text x="258" y="42" textAnchor="start">Pull/Push Button</text>
           <line x1="225" y1="33" x2="254" y2="39" stroke="#94A3B8" strokeWidth="1" />
 
           <text x="258" y="81" textAnchor="start">Valve</text>
@@ -526,7 +525,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         if (selectedBoxType !== 'ALL' && u.tipeBox !== selectedBoxType) return false;
         if (conditionFilter !== 'ALL' && getHydrantCondition(u) !== conditionFilter) return false;
         if (q) {
-          const hay = `${u.nomor} ${u.lokasi} ${u.lantai} ${u.tipeBox} ${displayCategoryLabel(u.tipeBox)} ${u.departemen} ${u.keterangan ?? ''} ${u.pic}`.toLowerCase();
+          const hay = `${u.nomor} ${u.lokasi} ${u.lantai} ${u.tipeBox} ${u.departemen} ${u.keterangan ?? ''} ${u.pic}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -610,7 +609,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
           setHydrantTab('card');
           if (fromScan) {
             setScanBanner(
-              `Barcode ${getHydrantBarcodeValue(target)} berhasil dipindai — Daftar Periksa Hidran ${target.nomor} (${target.lokasi}) dibuka.`
+              `Barcode ${getHydrantBarcodeValue(target)} berhasil dipindai — Checklist Hydrant ${target.nomor} (${target.lokasi}) dibuka.`
             );
           }
         }
@@ -621,7 +620,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       e.preventDefault();
       setUnitFormError(null);
       if (!unitForm.nomor.trim() || !unitForm.lokasi.trim()) {
-        setUnitFormError('Nomor Hidran dan Lokasi wajib diisi.');
+        setUnitFormError('Nomor Hydrant dan Lokasi wajib diisi.');
         return;
       }
 
@@ -645,7 +644,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         setUnitModalMode('closed');
         setEditingUnit(null);
       } catch (err) {
-        setUnitFormError(err instanceof Error ? err.message : 'Gagal menyimpan data Hidran.');
+        setUnitFormError(err instanceof Error ? err.message : 'Gagal menyimpan data Hydrant.');
       } finally {
         setSavingUnit(false);
       }
@@ -660,7 +659,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         setUnitModalMode('closed');
         setEditingUnit(null);
       } catch (err) {
-        setUnitFormError(err instanceof Error ? err.message : 'Gagal menghapus unit Hidran.');
+        setUnitFormError(err instanceof Error ? err.message : 'Gagal menghapus unit Hydrant.');
       } finally {
         setSavingUnit(false);
       }
@@ -671,7 +670,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       e.target.value = '';
       if (!file) return;
       if (!file.type.startsWith('image/')) {
-        setInspectionError('Berkas bukti pemeriksaan harus berupa gambar (JPG, PNG, atau WebP).');
+        setInspectionError('File bukti pemeriksaan harus berupa gambar (JPG, PNG, atau WebP).');
         return;
       }
       setUploadingPhoto(true);
@@ -706,7 +705,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       if (!monthForm.evidencePhotoUrl) {
         setHydrantWizardStep(2);
         setInspectionError(
-          'Foto bukti pemeriksaan Hidran wajib diunggah agar inspeksi tervalidasi.'
+          'Foto bukti pemeriksaan Hydrant wajib diunggah agar inspeksi tervalidasi.'
         );
         return;
       }
@@ -734,11 +733,11 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         });
         setHydrantWizardStep(1);
         setInspectionToast(
-          `Daftar Periksa ${selectedMonth} ${activeCardUnit.year} oleh ${fullName} untuk Hidran ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.`
+          `Checklist ${selectedMonth} ${activeCardUnit.year} oleh ${fullName} untuk Hydrant ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.`
         );
         window.setTimeout(() => setInspectionToast(null), 5000);
       } catch (err) {
-        setInspectionError(err instanceof Error ? err.message : 'Gagal menyimpan inspeksi Hidran.');
+        setInspectionError(err instanceof Error ? err.message : 'Gagal menyimpan inspeksi Hydrant.');
       } finally {
         setSavingInspection(false);
       }
@@ -784,18 +783,18 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         }
         if (allUnits.length === 0) {
           throw new Error(
-            'Tidak ditemukan kolom inventaris Hidran yang sesuai (NOMOR, LOKASI, LANTAI, TIPE) pada berkas Excel.'
+            'Tidak ditemukan kolom inventaris Hydrant yang sesuai (NOMOR, LOKASI, LANTAI, TIPE) pada file Excel.'
           );
         }
         const importedCount = await onImportHydrant(allUnits);
         setImportFeedback({
           type: 'ok',
-          text: `Berhasil mengimpor ${importedCount} unit Hidran baru dari ${file.name}.`,
+          text: `Berhasil mengimpor ${importedCount} unit Hydrant baru dari ${file.name}.`,
         });
       } catch (err) {
         setImportFeedback({
           type: 'err',
-          text: err instanceof Error ? err.message : 'Gagal mengimpor berkas Excel Hidran.',
+          text: err instanceof Error ? err.message : 'Gagal mengimpor file Excel Hydrant.',
         });
       } finally {
         setImporting(false);
@@ -840,7 +839,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         {!scanPriorityMode && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Unit Hidran</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Unit Hydrant</p>
             <p className="font-mono text-2xl font-bold text-[#0054A6] dark:text-sky-400 mt-1 tabular-nums">
               {hydrantStats.total}
             </p>
@@ -850,7 +849,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
           </div>
 
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Hidran Dalam Ruangan</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Hydrant Indoor</p>
             <p className="font-mono text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
               {hydrantStats.indoor}
             </p>
@@ -860,7 +859,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
           </div>
 
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Hidran Luar Ruangan</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Hydrant Outdoor</p>
             <p className="font-mono text-2xl font-bold text-[#00A651] dark:text-emerald-400 mt-1 tabular-nums">
               {hydrantStats.outdoor}
             </p>
@@ -908,7 +907,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
               }`}
             >
               <Table2 className="w-3.5 h-3.5" />
-              <span>Inventaris Hidran ({hydrantStats.total})</span>
+              <span>Inventaris Hydrant ({hydrantStats.total})</span>
             </button>
             <button
               type="button"
@@ -920,7 +919,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
               }`}
             >
               <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>Daftar Periksa Hidran 2026</span>
+              <span>Checklist Hydrant 2026</span>
             </button>
             <button
               type="button"
@@ -1005,18 +1004,18 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nomor hidran, lokasi, lantai, PIC..."
+                    placeholder="Cari nomor hydrant, lokasi, lantai, PIC..."
                     className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0054A6]"
                   />
                 </div>
 
                 <select
-                  aria-label="Filter tipe hidran"
+                  aria-label="Filter tipe hydrant"
                   value={selectedBoxType}
                   onChange={(e) => setSelectedBoxType(e.target.value as 'ALL' | HydrantBoxType)}
                   className="lg:col-span-3 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#0054A6]"
                 >
-                  <option value="ALL">Semua Tipe Hidran</option>
+                  <option value="ALL">Semua Tipe Hydrant</option>
                   {HYDRANT_BOX_TYPES.map((t) => (
                     <option key={t} value={t}>
                       {t}
@@ -1025,7 +1024,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                 </select>
 
                 <select
-                  aria-label="Filter kondisi inspeksi hidran"
+                  aria-label="Filter kondisi inspeksi hydrant"
                   value={conditionFilter}
                   onChange={(e) => setConditionFilter(e.target.value as ConditionFilter)}
                   className="lg:col-span-4 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#0054A6]"
@@ -1059,7 +1058,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         <span className="font-mono font-semibold">LOKASI</span>,{' '}
                         <span className="font-mono font-semibold">LANTAI</span>,{' '}
                         <span className="font-mono font-semibold">TIPE</span>). Setiap unit otomatis mendapatkan{' '}
-                        <strong>Barcode &amp; QR Code</strong> serta <strong>Daftar Periksa Hidran 2026</strong>{' '}
+                        <strong>Barcode &amp; QR Code</strong> serta <strong>Checklist Hydrant 2026</strong>{' '}
                         ({HYDRANT_DOCUMENT_CODE}).
                       </p>
                     </div>
@@ -1080,7 +1079,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>Tambah Hidran Pertama</span>
+                      <span>Tambah Hydrant Pertama</span>
                     </button>
                   </div>
                 </div>
@@ -1102,7 +1101,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5" />
-                      <span>Lihat Pratinjau Templat Daftar Periksa</span>
+                      <span>Lihat Pratinjau Template Checklist</span>
                     </button>
                   </div>
 
@@ -1185,7 +1184,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                     unit.tipeBox
                                   )}`}
                                 >
-                                  {displayCategoryLabel(unit.tipeBox)}
+                                  {unit.tipeBox}
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -1220,7 +1219,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                     className="h-8 px-2.5 rounded-md bg-[#00A651]/10 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <ClipboardCheck className="w-3.5 h-3.5" />
-                                    <span>Daftar Periksa 2026</span>
+                                    <span>Checklist 2026</span>
                                   </button>
                                   <button
                                     type="button"
@@ -1235,7 +1234,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                   <button
                                     type="button"
                                     onClick={() => openEditHydrantModal(unit)}
-                                    aria-label={`Ubah unit ${unit.nomor}`}
+                                    aria-label={`Edit unit ${unit.nomor}`}
                                     className="h-8 w-8 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
@@ -1276,7 +1275,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                     className="min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Tambah Hidran Pertama</span>
+                    <span>Tambah Hydrant Pertama</span>
                   </button>
                 </div>
 
@@ -1312,7 +1311,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         </div>
                         <div className="col-span-2 flex justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-0.5">
                           <span className="text-slate-500 dark:text-slate-400">Lokasi</span>
-                          <span className="italic text-slate-400">Belum ada unit Hidran terdaftar</span>
+                          <span className="italic text-slate-400">Belum ada unit Hydrant terdaftar</span>
                         </div>
                       </div>
                     </div>
@@ -1435,14 +1434,14 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       onClick={() => {
                         if (activeUnitIndex > 0) setSelectedUnitId(sortedUnits[activeUnitIndex - 1].id);
                       }}
-                      aria-label="Hidran sebelumnya"
+                      aria-label="Hydrant sebelumnya"
                       className="h-10 w-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center justify-center cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
 
                     <select
-                      aria-label="Pilih unit Hidran"
+                      aria-label="Pilih unit Hydrant"
                       value={activeCardUnit.id}
                       onChange={(e) => setSelectedUnitId(e.target.value)}
                       className="flex-1 min-w-[260px] max-w-lg h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
@@ -1451,10 +1450,10 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         const group = sortedUnits.filter((u) => u.lantai === floor);
                         if (group.length === 0) return null;
                         return (
-                          <optgroup key={floor} label={`${floor} (${group.length} Hidran)`}>
+                          <optgroup key={floor} label={`${floor} (${group.length} Hydrant)`}>
                             {group.map((u) => (
                               <option key={u.id} value={u.id}>
-                                #{u.no} · {u.nomor} — {u.lokasi} ({displayCategoryLabel(u.tipeBox)})
+                                #{u.no} · {u.nomor} — {u.lokasi} ({u.tipeBox})
                               </option>
                             ))}
                           </optgroup>
@@ -1470,7 +1469,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           setSelectedUnitId(sortedUnits[activeUnitIndex + 1].id);
                         }
                       }}
-                      aria-label="Hidran berikutnya"
+                      aria-label="Hydrant berikutnya"
                       className="h-10 w-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center justify-center cursor-pointer"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -1492,7 +1491,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       className="min-h-[38px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
-                      <span>Ubah Info Unit</span>
+                      <span>Edit Info Unit</span>
                     </button>
                     <button
                       type="button"
@@ -1502,7 +1501,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Ekspor Kartu Ini</span>
+                      <span>Export Kartu Ini</span>
                     </button>
                   </div>
                 </div>
@@ -1535,8 +1534,8 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       <h3 className="font-display font-bold text-base text-white tracking-wide">
                         Checklist{' '}
                         {activeCardUnit.tipeBox === 'HYDRANT INDOOR'
-                          ? 'Kotak Hidran Dalam Ruangan'
-                          : 'Hidran Luar Ruangan'}{' '}
+                          ? 'Hydrant Box Indoor'
+                          : 'Hydrant Outdoor'}{' '}
                         {activeCardUnit.year}
                       </h3>
                       <button
@@ -1863,7 +1862,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                   >
                                     <img
                                       src={savedMonth.evidencePhotoUrl}
-                                      alt={`Bukti foto pemeriksaan Hidran ${activeCardUnit.nomor} bulan ${selectedMonth}`}
+                                      alt={`Bukti foto pemeriksaan Hydrant ${activeCardUnit.nomor} bulan ${selectedMonth}`}
                                       className="w-full h-full object-cover"
                                     />
                                     <span className="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/35 transition-colors flex items-center justify-center">
@@ -1975,13 +1974,13 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         {/* Year Dropdown Selector */}
                         <div className="flex items-center justify-between gap-2">
                           <label
-                            htmlFor="hidran-inspection-year"
+                            htmlFor="hydrant-inspection-year"
                             className="text-xs font-semibold text-slate-700 dark:text-slate-300"
                           >
                             Tahun Pemeriksaan:
                           </label>
                           <select
-                            id="hidran-inspection-year"
+                            id="hydrant-inspection-year"
                             value={selectedYear}
                             onChange={(e) => {
                               const yr = Number(e.target.value);
@@ -2134,14 +2133,14 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                 onClick={() =>
                                   setZoomedPhoto({
                                     url: monthForm.evidencePhotoUrl!,
-                                    caption: `Pratinjau Bukti Pemeriksaan Hidran ${activeCardUnit.nomor} — ${selectedMonth} ${activeCardUnit.year}`,
+                                    caption: `Pratinjau Bukti Pemeriksaan Hydrant ${activeCardUnit.nomor} — ${selectedMonth} ${activeCardUnit.year}`,
                                   })
                                 }
                                 className="relative group block w-full h-44 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900/5 cursor-pointer"
                               >
                                 <img
                                   src={monthForm.evidencePhotoUrl}
-                                  alt="Pratinjau foto bukti pemeriksaan Hidran"
+                                  alt="Pratinjau foto bukti pemeriksaan Hydrant"
                                   className="w-full h-full object-cover"
                                 />
                                 <span className="absolute bottom-2 right-2 px-2 py-1 rounded bg-slate-900/75 text-white text-[10px] font-semibold inline-flex items-center gap-1">
@@ -2259,7 +2258,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       }}
                       saving={savingInspection}
                       saveDisabled={uploadingPhoto}
-                      saveLabel={`Simpan Daftar Periksa ${selectedMonth} ${activeCardUnit.year}`}
+                      saveLabel={`Simpan Checklist ${selectedMonth} ${activeCardUnit.year}`}
                     />
                   </form>
                 </div>
@@ -2343,7 +2342,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                   className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Ekspor Rekap</span>
+                  <span>Export Rekap</span>
                 </button>
               </div>
 
@@ -2352,8 +2351,8 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                       <th className="py-3 px-4">Lantai / Area</th>
-                      <th className="py-3 px-3 text-center">Dalam Ruangan</th>
-                      <th className="py-3 px-3 text-center">Luar Ruangan</th>
+                      <th className="py-3 px-3 text-center">Indoor</th>
+                      <th className="py-3 px-3 text-center">Outdoor</th>
                       <th className="py-3 px-3 text-center">Jumlah</th>
                       <th className="py-3 px-4 w-52">Progres Inspeksi 2026</th>
                     </tr>
@@ -2423,7 +2422,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
             className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            aria-label={unitModalMode === 'create' ? 'Tambah Unit Hidran Baru' : 'Ubah Data Unit Hidran'}
+            aria-label={unitModalMode === 'create' ? 'Tambah Unit Hydrant Baru' : 'Edit Data Unit Hydrant'}
           >
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl my-auto overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -2433,14 +2432,14 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                   </p>
                   <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                     {unitModalMode === 'create'
-                      ? 'Tambah Unit Hidran Baru'
-                      : `Edit Unit Hidran ${editingUnit?.nomor}`}
+                      ? 'Tambah Unit Hydrant Baru'
+                      : `Edit Unit Hydrant ${editingUnit?.nomor}`}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setUnitModalMode('closed')}
-                  aria-label="Tutup modal Hidran"
+                  aria-label="Tutup modal Hydrant"
                   className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -2565,7 +2564,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                     type="text"
                     value={unitForm.keterangan}
                     onChange={(e) => setUnitForm((f) => ({ ...f, keterangan: e.target.value }))}
-                    placeholder="Catatan tambahan kondisi atau penempatan Hidran"
+                    placeholder="Catatan tambahan kondisi atau penempatan Hydrant"
                     className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
                   />
                 </div>
@@ -2601,7 +2600,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       {savingUnit
                         ? 'Menyimpan...'
                         : unitModalMode === 'create'
-                          ? 'Simpan Hidran'
+                          ? 'Simpan Hydrant'
                           : 'Perbarui Unit'}
                     </button>
                   </div>
@@ -2627,7 +2626,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
             className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
-            aria-label="Pratinjau Foto Bukti Pemeriksaan Hidran"
+            aria-label="Pratinjau Foto Bukti Pemeriksaan Hydrant"
             onClick={() => setZoomedPhoto(null)}
           >
             <div

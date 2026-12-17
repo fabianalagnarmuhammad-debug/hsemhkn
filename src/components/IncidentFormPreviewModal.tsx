@@ -108,7 +108,7 @@ export function IncidentFormPreviewModal({
         isB3 ? 6 : 10
       );
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Gagal membuat berkas PDF.');
+      setExportError(err instanceof Error ? err.message : 'Gagal membuat file PDF.');
     } finally {
       setExportingFormat(null);
     }
@@ -125,7 +125,7 @@ export function IncidentFormPreviewModal({
         await downloadWorkAccidentWordDocx(incident, pngLogo, reportData.filenameBase);
       }
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Gagal membuat berkas Word (.docx).');
+      setExportError(err instanceof Error ? err.message : 'Gagal membuat file Word (.docx).');
     } finally {
       setExportingFormat(null);
     }
@@ -142,7 +142,7 @@ export function IncidentFormPreviewModal({
         totalRowCount: reportData.rows.length,
       });
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Gagal membuat berkas Excel (.xlsx).');
+      setExportError(err instanceof Error ? err.message : 'Gagal membuat file Excel (.xlsx).');
     } finally {
       setExportingFormat(null);
     }
@@ -959,7 +959,7 @@ export function IncidentFormPreviewModal({
                       </div>
 
                       <div>
-                        <p className="font-semibold text-slate-900">10. Tindak Lanjut Berikutnya :</p>
+                        <p className="font-semibold text-slate-900">10. Next Follow Up :</p>
                         <p className="mt-0.5 text-slate-900 border-b border-dotted border-slate-400 pb-0.5 min-h-[22px]">
                           {form.nextFollowUp || '-'}
                         </p>

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -363,7 +362,7 @@ export function PublicTpsInputPage({
             });
 
       if (!res.ok) {
-        throw new Error('Gagal menyimpan data ke Buku Catatan TPS.');
+        throw new Error('Gagal menyimpan data ke Log Book TPS.');
       }
 
       // Automatically remember the officer's name in custom quick-pick list if not yet there
@@ -768,7 +767,7 @@ export function PublicTpsInputPage({
                               <input
                                 type="text"
                                 list="qr-tps-sources"
-                                value={displayCategoryLabel(row.sumberSampah)}
+                                value={row.sumberSampah}
                                 onChange={(e) =>
                                   updateRowField(row.rowKey, 'sumberSampah', e.target.value)
                                 }
@@ -829,7 +828,7 @@ export function PublicTpsInputPage({
                                 type="button"
                                 onClick={() => handleRemoveRow(row.rowKey)}
                                 disabled={rows.length <= 1}
-                                aria-label={`Hapus baris ${displayCategoryLabel(row.sumberSampah)}`}
+                                aria-label={`Hapus baris ${row.sumberSampah}`}
                                 className="h-7 w-7 rounded text-slate-400 hover:text-red-600 inline-flex items-center justify-center disabled:opacity-30 cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -863,7 +862,7 @@ export function PublicTpsInputPage({
                   className="min-h-[38px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Atur Ulang Isian</span>
+                  <span>Reset Isian</span>
                 </button>
               </div>
             </div>
@@ -979,7 +978,7 @@ export function PublicTpsInputPage({
               ) : (
                 <>
                   <Recycle className="w-4 h-4" />
-                  <span>{saving ? 'Menyimpan...' : 'Simpan ke Buku Catatan TPS'}</span>
+                  <span>{saving ? 'Menyimpan...' : 'Simpan ke Log Book TPS'}</span>
                 </>
               )}
             </button>
@@ -1026,7 +1025,7 @@ export function PublicTpsInputPage({
                         {idx + 1}
                       </td>
                       <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
-                        {displayCategoryLabel(entry.sumberSampah)}
+                        {entry.sumberSampah}
                       </td>
                       <td className="py-2 px-2 text-center font-mono text-[#00A651] dark:text-emerald-400 tabular-nums">
                         {formatKgId(entry.kardusKg)}

@@ -42,15 +42,15 @@ type RawKotakK3 = [
  */
 export const STANDARD_KOTAK_K3_ITEMS: readonly RawItem[] = [
   ['MASKER RESPIRATOR', 'BAIK', 1],
-  ['HELM KESELAMATAN', 'BAIK', 6],
+  ['HELM SAFETY', 'BAIK', 6],
   ['KAMPAK', 'BAIK', 1],
   ['SENTER BESAR', 'BAIK', 1],
-  ['SELIMUT API', 'BAIK', 1],
+  ['FIRE BLANKET', 'BAIK', 1],
 ] as const;
 
 const CORRIDOR_4_ITEMS: readonly RawItem[] = [
   ['MASKER RESPIRATOR', 'BAIK', 1],
-  ['HELM KESELAMATAN', 'BAIK', 6],
+  ['HELM SAFETY', 'BAIK', 6],
   ['KAMPAK', 'BAIK', 1],
   ['SENTER BESAR', 'BAIK', 1],
 ] as const;
@@ -81,14 +81,14 @@ const OFFICIAL_KOTAK_K3_ROWS: RawKotakK3[] = [
       ['BAJU TAHAN API MERAH', 'BAIK', 2],
       ['AXIAL FAN', 'BAIK', 1],
       ['SEPATU BOOTH PEMADAM', 'BAIK', 1],
-      ['SELIMUT API', 'BAIK', 1],
+      ['FIRE BLANKET', 'BAIK', 1],
       ['SENTER BESAR', 'BAIK', 3],
       ['FLEXIBLE HOSE EXHAUST', 'BAIK', 1],
       ['KAMPAK', 'BAIK', 1],
       ['MASKER RESPIRATOR', 'BAIK', 1],
       ['BREATHING APPARATUS SET', 'BAIK', 2],
       ['HELM PEMADAM', 'BAIK', 3],
-      ['BAJU KESELAMATAN K3', 'BAIK', 1],
+      ['BAJU SAFETY K3', 'BAIK', 1],
       ['BAJU TAHAN API ORANGE', 'BAIK', 2],
       ['SARUNG TANGAN PEMADAM', 'BAIK', 2],
     ],
@@ -109,7 +109,7 @@ const OFFICIAL_KOTAK_K3_ROWS: RawKotakK3[] = [
     'LVMDV',
     'BOX K3',
     [
-      ['HELM KESELAMATAN', 'BAIK', 2],
+      ['HELM SAFETY', 'BAIK', 2],
       ['EAR MUFF', 'BAIK', 1],
       ['MASKER RESPIRATOR', 'BAIK', 1],
     ],
@@ -121,7 +121,7 @@ const OFFICIAL_KOTAK_K3_ROWS: RawKotakK3[] = [
     'GENSET',
     'BOX K3',
     [
-      ['HELM KESELAMATAN', 'BAIK', 2],
+      ['HELM SAFETY', 'BAIK', 2],
       ['EAR MUFF', 'BAIK', 2],
       ['MASKER RESPIRATOR', 'BAIK', 1],
     ],
@@ -134,10 +134,10 @@ const OFFICIAL_KOTAK_K3_ROWS: RawKotakK3[] = [
     'BOX K3',
     [
       ['MASKER RESPIRATOR', 'BAIK', 1],
-      ['HELM KESELAMATAN', 'BAIK', 5],
+      ['HELM SAFETY', 'BAIK', 5],
       ['KAMPAK', 'BAIK', 1],
       ['SENTER BESAR', 'BAIK', 1],
-      ['SELIMUT API', 'KOSONG', 0],
+      ['FIRE BLANKET', 'KOSONG', 0],
     ],
   ],
   [
@@ -160,7 +160,7 @@ const OFFICIAL_KOTAK_K3_ROWS: RawKotakK3[] = [
     'BOX K3',
     [
       ['EAR MUFF', 'BAIK', 1],
-      ['HELM KESELAMATAN', 'BAIK', 1],
+      ['HELM SAFETY', 'BAIK', 1],
     ],
   ],
   [
@@ -253,10 +253,10 @@ export interface KotakK3EquipmentSummaryRow {
 
 const PDF_REKAP_ORDER: readonly string[] = [
   'MASKER RESPIRATOR',
-  'HELM KESELAMATAN',
+  'HELM SAFETY',
   'KAMPAK',
   'SENTER BESAR',
-  'SELIMUT API',
+  'FIRE BLANKET',
   'AXIAL FAN',
   'FLEXIBLE HOSE EXHAUST',
   'BREATHING APPARATUS SET',
@@ -270,7 +270,7 @@ const PDF_REKAP_ORDER: readonly string[] = [
   'BAJU TAHAN API ORANGE',
   'SARUNG TANGAN PEMADAM',
   'SEPATU BOOTH PEMADAM',
-  'BAJU KESELAMATAN K3',
+  'BAJU SAFETY K3',
   'APRON KULIT',
 ];
 

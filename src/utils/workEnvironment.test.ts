@@ -80,7 +80,7 @@ describe('Pengukuran Lingkungan Kerja (Jadwal Pelaksanaan: Rencana, Realisasi & 
     assert.equal(ergSummary.lowRiskCount, 2);
     assert.equal(ergSummary.interventionCount, 2);
     assert.equal(ergSummary.compliancePct, 50);
-    assert.ok(ergSummary.topMsdComplaints.some((m) => m.area === 'Punggung Bawah'));
+    assert.ok(ergSummary.topMsdComplaints.some((m) => m.area === 'Punggung Bawah (Low Back)'));
   });
 
   it('links plans to realizations and computes factor breakdowns across Fisik, Kimia, Biologi, and Ergonomi', () => {

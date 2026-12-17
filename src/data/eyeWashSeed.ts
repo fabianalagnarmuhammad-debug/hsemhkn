@@ -24,10 +24,10 @@ export function createInitialEyeWashSeed(): EyeWashUnit[] {
       equipmentType: 'Set Eye & Shower Emergency',
       lantai: 'BASEMENT',
       unitArea: 'TPS B3',
-      lokasiDetail: 'Basemen - TPS B3 (Set Pencuci Mata & Pancuran Darurat)',
+      lokasiDetail: 'Basement - TPS B3 (Set Eye & Shower Emergency)',
       pic: 'Dhea Rosana M.Y',
       year: 2026,
-      keterangan: 'Set Pencuci Mata dan Pancuran Darurat (1 Unit) — Perbarui Juni 2026',
+      keterangan: 'Set Eye and Shower Emergency (1 Unit) — Update Juni 2026',
       inspections: {
         Jun: {
           weeks: {
@@ -49,17 +49,17 @@ export function createInitialEyeWashSeed(): EyeWashUnit[] {
       equipmentType: 'Set Eye & Shower Emergency',
       lantai: 'BASEMENT',
       unitArea: 'Tangki Netralisir',
-      lokasiDetail: 'Basemen - Tangki Netralisir (Set Pencuci Mata & Pancuran Darurat)',
+      lokasiDetail: 'Basement - Tangki Netralisir (Set Eye & Shower Emergency)',
       pic: 'Dhea Rosana M.Y',
       year: 2026,
-      keterangan: 'Set Pencuci Mata dan Pancuran Darurat (1 Unit) — Perbarui Juni 2026',
+      keterangan: 'Set Eye and Shower Emergency (1 Unit) — Update Juni 2026',
       inspections: {
         Jun: {
           weeks: {
             M1: { tanggal: '2026-06-03', checks: buildWeekChecks(), inspectorName: 'Dhea Rosana M.Y' },
             M2: { tanggal: '2026-06-10', checks: buildWeekChecks(), inspectorName: 'Dhea Rosana M.Y' },
           },
-          saranRekomendasi: 'Tuas tarik darurat pancuran dan nozzle mata washer responsif, udara jernih.',
+          saranRekomendasi: 'Tuas tarik emergency shower dan nozzle eye washer responsif, air jernih.',
           kepalaUnitRuanganName: 'Dhea Rosana M.Y',
           unitHeadHseName: 'Dedi Handoko',
           updatedAt: '2026-06-10T08:35:00.000Z',
@@ -74,10 +74,10 @@ export function createInitialEyeWashSeed(): EyeWashUnit[] {
       equipmentType: 'Eye Wash',
       lantai: 'BASEMENT',
       unitArea: 'Gudang Farmasi',
-      lokasiDetail: 'Basement - Gudang Farmasi (Pencuci Mataer)',
+      lokasiDetail: 'Basement - Gudang Farmasi (Eye Washer)',
       pic: 'Dhea Rosana M.Y',
       year: 2026,
-      keterangan: 'Pencuci Mataer (1 Unit) — Update Juni 2026',
+      keterangan: 'Eye Washer (1 Unit) — Update Juni 2026',
       inspections: {
         Jun: {
           weeks: {
@@ -99,17 +99,17 @@ export function createInitialEyeWashSeed(): EyeWashUnit[] {
       equipmentType: 'Set Eye & Shower Emergency',
       lantai: 'LANTAI 3',
       unitArea: 'Laboratorium',
-      lokasiDetail: 'Lantai 3 - Laboratorium (Set Pencuci Mata & Pancuran Darurat)',
+      lokasiDetail: 'Lantai 3 - Laboratorium (Set Eye & Shower Emergency)',
       pic: 'Dhea Rosana M.Y',
       year: 2026,
-      keterangan: 'Set Pencuci Mata dan Pancuran Darurat (1 Unit) — Perbarui Juni 2026',
+      keterangan: 'Set Eye and Shower Emergency (1 Unit) — Update Juni 2026',
       inspections: {
         Jun: {
           weeks: {
             M1: { tanggal: '2026-06-04', checks: buildWeekChecks(), inspectorName: 'Dhea Rosana M.Y' },
             M2: { tanggal: '2026-06-11', checks: buildWeekChecks(), inspectorName: 'Dhea Rosana M.Y' },
           },
-          saranRekomendasi: 'Unit set pencuci mata dan darurat pancuran Laboratorium bersih & bebas hambatan.',
+          saranRekomendasi: 'Unit set eye wash dan emergency shower Laboratorium bersih & bebas hambatan.',
           kepalaUnitRuanganName: 'Kepala Unit Laboratorium',
           unitHeadHseName: 'Dedi Handoko',
           updatedAt: '2026-06-11T09:00:00.000Z',
@@ -124,10 +124,10 @@ export function createInitialEyeWashSeed(): EyeWashUnit[] {
       equipmentType: 'Eye Wash',
       lantai: 'LANTAI 6',
       unitArea: 'Kemoterapi',
-      lokasiDetail: 'Lantai 6 - Kemoterapi (Pencuci Mataer)',
+      lokasiDetail: 'Lantai 6 - Kemoterapi (Eye Washer)',
       pic: 'Dhea Rosana M.Y',
       year: 2026,
-      keterangan: 'Pencuci Mataer (1 Unit) — Update Juni 2026',
+      keterangan: 'Eye Washer (1 Unit) — Update Juni 2026',
       inspections: {
         Jun: {
           weeks: {
@@ -148,10 +148,10 @@ export function createInitialEyeWashSeed(): EyeWashUnit[] {
       equipmentType: 'Eye Wash',
       lantai: 'LANTAI 8',
       unitArea: 'LAF Farmasi',
-      lokasiDetail: 'Lantai 8 - LAF Farmasi (Pencuci Mataer)',
+      lokasiDetail: 'Lantai 8 - LAF Farmasi (Eye Washer)',
       pic: 'Dhea Rosana M.Y',
       year: 2026,
-      keterangan: 'Pencuci Mataer (1 Unit) — Update Juni 2026',
+      keterangan: 'Eye Washer (1 Unit) — Update Juni 2026',
       inspections: {
         Jun: {
           weeks: {

@@ -379,10 +379,10 @@ export function LiveWeatherCard({
                 disabled={refreshing}
                 title={
                   updatedWib
-                    ? `Perbarui cuaca waktu nyata (terakhir ${updatedWib})`
-                    : 'Perbarui cuaca waktu nyata'
+                    ? `Perbarui cuaca real-time (terakhir ${updatedWib})`
+                    : 'Perbarui cuaca real-time'
                 }
-                aria-label="Perbarui cuaca waktu nyata"
+                aria-label="Perbarui cuaca real-time"
                 className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-sky-100 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -491,8 +491,8 @@ export function LiveWeatherCard({
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
-              title="Perbarui cuaca waktu nyata sekarang"
-              aria-label="Perbarui cuaca waktu nyata sekarang"
+              title="Perbarui cuaca real-time sekarang"
+              aria-label="Perbarui cuaca real-time sekarang"
               className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-sky-100 hover:text-white transition-colors cursor-pointer shrink-0 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />

@@ -263,7 +263,7 @@ export function AparSpareSection({
           <div className="mt-1 flex items-baseline gap-3 font-mono tabular-nums">
             <span className="text-xl font-bold text-[#0054A6] dark:text-sky-400">
               {stats.powderUnits}
-              <span className="font-sans text-[11px] font-medium text-slate-500 ml-1">Serbuk</span>
+              <span className="font-sans text-[11px] font-medium text-slate-500 ml-1">Powder</span>
             </span>
             <span className="text-xl font-bold text-[#00A651] dark:text-emerald-400">
               {stats.co2Units}
@@ -409,7 +409,7 @@ export function AparSpareSection({
                           <button
                             type="button"
                             onClick={() => openEditModal(entry)}
-                            aria-label={`Ubah stok ${entry.jenis} ${entry.kapasitasKg} kg`}
+                            aria-label={`Edit stok ${entry.jenis} ${entry.kapasitasKg} kg`}
                             className="p-1.5 rounded-md text-slate-500 hover:text-[#0054A6] hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -452,7 +452,7 @@ export function AparSpareSection({
           <div className="w-full max-w-md bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
               <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                {modalMode === 'edit' ? 'Ubah Data APAR Cadangan' : 'Tambah Stok APAR Cadangan'}
+                {modalMode === 'edit' ? 'Edit Data APAR Cadangan' : 'Tambah Stok APAR Cadangan'}
               </h4>
               <button
                 type="button"
