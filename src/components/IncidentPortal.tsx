@@ -87,6 +87,7 @@ import {
   buildCountRecapSheet,
   buildRecapSheet,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
@@ -659,7 +660,7 @@ export function IncidentPortal({
   const activeMonthLabel =
     selectedMonth === 'SEMUA' ? 'Semua Bulan' : MONTH_LABELS[selectedMonth] ?? 'Semua Bulan';
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     const scoped = yearScopedIncidents;
     const stats = computeWorkAccident2026Stats(
       scoped,
@@ -770,7 +771,7 @@ export function IncidentPortal({
       yearLabel: isAllYears ? 'semua' : String(activeYearNum),
       preparedBy: user.name,
       sheets: incidentSheets,
-    });
+    }, format);
   };
 
   // Traffic-light KPI counts (scoped to selected year & month)

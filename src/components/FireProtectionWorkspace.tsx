@@ -3,6 +3,7 @@ import {
   buildCountRecapSheet,
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
@@ -798,7 +799,7 @@ export function FireProtectionWorkspace({
     ];
   };
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data - Proteksi Kebakaran',
       slug: 'proteksi-kebakaran',
@@ -816,10 +817,10 @@ export function FireProtectionWorkspace({
         buildFireRecapSheet(),
         buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter),
       ],
-    });
+    }, format);
   };
 
-  const handleExportSubbagian = async () => {
+  const handleExportSubbagian = async (format: ExportFormat) => {
     const base = { yearLabel: yearFilterLabel(yearFilter), preparedBy: user.name };
     if (pillar === 'fsra') {
       await downloadExportWorkbook({
@@ -828,15 +829,15 @@ export function FireProtectionWorkspace({
         slug: 'proteksi-kebakaran-fsra',
         yearLabel: String(fsraRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
         sheets: buildFsraSheetsForExport(),
-      });
+      }, format);
       return;
     }
     if (pillar === 'simulasi') {
-      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Simulasi Kebakaran & Evakuasi', slug: 'proteksi-kebakaran-simulasi', sheets: buildDrillSheets() });
+      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Simulasi Kebakaran & Evakuasi', slug: 'proteksi-kebakaran-simulasi', sheets: buildDrillSheets() }, format);
       return;
     }
     if (pillar === 'kotak_emergency') {
-      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter)] });
+      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter)] }, format);
       return;
     }
     if (pillar === 'aktif') {
@@ -845,7 +846,7 @@ export function FireProtectionWorkspace({
         : aktifTab === 'sumato' ? [objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[])]
         : aktifTab === 'mcfa' ? buildRecordSheets(yearScopedModuleRecords.filter((r) => /mcfa/i.test(`${r.subCategory} ${r.title}`)))
         : [...buildAparSheets(), buildMonthlyCorrectionSheet(['apar'], yearFilter)];
-      await downloadExportWorkbook({ ...base, title: `Export Subbagian - Proteksi Aktif (${aktifTab})`, slug: `proteksi-kebakaran-aktif-${aktifTab}`, sheets });
+      await downloadExportWorkbook({ ...base, title: `Export Subbagian - Proteksi Aktif (${aktifTab})`, slug: `proteksi-kebakaran-aktif-${aktifTab}`, sheets }, format);
       return;
     }
     if (pillar === 'uji_pemeliharaan') {
@@ -854,7 +855,7 @@ export function FireProtectionWorkspace({
         title: 'Export Subbagian - Uji Coba & Pemeliharaan',
         slug: 'proteksi-kebakaran-uji-pemeliharaan',
         sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter)],
-      });
+      }, format);
       return;
     }
     const keyword = pillar === 'pelatihan' ? /pelatihan|training/i : pillar === 'mkkg' ? /mkkg|sertifikat/i : /evakuasi|tangga|titik kumpul|pasif/i;
@@ -864,7 +865,7 @@ export function FireProtectionWorkspace({
       title: `Export Subbagian - ${label}`,
       slug: `proteksi-kebakaran-${pillar}`,
       sheets: buildRecordSheets(yearScopedModuleRecords.filter((r) => keyword.test(`${r.subCategory} ${r.title} ${r.reportTitle ?? ''}`))),
-    });
+    }, format);
   };
 
   const [pillar, setPillar] = useState<FirePillar>('fsra');
@@ -1779,7 +1780,7 @@ export function FireProtectionWorkspace({
 
           <YearSelect id="proteksi-kebakaran-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} label="Tahun Data:" />
           <ExportAllButton onExport={handleExportAllData} />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
           <button
             type="button"
             onClick={handleExportCurrent}

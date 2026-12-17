@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
 } from '../utils/exportAllData';
 import {
   buildYearOptions,
@@ -81,7 +82,7 @@ export function EnvReportWorkspace({
     () => filterRecordsByYear(moduleAllRecords, yearFilter),
     [moduleAllRecords, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data — Laporan Lingkungan (SIMPEL & SKL)',
       slug: 'laporan-lingkungan',
@@ -98,7 +99,7 @@ export function EnvReportWorkspace({
           name: 'SKL',
         },
       ],
-    });
+    }, format);
   };
 
   const isDark = theme === 'dark';

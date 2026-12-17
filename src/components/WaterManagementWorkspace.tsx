@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
 } from '../utils/exportAllData';
 import {
   buildYearOptions,
@@ -89,14 +90,14 @@ export function WaterManagementWorkspace({
     () => filterRecordsByYear(moduleAllRecords, yearFilter),
     [moduleAllRecords, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data — Pengelolaan Air & Air Limbah',
       slug: 'air-limbah',
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(yearScopedModuleRecords),
-    });
+    }, format);
   };
 
   const isDark = theme === 'dark';

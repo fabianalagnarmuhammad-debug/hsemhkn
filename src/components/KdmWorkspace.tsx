@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
 } from '../utils/exportAllData';
 import {
   buildYearOptions,
@@ -76,14 +77,14 @@ export function KdmWorkspace({
     () => filterRecordsByYear(moduleAllRecords, yearFilter),
     [moduleAllRecords, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data — Kawasan Dilarang Merokok (KDM)',
       slug: 'kawasan-dilarang-merokok',
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(yearScopedModuleRecords),
-    });
+    }, format);
   };
 
   const isDark = theme === 'dark';

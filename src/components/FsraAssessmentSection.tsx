@@ -61,6 +61,7 @@ import type { ThemeMode } from '../utils/theme';
 import {
   buildRecapSheet,
   downloadExportWorkbook,
+  type ExportFormat,
   type ExportSheetData,
 } from '../utils/exportAllData';
 import { buildYearOptions } from '../utils/yearOptions';
@@ -262,14 +263,14 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
       ];
     };
 
-    const handleExportAllData = async () => {
+    const handleExportAllData = async (format: ExportFormat) => {
       await downloadExportWorkbook({
         title: `Export Semua Data - Fire Safety Risk Assessment (FSRA) ${activeYear}`,
         slug: 'fsra',
         yearLabel: String(activeYear),
         preparedBy: user.name,
         sheets: buildFsraExportSheets(),
-      });
+      }, format);
     };
 
     const updateActiveWorkbook = (updater: (prev: FsraYearWorkbook) => FsraYearWorkbook) => {

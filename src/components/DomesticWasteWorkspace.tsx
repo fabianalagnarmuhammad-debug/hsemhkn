@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildCountRecapSheet,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
@@ -543,7 +544,7 @@ export function DomesticWasteWorkspace({
     return Array.from(set);
   }, [entries, defaultOfficer, customOfficers]);
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     const scoped = [...yearScopedEntries].sort((a, b) => a.date.localeCompare(b.date) || a.no - b.no);
     const entryRow = (e: DomesticWasteEntry) => ({
       no: e.no,
@@ -609,7 +610,7 @@ export function DomesticWasteWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets,
-    });
+    }, format);
   };
 
   const handleAddQuickOfficer = (target: 'sheet' | 'single') => {

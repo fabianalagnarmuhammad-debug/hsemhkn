@@ -67,6 +67,7 @@ import {
   buildCountRecapSheet,
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
@@ -258,7 +259,7 @@ export function EmergencyDisasterWorkspace({
     ];
   };
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data - Penanganan Kedaruratan Bencana',
       slug: 'kedaruratan-bencana',
@@ -270,10 +271,10 @@ export function EmergencyDisasterWorkspace({
         ...buildHvaSheetsForExport(),
         ...buildHsiSheetsForExport(),
       ],
-    });
+    }, format);
   };
 
-  const handleExportSubbagian = async () => {
+  const handleExportSubbagian = async (format: ExportFormat) => {
     if (activePillar === 'hva') {
       await downloadExportWorkbook({
         title: 'Export Subbagian - Hazard Vulnerability Assessment (HVA)',
@@ -281,7 +282,7 @@ export function EmergencyDisasterWorkspace({
         yearLabel: String(hvaRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
         preparedBy: user.name,
         sheets: buildHvaSheetsForExport(),
-      });
+      }, format);
       return;
     }
     if (activePillar === 'hsi') {
@@ -291,7 +292,7 @@ export function EmergencyDisasterWorkspace({
         yearLabel: String(hsiRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
         preparedBy: user.name,
         sheets: buildHsiSheetsForExport(),
-      });
+      }, format);
       return;
     }
     if (activePillar === 'evacuation_inventory') {
@@ -301,7 +302,7 @@ export function EmergencyDisasterWorkspace({
         yearLabel: 'semua',
         preparedBy: user.name,
         sheets: buildEvacuationSheets(),
-      });
+      }, format);
       return;
     }
     await downloadExportWorkbook({
@@ -310,7 +311,7 @@ export function EmergencyDisasterWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(yearScopedModuleRecords.filter(isDisasterDrillRecord)),
-    });
+    }, format);
   };
 
   const [activePillar, setActivePillar] = useState<DisasterPillar>('hva');
@@ -592,7 +593,7 @@ export function EmergencyDisasterWorkspace({
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <YearSelect id="kedaruratan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
           <ExportAllButton onExport={handleExportAllData} />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
           <button
             type="button"
             onClick={handleExportCurrent}

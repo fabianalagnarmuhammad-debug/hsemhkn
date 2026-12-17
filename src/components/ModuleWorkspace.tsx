@@ -27,7 +27,7 @@ import {
 import { MODULE_MAP } from '../data/flowchartCatalog';
 import type { HseRecord, ModuleId, RecordStatus, SessionUser } from '../types/hse';
 import { buildRecordsReport, type PrintableReportData } from '../utils/exportHelpers';
-import { buildRecordSheets, downloadExportWorkbook } from '../utils/exportAllData';
+import { buildRecordSheets, downloadExportWorkbook, type ExportFormat } from '../utils/exportAllData';
 import {
   buildYearOptions,
   recordYear,
@@ -190,7 +190,7 @@ export function ModuleWorkspace({
       `laporan-${moduleId}${yearFilter !== 'SEMUA' ? `-${yearFilter}` : ''}-${new Date().toISOString().slice(0, 10)}`
     );
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     const subflowLabels = Object.fromEntries(mod.subFlows.map((sf) => [sf.id, sf.label]));
     await downloadExportWorkbook({
       title: `Export Semua Data — ${mod.title}`,
@@ -198,7 +198,7 @@ export function ModuleWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(moduleRecords, { subflowLabels }),
-    });
+    }, format);
   };
 
   const buildSingleRecordReport = (rec: HseRecord) =>

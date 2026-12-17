@@ -3,6 +3,7 @@ import {
   buildCountRecapSheet,
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
 } from '../utils/exportAllData';
 import {
@@ -131,7 +132,7 @@ export function InventoryDataWorkspace({
     () => filterByYear(allEyeWashUnits, yearFilter, (u) => u.year),
     [allEyeWashUnits, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data — Inventaris Lingkungan (B3, Spill Kit, Eye Wash)',
       slug: 'inventaris-lingkungan',
@@ -167,9 +168,9 @@ export function InventoryDataWorkspace({
           ),
         },
       ],
-    });
+    }, format);
   };
-  const handleExportSubbagian = async () => {
+  const handleExportSubbagian = async (format: ExportFormat) => {
     const recordPredicates = {
       b3: ['Inventaris B3', isB3InventoryRecord],
       spill_kit: ['Spill Kit', isSpillKitInventoryRecord],
@@ -189,7 +190,7 @@ export function InventoryDataWorkspace({
             { label: 'Per Lantai', keyFn: (u) => u.lantai },
           ]),
         ],
-      });
+      }, format);
       return;
     }
     const [label, pred] = recordPredicates[activePillar];
@@ -199,7 +200,7 @@ export function InventoryDataWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(yearScopedModuleRecords.filter(pred)),
-    });
+    }, format);
   };
 
   const isDark = theme === 'dark';
@@ -499,7 +500,7 @@ export function InventoryDataWorkspace({
             <>
               <YearSelect id="inventaris-lingkungan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
               <ExportAllButton onExport={handleExportAllData} />
-              <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
+              <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
               <button
                 type="button"
                 onClick={handleQuickExport}

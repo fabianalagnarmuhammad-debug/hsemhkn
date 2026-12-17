@@ -1,0 +1,292 @@
+/**
+ * Penulis PDF untuk "Export Semua Data".
+ *
+ * Dataset yang sama dengan Excel (ExportWorkbookOptions) ditulis sebagai
+ * dokumen PDF terstruktur: kop dokumen, bagian Rekapitulasi, lalu tabel
+ * data per sheet/subbagian. Tabel lebar memakai orientasi landscape dan
+ * font kecil; header kolom berulang di setiap halaman lanjutan.
+ *
+ * Modul ini dimuat dinamis dari exportAllData.ts; jspdf masuk chunk
+ * vendor-pdf (lihat vite.config.ts) sehingga muat awal tetap ringan.
+ */
+import {
+  buildExportFileName,
+  cellToText,
+  documentSheets,
+  exportDocumentMeta,
+  triggerDownload,
+  type ExportSheetData,
+  type ExportWorkbookOptions,
+} from './exportAllData';
+
+const PAGE_W = 595.28; // A4 (pt)
+const PAGE_H = 841.89;
+const MARGIN = 36;
+const FOOTER_H = 22;
+
+const BLUE: [number, number, number] = [0, 84, 166];
+const BLUE_DARK: [number, number, number] = [0, 59, 115];
+const TEXT: [number, number, number] = [30, 41, 59];
+const MUTED: [number, number, number] = [71, 85, 105];
+const SUBTLE: [number, number, number] = [100, 116, 139];
+const ZEBRA: [number, number, number] = [244, 248, 252];
+const GRID: [number, number, number] = [203, 213, 225];
+
+/** Samakan karakter di luar WinAnsi agar font standar jsPDF tampil benar. */
+function pdfText(value: string): string {
+  return value
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, '-')
+    .replace(/•/g, '-')
+    .replace(/…/g, '...')
+    .replace(/→/g, '>')
+    .replace(/←/g, '<')
+    .replace(/✓/g, 'v')
+    .replace(/✗/g, 'x')
+    .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '?');
+}
+
+function fontSizeFor(colCount: number): number {
+  if (colCount <= 6) return 8.5;
+  if (colCount <= 10) return 8;
+  if (colCount <= 16) return 7;
+  return 6.5;
+}
+
+/** Lebar kolom (pt) proporsional terhadap isi, diskalakan ke lebar halaman. */
+function columnWidths(sheet: ExportSheetData, available: number): number[] {
+  const colCount = Math.max(sheet.headers.length, 1);
+  const sample = sheet.rows.slice(0, 200);
+  const weights = Array.from({ length: colCount }, (_, i) => {
+    const explicit = sheet.columnWidths?.[i];
+    if (explicit) return explicit;
+    const headerLen = String(sheet.headers[i] ?? '').length;
+    const maxCellLen = sample.reduce((max, row) => {
+      const longest = cellToText(row[i])
+        .split('\n')
+        .reduce((m, s) => Math.max(m, s.length), 0);
+      return Math.max(max, Math.min(longest, 42));
+    }, 0);
+    return Math.max(10, Math.min(46, Math.max(headerLen + 4, maxCellLen + 3)));
+  });
+  const total = weights.reduce((s, w) => s + w, 0);
+  const minW = 22;
+  const widths = weights.map((w) => Math.max(minW, (w / total) * available));
+  const sum = widths.reduce((s, w) => s + w, 0);
+  const scale = available / sum;
+  return widths.map((w) => w * scale);
+}
+
+export async function buildExportPdfBlob(
+  options: ExportWorkbookOptions
+): Promise<Blob> {
+  const { jsPDF } = await import('jspdf');
+  const meta = exportDocumentMeta(options);
+  const sheets = documentSheets(options);
+
+  const orientationOf = (sheet: ExportSheetData) =>
+    sheet.headers.length > 7 ? 'landscape' : 'portrait';
+  const doc = new jsPDF({
+    orientation: orientationOf(sheets[0]),
+    unit: 'pt',
+    format: 'a4',
+    compress: true,
+  });
+  doc.setProperties({
+    title: pdfText(options.title),
+    creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',
+  });
+
+  const pageDims = () => {
+    const landscape = doc.internal.pageSize.getWidth() > doc.internal.pageSize.getHeight();
+    return {
+      w: landscape ? PAGE_H : PAGE_W,
+      h: landscape ? PAGE_W : PAGE_H,
+    };
+  };
+
+  const drawFooter = () => {
+    const { w, h } = pageDims();
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...SUBTLE);
+    doc.text(pdfText(options.title), MARGIN, h - 12, { maxWidth: w - MARGIN * 2 - 90 });
+    doc.text(`Halaman ${doc.getCurrentPageInfo().pageNumber} dari {total_pages}`, w - MARGIN, h - 12, {
+      align: 'right',
+    });
+  };
+
+  let firstPage = true;
+  const newSheetPage = (sheet: ExportSheetData) => {
+    if (!firstPage) {
+      doc.addPage('a4', orientationOf(sheet));
+    }
+    firstPage = false;
+  };
+
+  for (const [sheetIdx, sheet] of sheets.entries()) {
+    newSheetPage(sheet);
+    const { w, h } = pageDims();
+    const available = w - MARGIN * 2;
+    const bottomLimit = h - MARGIN - FOOTER_H;
+    let y = MARGIN;
+
+    if (sheetIdx === 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...BLUE);
+      doc.text(pdfText(meta.brandLine), MARGIN, y, { maxWidth: available });
+      y += 16;
+      doc.setFontSize(14);
+      doc.setTextColor(...BLUE_DARK);
+      const titleLines = doc.splitTextToSize(pdfText(options.title), available) as string[];
+      doc.text(titleLines, MARGIN, y);
+      y += titleLines.length * 16 + 2;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...MUTED);
+      const metaLine = `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`;
+      const metaLines = doc.splitTextToSize(pdfText(metaLine), available) as string[];
+      doc.text(metaLines, MARGIN, y);
+      y += metaLines.length * 11 + 4;
+      doc.setDrawColor(...BLUE);
+      doc.setLineWidth(1.2);
+      doc.line(MARGIN, y, w - MARGIN, y);
+      y += 14;
+    }
+
+    // Judul bagian (sheet)
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11.5);
+    doc.setTextColor(...BLUE_DARK);
+    const headingLines = doc.splitTextToSize(
+      pdfText(`${sheet.name} (${sheet.rows.length} baris)`),
+      available
+    ) as string[];
+    doc.text(headingLines, MARGIN, y);
+    y += headingLines.length * 14 + 2;
+
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...SUBTLE);
+    const noteLines = doc.splitTextToSize(
+      pdfText(sheet.note ?? meta.defaultNote),
+      available
+    ) as string[];
+    doc.text(noteLines, MARGIN, y);
+    y += noteLines.length * 9.5 + 6;
+
+    if (sheet.rows.length === 0) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(9);
+      doc.setTextColor(...SUBTLE);
+      doc.text('Tidak ada data pada periode ini.', MARGIN, y + 4);
+      drawFooter();
+      continue;
+    }
+
+    const colCount = Math.max(sheet.headers.length, 1);
+    const widths = columnWidths(sheet, available);
+    const fontSize = fontSizeFor(colCount);
+    const lineH = fontSize * 1.28;
+    const padX = 3;
+    const padY = 2.5;
+
+    const wrapCell = (value: string, colIdx: number): string[] =>
+      doc.splitTextToSize(pdfText(value), Math.max(widths[colIdx] - padX * 2, 8)) as string[];
+
+    const drawHeader = (top: number): number => {
+      const headerLines = sheet.headers.map((header, i) => wrapCell(header, i));
+      const lines = Math.max(...headerLines.map((l) => l.length), 1);
+      const height = lines * lineH + padY * 2;
+      doc.setFillColor(...BLUE);
+      doc.rect(MARGIN, top, available, height, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(fontSize);
+      doc.setTextColor(255, 255, 255);
+      let x = MARGIN;
+      headerLines.forEach((linesForCol, i) => {
+        doc.text(linesForCol, x + widths[i] / 2, top + padY + fontSize, {
+          align: 'center',
+        });
+        x += widths[i];
+      });
+      doc.setDrawColor(...GRID);
+      doc.setLineWidth(0.4);
+      doc.rect(MARGIN, top, available, height, 'S');
+      return height;
+    };
+
+    let headerH = drawHeader(y);
+    y += headerH;
+
+    const startNewPage = () => {
+      drawFooter();
+      doc.addPage('a4', orientationOf(sheet));
+      y = MARGIN;
+      headerH = drawHeader(y);
+      y += headerH;
+    };
+
+    sheet.rows.forEach((row, rowIdx) => {
+      const cellLines = Array.from({ length: colCount }, (_, i) =>
+        wrapCell(cellToText(row[i]), i)
+      );
+      const totalLines = Math.max(...cellLines.map((l) => l.length), 1);
+      let drawn = 0;
+      let firstChunk = true;
+      while (drawn < totalLines) {
+        const remainingLines = totalLines - drawn;
+        const spaceLeft = bottomLimit - y;
+        const fitLines = Math.floor((spaceLeft - padY * 2) / lineH);
+        if (fitLines < 1) {
+          startNewPage();
+          continue;
+        }
+        const take = Math.min(remainingLines, fitLines);
+        const chunkH = take * lineH + padY * 2;
+        if (rowIdx % 2 === 1 && firstChunk) {
+          doc.setFillColor(...ZEBRA);
+          doc.rect(MARGIN, y, available, chunkH, 'F');
+        }
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(fontSize);
+        doc.setTextColor(...TEXT);
+        let x = MARGIN;
+        cellLines.forEach((linesForCol, i) => {
+          const slice = linesForCol.slice(drawn, drawn + take);
+          if (slice.length > 0) {
+            doc.text(slice, x + padX, y + padY + fontSize);
+          }
+          x += widths[i];
+        });
+        doc.setDrawColor(...GRID);
+        doc.setLineWidth(0.4);
+        doc.line(MARGIN, y + chunkH, w - MARGIN, y + chunkH);
+        // Garis vertikal antar kolom
+        let vx = MARGIN;
+        for (let i = 0; i < colCount - 1; i += 1) {
+          vx += widths[i];
+          doc.line(vx, y, vx, y + chunkH);
+        }
+        y += chunkH;
+        drawn += take;
+        firstChunk = false;
+        if (drawn < totalLines) startNewPage();
+      }
+    });
+
+    drawFooter();
+  }
+
+  doc.putTotalPages('{total_pages}');
+  return doc.output('blob');
+}
+
+export async function downloadExportPdf(
+  options: ExportWorkbookOptions
+): Promise<void> {
+  const blob = await buildExportPdfBlob(options);
+  triggerDownload(blob, buildExportFileName(options.slug, options.yearLabel, 'pdf'));
+}

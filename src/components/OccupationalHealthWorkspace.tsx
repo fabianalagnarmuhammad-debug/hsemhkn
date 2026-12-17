@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
 } from '../utils/exportAllData';
 import {
   buildYearOptions,
@@ -75,7 +76,7 @@ export function OccupationalHealthWorkspace({
     () => filterRecordsByYear(moduleAllRecords, yearFilter),
     [moduleAllRecords, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data — Kesehatan Kerja',
       slug: 'kesehatan-kerja',
@@ -95,9 +96,9 @@ export function OccupationalHealthWorkspace({
             name: label,
           })),
       ],
-    });
+    }, format);
   };
-  const handleExportSubbagian = async () => {
+  const handleExportSubbagian = async (format: ExportFormat) => {
     const pillarMap = {
       infection_exposure: ['Paparan Infeksi Staf', isStaffInfectionExposureRecord],
       staff_mcu: ['MCU Staf', isStaffMcuRecord],
@@ -110,7 +111,7 @@ export function OccupationalHealthWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(yearScopedModuleRecords.filter(pred)),
-    });
+    }, format);
   };
 
   const [activePillar, setActivePillar] = useState<HealthPillar>('infection_exposure');
@@ -202,7 +203,7 @@ export function OccupationalHealthWorkspace({
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <YearSelect id="kesehatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
           <ExportAllButton onExport={handleExportAllData} />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
           <button
             type="button"
             onClick={handleExportCurrent}
