@@ -42,10 +42,10 @@ const PERIOD_MODES: Array<{
   label: string;
   sublabel: string;
 }> = [
-  { id: 'monthly', label: 'Per Bulan', sublabel: '1 Sheet Bulanan' },
-  { id: 'quarterly', label: 'Per 3 Bulan', sublabel: 'Triwulan (3 Sheet)' },
-  { id: 'semiannual', label: 'Per 6 Bulan', sublabel: 'Semester (6 Sheet)' },
-  { id: 'yearly', label: 'Per Tahun', sublabel: 'Tahunan (12 Sheet)' },
+  { id: 'monthly', label: 'Per Bulan', sublabel: '1 Lembar Bulanan' },
+  { id: 'quarterly', label: 'Per 3 Bulan', sublabel: 'Triwulan (3 Lembar)' },
+  { id: 'semiannual', label: 'Per 6 Bulan', sublabel: 'Semester (6 Lembar)' },
+  { id: 'yearly', label: 'Per Tahun', sublabel: 'Tahunan (12 Lembar)' },
 ];
 
 const QUARTERS: Array<{ id: 1 | 2 | 3 | 4; label: string; months: string }> = [
@@ -167,10 +167,10 @@ export function B3WasteExportModal({
         includeSummarySheet: selection.mode !== 'monthly' && includeSummarySheet,
       });
       onExportSuccess?.(
-        `Berhasil mengekspor ${result.fileName} (${result.sheetCount} sheet, ${result.exportedRows} baris data B3).`
+        `Berhasil mengekspor ${result.fileName} (${result.sheetCount} lembar, ${result.exportedRows} baris data B3).`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat file Excel Logbook B3.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat berkas Excel buku catatan B3.');
     } finally {
       setExportingType(null);
     }
@@ -186,9 +186,9 @@ export function B3WasteExportModal({
         `LOGBOOK_NERACA_LIMBAH_B3_MHKN_${activeSlot.slot.periodLabel.replace(/\s+/g, '_')}`,
         8
       );
-      onExportSuccess?.(`Berhasil mengunduh PDF sheet ${activeSlot.slot.sheetName}.`);
+      onExportSuccess?.(`Berhasil mengunduh PDF lembar ${activeSlot.slot.sheetName}.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat PDF Logbook B3.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat PDF Buku Catatan B3.');
     } finally {
       setExportingType(null);
     }
@@ -224,7 +224,7 @@ export function B3WasteExportModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog export"
+            aria-label="Tutup dialog ekspor"
             className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -443,7 +443,7 @@ export function B3WasteExportModal({
                   onChange={(e) => setIncludeSummarySheet(e.target.checked)}
                   className="rounded border-slate-300 text-[#0054A6] focus:ring-[#0054A6]"
                 />
-                <span>Sertakan sheet REKAP NERACA B3</span>
+                <span>Sertakan lembar REKAP NERACA B3</span>
               </label>
             )}
           </div>
@@ -526,7 +526,7 @@ export function B3WasteExportModal({
               ) : (
                 <FileDown className="w-4 h-4" />
               )}
-              <span>Download PDF (Sheet Aktif)</span>
+              <span>Unduh PDF (Lembar Aktif)</span>
             </button>
 
             <button
@@ -543,7 +543,7 @@ export function B3WasteExportModal({
               <span>
                 {exportingType === 'excel'
                   ? 'Menyusun Excel...'
-                  : `Download Excel (.xlsx) — ${periodDesc.shortLabel}`}
+                  : `Unduh Excel (.xlsx) — ${periodDesc.shortLabel}`}
               </span>
             </button>
           </div>

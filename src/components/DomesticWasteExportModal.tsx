@@ -44,10 +44,10 @@ const PERIOD_MODES: Array<{
   label: string;
   sublabel: string;
 }> = [
-  { id: 'monthly', label: 'Per Bulan', sublabel: '1 Sheet Bulanan' },
-  { id: 'quarterly', label: 'Per 3 Bulan', sublabel: 'Triwulan (3 Sheet)' },
-  { id: 'semiannual', label: 'Per 6 Bulan', sublabel: 'Semester (6 Sheet)' },
-  { id: 'yearly', label: 'Per Tahun', sublabel: 'Tahunan (12 Sheet)' },
+  { id: 'monthly', label: 'Per Bulan', sublabel: '1 Lembar Bulanan' },
+  { id: 'quarterly', label: 'Per 3 Bulan', sublabel: 'Triwulan (3 Lembar)' },
+  { id: 'semiannual', label: 'Per 6 Bulan', sublabel: 'Semester (6 Lembar)' },
+  { id: 'yearly', label: 'Per Tahun', sublabel: 'Tahunan (12 Lembar)' },
 ];
 
 const QUARTERS: Array<{ id: 1 | 2 | 3 | 4; label: string; months: string }> = [
@@ -190,12 +190,12 @@ export function DomesticWasteExportModal({
         customLogoUrl: resolvedLogoUrl,
       });
       onExportSuccess?.(
-        `Berhasil mengunduh ${res.filename} (${res.sheetCount} sheet, ${res.rowCount} baris data tercatat).`
+        `Berhasil mengunduh ${res.filename} (${res.sheetCount} lembar, ${res.rowCount} baris data tercatat).`
       );
       onClose();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Gagal membuat file Excel Log Book TPS.'
+        err instanceof Error ? err.message : 'Gagal membuat berkas Excel Buku Catatan TPS.'
       );
     } finally {
       setExportingType(null);
@@ -217,11 +217,11 @@ export function DomesticWasteExportModal({
         14
       );
       onExportSuccess?.(
-        `Berhasil mengunduh PDF format resmi untuk sheet ${activeSlotObj.slot.sheetName}.`
+        `Berhasil mengunduh PDF format resmi untuk lembar ${activeSlotObj.slot.sheetName}.`
       );
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Gagal membuat file PDF Log Book TPS.'
+        err instanceof Error ? err.message : 'Gagal membuat berkas PDF Buku Catatan TPS.'
       );
     } finally {
       setExportingType(null);
@@ -258,7 +258,7 @@ export function DomesticWasteExportModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog export"
+            aria-label="Tutup dialog ekspor"
             className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -490,7 +490,7 @@ export function DomesticWasteExportModal({
                     onChange={(e) => setIncludeSummarySheet(e.target.checked)}
                     className="w-3.5 h-3.5 rounded border-slate-300 text-[#00A651] focus:ring-[#00A651]"
                   />
-                  <span>Tambah sheet REKAP gabungan periode</span>
+                  <span>Tambah lembar REKAP gabungan periode</span>
                 </label>
               )}
             </div>
@@ -579,7 +579,7 @@ export function DomesticWasteExportModal({
               ) : (
                 <FileDown className="w-4 h-4" />
               )}
-              <span>{exportingType === 'pdf' ? 'Menyiapkan PDF...' : 'Download PDF'}</span>
+              <span>{exportingType === 'pdf' ? 'Menyiapkan PDF...' : 'Unduh PDF'}</span>
             </button>
             <button
               type="button"
@@ -595,7 +595,7 @@ export function DomesticWasteExportModal({
               <span>
                 {exportingType === 'excel'
                   ? 'Menyiapkan Excel...'
-                  : 'Download Excel (.xlsx)'}
+                  : 'Unduh Excel (.xlsx)'}
               </span>
             </button>
           </div>

@@ -86,7 +86,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       });
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Gagal membuat file Excel (.xlsx).'
+        err instanceof Error ? err.message : 'Gagal membuat berkas Excel (.xlsx).'
       );
     } finally {
       setExportingFormat(null);
@@ -103,7 +103,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       });
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Gagal membuat file Word (.docx).'
+        err instanceof Error ? err.message : 'Gagal membuat berkas Word (.docx).'
       );
     } finally {
       setExportingFormat(null);
@@ -122,7 +122,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       );
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Gagal membuat file PDF. Coba ulangi beberapa saat lagi.'
+        err instanceof Error ? err.message : 'Gagal membuat berkas PDF. Coba ulangi beberapa saat lagi.'
       );
     } finally {
       setExportingFormat(null);
@@ -220,7 +220,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
               />
             </div>
             <div className="md:col-span-5">
-              <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Template Dokumen</p>
+              <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Templat Dokumen</p>
               <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800">
                 {(
                   [
@@ -301,11 +301,11 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
               <table
                 className={`w-full text-left border-collapse border border-slate-400 ${
                   finalReport.headers.length >= 11
-                    ? 'min-w-[1380px] print:min-w-0 text-[10.5px]'
+                    ? 'min-w-[1380px] cetak:min-w-0 teks-[10.5px]'
                     : finalReport.headers.length >= 9
-                      ? 'min-w-[1160px] print:min-w-0 text-[10.5px]'
+                      ? 'min-w-[1160px] cetak:min-w-0 teks-[10.5px]'
                       : finalReport.headers.length >= 6
-                        ? 'min-w-[920px] print:min-w-0 text-[11px]'
+                        ? 'min-w-[920px] cetak:min-w-0 teks-[11px]'
                         : 'text-[11px]'
                 }`}
               >
