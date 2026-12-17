@@ -661,7 +661,11 @@ export function IncidentPortal({
 
   const handleExportAllData = async () => {
     const scoped = yearScopedIncidents;
-    const stats = computeWorkAccident2026Stats(scoped, undefined, activeYearNum);
+    const stats = computeWorkAccident2026Stats(
+      scoped,
+      readWorkAccidentWorkers(activeYearNum),
+      activeYearNum
+    );
     const incidentSheets: ExportSheetData[] = [
       objectsToSheet(
         'Data Insiden',
