@@ -189,8 +189,8 @@ export const PcraEvaluationSection = forwardRef<PcraEvaluationHandle, PcraEvalua
         await onCreateRecord({
           moduleId: 'k3_konstruksi_renovasi',
           subCategory: PCRA_EVALUATION_SUBCATEGORY,
-          title: `Daftar Periksa Penilaian Risiko PCRA — ${projectName.trim()}`,
-          reportTitle: `Formulir Penilaian Daftar Periksa Risiko PCRA ${projectName.trim()}`,
+          title: `Checklist Penilaian Risiko PCRA — ${projectName.trim()}`,
+          reportTitle: `Formulir Penilaian Checklist Risiko PCRA ${projectName.trim()}`,
           location,
           date,
           status: user.role === 'ADMIN' ? 'Sesuai' : 'Menunggu Verifikasi',
@@ -236,7 +236,7 @@ export const PcraEvaluationSection = forwardRef<PcraEvaluationHandle, PcraEvalua
         await onVerifyRecord(
           inspectRecord.id,
           status,
-          verifyNote.trim() || `Verifikasi Daftar Periksa Penilaian PCRA oleh ${user.name}`
+          verifyNote.trim() || `Verifikasi Checklist Penilaian PCRA oleh ${user.name}`
         );
         setInspectRecord(null);
         setVerifyNote('');
@@ -332,7 +332,7 @@ export const PcraEvaluationSection = forwardRef<PcraEvaluationHandle, PcraEvalua
                 <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <th className="py-2.5 px-3">Kode & Ref PCRA</th>
                   <th className="py-2.5 px-3">Proyek & Lokasi</th>
-                  <th className="py-2.5 px-3">Hasil Daftar Periksa (24 Item)</th>
+                  <th className="py-2.5 px-3">Hasil Checklist (24 Item)</th>
                   <th className="py-2.5 px-3">Indeks & Kelas Risiko</th>
                   <th className="py-2.5 px-3">Status & Penilai</th>
                   <th className="py-2.5 px-3 text-right">Aksi</th>
@@ -620,7 +620,7 @@ export const PcraEvaluationSection = forwardRef<PcraEvaluationHandle, PcraEvalua
                     disabled={submitting}
                     className="h-9 px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold disabled:opacity-50"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Daftar Periksa Penilaian'}
+                    {submitting ? 'Menyimpan...' : 'Simpan Checklist Penilaian'}
                   </button>
                 </div>
               </form>

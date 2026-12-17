@@ -311,7 +311,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
             <Siren className="w-4 h-4 shrink-0" />
-            <span>Pelaksanaan Simulasi Wabah &amp; Kedaruratan Bencana (Latihan Penanggulangan Bencana Archive)</span>
+            <span>Pelaksanaan Simulasi Wabah &amp; Kedaruratan Bencana (Disaster Drill Archive)</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -325,7 +325,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
               }`}
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>Ekspor Rekap Simulasi</span>
+              <span>Export Rekap Simulasi</span>
             </button>
             {isAdmin && (
               <button
@@ -397,7 +397,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari skenario wabah, Kode Hijau/Yellow, lokasi..."
+              placeholder="Cari skenario wabah, Code Green/Yellow, lokasi..."
               className={`w-full h-9 pl-9 pr-3 rounded-lg border text-xs outline-none ${inputSurface}`}
             />
           </div>
@@ -536,7 +536,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                               onClick={() =>
                                 onOpenPrintReport(buildSingleDisasterDrillReport(rec, user.name))
                               }
-                              aria-label={`Ekspor laporan simulasi ${rec.code}`}
+                              aria-label={`Export laporan simulasi ${rec.code}`}
                               className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
                                 isDark
                                   ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
@@ -712,7 +712,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                   <div className="flex flex-wrap items-center gap-2.5">
                     <label className="h-9 px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Pilih Berkas Dokumen</span>
+                      <span>Pilih File Dokumen</span>
                       <input
                         type="file"
                         accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
@@ -836,7 +836,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                     rows={2}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Contoh: Waktu evakuasi sesuai target; rekomendasi penambahan rambu jalur isolasi dan pengarahan shift malam."
+                    placeholder="Contoh: Waktu evakuasi sesuai target; rekomendasi penambahan rambu jalur isolasi dan briefing shift malam."
                     className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                   />
                 </div>
@@ -1004,7 +1004,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                         className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <FileDown className="w-3.5 h-3.5" />
-                        <span>Ekspor Laporan</span>
+                        <span>Export Laporan</span>
                       </button>
 
                       <div className="flex items-center gap-2">

@@ -675,7 +675,7 @@ export function computeChecklistInspectionProgress(input: {
   const items: ChecklistInspectionProgressItem[] = [
     {
       id: 'apar',
-      label: 'Daftar Periksa APAR',
+      label: 'Ceklis APAR',
       category: 'K3 Kebakaran',
       inspected: aparInspected,
       total: aparUnits.length,
@@ -686,7 +686,7 @@ export function computeChecklistInspectionProgress(input: {
     },
     {
       id: 'hydrant',
-      label: 'Daftar Periksa Hidran',
+      label: 'Ceklis Hydrant',
       category: 'K3 Kebakaran',
       inspected: hydrantInspected,
       total: hydrantUnits.length,
@@ -697,7 +697,7 @@ export function computeChecklistInspectionProgress(input: {
     },
     {
       id: 'kotak_k3',
-      label: 'Daftar Periksa Kotak Darurat',
+      label: 'Ceklis Kotak Emergency',
       category: 'K3 Kebakaran',
       inspected: kk3.inspectedCount,
       total: kk3.total,
@@ -708,7 +708,7 @@ export function computeChecklistInspectionProgress(input: {
     },
     {
       id: 'kotak_p3k',
-      label: 'Daftar Periksa Kotak P3K Tipe A',
+      label: 'Ceklis Kotak P3K Type A',
       category: 'Keselamatan Kerja',
       inspected: p3k.inspectedCount,
       total: p3k.total,
@@ -719,7 +719,7 @@ export function computeChecklistInspectionProgress(input: {
     },
     {
       id: 'eye_wash',
-      label: 'Daftar Periksa Pencuci Mata & Pancuran Badan',
+      label: 'Ceklis Eye Wash & Body Washer',
       category: 'Pengelolaan B3 & Fasilitas',
       inspected: ew.inspectedCount,
       total: ew.total,
@@ -730,7 +730,7 @@ export function computeChecklistInspectionProgress(input: {
     },
     {
       id: 'spill_kit',
-      label: 'Daftar Periksa Kit Penanganan Tumpahan B3',
+      label: 'Ceklis Spill Kit B3',
       category: 'Pengelolaan B3 & Fasilitas',
       inspected: spillKitInspected,
       total: spillKitRecords.length,

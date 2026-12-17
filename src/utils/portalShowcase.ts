@@ -115,7 +115,7 @@ export function buildDynamicPortalShowcase(
   const envTitle = envBranch?.sidebarLabel || envBranch?.label || 'Lingkungan';
 
   return {
-    eyebrow: 'Keselamatan, Kesehatan Kerja, dan Lingkungan · Mayapada Hospital Kuningan',
+    eyebrow: 'Health Safety Environment · Mayapada Hospital Kuningan',
     headline: `Pengelolaan ${k3Title} dan ${envTitle}`,
     pillars: [
       {

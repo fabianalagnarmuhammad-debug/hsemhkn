@@ -139,7 +139,7 @@ export function RecordFormModal({
       return;
     }
     if (file.type && !ALLOWED_ATTACHMENT_TYPES.has(file.type)) {
-      setError('Format berkas yang didukung: PDF, PNG, JPG, WebP, DOCX, XLSX, atau CSV.');
+      setError('Format file yang didukung: PDF, PNG, JPG, WebP, DOCX, XLSX, atau CSV.');
       return;
     }
     const reader = new FileReader();
@@ -358,7 +358,7 @@ export function RecordFormModal({
                 className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
               >
                 <option value="Sesuai">Sesuai</option>
-                <option value="Selesai">Selesai / Ter-kirim</option>
+                <option value="Selesai">Selesai / Ter-submit</option>
                 <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
                 <option value="Dalam Proses">Dalam Proses</option>
                 <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
@@ -397,7 +397,7 @@ export function RecordFormModal({
               </div>
               <label className="min-h-[36px] px-3 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                 <FileUp className="w-3.5 h-3.5" />
-                <span>Pilih Berkas</span>
+                <span>Pilih File</span>
                 <input
                   type="file"
                   accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.webp"
@@ -482,7 +482,7 @@ export function RecordFormModal({
               {mod.isP2K3Reminder && !isKomiteK3 && (
                 <div>
                   <label htmlFor="rec-due" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                    Batas Waktu Pengiriman (Pengingat)
+                    Batas Waktu Submit (Reminder)
                   </label>
                   <input
                     id="rec-due"
@@ -514,7 +514,7 @@ export function RecordFormModal({
 
           {checklist.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Daftar Periksa Verifikasi Lapangan</p>
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Checklist Verifikasi Lapangan</p>
               {checklist.map((item) => (
                 <label
                   key={item.id}

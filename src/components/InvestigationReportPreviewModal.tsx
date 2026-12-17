@@ -121,7 +121,7 @@ export function InvestigationReportPreviewModal({
     try {
       await downloadPdfFromPreviewElement(sheetRef.current, reportData.filenameBase, 6);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Gagal membuat berkas PDF.');
+      setExportError(err instanceof Error ? err.message : 'Gagal membuat file PDF.');
     } finally {
       setExportingFormat(null);
     }
@@ -134,7 +134,7 @@ export function InvestigationReportPreviewModal({
       const pngLogo = await resolvePngLogoDataUrl(resolvedLogoUrl);
       await downloadInvestigationWordDocx(incident, pngLogo, reportData.filenameBase);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Gagal membuat berkas Word (.docx).');
+      setExportError(err instanceof Error ? err.message : 'Gagal membuat file Word (.docx).');
     } finally {
       setExportingFormat(null);
     }
@@ -151,7 +151,7 @@ export function InvestigationReportPreviewModal({
         totalRowCount: reportData.rows.length,
       });
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Gagal membuat berkas Excel (.xlsx).');
+      setExportError(err instanceof Error ? err.message : 'Gagal membuat file Excel (.xlsx).');
     } finally {
       setExportingFormat(null);
     }

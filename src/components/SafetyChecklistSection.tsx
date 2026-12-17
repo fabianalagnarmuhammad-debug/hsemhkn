@@ -97,7 +97,7 @@ interface ModeMetadata {
 
 const MODE_CONFIG: Record<SafetyChecklistMode, ModeMetadata> = {
   ronde_fasilitas: {
-    title: 'Ronde Fasilitas — Daftar Periksa Inspeksi Keselamatan',
+    title: 'Ronde Fasilitas — Checklist Inspeksi Keselamatan',
     shortTitle: 'Ronde Fasilitas',
     subtitle:
       'Patroli dan inspeksi rutin kondisi fasilitas fisik rumah sakit (lantai, pencahayaan, handrail, panel listrik, gas medis, jalur evakuasi, dan housekeeping).',
@@ -123,13 +123,13 @@ const MODE_CONFIG: Record<SafetyChecklistMode, ModeMetadata> = {
     defaultLocation: 'Area Tenant & Kafetaria Lower Ground',
   },
   kotak_p3k: {
-    title: 'Daftar Periksa Kotak P3K — Inventaris, Kelengkapan & Kedaluwarsa',
-    shortTitle: 'Daftar Periksa Kotak P3K',
+    title: 'Checklist Kotak P3K — Inventaris, Kelengkapan & Kedaluwarsa',
+    shortTitle: 'Checklist Kotak P3K',
     subtitle:
       'Inventarisasi dan inspeksi berkala kelengkapan isi Kotak P3K sesuai Permenaker No. 15/2008 serta pemantauan masa kedaluwarsa obat/alkes di setiap unit.',
     subCategory: KOTAK_P3K_SUBCATEGORY,
-    slug: 'daftar periksa-kotak-p3k',
-    ctaLabel: 'Input Daftar Periksa P3K',
+    slug: 'checklist-kotak-p3k',
+    ctaLabel: 'Input Checklist P3K',
     template: KOTAK_P3K_ITEMS,
     subjectLabel: 'Kode Box & Penanggung Jawab Unit',
     subjectPlaceholder: 'Contoh: MHKN-P3K-03 · PJ: Koordinator Unit IGD',
@@ -238,7 +238,7 @@ export const SafetyChecklistSection = forwardRef<
   const handleAttachmentChange = (file?: File) => {
     if (!file) return;
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setFormError('Ukuran berkas lampiran maksimal 4 MB.');
+      setFormError('Ukuran file lampiran maksimal 4 MB.');
       return;
     }
     const reader = new FileReader();
@@ -276,7 +276,7 @@ export const SafetyChecklistSection = forwardRef<
       const computedTitle =
         title.trim() ||
         (mode === 'kotak_p3k'
-          ? `Daftar Periksa Kotak P3K ${location.trim()}`
+          ? `Checklist Kotak P3K ${location.trim()}`
           : mode === 'inspeksi_tenant'
             ? `Inspeksi Tenant — ${subjectInfo.trim() || location.trim()}`
             : `Ronde Fasilitas Keselamatan — ${location.trim()}`);
@@ -309,7 +309,7 @@ export const SafetyChecklistSection = forwardRef<
       });
       setFormOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan lembar daftar periksa.');
+      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan lembar checklist.');
     } finally {
       setSubmitting(false);
     }
@@ -405,7 +405,7 @@ export const SafetyChecklistSection = forwardRef<
             }`}
           >
             <FileDown className="w-3.5 h-3.5" />
-            <span>Ekspor Rekap</span>
+            <span>Export Rekap</span>
           </button>
           <button
             type="button"
@@ -433,7 +433,7 @@ export const SafetyChecklistSection = forwardRef<
         </div>
 
         <div className={`rounded-xl border p-4 ${cardSurface}`}>
-          <p className={`text-xs font-medium ${subtleText}`}>Rata-rata Kepatuhan Daftar Periksa</p>
+          <p className={`text-xs font-medium ${subtleText}`}>Rata-rata Kepatuhan Checklist</p>
           <div className="mt-1.5 flex items-baseline gap-2">
             <span className="font-mono text-2xl font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
               {kpis.avgPct}%
@@ -483,7 +483,7 @@ export const SafetyChecklistSection = forwardRef<
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | RecordStatus)}
-          aria-label="Filter status daftar periksa"
+          aria-label="Filter status checklist"
           className={`h-9 px-3 rounded-lg border text-xs outline-none shrink-0 ${inputSurface}`}
         >
           <option value="ALL">Semua Status</option>
@@ -635,7 +635,7 @@ export const SafetyChecklistSection = forwardRef<
                                 buildSingleSafetyChecklistReport(meta.title, rec, user.name)
                               )
                             }
-                            aria-label={`Ekspor daftar periksa ${rec.code}`}
+                            aria-label={`Export checklist ${rec.code}`}
                             className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
                               isDark
                                 ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
@@ -958,7 +958,7 @@ export const SafetyChecklistSection = forwardRef<
                   disabled={submitting}
                   className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  {submitting ? 'Menyimpan...' : 'Simpan Daftar Periksa'}
+                  {submitting ? 'Menyimpan...' : 'Simpan Checklist'}
                 </button>
               </div>
             </form>
@@ -1095,7 +1095,7 @@ export const SafetyChecklistSection = forwardRef<
                       className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <FileDown className="w-3.5 h-3.5" />
-                      <span>Ekspor Lembar Daftar Periksa</span>
+                      <span>Export Lembar Checklist</span>
                     </button>
 
                     <div className="flex items-center gap-2">

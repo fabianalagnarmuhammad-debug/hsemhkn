@@ -136,7 +136,7 @@ export function AdminUserManagement({
   const handleAvatarFile = (file: File | undefined) => {
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      setModalError('Foto profil harus berupa berkas PNG, JPG, atau WebP.');
+      setModalError('Foto profil harus berupa file PNG, JPG, atau WebP.');
       return;
     }
     if (file.size > 550_000) {
@@ -252,11 +252,11 @@ export function AdminUserManagement({
   const handleUploadHospitalLogo = (file: File | undefined) => {
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      setError('Logo rumah sakit harus berupa berkas PNG, JPG, atau WebP.');
+      setError('Logo rumah sakit harus berupa file PNG, JPG, atau WebP.');
       return;
     }
     if (file.size > 900_000) {
-      setError('Ukuran berkas logo maksimal 900 KB.');
+      setError('Ukuran file logo maksimal 900 KB.');
       return;
     }
     const reader = new FileReader();
@@ -345,7 +345,7 @@ export function AdminUserManagement({
           className="min-h-[42px] px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>Buat Akun Pengguna / Verifikator</span>
+          <span>Buat Akun User / Verifikator</span>
         </button>
       </div>
 
@@ -377,7 +377,7 @@ export function AdminUserManagement({
         <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <p className="text-xs text-slate-500 dark:text-slate-400">User Lapangan</p>
           <p className="font-mono text-2xl font-bold text-[#00A651] dark:text-emerald-400 tabular-nums mt-1">{stats.staff}</p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Pelaporan insiden &amp; daftar periksa</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Pelaporan insiden &amp; checklist</p>
         </div>
         <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <p className="text-xs text-slate-500 dark:text-slate-400">Verifikator Unit</p>
@@ -495,7 +495,7 @@ export function AdminUserManagement({
                             className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium inline-flex items-center gap-1 cursor-pointer"
                           >
                             <KeyRound className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                            <span>Ubah</span>
+                            <span>Edit</span>
                           </button>
 
                           {!isSelf && (
@@ -619,7 +619,7 @@ export function AdminUserManagement({
           className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto no-print"
           role="dialog"
           aria-modal="true"
-          aria-label={editingUser ? `Ubah Akun ${editingUser.name}` : 'Buat Akun Pengguna Baru'}
+          aria-label={editingUser ? `Edit Akun ${editingUser.name}` : 'Buat Akun Pengguna Baru'}
         >
           <div className="w-full max-w-lg bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
             <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -780,7 +780,7 @@ export function AdminUserManagement({
 
               <div>
                 <label htmlFor="usr-pass" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  {editingUser ? 'Atur ulang Kata Sandi (Opsional, kosongkan jika tetap)' : 'Kata Sandi Awal (min. 6 karakter) *'}
+                  {editingUser ? 'Reset Kata Sandi (Opsional, kosongkan jika tetap)' : 'Kata Sandi Awal (min. 6 karakter) *'}
                 </label>
                 <input
                   id="usr-pass"

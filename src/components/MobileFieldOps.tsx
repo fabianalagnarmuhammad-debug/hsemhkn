@@ -79,28 +79,28 @@ const FIELD_CHECKLIST_SHORTCUTS: {
   icon: 'flame' | 'p3k' | 'spill' | 'pest' | 'kdm' | 'domestik';
 }[] = [
   {
-    title: 'Uji APAR, Hidran & MCFA',
-    subtitle: 'Proteksi Kebakaran · Daftar Periksa Lapangan',
+    title: 'Uji APAR, Hydrant & MCFA',
+    subtitle: 'Proteksi Kebakaran · Checklist Lapangan',
     moduleId: 'k3_proteksi_kebakaran',
     subCategory: 'Pemeriksaan Uji Coba & Pemeliharaan',
     icon: 'flame',
   },
   {
-    title: 'Daftar Periksa Kotak P3K',
+    title: 'Checklist Kotak P3K',
     subtitle: 'Keselamatan Kerja · Isi & Kedaluwarsa',
     moduleId: 'k3_keselamatan_kerja',
-    subCategory: 'Daftar Periksa Kotak P3K',
+    subCategory: 'Checklist Kotak P3K',
     icon: 'p3k',
   },
   {
-    title: 'Pemantauan Kit Penanganan Tumpahan B3',
+    title: 'Pemantauan Spill Kit B3',
     subtitle: 'Inventaris Lingkungan · Segel & APD',
     moduleId: 'ling_inventaris',
-    subCategory: 'Kit Penanganan Tumpahan',
+    subCategory: 'Spill Kit',
     icon: 'spill',
   },
   {
-    title: 'Komplain Harian Pengendalian Hama',
+    title: 'Komplain Harian Pest Control',
     subtitle: 'Lingkungan · Laporan Unit & RCA',
     moduleId: 'ling_pest_control',
     subCategory: 'Rekap Komplain Unit Harian',
@@ -108,7 +108,7 @@ const FIELD_CHECKLIST_SHORTCUTS: {
   },
   {
     title: 'Patroli Kawasan Dilarang Merokok',
-    subtitle: 'Lingkungan · Daftar Periksa Pemantauan KDM',
+    subtitle: 'Lingkungan · Ceklis Pemantauan KDM',
     moduleId: 'ling_kdm',
     subCategory: 'kdm_pemantauan',
     icon: 'kdm',
@@ -161,7 +161,7 @@ export function MobileFieldOps({
   const [checks, setChecks] = useState([
     { id: 'f1', label: 'Pertolongan pertama / penanganan medis segera diberikan', checked: true },
     { id: 'f2', label: 'Area kejadian sudah diamankan sementara', checked: true },
-    { id: 'f3', label: 'Kirim notifikasi waktu nyata ke HC, PPI, QR & Admin', checked: true },
+    { id: 'f3', label: 'Kirim notifikasi real-time ke HC, PPI, QR & Admin', checked: true },
   ]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -199,7 +199,7 @@ export function MobileFieldOps({
       setImmediateAction('');
       setAffectedPerson('');
       setSuccessMsg(
-        'Laporan insiden berhasil dikirim! Notifikasi waktu nyata telah diteruskan ke Human Capital, PPI, QR, dan Admin HSE.'
+        'Laporan insiden berhasil dikirim! Notifikasi real-time telah diteruskan ke Human Capital, PPI, QR, dan Admin HSE.'
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengirim laporan insiden.');
@@ -274,7 +274,7 @@ export function MobileFieldOps({
             }`}
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Daftar Periksa</span>
+            <span>Checklist</span>
           </button>
         </div>
       </div>
@@ -466,7 +466,7 @@ export function MobileFieldOps({
           </div>
 
           <div className="pt-1 space-y-2">
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Daftar Periksa Tanggap Cepat</p>
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Checklist Tanggap Cepat</p>
             {checks.map((chk) => (
               <label
                 key={chk.id}
@@ -489,7 +489,7 @@ export function MobileFieldOps({
             className="w-full h-12 rounded-[12px] neu-btn-primary disabled:opacity-60 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span>{submitting ? 'Mengirim Laporan waktu nyata...' : 'Kirim Laporan Insiden Sekarang'}</span>
+            <span>{submitting ? 'Mengirim Laporan Real-Time...' : 'Kirim Laporan Insiden Sekarang'}</span>
           </button>
         </form>
       ) : (
@@ -507,7 +507,7 @@ export function MobileFieldOps({
               <div className="min-w-0">
                 <p className="font-display font-semibold text-sm text-slate-900 dark:text-white">{sc.title}</p>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{sc.subtitle}</p>
-                <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 mt-2">Isi Daftar Periksa →</p>
+                <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 mt-2">Isi Checklist →</p>
               </div>
             </button>
           ))}

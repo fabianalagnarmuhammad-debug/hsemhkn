@@ -99,7 +99,7 @@ function readPhotoAttachment(
       uploadedAt: new Date().toISOString(),
     });
   };
-  reader.onerror = () => onError('Gagal membaca berkas foto.');
+  reader.onerror = () => onError('Gagal membaca file foto.');
   reader.readAsDataURL(file);
 }
 
@@ -1747,7 +1747,7 @@ export const CleanWaterRoSection = forwardRef<
 
         <div className={`rounded-2xl border p-4 ${cardSurface}`}>
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-            <span>Rata-rata Pemulihan Angka RO</span>
+            <span>Rata-rata Recovery Rate RO</span>
             <Gauge className="w-4 h-4 text-sky-600" />
           </div>
           <div className="mt-1.5 flex items-baseline gap-1.5">
