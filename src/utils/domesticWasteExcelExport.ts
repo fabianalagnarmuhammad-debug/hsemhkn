@@ -75,14 +75,14 @@ const EXCEL_DATE_MONTHS_EN = [
   'Feb',
   'Mar',
   'Apr',
-  'Mei',
+  'May',
   'Jun',
   'Jul',
-  'Agu',
+  'Aug',
   'Sep',
-  'Okt',
+  'Oct',
   'Nov',
-  'Des',
+  'Dec',
 ] as const;
 
 export function getMonthSlotsForSelection(
@@ -186,7 +186,7 @@ export function formatIsoToScreenshotDate(isoDate: string): string {
   const yy = m[1].slice(-2);
   const monthIdx = Number(m[2]) - 1;
   const dd = m[3];
-  const mon = EXCEL_DATE_MONTHS_EN[monthIdx] ?? 'Des';
+  const mon = EXCEL_DATE_MONTHS_EN[monthIdx] ?? 'Dec';
   return `${dd}-${mon}-${yy}`;
 }
 

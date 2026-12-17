@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   BarChart3,
@@ -540,7 +539,7 @@ export function DomesticWasteWorkspace({
         if (selectedOfficer !== 'ALL' && e.petugas !== selectedOfficer) return false;
         if (q) {
           const hay =
-            `${e.dateLabel} ${e.date} ${displayCategoryLabel(e.sumberSampah)} ${e.petugas} ${e.periodLabel}`.toLowerCase();
+            `${e.dateLabel} ${e.date} ${e.sumberSampah} ${e.petugas} ${e.periodLabel}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -880,7 +879,7 @@ export function DomesticWasteWorkspace({
     if (!officerName) {
       setSheetFeedback({
         type: 'err',
-        text: 'Nama Petugas Pencatat wajib diisi sebelum kirim.',
+        text: 'Nama Petugas Pencatat wajib diisi sebelum submit.',
       });
       return;
     }
@@ -888,7 +887,7 @@ export function DomesticWasteWorkspace({
     if (!sheetParaf.trim()) {
       setSheetFeedback({
         type: 'err',
-        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum kirim.',
+        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum submit.',
       });
       return;
     }
@@ -954,7 +953,7 @@ export function DomesticWasteWorkspace({
       );
       setSheetFeedback({
         type: 'ok',
-        text: `Berhasil menyimpan ${batch.length} baris buku catatan (${formatKgId(totalSavedKg, false)} kg) untuk tanggal ${dateLabel} oleh ${officerName} (paraf tersimpan). Data otomatis masuk ke lembar DOMESTIK ${periodLabel}.`,
+        text: `Berhasil menyimpan ${batch.length} baris logbook (${formatKgId(totalSavedKg, false)} kg) untuk tanggal ${dateLabel} oleh ${officerName} (paraf tersimpan). Data otomatis masuk ke sheet DOMESTIK ${periodLabel}.`,
       });
       setSelectedPeriod(periodLabel);
       setDailyRows(createInitialDailySheetRows());
@@ -979,14 +978,14 @@ export function DomesticWasteWorkspace({
     if (!officerName) {
       setQuickFeedback({
         type: 'err',
-        text: 'Nama Petugas Pencatat wajib diisi sebelum kirim.',
+        text: 'Nama Petugas Pencatat wajib diisi sebelum submit.',
       });
       return;
     }
     if (!quickParaf.trim()) {
       setQuickFeedback({
         type: 'err',
-        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum kirim.',
+        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum submit.',
       });
       return;
     }
@@ -1029,7 +1028,7 @@ export function DomesticWasteWorkspace({
       if (payload.periodLabel) setSelectedPeriod(payload.periodLabel);
       setQuickFeedback({
         type: 'ok',
-        text: `Tersimpan: ${payload.dateLabel} · ${displayCategoryLabel(payload.sumberSampah)} (${officerName} · paraf terverifikasi). Siap input baris berikutnya.`,
+        text: `Tersimpan: ${payload.dateLabel} · ${payload.sumberSampah} (${officerName} · paraf terverifikasi). Siap input baris berikutnya.`,
       });
       setQuickForm((prev) => ({
         ...prev,
@@ -1073,13 +1072,13 @@ export function DomesticWasteWorkspace({
       }
       if (allParsed.length === 0) {
         throw new Error(
-          'Tidak ditemukan baris valid pada berkas Excel. Pastikan format mengikuti Buku Catatan Sampah Domestik TPS (kolom –M).'
+          'Tidak ditemukan baris valid pada file Excel. Pastikan format mengikuti Log Book Sampah Domestik TPS (kolom A–M).'
         );
       }
       const importedCount = await onImportEntries(allParsed);
       setBannerFeedback({
         type: 'ok',
-        text: `Berhasil mengimpor ${importedCount} baris buku catatan sampah domestik dari ${file.name}.`,
+        text: `Berhasil mengimpor ${importedCount} baris log book sampah domestik dari ${file.name}.`,
       });
     } catch (err) {
       setBannerFeedback({
@@ -1087,7 +1086,7 @@ export function DomesticWasteWorkspace({
         text:
           err instanceof Error
             ? err.message
-            : 'Gagal mengimpor berkas Excel sampah domestik.',
+            : 'Gagal mengimpor file Excel sampah domestik.',
       });
     } finally {
       setImporting(false);
@@ -1276,7 +1275,7 @@ export function DomesticWasteWorkspace({
               }`}
             >
               <Table2 className="w-3.5 h-3.5" />
-              <span>Buku Catatan Harian TPS ({filteredEntries.length})</span>
+              <span>Log Book Harian TPS ({filteredEntries.length})</span>
             </button>
             <button
               type="button"
@@ -1602,7 +1601,7 @@ export function DomesticWasteWorkspace({
                         {entry.dateLabel}
                       </td>
                       <td className="py-2 px-2.5 text-center font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap border-r border-slate-100 dark:border-slate-800">
-                        {displayCategoryLabel(entry.sumberSampah)}
+                        {entry.sumberSampah}
                       </td>
                       <td className="py-2 px-2 text-center font-mono font-semibold text-[#00A651] dark:text-emerald-400 tabular-nums border-r border-slate-100 dark:border-slate-800">
                         {formatKgId(entry.kardusKg)}
@@ -1648,7 +1647,7 @@ export function DomesticWasteWorkspace({
                         <button
                           type="button"
                           onClick={() => openEditModal(entry)}
-                          aria-label={`Ubah entri ${entry.dateLabel} ${displayCategoryLabel(entry.sumberSampah)}`}
+                          aria-label={`Edit entri ${entry.dateLabel} ${entry.sumberSampah}`}
                           className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -1721,7 +1720,7 @@ export function DomesticWasteWorkspace({
                 className="min-h-[36px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008A43] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Ekspor Excel Format Resmi TPS</span>
+                <span>Export Excel Format Resmi TPS</span>
               </button>
             </div>
 
@@ -2064,7 +2063,7 @@ export function DomesticWasteWorkspace({
                                 <input
                                   type="text"
                                   list="tps-source-list"
-                                  value={displayCategoryLabel(row.sumberSampah)}
+                                  value={row.sumberSampah}
                                   onChange={(e) =>
                                     updateDailyRowField(
                                       row.rowKey,
@@ -2142,7 +2141,7 @@ export function DomesticWasteWorkspace({
                                   onClick={() => handleRemoveDailyRow(row.rowKey)}
                                   disabled={dailyRows.length <= 1}
                                   title="Hapus baris"
-                                  aria-label={`Hapus baris ${displayCategoryLabel(row.sumberSampah)}`}
+                                  aria-label={`Hapus baris ${row.sumberSampah}`}
                                   className="h-7 w-7 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center disabled:opacity-30 cursor-pointer"
                                 >
                                   <X className="w-3.5 h-3.5" />
@@ -2235,7 +2234,7 @@ export function DomesticWasteWorkspace({
                       className="min-h-[38px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Atur Ulang Isian</span>
+                      <span>Reset Isian</span>
                     </button>
                   </div>
 
@@ -2294,7 +2293,7 @@ export function DomesticWasteWorkspace({
                       (C) Sumber Sampah *
                     </label>
                     <select
-                      value={displayCategoryLabel(quickForm.sumberSampah)}
+                      value={quickForm.sumberSampah}
                       onChange={(e) =>
                         setQuickForm((f) => ({ ...f, sumberSampah: e.target.value }))
                       }
@@ -2547,7 +2546,7 @@ export function DomesticWasteWorkspace({
                     className="min-h-[42px] px-5 rounded-lg bg-[#00A651] hover:bg-[#008A43] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Recycle className="w-4 h-4" />
-                    <span>{quickSaving ? 'Menyimpan...' : 'Simpan ke Buku Catatan TPS'}</span>
+                    <span>{quickSaving ? 'Menyimpan...' : 'Simpan ke Log Book TPS'}</span>
                   </button>
                 </div>
               </form>
@@ -2601,7 +2600,7 @@ export function DomesticWasteWorkspace({
                       <th className="py-2.5 px-2 text-center bg-[#004B91]">Residu</th>
                       <th className="py-2.5 px-2 text-center bg-[#004B91]">Organik</th>
                       <th className="py-2.5 px-3 text-center">Petugas &amp; Paraf</th>
-                      <th className="py-2.5 px-2 text-center w-14">Ubah</th>
+                      <th className="py-2.5 px-2 text-center w-14">Edit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2614,7 +2613,7 @@ export function DomesticWasteWorkspace({
                           {i + 1}
                         </td>
                         <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
-                          {displayCategoryLabel(entry.sumberSampah)}
+                          {entry.sumberSampah}
                         </td>
                         <td className="py-2 px-2 text-center font-mono text-[#00A651] dark:text-emerald-400 tabular-nums">
                           {formatKgId(entry.kardusKg)}
@@ -2650,7 +2649,7 @@ export function DomesticWasteWorkspace({
                           <button
                             type="button"
                             onClick={() => openEditModal(entry)}
-                            aria-label={`Ubah ${displayCategoryLabel(entry.sumberSampah)}`}
+                            aria-label={`Edit ${entry.sumberSampah}`}
                             className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -2840,7 +2839,7 @@ export function DomesticWasteWorkspace({
                 className="text-xs font-semibold text-[#00A651] dark:text-emerald-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Ekspor Excel Multi-Periode</span>
+                <span>Export Excel Multi-Periode</span>
               </button>
             </div>
 
@@ -2947,7 +2946,7 @@ export function DomesticWasteWorkspace({
           aria-label={
             modalMode === 'create'
               ? 'Catat Sampah Harian TPS'
-              : 'Ubah Pencatatan Sampah TPS'
+              : 'Edit Pencatatan Sampah TPS'
           }
         >
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl my-auto overflow-hidden">
@@ -2999,7 +2998,7 @@ export function DomesticWasteWorkspace({
                     (C) Sumber Sampah *
                   </label>
                   <select
-                    value={displayCategoryLabel(modalForm.sumberSampah)}
+                    value={modalForm.sumberSampah}
                     onChange={(e) =>
                       setModalForm((f) => ({ ...f, sumberSampah: e.target.value }))
                     }
