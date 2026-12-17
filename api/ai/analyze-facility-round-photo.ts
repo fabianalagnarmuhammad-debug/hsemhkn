@@ -4,6 +4,7 @@ import {
   type ServerlessRequestLike,
   type ServerlessResponseLike,
 } from '../../src/server/facilityRoundAiHandlers';
+import { applyAiGuards } from '../../src/server/aiGuards';
 
 export default async function handler(
   req: ServerlessRequestLike,
@@ -19,6 +20,8 @@ export default async function handler(
     res.status(405).json({ error: 'Metode tidak diizinkan. Gunakan POST.' });
     return;
   }
+
+  if (!applyAiGuards(req, res, 'analyze-facility-round-photo', 6)) return;
 
   const body = await readServerlessJsonBody(req);
   const result = await executeAnalyzeFacilityRoundPhoto(body);

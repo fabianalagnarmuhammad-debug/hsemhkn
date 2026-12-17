@@ -218,6 +218,22 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [activeViewKey, user?.id, loadingData && records.length === 0]);
 
+  useEffect(() => {
+    const handleStorageWarning = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string }>).detail;
+      pushAppToast({
+        tone: 'warning',
+        title: 'Penyimpanan Lokal Terbatas',
+        message:
+          detail?.message ||
+          'Sebagian foto atau berkas hanya tersimpan pada sesi ini. Unduh cadangan data lokal agar tidak hilang setelah halaman dimuat ulang.',
+        durationMs: 7000,
+      });
+    };
+    window.addEventListener('mhkn:storage-warning', handleStorageWarning);
+    return () => window.removeEventListener('mhkn:storage-warning', handleStorageWarning);
+  }, []);
+
   // Run coordinated staggered card fade-up, KPI count-ups, circular spin-fills, and bar grow-up synchronously before paint
   useLayoutEffect(() => {
     if (viewTransitioning || !user || (loadingData && records.length === 0)) return;

@@ -43,6 +43,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import { apiFetch } from '../utils/toastBus';
+import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import {
   INCIDENT_TYPES_ORDER,
   INCIDENT_TYPE_CATALOG,
@@ -363,6 +364,99 @@ export function IncidentPortal({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
 
+      const incidentSnapshot = {
+        code: currentIncident.code,
+        incidentType: resolveIncidentType(currentIncident),
+        title: currentIncident.title,
+        category: currentIncident.category,
+        severity: currentIncident.severity,
+        occurredAt: currentIncident.occurredAt,
+        location: currentIncident.location,
+        unitPelapor: currentIncident.unitPelapor,
+        reporterName: currentIncident.reporterName,
+        affectedPerson: currentIncident.affectedPerson,
+        description: currentIncident.description,
+        immediateAction: currentIncident.immediateAction,
+        formData: currentIncident.formData
+          ? {
+              nama: currentIncident.formData.nama,
+              jenisPekerjaanKecelakaan: currentIncident.formData.jenisPekerjaanKecelakaan,
+              bahanPaparan: currentIncident.formData.bahanPaparan,
+              akibatPetugas: currentIncident.formData.akibatPetugas,
+              kronologis: currentIncident.formData.kronologis,
+              pertolonganPertama: currentIncident.formData.pertolonganPertama,
+            }
+          : undefined,
+        b3FormData: currentIncident.b3FormData
+          ? {
+              namaB3Limbah: currentIncident.b3FormData.namaB3Limbah,
+              jenisB3: currentIncident.b3FormData.jenisB3,
+              jenisKejadian: currentIncident.b3FormData.jenisKejadian,
+              kronologis: currentIncident.b3FormData.kronologis,
+              penangananKejadian: currentIncident.b3FormData.penangananKejadian,
+            }
+          : undefined,
+        bloodCheck: currentIncident.bloodCheck
+          ? {
+              initialCheckDone: currentIncident.bloodCheck.initialCheckDone,
+              initialCheckResult: currentIncident.bloodCheck.initialCheckResult,
+            }
+          : undefined,
+        investigationReport: {
+          unitFindings: currentIncident.investigationReport?.unitFindings ?? [],
+        },
+      };
+
+      type PdcaResponse = {
+        pdca?: { plan?: string; doAction?: string; checkEvaluation?: string; actionFollowUp?: string };
+        analyzedImagesCount?: number;
+        source?: string;
+        error?: string;
+      };
+
+      const applyPdcaResult = (data: PdcaResponse, source: 'gemini' | 'local') => {
+        if (!data.pdca) return;
+        setInvPlan(data.pdca.plan || '');
+        setInvDo(data.pdca.doAction || '');
+        setInvCheck(data.pdca.checkEvaluation || '');
+        setInvAction(data.pdca.actionFollowUp || '');
+        const imgCount = data.analyzedImagesCount ?? 0;
+        if (source === 'gemini') {
+          setAiPdcaSuccess(
+            imgCount > 0
+              ? `PDCA berhasil disusun oleh Gemini berdasarkan detail insiden dan ${imgCount} foto bukti. Silakan tinjau atau sesuaikan sebelum diterbitkan.`
+              : 'PDCA berhasil disusun oleh Gemini berdasarkan detail insiden. Anda dapat mengunggah foto bukti lalu klik ulang agar Gemini ikut menganalisis gambar.'
+          );
+        } else {
+          setAiPdcaSuccess(
+            imgCount > 0
+              ? `Draf PDCA lokal dibuat karena layanan AI server belum aktif, berdasarkan detail insiden dan ${imgCount} foto bukti. Silakan tinjau atau sesuaikan sebelum diterbitkan.`
+              : 'Draf PDCA lokal dibuat karena layanan AI server belum aktif, berdasarkan detail insiden. Silakan tinjau atau sesuaikan sebelum diterbitkan.'
+          );
+        }
+      };
+
+      let serverError = '';
+      try {
+        const serverRes = await window.fetch('/api/ai/generate-pdca', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            incidentId: currentIncident.id,
+            incident: incidentSnapshot,
+            evidenceImages,
+          }),
+        });
+        const serverData = (await serverRes.json().catch(() => ({}))) as PdcaResponse;
+        if (serverRes.ok && serverData.pdca) {
+          applyPdcaResult(serverData, 'gemini');
+          return;
+        }
+        serverError = serverData.error || '';
+      } catch {
+        serverError = '';
+      }
+
       const res = await apiFetch('/api/ai/generate-pdca', {
         method: 'POST',
         headers,
@@ -371,25 +465,12 @@ export function IncidentPortal({
           evidenceImages,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        pdca?: { plan?: string; doAction?: string; checkEvaluation?: string; actionFollowUp?: string };
-        analyzedImagesCount?: number;
-        error?: string;
-      };
+      const data = (await res.json().catch(() => ({}))) as PdcaResponse;
       if (!res.ok || !data.pdca) {
-        throw new Error(data.error || 'Gagal membuat draf PDCA otomatis dengan AI.');
+        throw new Error(data.error || serverError || 'Gagal membuat draf PDCA otomatis.');
       }
 
-      setInvPlan(data.pdca.plan || '');
-      setInvDo(data.pdca.doAction || '');
-      setInvCheck(data.pdca.checkEvaluation || '');
-      setInvAction(data.pdca.actionFollowUp || '');
-      const imgCount = data.analyzedImagesCount ?? 0;
-      setAiPdcaSuccess(
-        imgCount > 0
-          ? `PDCA berhasil disusun otomatis oleh AI berdasarkan detail insiden & ${imgCount} foto bukti. Silakan tinjau atau sesuaikan sebelum diterbitkan.`
-          : 'PDCA berhasil disusun otomatis oleh AI berdasarkan detail insiden. Anda dapat mengunggah foto bukti lalu klik ulang agar AI ikut menganalisis gambar.'
-      );
+      applyPdcaResult(data, 'local');
     } catch (err) {
       setAiPdcaError(
         err instanceof Error ? err.message : 'Terjadi kendala saat menghubungi layanan AI.'
@@ -416,6 +497,22 @@ export function IncidentPortal({
       }
       if (file.size > maxBytes) {
         reject(new Error('Ukuran berkas melebihi batas maksimal 5 MB.'));
+        return;
+      }
+      if (file.type.startsWith('image/')) {
+        compressImageFileToDataUrl(file)
+          .then((dataUrl) => {
+            const base64 = dataUrl.split(',')[1] || '';
+            const mimeMatch = dataUrl.match(/^data:([^;]+);base64,/);
+            resolve({
+              fileName: file.name,
+              mimeType: mimeMatch ? mimeMatch[1] : file.type,
+              sizeBytes: Math.floor((base64.length * 3) / 4),
+              uploadedAt: new Date().toISOString(),
+              dataUrl,
+            });
+          })
+          .catch(() => reject(new Error('Gagal membaca berkas.')));
         return;
       }
       const reader = new FileReader();
