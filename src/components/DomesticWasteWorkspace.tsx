@@ -6,6 +6,7 @@ import {
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   extractYear,
@@ -605,6 +606,7 @@ export function DomesticWasteWorkspace({
       ]),
     ];
     await downloadExportWorkbook({
+      flows: catalogFlow('ling_sampah_domestik'),
       title: 'Export Semua Data - Sampah Domestik (Log Book TPS)',
       slug: 'sampah-domestik',
       yearLabel: yearFilterLabel(yearFilter),

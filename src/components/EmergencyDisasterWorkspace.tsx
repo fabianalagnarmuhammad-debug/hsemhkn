@@ -71,6 +71,7 @@ import {
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -261,6 +262,7 @@ export function EmergencyDisasterWorkspace({
 
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_kedaruratan_bencana'),
       title: 'Export Semua Data - Penanganan Kedaruratan Bencana',
       slug: 'kedaruratan-bencana',
       yearLabel: yearFilterLabel(yearFilter),
@@ -277,6 +279,7 @@ export function EmergencyDisasterWorkspace({
   const handleExportSubbagian = async (format: ExportFormat) => {
     if (activePillar === 'hva') {
       await downloadExportWorkbook({
+      flows: catalogFlow('k3_kedaruratan_bencana'),
         title: 'Export Subbagian - Hazard Vulnerability Assessment (HVA)',
         slug: 'kedaruratan-hva',
         yearLabel: String(hvaRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
@@ -287,6 +290,7 @@ export function EmergencyDisasterWorkspace({
     }
     if (activePillar === 'hsi') {
       await downloadExportWorkbook({
+      flows: catalogFlow('k3_kedaruratan_bencana'),
         title: 'Export Subbagian - Hospital Safety Index (HSI)',
         slug: 'kedaruratan-hsi',
         yearLabel: String(hsiRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
@@ -297,6 +301,7 @@ export function EmergencyDisasterWorkspace({
     }
     if (activePillar === 'evacuation_inventory') {
       await downloadExportWorkbook({
+      flows: catalogFlow('k3_kedaruratan_bencana'),
         title: 'Export Subbagian - Inventaris Peralatan Evakuasi',
         slug: 'kedaruratan-evakuasi',
         yearLabel: 'semua',
@@ -306,6 +311,7 @@ export function EmergencyDisasterWorkspace({
       return;
     }
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_kedaruratan_bencana'),
       title: 'Export Subbagian - Simulasi Bencana (Disaster Drill)',
       slug: 'kedaruratan-drill',
       yearLabel: yearFilterLabel(yearFilter),

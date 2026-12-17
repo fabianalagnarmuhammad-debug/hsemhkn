@@ -28,6 +28,7 @@ import { MODULE_MAP } from '../data/flowchartCatalog';
 import type { HseRecord, ModuleId, RecordStatus, SessionUser } from '../types/hse';
 import { buildRecordsReport, type PrintableReportData } from '../utils/exportHelpers';
 import { buildRecordSheets, downloadExportWorkbook, type ExportFormat } from '../utils/exportAllData';
+import { buildModuleFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   recordYear,
@@ -193,6 +194,7 @@ export function ModuleWorkspace({
   const handleExportAllData = async (format: ExportFormat) => {
     const subflowLabels = Object.fromEntries(mod.subFlows.map((sf) => [sf.id, sf.label]));
     await downloadExportWorkbook({
+      flows: [buildModuleFlow(mod)],
       title: `Export Semua Data — ${mod.title}`,
       slug: moduleId,
       yearLabel: yearFilterLabel(yearFilter),

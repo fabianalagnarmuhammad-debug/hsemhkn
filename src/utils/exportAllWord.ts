@@ -73,6 +73,7 @@ export async function buildExportWordBlob(
     BorderStyle,
     Document,
     Footer,
+    ImageRun,
     Packer,
     PageNumber,
     PageOrientation,
@@ -226,11 +227,49 @@ export async function buildExportWordBlob(
     ],
   });
 
-  const sections = sheets.map((sheet, sheetIdx) => {
-    const landscape = sheet.headers.length > 7;
-    const children: (InstanceType<typeof Paragraph> | InstanceType<typeof Table>)[] = [];
+  type DocChild = InstanceType<typeof Paragraph> | InstanceType<typeof Table>;
 
-    if (sheetIdx === 0) {
+  const pageProps = (landscape: boolean) => ({
+    page: {
+      size: {
+        width: landscape ? A4_H : A4_W,
+        height: landscape ? A4_W : A4_H,
+        orientation: landscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
+      },
+      margin: {
+        top: MARGIN_TWIPS,
+        bottom: MARGIN_TWIPS,
+        left: MARGIN_TWIPS,
+        right: MARGIN_TWIPS,
+      },
+    },
+  });
+
+  const imageParagraph = (img: { pngBytes: Uint8Array; width: number; height: number }) => {
+    const maxW = 680;
+    const maxH = 920;
+    const scale = Math.min(maxW / img.width, maxH / img.height);
+    return new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 160, before: 60 },
+      children: [
+        new ImageRun({
+          type: 'png',
+          data: img.pngBytes,
+          transformation: {
+            width: Math.round(img.width * scale),
+            height: Math.round(img.height * scale),
+          },
+        }),
+      ],
+    });
+  };
+
+  const makeSheetSection = (sheet: ExportSheetData, withDocHeader: boolean) => {
+    const landscape = sheet.headers.length > 7;
+    const children: DocChild[] = [];
+
+    if (withDocHeader) {
       children.push(
         textParagraph(meta.brandLine, { size: 18, bold: true, color: COLOR_BLUE, spacingAfter: 40 }),
         textParagraph(options.title, { size: 28, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 40 }),
@@ -246,7 +285,7 @@ export async function buildExportWordBlob(
         size: 23,
         bold: true,
         color: COLOR_BLUE_DARK,
-        spacingBefore: sheetIdx === 0 ? 0 : 120,
+        spacingBefore: withDocHeader ? 0 : 120,
         spacingAfter: 40,
       }),
       textParagraph(sheet.note ?? meta.defaultNote, {
@@ -270,25 +309,86 @@ export async function buildExportWordBlob(
     }
 
     return {
-      properties: {
-        page: {
-          size: {
-            width: landscape ? A4_H : A4_W,
-            height: landscape ? A4_W : A4_H,
-            orientation: landscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
-          },
-          margin: {
-            top: MARGIN_TWIPS,
-            bottom: MARGIN_TWIPS,
-            left: MARGIN_TWIPS,
-            right: MARGIN_TWIPS,
-          },
-        },
-      },
+      properties: pageProps(landscape),
       footers: { default: footer },
       children,
     };
+  };
+
+  // Urutan dokumen: Rekapitulasi → Grafik → Alur Proses → data per subbagian.
+  const { prepareExportImages } = await import('./exportCharts');
+  const images = await prepareExportImages(options);
+  const recapSheets = sheets.filter((s) => /rekap/i.test(s.name));
+  const otherSheets = sheets.filter((s) => !/rekap/i.test(s.name));
+
+  const docHeaderChildren = (): DocChild[] => [
+    textParagraph(meta.brandLine, { size: 18, bold: true, color: COLOR_BLUE, spacingAfter: 40 }),
+    textParagraph(options.title, { size: 28, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 40 }),
+    textParagraph(
+      `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`,
+      { size: 17, color: COLOR_MUTED, spacingAfter: 160 }
+    ),
+  ];
+
+  const sections: ReturnType<typeof makeSheetSection>[] = [];
+  recapSheets.forEach((sheet, i) => sections.push(makeSheetSection(sheet, i === 0)));
+
+  const grafikChildren: DocChild[] = [];
+  if (recapSheets.length === 0) grafikChildren.push(...docHeaderChildren());
+  grafikChildren.push(
+    textParagraph('Grafik', { size: 23, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 40 }),
+    textParagraph(
+      'Grafik dibangun dari data ekspor yang sama dengan tabel rekapitulasi dan data pada dokumen ini.',
+      { size: 15, italic: true, color: COLOR_SUBTLE, spacingAfter: 100 }
+    )
+  );
+  if (images.charts.length === 0) {
+    grafikChildren.push(
+      textParagraph('Belum ada data untuk grafik pada periode ini.', {
+        size: 17,
+        italic: true,
+        color: COLOR_SUBTLE,
+      })
+    );
+  } else {
+    for (const img of images.charts) {
+      grafikChildren.push(
+        textParagraph(img.title, { size: 19, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 20 }),
+        imageParagraph(img)
+      );
+    }
+  }
+  sections.push({
+    properties: pageProps(false),
+    footers: { default: footer },
+    children: grafikChildren,
   });
+
+  if ((options.flows ?? []).length > 0) {
+    const { buildFlowStepsSheet } = await import('./exportAllData');
+    const stepsSheet = buildFlowStepsSheet(options.flows ?? []);
+    const alurChildren: DocChild[] = [
+      textParagraph('Alur Proses', { size: 23, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 40 }),
+      textParagraph(
+        'Diagram alur proses bagian ini beserta tabel langkah-langkahnya di bawah diagram.',
+        { size: 15, italic: true, color: COLOR_SUBTLE, spacingAfter: 100 }
+      ),
+    ];
+    for (const img of images.flowImages) {
+      alurChildren.push(
+        textParagraph(img.title, { size: 19, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 20 }),
+        imageParagraph(img)
+      );
+    }
+    alurChildren.push(buildTable(stepsSheet, false));
+    sections.push({
+      properties: pageProps(false),
+      footers: { default: footer },
+      children: alurChildren,
+    });
+  }
+
+  otherSheets.forEach((sheet) => sections.push(makeSheetSection(sheet, false)));
 
   const doc = new Document({
     creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',

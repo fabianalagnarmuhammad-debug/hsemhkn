@@ -43,6 +43,51 @@ export interface ExportWorkbookOptions {
   yearLabel: string;
   preparedBy?: string;
   sheets: ExportSheetData[];
+  /** Alur proses bagian ini (diagram + tabel langkah ikut diekspor). */
+  flows?: ExportFlowData[];
+}
+
+/** Satu langkah pada alur proses yang diekspor. */
+export interface ExportFlowStep {
+  label: string;
+  description?: string;
+  owner?: string;
+}
+
+/**
+ * Alur proses sebuah bagian: langkah berurutan (steps) dan/atau cabang
+ * sub-alur (branches, mis. subFlow pada katalog modul).
+ */
+export interface ExportFlowData {
+  title: string;
+  steps: ExportFlowStep[];
+  branches?: ExportFlowStep[];
+}
+
+/** Sheet tabel langkah alur (dipakai ketiga format). */
+export function buildFlowStepsSheet(flows: ExportFlowData[]): ExportSheetData {
+  const rows: ExportCellValue[][] = [];
+  for (const flow of flows) {
+    flow.steps.forEach((step, i) => {
+      rows.push([i + 1, flow.title, step.label, step.owner ?? '', step.description ?? '']);
+    });
+    (flow.branches ?? []).forEach((branch, i) => {
+      rows.push([
+        `C${i + 1}`,
+        flow.title,
+        branch.label,
+        branch.owner ?? '',
+        branch.description ?? '',
+      ]);
+    });
+  }
+  return {
+    name: 'Alur Proses',
+    headers: ['No', 'Alur', 'Langkah', 'Penanggung Jawab', 'Keterangan'],
+    rows,
+    columnWidths: [8, 30, 44, 24, 64],
+    note: 'Langkah-langkah alur proses bagian ini sesuai data alur pada aplikasi Portal HSE MHKN.',
+  };
 }
 
 const MONTH_NAMES_ID = [
@@ -319,6 +364,133 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
         excelRow.height = longest > 90 ? 30 : 17;
       });
     }
+  }
+
+  // Sheet Grafik & Alur Proses: gambar yang sama dengan PDF/Word.
+  const { prepareExportImages } = await import('./exportCharts');
+  const images = await prepareExportImages(options);
+  const IMG_DISPLAY_W = 760;
+  const rowsForImage = (imgH: number) =>
+    Math.ceil(((imgH * IMG_DISPLAY_W) / 1200) / 20) + 2;
+
+  const addImageSheet = (
+    name: string,
+    heading: string,
+    note: string,
+    imgs: { title: string; pngBase64: string; height: number }[],
+    emptyText: string
+  ) => {
+    const sheet = workbook.addWorksheet(sanitizeSheetName(name, usedNames), {
+      views: [{ showGridLines: false }],
+      pageSetup: {
+        paperSize: 9,
+        orientation: 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+      },
+    });
+    sheet.columns = [{ width: 110 }];
+    sheet.mergeCells(1, 1, 1, 1);
+    const brand = sheet.getCell(1, 1);
+    brand.value = brandLine;
+    brand.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0054A6' } };
+    sheet.mergeCells(2, 1, 2, 1);
+    const titleCell = sheet.getCell(2, 1);
+    titleCell.value = sanitizeCell(`${options.title} — ${heading}`);
+    titleCell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+    sheet.mergeCells(3, 1, 3, 1);
+    const metaCell = sheet.getCell(3, 1);
+    metaCell.value = sanitizeCell(
+      `Periode: ${yearDisplay} · Diekspor: ${generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`
+    );
+    metaCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF475569' } };
+    sheet.mergeCells(4, 1, 4, 1);
+    const noteCell = sheet.getCell(4, 1);
+    noteCell.value = sanitizeCell(note);
+    noteCell.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: 'FF64748B' } };
+    noteCell.alignment = { wrapText: true, vertical: 'middle' };
+    sheet.getRow(4).height = 28;
+
+    let row = 6;
+    if (imgs.length === 0) {
+      const empty = sheet.getCell(row, 1);
+      empty.value = emptyText;
+      empty.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
+      return sheet;
+    }
+    for (const img of imgs) {
+      const titleRow = sheet.getCell(row, 1);
+      titleRow.value = sanitizeCell(img.title);
+      titleRow.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF003B73' } };
+      row += 1;
+      const imageId = workbook.addImage({ base64: img.pngBase64, extension: 'png' });
+      const displayH = Math.round((img.height * IMG_DISPLAY_W) / 1200);
+      sheet.addImage(imageId, {
+        tl: { col: 0, row: row - 1 },
+        ext: { width: IMG_DISPLAY_W, height: displayH },
+      });
+      row += rowsForImage(img.height) + 1;
+    }
+    return sheet;
+  };
+
+  addImageSheet(
+    'Grafik',
+    'Grafik',
+    'Grafik dibangun dari data ekspor yang sama dengan sheet data dan rekapitulasi pada berkas ini.',
+    images.charts,
+    'Belum ada data untuk grafik pada periode ini.'
+  );
+
+  if ((options.flows ?? []).length > 0) {
+    const flowSheet = addImageSheet(
+      'Alur Proses',
+      'Alur Proses',
+      'Diagram alur proses bagian ini beserta tabel langkah-langkahnya di bawah diagram.',
+      images.flowImages,
+      'Tidak ada alur proses terdefinisi untuk bagian ini.'
+    );
+    // Tabel langkah di bawah diagram
+    const stepsSheet = buildFlowStepsSheet(options.flows ?? []);
+    let row = 6;
+    if (images.flowImages.length > 0) {
+      for (const img of images.flowImages) {
+        row += 1 + rowsForImage(img.height) + 1;
+      }
+      row += 1;
+    }
+    flowSheet.columns = (stepsSheet.columnWidths ?? [8, 30, 44, 24, 64]).map((w) => ({
+      width: w,
+    }));
+    const headerRow = flowSheet.getRow(row);
+    headerRow.height = 22;
+    stepsSheet.headers.forEach((header, i) => {
+      const cell = headerRow.getCell(i + 1);
+      cell.value = sanitizeCell(header);
+      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0054A6' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    });
+    stepsSheet.rows.forEach((stepRow, rowIdx) => {
+      const excelRow = flowSheet.getRow(row + 1 + rowIdx);
+      stepRow.forEach((value, c) => {
+        const cell = excelRow.getCell(c + 1);
+        cell.value = sanitizeCell(value);
+        cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF1E293B' } };
+        cell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+        if (rowIdx % 2 === 1) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F8FC' } };
+        }
+        cell.border = { bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } } };
+      });
+      const longest = stepRow.reduce<number>(
+        (m, v) => Math.max(m, String(v ?? '').length),
+        0
+      );
+      excelRow.height = longest > 90 ? 42 : 20;
+    });
   }
 
   const buffer = await workbook.xlsx.writeBuffer();

@@ -4,6 +4,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -84,6 +85,7 @@ export function EnvReportWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: catalogFlow('ling_laporan_lingkungan'),
       title: 'Export Semua Data — Laporan Lingkungan (SIMPEL & SKL)',
       slug: 'laporan-lingkungan',
       yearLabel: yearFilterLabel(yearFilter),

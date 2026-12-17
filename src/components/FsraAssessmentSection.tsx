@@ -64,6 +64,7 @@ import {
   type ExportFormat,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 
@@ -265,6 +266,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
 
     const handleExportAllData = async (format: ExportFormat) => {
       await downloadExportWorkbook({
+      flows: subflowFlow('k3_proteksi_kebakaran', 'fire_fsra'),
         title: `Export Semua Data - Fire Safety Risk Assessment (FSRA) ${activeYear}`,
         slug: 'fsra',
         yearLabel: String(activeYear),

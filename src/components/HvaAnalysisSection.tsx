@@ -66,6 +66,7 @@ import {
   type ExportFormat,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 
@@ -297,6 +298,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 
     const handleExportAllData = async (format: ExportFormat) => {
       await downloadExportWorkbook({
+      flows: subflowFlow('k3_kedaruratan_bencana', 'emg_hva'),
         title: `Export Semua Data - Hazard Vulnerability Assessment (HVA) ${activeYear}`,
         slug: 'hva',
         yearLabel: String(activeYear),

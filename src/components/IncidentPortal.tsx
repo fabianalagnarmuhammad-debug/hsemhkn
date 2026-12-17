@@ -91,6 +91,7 @@ import {
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { INCIDENT_FLOW } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 
@@ -766,6 +767,7 @@ export function IncidentPortal({
       ),
     ];
     await downloadExportWorkbook({
+      flows: [INCIDENT_FLOW],
       title: `Export Semua Data - Pelaporan Insiden ${activePeriodLabel}`,
       slug: 'pelaporan-insiden',
       yearLabel: isAllYears ? 'semua' : String(activeYearNum),

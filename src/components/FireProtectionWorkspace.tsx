@@ -7,6 +7,7 @@ import {
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   extractYear,
@@ -801,6 +802,7 @@ export function FireProtectionWorkspace({
 
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_proteksi_kebakaran'),
       title: 'Export Semua Data - Proteksi Kebakaran',
       slug: 'proteksi-kebakaran',
       yearLabel: yearFilterLabel(yearFilter),
@@ -824,6 +826,7 @@ export function FireProtectionWorkspace({
     const base = { yearLabel: yearFilterLabel(yearFilter), preparedBy: user.name };
     if (pillar === 'fsra') {
       await downloadExportWorkbook({
+      flows: catalogFlow('k3_proteksi_kebakaran'),
         ...base,
         title: 'Export Subbagian - Fire Safety Risk Assessment (FSRA)',
         slug: 'proteksi-kebakaran-fsra',
@@ -833,11 +836,13 @@ export function FireProtectionWorkspace({
       return;
     }
     if (pillar === 'simulasi') {
-      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Simulasi Kebakaran & Evakuasi', slug: 'proteksi-kebakaran-simulasi', sheets: buildDrillSheets() }, format);
+      await downloadExportWorkbook({
+      flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: 'Export Subbagian - Simulasi Kebakaran & Evakuasi', slug: 'proteksi-kebakaran-simulasi', sheets: buildDrillSheets() }, format);
       return;
     }
     if (pillar === 'kotak_emergency') {
-      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter)] }, format);
+      await downloadExportWorkbook({
+      flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter)] }, format);
       return;
     }
     if (pillar === 'aktif') {
@@ -846,11 +851,13 @@ export function FireProtectionWorkspace({
         : aktifTab === 'sumato' ? [objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[])]
         : aktifTab === 'mcfa' ? buildRecordSheets(yearScopedModuleRecords.filter((r) => /mcfa/i.test(`${r.subCategory} ${r.title}`)))
         : [...buildAparSheets(), buildMonthlyCorrectionSheet(['apar'], yearFilter)];
-      await downloadExportWorkbook({ ...base, title: `Export Subbagian - Proteksi Aktif (${aktifTab})`, slug: `proteksi-kebakaran-aktif-${aktifTab}`, sheets }, format);
+      await downloadExportWorkbook({
+      flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: `Export Subbagian - Proteksi Aktif (${aktifTab})`, slug: `proteksi-kebakaran-aktif-${aktifTab}`, sheets }, format);
       return;
     }
     if (pillar === 'uji_pemeliharaan') {
       await downloadExportWorkbook({
+      flows: catalogFlow('k3_proteksi_kebakaran'),
         ...base,
         title: 'Export Subbagian - Uji Coba & Pemeliharaan',
         slug: 'proteksi-kebakaran-uji-pemeliharaan',
@@ -861,6 +868,7 @@ export function FireProtectionWorkspace({
     const keyword = pillar === 'pelatihan' ? /pelatihan|training/i : pillar === 'mkkg' ? /mkkg|sertifikat/i : /evakuasi|tangga|titik kumpul|pasif/i;
     const label = pillar === 'pelatihan' ? 'Pelatihan Penanggulangan Kebakaran' : pillar === 'mkkg' ? 'Sertifikat Keselamatan Kebakaran (MKKG)' : 'Proteksi Kebakaran Pasif';
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_proteksi_kebakaran'),
       ...base,
       title: `Export Subbagian - ${label}`,
       slug: `proteksi-kebakaran-${pillar}`,

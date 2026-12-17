@@ -6,6 +6,7 @@ import {
   type ExportFormat,
   objectsToSheet,
 } from '../utils/exportAllData';
+import { INVENTORY_FLOW } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterByYear,
@@ -134,6 +135,7 @@ export function InventoryDataWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: [INVENTORY_FLOW],
       title: 'Export Semua Data — Inventaris Lingkungan (B3, Spill Kit, Eye Wash)',
       slug: 'inventaris-lingkungan',
       yearLabel: yearFilterLabel(yearFilter),
@@ -179,6 +181,7 @@ export function InventoryDataWorkspace({
     } as const;
     if (activePillar === 'eye_wash') {
       await downloadExportWorkbook({
+      flows: [INVENTORY_FLOW],
         title: 'Export Subbagian — Eye Wash',
         slug: 'inventaris-eye-wash',
         yearLabel: yearFilterLabel(yearFilter),
@@ -195,6 +198,7 @@ export function InventoryDataWorkspace({
     }
     const [label, pred] = recordPredicates[activePillar];
     await downloadExportWorkbook({
+      flows: [INVENTORY_FLOW],
       title: `Export Subbagian — ${label}`,
       slug: `inventaris-${activePillar}`,
       yearLabel: yearFilterLabel(yearFilter),

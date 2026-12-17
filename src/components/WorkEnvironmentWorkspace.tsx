@@ -4,6 +4,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -86,6 +87,7 @@ export function WorkEnvironmentWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: catalogFlow('ling_pengukuran_kerja'),
       title: 'Export Semua Data — Pengukuran Lingkungan Kerja',
       slug: 'pengukuran-lingkungan-kerja',
       yearLabel: yearFilterLabel(yearFilter),

@@ -4,6 +4,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
 } from '../utils/exportAllData';
+import { KDM_FLOW } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -79,6 +80,7 @@ export function KdmWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: [KDM_FLOW],
       title: 'Export Semua Data — Kawasan Dilarang Merokok (KDM)',
       slug: 'kawasan-dilarang-merokok',
       yearLabel: yearFilterLabel(yearFilter),

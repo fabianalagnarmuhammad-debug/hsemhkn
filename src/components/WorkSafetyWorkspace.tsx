@@ -7,6 +7,7 @@ import {
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterByYear,
@@ -150,6 +151,7 @@ export function WorkSafetyWorkspace({
   const handleExportAllData = async (format: ExportFormat) => {
     const correctionsMap = readMonthlyCorrectionsMap();
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_keselamatan_kerja'),
       title: 'Export Semua Data — Keselamatan Kerja',
       slug: 'keselamatan-kerja',
       yearLabel: yearFilterLabel(yearFilter),
@@ -207,6 +209,7 @@ export function WorkSafetyWorkspace({
       sheets.push(buildMonthlyCorrectionSheet(['kotak-p3k'], yearFilter));
     }
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_keselamatan_kerja'),
       title: `Export Subbagian — ${label}`,
       slug: `keselamatan-kerja-${activePillar}`,
       yearLabel: yearFilterLabel(yearFilter),

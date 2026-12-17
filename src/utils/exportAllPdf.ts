@@ -125,14 +125,14 @@ export async function buildExportPdfBlob(
     firstPage = false;
   };
 
-  for (const [sheetIdx, sheet] of sheets.entries()) {
+  const renderSheet = (sheet: ExportSheetData, withDocHeader: boolean) => {
     newSheetPage(sheet);
     const { w, h } = pageDims();
     const available = w - MARGIN * 2;
     const bottomLimit = h - MARGIN - FOOTER_H;
     let y = MARGIN;
 
-    if (sheetIdx === 0) {
+    if (withDocHeader) {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
       doc.setTextColor(...BLUE);
@@ -183,7 +183,7 @@ export async function buildExportPdfBlob(
       doc.setTextColor(...SUBTLE);
       doc.text('Tidak ada data pada periode ini.', MARGIN, y + 4);
       drawFooter();
-      continue;
+      return;
     }
 
     const colCount = Math.max(sheet.headers.length, 1);
@@ -278,7 +278,98 @@ export async function buildExportPdfBlob(
     });
 
     drawFooter();
+  };
+
+  // Urutan dokumen: Rekapitulasi → Grafik → Alur Proses → data per subbagian.
+  const { prepareExportImages } = await import('./exportCharts');
+  const images = await prepareExportImages(options);
+  const recapSheets = sheets.filter((s) => /rekap/i.test(s.name));
+  const otherSheets = sheets.filter((s) => !/rekap/i.test(s.name));
+
+  const sectionHeading = (text: string) => {
+    const { w } = pageDims();
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11.5);
+    doc.setTextColor(...BLUE_DARK);
+    const lines = doc.splitTextToSize(pdfText(text), w - MARGIN * 2) as string[];
+    doc.text(lines, MARGIN, MARGIN);
+    return MARGIN + lines.length * 14 + 8;
+  };
+
+  const renderImageSection = (
+    heading: string,
+    imgs: { title: string; pngBytes: Uint8Array; width: number; height: number }[],
+    emptyText: string
+  ) => {
+    const isFirstContent = firstPage;
+    if (!firstPage) doc.addPage('a4', 'portrait');
+    firstPage = false;
+    const { w, h } = pageDims();
+    const available = w - MARGIN * 2;
+    const bottomLimit = h - MARGIN - FOOTER_H;
+    let y = MARGIN;
+    if (isFirstContent) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...BLUE);
+      doc.text(pdfText(meta.brandLine), MARGIN, y, { maxWidth: available });
+      y += 16;
+      doc.setFontSize(14);
+      doc.setTextColor(...BLUE_DARK);
+      const titleLines = doc.splitTextToSize(pdfText(options.title), available) as string[];
+      doc.text(titleLines, MARGIN, y);
+      y += titleLines.length * 16 + 2;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...MUTED);
+      const metaLine = `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`;
+      const metaLines = doc.splitTextToSize(pdfText(metaLine), available) as string[];
+      doc.text(metaLines, MARGIN, y);
+      y += metaLines.length * 11 + 4;
+      doc.setDrawColor(...BLUE);
+      doc.setLineWidth(1.2);
+      doc.line(MARGIN, y, w - MARGIN, y);
+      y += 14;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11.5);
+      doc.setTextColor(...BLUE_DARK);
+      doc.text(pdfText(heading), MARGIN, y);
+      y += 22;
+    } else {
+      y = sectionHeading(heading);
+    }
+    if (imgs.length === 0) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(9);
+      doc.setTextColor(...SUBTLE);
+      doc.text(pdfText(emptyText), MARGIN, y + 4);
+      drawFooter();
+      return;
+    }
+    for (const img of imgs) {
+      const maxH = bottomLimit - MARGIN;
+      const scale = Math.min(available / img.width, maxH / img.height);
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      if (y + drawH > bottomLimit && y > MARGIN + 30) {
+        drawFooter();
+        doc.addPage('a4', 'portrait');
+        y = MARGIN;
+      }
+      doc.addImage(img.pngBytes, 'PNG', MARGIN + (available - drawW) / 2, y, drawW, drawH);
+      y += drawH + 14;
+    }
+    drawFooter();
+  };
+
+  recapSheets.forEach((sheet, i) => renderSheet(sheet, i === 0));
+  renderImageSection('Grafik', images.charts, 'Belum ada data untuk grafik pada periode ini.');
+  if ((options.flows ?? []).length > 0) {
+    renderImageSection('Alur Proses', images.flowImages, 'Tidak ada alur proses terdefinisi untuk bagian ini.');
+    const { buildFlowStepsSheet } = await import('./exportAllData');
+    renderSheet(buildFlowStepsSheet(options.flows ?? []), false);
   }
+  otherSheets.forEach((sheet) => renderSheet(sheet, false));
 
   doc.putTotalPages('{total_pages}');
   return doc.output('blob');

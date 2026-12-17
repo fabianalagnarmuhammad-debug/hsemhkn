@@ -6,6 +6,7 @@ import {
   type ExportFormat,
   objectsToSheet,
 } from '../utils/exportAllData';
+import { INCIDENT_FLOW } from '../utils/exportFlows';
 import {
   buildYearOptions,
   currentYear,
@@ -279,6 +280,7 @@ export function AnalyticsDashboard({
       activeYearNum
     );
     await downloadExportWorkbook({
+      flows: [INCIDENT_FLOW],
       title: 'Export Semua Data - Dashboard HSE',
       slug: 'dashboard-hse',
       yearLabel: yearFilterLabel(yearFilter),
