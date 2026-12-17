@@ -4,6 +4,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -101,6 +102,7 @@ export function ConstructionRenovationWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_konstruksi_renovasi'),
       title: 'Export Semua Data — Konstruksi & Renovasi (PCRA/ICRA)',
       slug: 'konstruksi-renovasi',
       yearLabel: yearFilterLabel(yearFilter),
@@ -132,6 +134,7 @@ export function ConstructionRenovationWorkspace({
     } as const;
     const [label, pred] = pillarMap[activePillar];
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_konstruksi_renovasi'),
       title: `Export Subbagian — ${label}`,
       slug: `konstruksi-renovasi-${activePillar}`,
       yearLabel: yearFilterLabel(yearFilter),

@@ -4,6 +4,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
 } from '../utils/exportAllData';
+import { PEST_FLOW } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -92,6 +93,7 @@ export function PestControlWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: [PEST_FLOW],
       title: 'Export Semua Data — Pest Control',
       slug: 'pest-control',
       yearLabel: yearFilterLabel(yearFilter),

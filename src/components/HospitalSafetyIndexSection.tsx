@@ -67,6 +67,7 @@ import {
   type ExportFormat,
   type ExportSheetData,
 } from '../utils/exportAllData';
+import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 
@@ -292,6 +293,7 @@ export const HospitalSafetyIndexSection = forwardRef<
 
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: subflowFlow('k3_kedaruratan_bencana', 'emg_hsi'),
       title: `Export Semua Data - Hospital Safety Index (HSI) ${activeYear}`,
       slug: 'hsi',
       yearLabel: String(activeYear),

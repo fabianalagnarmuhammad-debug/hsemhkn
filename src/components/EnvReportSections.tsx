@@ -9,6 +9,7 @@ import {
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { buildRecordSheets, downloadExportWorkbook, type ExportFormat } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   AlertTriangle,
   Bell,
@@ -231,6 +232,7 @@ export const EnvReportPlatformSection = forwardRef<
 
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: catalogFlow('ling_laporan_lingkungan'),
       title: `Export Semua Data — Laporan Lingkungan ${platform}`,
       slug: `laporan-lingkungan-${platform.toLowerCase()}`,
       yearLabel: filterYear === 'ALL' ? 'semua' : filterYear,

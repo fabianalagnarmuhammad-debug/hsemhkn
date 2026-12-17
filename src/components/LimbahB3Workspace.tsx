@@ -6,6 +6,7 @@ import {
   type ExportFormat,
   objectsToSheet,
 } from '../utils/exportAllData';
+import { B3_FLOW } from '../utils/exportFlows';
 import {
   buildYearOptions,
   extractYear,
@@ -117,6 +118,7 @@ export function LimbahB3Workspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: [B3_FLOW],
       title: 'Export Semua Data — Pengelolaan Limbah B3',
       slug: 'limbah-b3',
       yearLabel: yearFilterLabel(yearFilter),

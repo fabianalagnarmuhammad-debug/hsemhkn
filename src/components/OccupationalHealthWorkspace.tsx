@@ -4,6 +4,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
 } from '../utils/exportAllData';
+import { catalogFlow } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -78,6 +79,7 @@ export function OccupationalHealthWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_kesehatan_kerja'),
       title: 'Export Semua Data — Kesehatan Kerja',
       slug: 'kesehatan-kerja',
       yearLabel: yearFilterLabel(yearFilter),
@@ -106,6 +108,7 @@ export function OccupationalHealthWorkspace({
     } as const;
     const [label, pred] = pillarMap[activePillar];
     await downloadExportWorkbook({
+      flows: catalogFlow('k3_kesehatan_kerja'),
       title: `Export Subbagian — ${label}`,
       slug: `kesehatan-kerja-${activePillar}`,
       yearLabel: yearFilterLabel(yearFilter),

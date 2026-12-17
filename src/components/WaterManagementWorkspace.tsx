@@ -4,6 +4,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
 } from '../utils/exportAllData';
+import { WATER_FLOW } from '../utils/exportFlows';
 import {
   buildYearOptions,
   filterRecordsByYear,
@@ -92,6 +93,7 @@ export function WaterManagementWorkspace({
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
+      flows: [WATER_FLOW],
       title: 'Export Semua Data — Pengelolaan Air & Air Limbah',
       slug: 'air-limbah',
       yearLabel: yearFilterLabel(yearFilter),
