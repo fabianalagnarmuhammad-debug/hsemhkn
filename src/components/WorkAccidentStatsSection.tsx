@@ -49,6 +49,7 @@ import {
 import { apiFetch } from '../utils/toastBus';
 import type { ThemeMode } from '../utils/theme';
 import {
+  averageWorkers,
   isValidWorkersCount,
   normalizeWorkersByMonth,
   readWorkAccidentWorkers,
@@ -183,7 +184,9 @@ export function WorkAccidentStatsSection({
   const [workersSaveError, setWorkersSaveError] = useState<string | null>(null);
   const [workersSavedNotice, setWorkersSavedNotice] = useState<string | null>(null);
   const [savingMonthIdx, setSavingMonthIdx] = useState<number | null>(null);
-  const [uniformWorkersDraft, setUniformWorkersDraft] = useState('');
+  // Draf kotak tunggal "Jumlah Pekerja" di panel atas tabel. null berarti
+  // kotak menampilkan rata-rata tahunan tersimpan saat ini.
+  const [singleWorkersDraft, setSingleWorkersDraft] = useState<string | null>(null);
   const [savingAllWorkers, setSavingAllWorkers] = useState(false);
   const lastExternalWorkersRef = useRef<string>('');
 
@@ -198,7 +201,7 @@ export function WorkAccidentStatsSection({
       setWorkerDrafts(external.map(String));
       setWorkersSaveError(null);
       setWorkersSavedNotice(null);
-      setUniformWorkersDraft('');
+      setSingleWorkersDraft(null);
     }
   }, [effectiveYear, workersByMonthProp]);
 
@@ -345,15 +348,22 @@ export function WorkAccidentStatsSection({
     }
   };
 
-  const applyUniformWorkers = () => {
-    const parsed = Number(uniformWorkersDraft.trim());
+  // Kotak tunggal di panel: satu angka menjadi jumlah pekerja untuk
+  // seluruh bulan pada tahun terpilih. Bila bulan-bulan sebelumnya berbeda
+  // (diatur lewat kolom tabel), menerapkan angka baru menyamakan semuanya.
+  const applySingleWorkers = () => {
+    const parsed = Number(
+      (singleWorkersDraft ?? String(averageWorkers(workersByMonth))).trim()
+    );
     if (!isValidWorkersCount(parsed)) {
       setWorkersSaveError(
-        'Jumlah pekerja untuk semua bulan harus bilangan bulat minimal 1.'
+        'Jumlah pekerja harus bilangan bulat minimal 1. Isian dikembalikan ke nilai sebelumnya.'
       );
       setWorkersSavedNotice(null);
+      setSingleWorkersDraft(null);
       return;
     }
+    setSingleWorkersDraft(null);
     void saveWorkersYear(Array.from({ length: 12 }, () => parsed));
   };
 
@@ -1339,96 +1349,56 @@ export function WorkAccidentStatsSection({
         {/* Official 12-Month P2K3 Table & Lost Time Rules */}
         {showTableMatrix && (
           <div className="space-y-5 pt-1">
-            {/* Panel Atur Jumlah Pekerja — tepat di atas tabel statistik bulanan */}
+            {/* Panel Atur Jumlah Pekerja — satu kotak isian tepat di atas tabel statistik bulanan */}
             <div className="rounded-xl border border-[#0054A6]/30 dark:border-sky-500/30 bg-[#EFF6FC]/70 dark:bg-sky-950/25 p-4 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white inline-flex items-center gap-2">
-                    <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-                    Atur Jumlah Pekerja {stats.year}
-                  </h4>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
-                    Ubah jumlah pekerja tiap bulan di bawah ini. Tabel, persentase, grafik, dan rata-rata tahunan langsung menyesuaikan dan tersimpan otomatis setelah selesai mengisi (tekan Enter atau pindah kolom).
-                  </p>
-                </div>
-                <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-[#0054A6]/20 dark:border-sky-500/25 px-3 py-2 text-right shrink-0">
-                  <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                    Rata-rata tahunan
-                  </p>
-                  <p className="font-mono text-base font-bold text-[#0054A6] dark:text-sky-300 tabular-nums">
-                    {stats.totalWorkers} pekerja
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white inline-flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+                  Atur Jumlah Pekerja {stats.year}
+                </h4>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+                  Satu angka untuk seluruh bulan tahun {stats.year}. Tabel, persentase, dan grafik langsung menyesuaikan setelah diterapkan.
+                </p>
               </div>
 
               <div className="flex flex-wrap items-end gap-2">
                 <label className="block">
                   <span className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                    Samakan semua bulan
+                    Jumlah Pekerja
                   </span>
                   <input
                     type="number"
                     inputMode="numeric"
                     min={1}
                     step={1}
-                    value={uniformWorkersDraft}
+                    value={singleWorkersDraft ?? String(stats.totalWorkers)}
                     disabled={savingAllWorkers}
-                    onChange={(e) => setUniformWorkersDraft(e.target.value)}
+                    onChange={(e) => {
+                      setSingleWorkersDraft(e.target.value);
+                      setWorkersSaveError(null);
+                      setWorkersSavedNotice(null);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        applyUniformWorkers();
+                        applySingleWorkers();
                       }
                     }}
-                    placeholder={String(stats.totalWorkers)}
-                    aria-label={`Jumlah pekerja untuk semua bulan tahun ${stats.year}`}
+                    aria-label={`Jumlah pekerja tahun ${stats.year}`}
                     className="w-28 h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40 disabled:opacity-60"
                   />
                 </label>
                 <button
                   type="button"
-                  onClick={applyUniformWorkers}
+                  onClick={applySingleWorkers}
                   disabled={savingAllWorkers}
                   className="min-h-[36px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#00448A] text-white text-xs font-semibold inline-flex items-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {savingAllWorkers ? 'Menyimpan…' : 'Terapkan'}
                 </button>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 pb-1.5">
-                  Satu angka untuk Januari–Desember {stats.year}.
+                  Berlaku untuk seluruh bulan tahun {stats.year}.
                 </span>
-              </div>
-
-              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-                {stats.monthlyRows.map((row) => (
-                  <label
-                    key={row.monthUpper}
-                    className="block rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 px-2 py-2"
-                  >
-                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      {row.monthShort} {stats.year}
-                    </span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step={1}
-                      value={workerDrafts[row.monthIndex] ?? String(row.workers)}
-                      disabled={savingAllWorkers || savingMonthIdx === row.monthIndex}
-                      onChange={(e) =>
-                        handleWorkerDraftChange(row.monthIndex, e.target.value)
-                      }
-                      onBlur={() => void commitWorkerMonth(row.monthIndex)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          (e.currentTarget as HTMLInputElement).blur();
-                        }
-                      }}
-                      aria-label={`Atur jumlah pekerja bulan ${row.monthUpper} ${stats.year}`}
-                      className="w-full h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40 disabled:opacity-60"
-                    />
-                  </label>
-                ))}
               </div>
 
               {(savingAllWorkers || savingMonthIdx !== null) && (
