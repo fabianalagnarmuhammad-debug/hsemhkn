@@ -75,15 +75,15 @@ export const PCRA_PARAMETERS: PcraParameterMeta[] = [
     shortLabel: 'B3',
     description: 'Pengelolaan lem, cat, thinner, pelarut, semen kimia, tabung gas las, MSDS, dan limbah B3 proyek.',
     defaultHazard: 'Tumpahan pelarut/bahan kimia, paparan uap beracun, dan pembuangan sisa B3 tidak terpilah.',
-    defaultMitigation: 'Sediakan MSDS di lokasi, simpan di lemari/area B3 berlabel dengan kit penanganan tumpahan, dan serahkan limbah ke TPS B3.',
+    defaultMitigation: 'Sediakan MSDS di lokasi, simpan di lemari/area B3 berlabel dengan spill kit, dan serahkan limbah ke TPS B3.',
   },
   {
     key: 'keselamatan_kebakaran',
     label: 'Keselamatan Kebakaran',
     shortLabel: 'Keselamatan Kebakaran',
-    description: 'Izin kerja panas (Izin Pekerjaan Panas), proteksi sprinkler/detektor, ketersediaan APAR proyek, dan kompartemenisasi.',
+    description: 'Izin kerja panas (Hot Work Permit), proteksi sprinkler/detektor, ketersediaan APAR proyek, dan kompartemenisasi.',
     defaultHazard: 'Percikan las/gerinda memicu kebakaran material mudah terbakar atau menonaktifkan detektor tanpa kompensasi.',
-    defaultMitigation: 'Terbitkan Izin Pekerjaan Panas, sediakan APAR ABC 6 kg di area kerja, pengawasan kebakaran 60 menit, dan jaga sprinkler aktif.',
+    defaultMitigation: 'Terbitkan Hot Work Permit, sediakan APAR ABC 6 kg di area kerja, fire watch 60 menit, dan jaga sprinkler aktif.',
   },
   {
     key: 'prosedur_darurat',
@@ -91,7 +91,7 @@ export const PCRA_PARAMETERS: PcraParameterMeta[] = [
     shortLabel: 'Prosedur & Layanan Darurat',
     description: 'Akses jalur evakuasi, akses IGD/ambulans/layanan darurat, nomor kode darurat RS, dan titik kumpul.',
     defaultHazard: 'Jalur evakuasi atau akses ambulans/layanan darurat terhalang material proyek saat kondisi darurat.',
-    defaultMitigation: 'Pastikan koridor evakuasi & akses layanan darurat 100% bebas hambatan serta lakukan induksi keselamatan kode darurat RS.',
+    defaultMitigation: 'Pastikan koridor evakuasi & akses layanan darurat 100% bebas hambatan serta lakukan safety induction kode darurat RS.',
   },
 ];
 
@@ -289,7 +289,7 @@ export const PCRA_OFFICIAL_10_DOMAINS: PcraOfficialDomainMeta[] = [
     defaultHazard: 'Paparan getaran mekanis lokal pada lengan/tangan saat membongkar/pengeboran serta getaran lantai saat pemindahan mesin/material.',
     defaultConsequence: 'Kelelahan otot tangan/lengan apabila getaran alat melebihi NAB (4 m/det² lengan/tangan, 0,5 m/det² seluruh tubuh).',
     defaultControlType: 'Administrasi, APD',
-    defaultMitigation: '1. Pastikan peralatan kerja dan alat bantu pemindahan layak pakai saat pengarahan pagi.\n2. Wajibkan sarung tangan keselamatan (keselamatan gloves) dan sepatu keselamatan.\n3. Pemantauan harian oleh Keamanan & K3RS terhadap gangguan pelayanan.',
+    defaultMitigation: '1. Pastikan peralatan kerja dan alat bantu pemindahan layak pakai saat briefing pagi.\n2. Wajibkan sarung tangan keselamatan (safety gloves) dan sepatu safety.\n3. Pemantauan harian oleh Security & K3RS terhadap gangguan pelayanan.',
     defaultPic: 'Kontraktor, K3RS, Security',
     defaultInitialD: 2,
     defaultInitialP: 2,
@@ -303,7 +303,7 @@ export const PCRA_OFFICIAL_10_DOMAINS: PcraOfficialDomainMeta[] = [
     defaultHazard: 'Timbulan limbah konstruksi/puing serta penggunaan material perekat/las pipa PVC, pelarut, atau bahan cat saat finishing.',
     defaultConsequence: 'Sebaran debu/kotoran puing di jalur transportasi serta risiko iritasi kulit, mata, dan saluran pernapasan akibat uap bahan kimia/cat.',
     defaultControlType: 'Rekayasa Teknik, Administrasi, APD',
-    defaultMitigation: '1. Tempatkan puing/limbah dalam wadah & troli tertutup rapat.\n2. Alur pembuangan melalui pintu khusus ke TPS berkoordinasi dengan Kesling.\n3. Sediakan kajian B3/MSDS & wajibkan APD lengkap (masker, sarung tangan, kacamata pelindung, sepatu keselamatan).\n4. Laksanakan 5S/6S setiap selesai bekerja.',
+    defaultMitigation: '1. Tempatkan puing/limbah dalam wadah & troli tertutup rapat.\n2. Alur pembuangan melalui pintu khusus ke TPS berkoordinasi dengan Kesling.\n3. Sediakan kajian B3/MSDS & wajibkan APD lengkap (masker, sarung tangan, goggle, sepatu safety).\n4. Laksanakan 5S/6S setiap selesai bekerja.',
     defaultPic: 'Kontraktor, Kesling, PPI, K3RS, Security',
     defaultInitialD: 3,
     defaultInitialP: 3,
@@ -317,8 +317,8 @@ export const PCRA_OFFICIAL_10_DOMAINS: PcraOfficialDomainMeta[] = [
     defaultHazard: 'Potensi percikan api/bahaya kebakaran dari pekerjaan elektrikal/las serta penutupan sementara smoke detector selama pekerjaan berdebu.',
     defaultConsequence: 'Risiko kebakaran akibat korsleting/percikan api serta berkurangnya fungsi deteksi asap otomatis atau kepanikan akibat false alarm.',
     defaultControlType: 'Rekayasa Teknik (Proteksi Aktif), Administrasi (Izin Kerja & Sosialisasi), Alat Pemadam (APAR)',
-    defaultMitigation: '1. Tutup sementara smoke detector secara terkontrol & wajib lepas + uji fungsi kembali pasca renovasi.\n2. Sediakan APAR siap pakai, pastikan sprinkler terhubung & akses APAR tidak terhalang.\n3. Terapkan aturan dilarang merokok, Izin Kerja Elektrikal, dan sosialisasi Kode Merah.',
-    defaultPic: 'K3RS / Keselamatan Kebakaran, FMSGA, Kontraktor, Keamanan',
+    defaultMitigation: '1. Tutup sementara smoke detector secara terkontrol & wajib lepas + uji fungsi kembali pasca renovasi.\n2. Sediakan APAR siap pakai, pastikan sprinkler terhubung & akses APAR tidak terhalang.\n3. Terapkan aturan dilarang merokok, Izin Kerja Elektrikal, dan sosialisasi Code Red.',
+    defaultPic: 'K3RS / Fire Safety, FMSGA, Kontraktor, Security',
     defaultInitialD: 4,
     defaultInitialP: 3,
     defaultResidualD: 2,
@@ -519,7 +519,7 @@ export const CSSD_PCRA_2025_RISK_ROWS: PcraRiskMatrixRow[] = [
     no: 2,
     formPemeriksaan: 'Pencegahan dan Pengendalian Infeksi (ICRA)',
     identifikasiBahaya:
-      '1. Pekerjaan konstruksi Tipe C pada area Kelompok Risiko 4 (Risiko Tertinggi / Tingkat ICRA Kelas IV) di Ruang Sterilisasi (CSSD) yang berbatasan langsung dengan Ruang Penyimpanan Alat/Bahan Steril, Kamar Bedah/OT (lantai atas - Risiko Tertinggi), dan Ruang Linen (samping kiri - Risiko Tinggi).\n2. Mobilitas petugas renovasi yang terlihat masih bolak-balik antara area renovasi dan non-renovasi (temuan supervisi intra-renovasi 18 Juli 2025).',
+      '1. Pekerjaan konstruksi Tipe C pada area Kelompok Risiko 4 (Risiko Tertinggi / Level ICRA Kelas IV) di Ruang Sterilisasi (CSSD) yang berbatasan langsung dengan Ruang Penyimpanan Alat/Bahan Steril, Kamar Bedah/OT (lantai atas - Risiko Tertinggi), dan Ruang Linen (samping kiri - Risiko Tinggi).\n2. Mobilitas petugas renovasi yang terlihat masih bolak-balik antara area renovasi dan non-renovasi (temuan supervisi intra-renovasi 18 Juli 2025).',
     konsekuensiDampak:
       '1. Kontaminasi silang spora jamur/bakteri dan partikel debu konstruksi pada instrumen/bahan medis steril di CSSD serta linen rumah sakit.\n2. Peningkatan risiko infeksi nosokomial (HAIs) pada pasien kamar bedah (OT) dan pasien immunocompromised.',
     initialD: 4,
@@ -607,7 +607,7 @@ export const CSSD_PCRA_2025_RISK_ROWS: PcraRiskMatrixRow[] = [
     initialR: 9,
     jenisPengendali: 'Rekayasa Teknik, Administrasi, APD',
     langkahPerbaikan:
-      '1. Menempatkan limbah konstruksi dan sisa puing di dalam wadah yang tertutup rapat sebelum diangkut serta menutup rapat troli/gerobak transportasi limbah.\n2. Mengatur alur pembuangan limbah dan puing melalui pintu khusus yang mengarah ke TPS di tempat yang telah ditentukan berkoordinasi dengan unit Kesling.\n3. Memberikan salinan dan kajian pengelolaan bahan berbahaya kepada kontraktor, memastikan posisi aman saat mengelas pipa PVC dan mengecat partisi, serta memakai APD lengkap (masker, sarung tangan, kacamata pelindung, sepatu keselamatan).\n4. Melaksanakan 5S/6S (Pembersihan Umum) setiap selesai bekerja dan membersihkan seluruh sisa bahan bangunan pada akhir proyek.',
+      '1. Menempatkan limbah konstruksi dan sisa puing di dalam wadah yang tertutup rapat sebelum diangkut serta menutup rapat troli/gerobak transportasi limbah.\n2. Mengatur alur pembuangan limbah dan puing melalui pintu khusus yang mengarah ke TPS di tempat yang telah ditentukan berkoordinasi dengan unit Kesling.\n3. Memberikan salinan dan kajian pengelolaan bahan berbahaya kepada kontraktor, memastikan posisi aman saat mengelas pipa PVC dan mengecat partisi, serta memakai APD lengkap (masker, sarung tangan, goggle, sepatu safety).\n4. Melaksanakan 5S/6S (General Cleaning) setiap selesai bekerja dan membersihkan seluruh sisa bahan bangunan pada akhir proyek.',
     residualD: 1,
     residualP: 1,
     residualR: 1,
@@ -628,11 +628,11 @@ export const CSSD_PCRA_2025_RISK_ROWS: PcraRiskMatrixRow[] = [
     jenisPengendali:
       'Rekayasa Teknik (Proteksi Aktif), Administrasi (Izin Kerja & Sosialisasi), Alat Pemadam (APAR)',
     langkahPerbaikan:
-      '1. Melakukan penutupan sementara secara terkontrol pada smoke detector di area sekitar renovasi selama aktivitas berdebu untuk mencegah false alarm, serta wajib melepaskan kembali penutup detektor dan menguji fungsinya dari panel kontrol saat post-renovasi (23 Juli 2025).\n2. Menyediakan APAR yang siap digunakan di lokasi kerja, memastikan jaringan sprinkler tetap terhubung ke saluran utama dengan tekanan cukup, dan menjaga akses APAR tidak terhalang.\n3. Menerapkan aturan bebas asap rokok dan api (rambu dilarang merokok), penerbitan Izin Kerja Elektrikal, pengecekan arus dengan Avometer, serta sosialisasi lokasi APAR, prosedur penanggulangan kebakaran, dan Kode Merah kepada seluruh pekerja.',
+      '1. Melakukan penutupan sementara secara terkontrol pada smoke detector di area sekitar renovasi selama aktivitas berdebu untuk mencegah false alarm, serta wajib melepaskan kembali penutup detektor dan menguji fungsinya dari panel kontrol saat post-renovasi (23 Juli 2025).\n2. Menyediakan APAR yang siap digunakan di lokasi kerja, memastikan jaringan sprinkler tetap terhubung ke saluran utama dengan tekanan cukup, dan menjaga akses APAR tidak terhalang.\n3. Menerapkan aturan bebas asap rokok dan api (rambu dilarang merokok), penerbitan Izin Kerja Elektrikal, pengecekan arus dengan Avometer, serta sosialisasi lokasi APAR, prosedur penanggulangan kebakaran, dan Code Red kepada seluruh pekerja.',
     residualD: 2,
     residualP: 1,
     residualR: 2,
-    pic: 'K3RS / Keselamatan Kebakaran (Dedi Handoko), FMSGA (Agus Sujoko), Kontraktor (Pak Eko, Ibnu Afan), Keamanan',
+    pic: 'K3RS / Fire Safety (Dedi Handoko), FMSGA (Agus Sujoko), Kontraktor (Pak Eko, Ibnu Afan), Security',
     tanggalPenyelesaian: '14 - 23 Juli 2025',
     status: 'Closed (Selesai)',
   },
@@ -690,7 +690,7 @@ export const CSSD_PCRA_2025_RISK_ROWS: PcraRiskMatrixRow[] = [
     jenisPengendali:
       'Rekayasa Teknik (Alat Bantu & Barrier), Administrasi (JSA, Briefing, Jam Kerja, 5S), APD Lengkap',
     langkahPerbaikan:
-      '1. Pengaturan alur dan waktu kerja instalasi (dimulai pukul 08.00/09.00 pagi dan sesuai izin kerja), penutupan area kerja dengan terpal/partisi di belakang CSSD, pemindahan barang sekitar, serta koordinasi penyelesaian RO & training agar operasional CSSD tetap berjalan aman.\n2. Pelaksanaan Briefing Pagi di setiap awal shift untuk memastikan man power dalam kondisi sehat serta seluruh part & tools layak pakai.\n3. Penggunaan alat bantu kerja dan tali standar saat unloading & transfer mesin autoclave, penerapan komunikasi 1 arah/2 arah sesuai komando Leader, memastikan tidak ada orang di bawah saat memasang gypsum, serta wajib ada rekan yang memegangi tangga dan memakai Safety Body Harness saat bekerja di tangga/ketinggian.\n4. Pemakaian APD lengkap (helm safety, sepatu safety, sarung tangan, masker, rompi, kacamata safety) dan pelaksanaan 5S (Pembersihan Umum) setiap selesai bekerja agar area bersih dan tidak ada benda kerja tertinggal.',
+      '1. Pengaturan alur dan waktu kerja instalasi (dimulai pukul 08.00/09.00 pagi dan sesuai izin kerja), penutupan area kerja dengan terpal/partisi di belakang CSSD, pemindahan barang sekitar, serta koordinasi penyelesaian RO & training agar operasional CSSD tetap berjalan aman.\n2. Pelaksanaan Briefing Pagi di setiap awal shift untuk memastikan man power dalam kondisi sehat serta seluruh part & tools layak pakai.\n3. Penggunaan alat bantu kerja dan tali standar saat unloading & transfer mesin autoclave, penerapan komunikasi 1 arah/2 arah sesuai komando Leader, memastikan tidak ada orang di bawah saat memasang gypsum, serta wajib ada rekan yang memegangi tangga dan memakai Safety Body Harness saat bekerja di tangga/ketinggian.\n4. Pemakaian APD lengkap (helm safety, sepatu safety, sarung tangan, masker, rompi, kacamata safety) dan pelaksanaan 5S (General Cleaning) setiap selesai bekerja agar area bersih dan tidak ada benda kerja tertinggal.',
     residualD: 2,
     residualP: 1,
     residualR: 2,
@@ -820,14 +820,14 @@ export const PCRA_EVALUATION_TEMPLATE: PcraEvaluationTemplateItem[] = [
   {
     id: 'pcra-eval-18',
     parameter: 'b3',
-    label: 'Memerlukan penempatan lemari/area B3 khusus, MSDS lengkap, dan kit penanganan tumpahan di zona proyek.',
+    label: 'Memerlukan penempatan lemari/area B3 khusus, MSDS lengkap, dan spill kit di zona proyek.',
     weight: 3,
   },
   // 7. Keselamatan Kebakaran
   {
     id: 'pcra-eval-19',
     parameter: 'keselamatan_kebakaran',
-    label: 'Melibatkan pekerjaan panas (pengelasan, pemotongan api, gerinda percik) yang memerlukan Izin Pekerjaan Panas.',
+    label: 'Melibatkan pekerjaan panas (pengelasan, pemotongan api, gerinda percik) yang memerlukan Hot Work Permit.',
     weight: 6,
   },
   {
@@ -839,7 +839,7 @@ export const PCRA_EVALUATION_TEMPLATE: PcraEvaluationTemplateItem[] = [
   {
     id: 'pcra-eval-21',
     parameter: 'keselamatan_kebakaran',
-    label: 'Memerlukan penempatan APAR proyek tambahan dan tindakan kompensasi Langkah Keselamatan Jiwa Sementara (Interim Life Safety Measures) (ILSM).',
+    label: 'Memerlukan penempatan APAR proyek tambahan dan tindakan kompensasi Interim Life Safety Measures (ILSM).',
     weight: 4,
   },
   // 8. Prosedur Darurat (termasuk Layanan Darurat)
@@ -946,7 +946,7 @@ export const CONTRACTOR_AUDIT_CATEGORIES = [
   '2. APD & Keselamatan Pekerja',
   '3. Pengendalian Debu & PPI / ICRA',
   '4. Utilitas & Pengelolaan B3',
-  '5. Proteksi Kebakaran & Pekerjaan Panas',
+  '5. Proteksi Kebakaran & Hot Work',
   '6. Jalur Evakuasi, Layanan Darurat & Housekeeping',
 ] as const;
 
@@ -956,13 +956,13 @@ export const CONTRACTOR_AUDIT_TEMPLATE: ContractorAuditTemplateItem[] = [
     id: 'ca-01',
     category: '1. Administrasi & Izin Kerja',
     item: 'Dokumen PCRA/ICRA & Izin Kerja (PTW)',
-    criteria: 'Dokumen PCRA/ICRA dan izin kerja (PTW) sah, masih berlaku, dan tertempel di pintu proyek.',
+    criteria: 'Dokumen PCRA/ICRA dan Permit to Work (PTW) sah, masih berlaku, dan tertempel di pintu proyek.',
   },
   {
     id: 'ca-02',
     category: '1. Administrasi & Izin Kerja',
-    item: 'Induksi Keselamatan & Daftar Pekerja',
-    criteria: 'Seluruh pekerja telah mengikuti induksi keselamatan K3 RS dan terdaftar resmi di FMSGA/Keamanan.',
+    item: 'Safety Induction & Daftar Pekerja',
+    criteria: 'Seluruh pekerja telah mengikuti Safety Induction K3 RS dan terdaftar resmi di FMSGA/Security.',
   },
   {
     id: 'ca-03',
@@ -980,8 +980,8 @@ export const CONTRACTOR_AUDIT_TEMPLATE: ContractorAuditTemplateItem[] = [
   {
     id: 'ca-05',
     category: '2. APD & Keselamatan Pekerja',
-    item: 'Helm Keselamatan & Sepatu Keselamatan',
-    criteria: 'Seluruh pekerja di dalam zona proyek menggunakan Helm Keselamatan dan Sepatu Keselamatan standar.',
+    item: 'Helm Keselamatan & Sepatu Safety',
+    criteria: 'Seluruh pekerja di dalam zona proyek menggunakan safety helmet dan safety shoes standar.',
   },
   {
     id: 'ca-06',
@@ -993,7 +993,7 @@ export const CONTRACTOR_AUDIT_TEMPLATE: ContractorAuditTemplateItem[] = [
     id: 'ca-07',
     category: '2. APD & Keselamatan Pekerja',
     item: 'Proteksi Kerja Ketinggian / Scaffolding',
-    criteria: 'Tangga/scaffolding layak pakai, ber-tag aman, dan tali pengaman seluruh tubuh digunakan untuk kerja > 1,8 meter.',
+    criteria: 'Tangga/scaffolding layak pakai, ber-tag aman, dan full body harness digunakan untuk kerja > 1,8 meter.',
   },
   {
     id: 'ca-08',
@@ -1005,7 +1005,7 @@ export const CONTRACTOR_AUDIT_TEMPLATE: ContractorAuditTemplateItem[] = [
   {
     id: 'ca-09',
     category: '3. Pengendalian Debu & PPI / ICRA',
-    item: 'Partisi Kedap Debu (dari Lantai ke Plafon)',
+    item: 'Partisi Kedap Debu (Floor-to-Ceiling)',
     criteria: 'Partisi penghalang debu rapat tanpa celah, pintu tertutup otomatis/ber-zipper kedap debu.',
   },
   {
@@ -1048,31 +1048,31 @@ export const CONTRACTOR_AUDIT_TEMPLATE: ContractorAuditTemplateItem[] = [
   {
     id: 'ca-16',
     category: '4. Utilitas & Pengelolaan B3',
-    item: 'Kit Penanganan Tumpahan & Pemilahan Limbah B3 Proyek',
-    criteria: 'Tersedia kit penanganan tumpahan B3 serta wadah khusus sisa B3 yang tidak dibuang ke saluran air/sampah umum.',
+    item: 'Spill Kit & Pemilahan Limbah B3 Proyek',
+    criteria: 'Tersedia spill kit B3 serta wadah khusus sisa B3 yang tidak dibuang ke saluran air/sampah umum.',
   },
   // 5. Proteksi Kebakaran & Hot Work
   {
     id: 'ca-17',
-    category: '5. Proteksi Kebakaran & Pekerjaan Panas',
-    item: 'Izin Pekerjaan Panas (Pekerjaan Panas)',
-    criteria: 'Setiap pengelasan/gerinda percik memiliki Izin Pekerjaan Panas aktif, Selimut Api, dan petugas pengawas kebakaran.',
+    category: '5. Proteksi Kebakaran & Hot Work',
+    item: 'Hot Work Permit (Pekerjaan Panas)',
+    criteria: 'Setiap pengelasan/gerinda percik memiliki Hot Work Permit aktif, fire blanket, dan petugas fire watch.',
   },
   {
     id: 'ca-18',
-    category: '5. Proteksi Kebakaran & Pekerjaan Panas',
+    category: '5. Proteksi Kebakaran & Hot Work',
     item: 'Ketersediaan APAR Proyek Siap Pakai',
     criteria: 'Minimal 1 unit APAR ABC 6 kg tersedia di area kerja, tidak kedaluwarsa, tekanan jarum di zona hijau.',
   },
   {
     id: 'ca-19',
-    category: '5. Proteksi Kebakaran & Pekerjaan Panas',
+    category: '5. Proteksi Kebakaran & Hot Work',
     item: 'Proteksi Detektor Asap & Sprinkler',
     criteria: 'Penutupan sementara smoke detector tercatat pada log kompensasi ILSM dan dibuka kembali seusai shift.',
   },
   {
     id: 'ca-20',
-    category: '5. Proteksi Kebakaran & Pekerjaan Panas',
+    category: '5. Proteksi Kebakaran & Hot Work',
     item: 'Larangan Merokok & Pengendalian Material Mudah Terbakar',
     criteria: 'Zero smoking di area proyek dan tidak ada penumpukan kardus/kayu/thinner dekat sumber panas.',
   },
@@ -1087,7 +1087,7 @@ export const CONTRACTOR_AUDIT_TEMPLATE: ContractorAuditTemplateItem[] = [
     id: 'ca-22',
     category: '6. Jalur Evakuasi, Layanan Darurat & Housekeeping',
     item: 'Pemahaman Nomor & Kode Darurat RS',
-    criteria: 'Pengawas & pekerja kontraktor memahami Kode Merah, jalur evakuasi terdekat, dan titik kumpul MHKN.',
+    criteria: 'Pengawas & pekerja kontraktor memahami Code Red, jalur evakuasi terdekat, dan titik kumpul MHKN.',
   },
   {
     id: 'ca-23',
@@ -1154,7 +1154,7 @@ export function computeContractorAuditSummary(items: ContractorAuditItem[]): {
 
 // === SUB-SECTION 5: SIMULASI WABAH & KEDARURATAN BENCANA KONSTRUKSI ===
 export const CONSTRUCTION_DRILL_CATEGORIES = [
-  'Simulasi Kebakaran Area Konstruksi (Kode Merah)',
+  'Simulasi Kebakaran Area Konstruksi (Code Red)',
   'Simulasi Kebocoran Utilitas / Gas Medis / Listrik Proyek',
   'Simulasi Tumpahan B3 & Bahan Kimia Konstruksi',
   'Simulasi Paparan Debu / Wabah Infeksi (PPI / ICRA Breach)',
@@ -1169,7 +1169,7 @@ export const CONSTRUCTION_DRILL_CHECKLIST_ITEMS: string[] = [
   'Tim tanggap darurat merespons lokasi proyek sesuai target waktu tanggap (< 5 menit)',
   'Jalur evakuasi & akses layanan darurat (IGD/ambulans) tetap terbuka tanpa hambatan material',
   'Koordinasi lintas unit (HSE, FMS, PPI, Security, Unit Klinis sekitar) berjalan efektif',
-  'Penggunaan APAR proyek / kit penanganan tumpahan B3 / isolasi debu diperagakan sesuai SOP',
+  'Penggunaan APAR proyek / spill kit B3 / isolasi debu diperagakan sesuai SOP',
   'Seluruh pekerja kontraktor & staf sekitar tercatat lengkap saat absensi di titik kumpul',
   'Evaluasi pasca-simulasi (debriefing) & RTL perbaikan terdokumentasi dalam Laporan Simulasi',
 ];
@@ -1303,7 +1303,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       label: 'Kualitas Udara',
       impactScore: 3,
       potentialHazard: 'Debu beton & partikulat renovasi berisiko masuk ke ruang tindakan Cathlab & Radiologi.',
-      mitigationPlan: 'Partisi gypsum + plastik kedap dari Lantai ke Plafon, 2 unit pembuang HEPA 24 jam, pemantauan PM2.5.',
+      mitigationPlan: 'Partisi gypsum + plastik kedap floor-to-ceiling, 2 unit exhaust HEPA 24 jam, monitoring PM2.5.',
     },
     {
       key: 'ppi',
@@ -1338,21 +1338,21 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       label: 'B3 (Bahan Berbahaya & Beracun)',
       impactScore: 2,
       potentialHazard: 'Penggunaan epoksi lantai, lem vinyl, dan thinner menimbulkan uap VOC.',
-      mitigationPlan: 'Lemari B3 terkunci, MSDS tertempel di pintu proyek, kit penanganan tumpahan tersedia, exhaust aktif penuh.',
+      mitigationPlan: 'Lemari B3 terkunci, MSDS tertempel di pintu proyek, spill kit tersedia, exhaust aktif penuh.',
     },
     {
       key: 'keselamatan_kebakaran',
       label: 'Keselamatan Kebakaran',
       impactScore: 3,
       potentialHazard: 'Pekerjaan pengelasan bracket ceiling & penutupan sementara smoke detector area kerja.',
-      mitigationPlan: 'Wajib Izin Pekerjaan Panas, 2 unit APAR ABC 6 kg, Selimut Api, pengawasan kebakaran 60 menit & catatan ILSM.',
+      mitigationPlan: 'Wajib Hot Work Permit, 2 unit APAR ABC 6 kg, fire blanket, fire watch 60 menit & log ILSM.',
     },
     {
       key: 'prosedur_darurat',
       label: 'Prosedur Darurat (termasuk Layanan Darurat)',
       impactScore: 2,
       potentialHazard: 'Material proyek berpotensi menyempitkan akses brankar emergensi dari IGD menuju Cathlab.',
-      mitigationPlan: 'Koridor akses darurat dijaga minimal lebar 2,4 m bebas material; briefing Kode Merah/Blue seluruh pekerja.',
+      mitigationPlan: 'Koridor akses darurat dijaga minimal lebar 2,4 m bebas material; briefing Code Red/Blue seluruh pekerja.',
     },
   ];
 
@@ -1397,8 +1397,8 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       key: 'b3',
       label: 'B3 (Bahan Berbahaya & Beracun)',
       impactScore: 2,
-      potentialHazard: 'Cat dinding rendah VOC dan lem karpet/vinyl.',
-      mitigationPlan: 'Pilih cat berbasis air rendah VOC, simpan rapi berlabel B3 + MSDS, buang kaleng ke TPS B3.',
+      potentialHazard: 'Cat dinding low-VOC dan lem karpet/vinyl.',
+      mitigationPlan: 'Pilih cat water-based low-VOC, simpan rapi berlabel B3 + MSDS, buang kaleng ke TPS B3.',
     },
     {
       key: 'keselamatan_kebakaran',
@@ -1436,7 +1436,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       key: 'utilitas',
       label: 'Utilitas',
       impactScore: 3,
-      potentialHazard: 'Pengalihan daya blower AHU & sensor differential tekanan.',
+      potentialHazard: 'Pengalihan daya blower AHU & sensor differential pressure.',
       mitigationPlan: 'Backup unit AHU cadangan aktif, pemindahan beban dilakukan bertahap dengan izin FMS & Ka. Ruang ICU.',
     },
     {
@@ -1458,13 +1458,13 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       label: 'B3 (Bahan Berbahaya & Beracun)',
       impactScore: 2,
       potentialHazard: 'Sealant ducting, cairan pembersih koil, dan insulasi glasswool.',
-      mitigationPlan: 'Gunakan sealan rendah bau, MSDS tersedia, pekerja wajib masker N95 & sarung tangan.',
+      mitigationPlan: 'Gunakan sealant low-odor, MSDS tersedia, pekerja wajib masker N95 & sarung tangan.',
     },
     {
       key: 'keselamatan_kebakaran',
       label: 'Keselamatan Kebakaran',
       impactScore: 2,
-      potentialHazard: 'Pengujian peredam api (fire damper) dan pemotongan besi siku gantungan ducting.',
+      potentialHazard: 'Pengujian fire damper dan pemotongan besi siku gantungan ducting.',
       mitigationPlan: 'Pemotongan besi di workshop luar; APAR CO2 & ABC disiagakan di ruang AHU.',
     },
     {
@@ -1541,8 +1541,8 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
   const auditPoliItems = makeAuditItems(
     {
       'ca-08': {
-        finding: '1 pekerja pemotong profil aluminium belum mengenakan kacamata keselamatan (Kacamata Goggle).',
-        actionPlan: 'Hentikan pemotongan sementara, wajibkan pemakaian keselamatan Kacamata Goggle dan lakukan pertemuan keselamatan kerja ulang.',
+        finding: '1 pekerja pemotong profil aluminium belum mengenakan kacamata safety (goggles).',
+        actionPlan: 'Hentikan pemotongan sementara, wajibkan pemakaian safety goggles dan lakukan toolbox meeting ulang.',
       },
     },
     ['ca-17']
@@ -1557,9 +1557,9 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       moduleId: 'k3_konstruksi_renovasi',
       branch: 'K3',
       subCategory: PCRA_ASSESSMENT_SUBCATEGORY,
-      flowDetail: 'K3 → Konstruksi & Renovasi → Asesmen Risiko PCRA (10 Formulir Pemeriksaan)',
+      flowDetail: 'K3 → Konstruksi & Renovasi → Asesmen Risiko PCRA (10 Form Pemeriksaan)',
       title: 'Pekerjaan Instalasi Mesin Autoclave & Renovasi Partisi di Ruang CSSD Mayapada Hospital Kuningan',
-      reportTitle: 'IDENTIFIKASI RISIKO PRA-KONSTRUKSI (PCRA) TAHUN 2025 — Ruang CSSD',
+      reportTitle: 'IDENTIFIKASI RISIKO PRE CONSTRUCTION RISK ASSESSMENT (PCRA) TAHUN 2025 — Ruang CSSD',
       location: 'CSSD & Farmasi Sentral Lantai 2',
       date: '2025-07-11',
       dueDate: '2025-07-23',
@@ -1653,7 +1653,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       documentRef: 'Kelas IV',
       numericValue: computePcraParametersAverage(cathlabParams).percentage,
       numericUnit: '%',
-      notes: 'Proyek Kelas IV (Kritis): wajib anteroom tekanan negatif HEPA, LOTO gas medis/listrik, Izin Pekerjaan Panas, dan akses emergensi IGD-Cathlab 100% bebas hambatan.',
+      notes: 'Proyek Kelas IV (Kritis): wajib anteroom tekanan negatif HEPA, LOTO gas medis/listrik, Hot Work Permit, dan akses emergensi IGD-Cathlab 100% bebas hambatan.',
       pcraData: {
         kind: 'pcra_assessment',
         projectName: 'Renovasi Ruang Tindakan Cathlab & Pemasangan Ceiling Bracket',
@@ -1714,9 +1714,9 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       moduleId: 'k3_konstruksi_renovasi',
       branch: 'K3',
       subCategory: PCRA_EVALUATION_SUBCATEGORY,
-      flowDetail: 'K3 → Konstruksi & Renovasi → Daftar Periksa Penilaian Risiko PCRA',
-      title: 'Daftar Periksa Penilaian Risiko PCRA — Renovasi Ruang Tindakan Cathlab Lantai 2',
-      reportTitle: 'Formulir Penilaian Daftar Periksa Risiko PCRA Proyek Cathlab Lantai 2',
+      flowDetail: 'K3 → Konstruksi & Renovasi → Checklist Penilaian Risiko PCRA',
+      title: 'Checklist Penilaian Risiko PCRA — Renovasi Ruang Tindakan Cathlab Lantai 2',
+      reportTitle: 'Formulir Penilaian Checklist Risiko PCRA Proyek Cathlab Lantai 2',
       location: 'Radiologi & Cathlab Lantai 2',
       date: '2026-11-19',
       status: 'Sesuai',
@@ -1755,9 +1755,9 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       moduleId: 'k3_konstruksi_renovasi',
       branch: 'K3',
       subCategory: PCRA_EVALUATION_SUBCATEGORY,
-      flowDetail: 'K3 → Konstruksi & Renovasi → Daftar Periksa Penilaian Risiko PCRA',
-      title: 'Daftar Periksa Penilaian Risiko PCRA — Renovasi Poliklinik Rawat Jalan Lantai 3',
-      reportTitle: 'Formulir Penilaian Daftar Periksa Risiko PCRA Proyek Poliklinik Lantai 3',
+      flowDetail: 'K3 → Konstruksi & Renovasi → Checklist Penilaian Risiko PCRA',
+      title: 'Checklist Penilaian Risiko PCRA — Renovasi Poliklinik Rawat Jalan Lantai 3',
+      reportTitle: 'Formulir Penilaian Checklist Risiko PCRA Proyek Poliklinik Lantai 3',
       location: 'Poliklinik Rawat Jalan Lantai 3',
       date: '2026-11-11',
       status: 'Sesuai',
@@ -1776,7 +1776,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
         checked: it.answer === 'YA',
         note: `${it.answer}${it.note ? ` — ${it.note}` : ''}`,
       })),
-      notes: `Hasil penilaian daftar periksa PCRA: ${evalPoliSummary.yesCount} kriteria aktif (${evalPoliSummary.riskPercentage}%), ditetapkan ${evalPoliSummary.riskClass} (${evalPoliSummary.riskLevel}).`,
+      notes: `Hasil penilaian checklist PCRA: ${evalPoliSummary.yesCount} kriteria aktif (${evalPoliSummary.riskPercentage}%), ditetapkan ${evalPoliSummary.riskClass} (${evalPoliSummary.riskLevel}).`,
       pcraData: {
         kind: 'pcra_evaluation',
         linkedPcraCode: 'PCRA-2026-008',
@@ -1812,7 +1812,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       numericValue: 100,
       numericUnit: '%',
       rcaSummary:
-        'Partisi gypsum dari Lantai ke Plafon terpasang rapat, pengukur magnehelic menunjukkan -3.2 Pa stabil, dan 2 unit pembuang HEPA telah diverifikasi bersama IPCN PPI.',
+        'Partisi gypsum floor-to-ceiling terpasang rapat, magnehelic gauge menunjukkan -3.2 Pa stabil, dan 2 unit exhaust HEPA telah diverifikasi bersama IPCN PPI.',
       notes: 'Verifikasi lapangan oleh Komite PPI & HSE dinyatakan memenuhi syarat Kelas IV sebelum pembongkaran dimulai.',
       pcraData: {
         kind: 'pcra_followup',
@@ -1835,7 +1835,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       branch: 'K3',
       subCategory: PCRA_FOLLOWUP_SUBCATEGORY,
       flowDetail: 'K3 → Konstruksi & Renovasi → Tindak Lanjut & Mitigasi PCRA',
-      title: 'Penggantian Sticky Mat, Pelabelan B3 Lem Vinyl & Penempatan Kit Penanganan Tumpahan Proyek Cathlab',
+      title: 'Penggantian Sticky Mat, Pelabelan B3 Lem Vinyl & Penempatan Spill Kit Proyek Cathlab',
       reportTitle: 'Tindak Lanjut Temuan Mitigasi B3 & PPI Proyek Cathlab',
       location: 'Radiologi & Cathlab Lantai 2',
       date: '2026-11-25',
@@ -1857,7 +1857,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
         contractorName: 'PT Pilar Konstruksi Nusantara',
         impactedParameters: ['ppi', 'b3'],
         mitigationSummary:
-          'Jadwal ganti sticky mat per 4 jam, pemasangan stiker simbol B3 pada seluruh kemasan lem/pelarut, dan penempatan 1 set kit penanganan tumpahan kimia di gudang proyek.',
+          'Jadwal ganti sticky mat per 4 jam, pemasangan stiker simbol B3 pada seluruh kemasan lem/pelarut, dan penempatan 1 set spill kit kimia di gudang proyek.',
         followUpStage: 'Dalam Proses',
         progressPct: 65,
       },
@@ -1908,7 +1908,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       moduleId: 'k3_konstruksi_renovasi',
       branch: 'K3',
       subCategory: CONTRACTOR_AUDIT_SUBCATEGORY,
-      flowDetail: 'K3 → Konstruksi & Renovasi → Daftar Periksa Audit Kepatuhan Kontraktor',
+      flowDetail: 'K3 → Konstruksi & Renovasi → Checklist Audit Kepatuhan Kontraktor',
       title: 'Audit Kepatuhan Kontraktor PCRA — Proyek Renovasi Cathlab Lantai 2',
       reportTitle: 'Laporan Audit Kepatuhan Kontraktor Proyek PCRA Cathlab',
       location: 'Radiologi & Cathlab Lantai 2',
@@ -1929,7 +1929,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
         checked: it.mark === 'S',
         note: it.mark === 'TS' ? `TS — ${it.finding}` : it.mark === 'NA' ? 'N/A' : 'Sesuai',
       })),
-      notes: `Skor kepatuhan kontraktor PT Pilar Konstruksi Nusantara ${auditCathlabSummary.compliancePct}% (${auditCathlabSummary.sesuai} Sesuai, ${auditCathlabSummary.tidakSesuai} Tidak Sesuai, ${auditCathlabSummary.na} N/). Temuan minor pada sticky mat dan label B3 lem vinyl.`,
+      notes: `Skor kepatuhan kontraktor PT Pilar Konstruksi Nusantara ${auditCathlabSummary.compliancePct}% (${auditCathlabSummary.sesuai} Sesuai, ${auditCathlabSummary.tidakSesuai} Tidak Sesuai, ${auditCathlabSummary.na} N/A). Temuan minor pada sticky mat dan label B3 lem vinyl.`,
       pcraData: {
         kind: 'contractor_audit',
         linkedPcraCode: 'PCRA-2026-011',
@@ -1948,7 +1948,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       moduleId: 'k3_konstruksi_renovasi',
       branch: 'K3',
       subCategory: CONTRACTOR_AUDIT_SUBCATEGORY,
-      flowDetail: 'K3 → Konstruksi & Renovasi → Daftar Periksa Audit Kepatuhan Kontraktor',
+      flowDetail: 'K3 → Konstruksi & Renovasi → Checklist Audit Kepatuhan Kontraktor',
       title: 'Audit Kepatuhan Kontraktor PCRA — Proyek Renovasi Poliklinik Lantai 3',
       reportTitle: 'Laporan Audit Kepatuhan Kontraktor Proyek PCRA Poliklinik Lantai 3',
       location: 'Poliklinik Rawat Jalan Lantai 3',
@@ -1969,7 +1969,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
         checked: it.mark === 'S',
         note: it.mark === 'TS' ? `TS — ${it.finding}` : it.mark === 'NA' ? 'N/A' : 'Sesuai',
       })),
-      notes: `Skor kepatuhan kontraktor PT Graha Karya Medika ${auditPoliSummary.compliancePct}% (${auditPoliSummary.sesuai} Sesuai, ${auditPoliSummary.tidakSesuai} Tidak Sesuai, ${auditPoliSummary.na} N/). Temuan keselamatan Kacamata Goggle langsung diperbaiki di tempat.`,
+      notes: `Skor kepatuhan kontraktor PT Graha Karya Medika ${auditPoliSummary.compliancePct}% (${auditPoliSummary.sesuai} Sesuai, ${auditPoliSummary.tidakSesuai} Tidak Sesuai, ${auditPoliSummary.na} N/A). Temuan safety goggles langsung diperbaiki di tempat.`,
       pcraData: {
         kind: 'contractor_audit',
         linkedPcraCode: 'PCRA-2026-008',
@@ -1990,29 +1990,29 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       moduleId: 'k3_konstruksi_renovasi',
       branch: 'K3',
       subCategory: CONSTRUCTION_DRILL_SUBCATEGORY,
-      flowDetail: 'K3 → Konstruksi & Renovasi → Simulasi Wabah & Kedaruratan Bencana (Latihan Penanggulangan Bencana)',
-      title: 'Simulasi Kode Merah & Evakuasi Pekerja Proyek PCRA Renovasi Cathlab Lantai 2',
-      reportTitle: 'Laporan Simulasi Kebakaran Area Konstruksi (Kode Merah) Proyek PCRA Cathlab',
+      flowDetail: 'K3 → Konstruksi & Renovasi → Simulasi Wabah & Kedaruratan Bencana (Disaster Drill)',
+      title: 'Simulasi Code Red & Evakuasi Pekerja Proyek PCRA Renovasi Cathlab Lantai 2',
+      reportTitle: 'Laporan Simulasi Kebakaran Area Konstruksi (Code Red) Proyek PCRA Cathlab',
       location: 'Radiologi & Cathlab Lantai 2',
       date: '2026-11-19',
       status: 'Selesai',
       riskLevel: 'Rendah',
       pic: 'Dedi Handoko',
       assigneeUnit: 'FMSGA',
-      documentRef: 'Simulasi Kebakaran Area Konstruksi (Kode Merah)',
+      documentRef: 'Simulasi Kebakaran Area Konstruksi (Code Red)',
       numericValue: 3.8,
       numericTarget: 26,
       numericUnit: 'Menit',
       rcaSummary:
         'Skenario percikan las memicu api pada kemasan material di zona renovasi Cathlab; 16 pekerja kontraktor & 10 staf Radiologi berhasil mengevakuasi diri dan memadamkan titik api simulasi dalam 3,8 menit tanpa menghalangi jalur IGD.',
       checklist: createConstructionDrillChecklist(true),
-      notes: 'Seluruh pekerja kontraktor telah menguasai aktivasi Kode Merah, penggunaan APAR ABC proyek, dan titik kumpul Timur MHKN.',
+      notes: 'Seluruh pekerja kontraktor telah menguasai aktivasi Code Red, penggunaan APAR ABC proyek, dan titik kumpul Timur MHKN.',
       pcraData: {
         kind: 'construction_drill',
         linkedPcraCode: 'PCRA-2026-011',
         projectName: 'Renovasi Ruang Tindakan Cathlab & Pemasangan Ceiling Bracket',
         contractorName: 'PT Pilar Konstruksi Nusantara',
-        drillScenarioCategory: 'Simulasi Kebakaran Area Konstruksi (Kode Merah)',
+        drillScenarioCategory: 'Simulasi Kebakaran Area Konstruksi (Code Red)',
       },
       createdAt: '2026-11-19T09:45:00.000Z',
       createdBy: 'Dedi Handoko',
@@ -2023,7 +2023,7 @@ export function createInitialConstructionRenovationSubRecords(): HseRecord[] {
       moduleId: 'k3_konstruksi_renovasi',
       branch: 'K3',
       subCategory: CONSTRUCTION_DRILL_SUBCATEGORY,
-      flowDetail: 'K3 → Konstruksi & Renovasi → Simulasi Wabah & Kedaruratan Bencana (Latihan Penanggulangan Bencana)',
+      flowDetail: 'K3 → Konstruksi & Renovasi → Simulasi Wabah & Kedaruratan Bencana (Disaster Drill)',
       title: 'Simulasi Penanggulangan Kebocoran Debu / Wabah PPI (ICRA Breach) Area Poliklinik Lantai 3',
       reportTitle: 'Laporan Simulasi Wabah & Kegagalan Partisi ICRA Renovasi Poliklinik Lantai 3',
       location: 'Poliklinik Rawat Jalan Lantai 3',

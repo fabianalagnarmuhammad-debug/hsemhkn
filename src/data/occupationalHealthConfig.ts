@@ -2,7 +2,7 @@ import type { ChecklistItem, HseRecord, RiskLevel } from '../types/hse';
 
 export const INFECTION_STAFF_SUBCATEGORY = 'Identifikasi Staf Terpapar Infeksi';
 export const INFECTION_AREA_SUBCATEGORY = 'Mapping Area Kerja Berbasis Risiko Infeksi';
-export const STAFF_MCU_SUBCATEGORY = 'Monitoring Pemeriksaan Kesehatan Staf';
+export const STAFF_MCU_SUBCATEGORY = 'Monitoring Pemeriksaan Kesehatan Staff';
 export const VIOLENCE_AREA_SUBCATEGORY = 'Daftar Area Berpotensi Kekerasan';
 
 export type InfectionTransmissionRoute =
@@ -20,7 +20,7 @@ export type McuExamType =
 
 export type McuFitnessResult =
   | 'Fit to Work'
-  | 'Fit dengan Catatan / Pengawasan'
+  | 'Fit with Note / Pengawasan'
   | 'Perlu Tindak Lanjut Medis';
 
 export type ViolenceRiskCategory =
@@ -39,7 +39,7 @@ export const HOSPITAL_HEALTH_UNITS: string[] = [
   'ICU / ICCU / HCU Lantai 3',
   'NICU / PICU & Perinatologi',
   'Ruang Isolasi Tekanan Negatif (Airborne)',
-  'Kamar Operasi (OK) & Ruang Pemulihan',
+  'Kamar Operasi (OK) & Recovery Room',
   'Laboratorium Patologi Klinik & Mikrobiologi',
   'CSSD & Laundry Infeksius',
   'Radiologi & Kedokteran Nuklir',
@@ -69,7 +69,7 @@ export const MCU_EXAM_TYPES: McuExamType[] = [
 
 export const MCU_FITNESS_RESULTS: McuFitnessResult[] = [
   'Fit to Work',
-  'Fit dengan Catatan / Pengawasan',
+  'Fit with Note / Pengawasan',
   'Perlu Tindak Lanjut Medis',
 ];
 
@@ -142,7 +142,7 @@ export const INFECTION_AREA_CONTROL_ITEMS: HealthChecklistTemplate[] = [
   {
     id: 'inf-area-3',
     label: 'Stok APD khusus risiko infeksi & sharp container anti-tusuk memadai',
-    criterion: 'Kotak Pengaman Benda Tajam tidak melebihi batas 3/4 dan APD sesuai matriks risiko selalu tersedia.',
+    criterion: 'Safety box tidak melebihi batas 3/4 dan APD sesuai matriks risiko selalu tersedia.',
   },
   {
     id: 'inf-area-4',
@@ -152,7 +152,7 @@ export const INFECTION_AREA_CONTROL_ITEMS: HealthChecklistTemplate[] = [
   {
     id: 'inf-area-5',
     label: 'Dekontaminasi permukaan & jadwal disinfeksi area berjalan konsisten',
-    criterion: 'Log pembersihan berkala serta kit penanganan tumpahan infeksius/cairan tubuh tersedia dan lengkap.',
+    criterion: 'Log pembersihan berkala serta spill kit infeksius/cairan tubuh tersedia dan lengkap.',
   },
   {
     id: 'inf-area-6',
@@ -185,7 +185,7 @@ export const STAFF_MCU_CHECKLIST_ITEMS: HealthChecklistTemplate[] = [
   },
   {
     id: 'mcu-5',
-    label: 'Klasifikasi kelaikan kerja (Layak Kerja / Layak dengan Catatan) diterbitkan',
+    label: 'Klasifikasi kelaikan kerja (Fit to Work / Fit with Note) diterbitkan',
     criterion: 'Rekomendasi dokter kesehatan kerja telah disampaikan ke Human Capital & unit terkait.',
   },
   {
@@ -199,7 +199,7 @@ export const STAFF_MCU_CHECKLIST_ITEMS: HealthChecklistTemplate[] = [
 export const VIOLENCE_AREA_MITIGATION_ITEMS: HealthChecklistTemplate[] = [
   {
     id: 'vio-1',
-    label: 'Tombol panik (Panic Tombol) / sistem aktivasi Kode Abu-abu aktif & teruji',
+    label: 'Tombol panik (Panic Button) / sistem aktivasi Code Grey aktif & teruji',
     criterion: 'Akses aktivasi cepat di meja layanan/nurse station terhubung ke pos sekuriti 24 jam.',
   },
   {
@@ -481,7 +481,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
       subCategory: INFECTION_AREA_SUBCATEGORY,
       flowDetail: 'Zona Risiko Sangat Tinggi · Tekanan Negatif & HEPA Filter',
       title: 'Ruang Isolasi Tekanan Negatif (Airborne) & Triase Respirasi',
-      reportTitle: 'Pemetaan Area Berbasis Risiko Infeksi — Ruang Isolasi & Triase',
+      reportTitle: 'Mapping Area Berbasis Risiko Infeksi — Ruang Isolasi & Triase',
       location: 'Ruang Isolasi Tekanan Negatif (Airborne)',
       date: '2026-11-20',
       status: 'Sesuai',
@@ -510,7 +510,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
       flowDetail: 'Zona Risiko Tinggi · Prosedur Invasif & Cairan Tubuh',
       title: 'Kamar Operasi (OK), ICU & Laboratorium Mikrobiologi',
       reportTitle: 'Mapping Area Berbasis Risiko Infeksi — OK, ICU & Lab',
-      location: 'Kamar Operasi (OK) & Ruang Pemulihan',
+      location: 'Kamar Operasi (OK) & Recovery Room',
       date: '2026-11-21',
       status: 'Sesuai',
       riskLevel: 'Tinggi',
@@ -523,7 +523,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
         'Tindakan pembedahan, pemasangan kateter sentral, penanganan benda tajam medis, dan paparan darah/cairan tubuh.',
       checklist: createHealthChecklist(INFECTION_AREA_CONTROL_ITEMS, true),
       notes:
-        'Kotak Pengaman Benda Tajam benda tajam container, neutral zona passing instrumen tajam, dan double gloving diterapkan penuh.',
+        'Safety box sharp container, neutral zone passing instrumen tajam, dan double gloving diterapkan penuh.',
       createdAt: '2026-11-21T14:20:00.000Z',
       createdBy: 'Dedi Handoko',
     },
@@ -569,7 +569,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
       moduleId: 'k3_kesehatan_kerja',
       branch: 'K3',
       subCategory: STAFF_MCU_SUBCATEGORY,
-      flowDetail: 'Layak Kerja · 38/40 Staf Selesai (95%)',
+      flowDetail: 'Fit to Work · 38/40 Staf Selesai (95%)',
       title: 'Pemeriksaan Khusus Risiko Infeksi & Anti-HBs Staf IGD, ICU & OK',
       reportTitle: 'Rekap Pemeriksaan Khusus Staf Risiko Infeksi Tinggi 2026',
       location: 'ICU / ICCU / HCU Lantai 3',
@@ -586,7 +586,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
       rcaSummary: 'Fit to Work',
       checklist: createHealthChecklist(STAFF_MCU_CHECKLIST_ITEMS, true),
       notes:
-        '38 staf dinyatakan Layak Kerja dengan titer Anti-HBs protektif; 2 staf sedang cuti melahirkan dan dijadwalkan susulan.',
+        '38 staf dinyatakan Fit to Work dengan titer Anti-HBs protektif; 2 staf sedang cuti melahirkan dan dijadwalkan susulan.',
       verifiedBy: 'Human Capital MHKN',
       verifiedAt: '2026-11-16T10:00:00.000Z',
       createdAt: '2026-11-15T15:00:00.000Z',
@@ -598,7 +598,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
       moduleId: 'k3_kesehatan_kerja',
       branch: 'K3',
       subCategory: STAFF_MCU_SUBCATEGORY,
-      flowDetail: 'Layak Kerja · 24/24 Penjamah Makanan (100%)',
+      flowDetail: 'Fit to Work · 24/24 Penjamah Makanan (100%)',
       title: 'Pemeriksaan Khusus Food Handler (Rectal Swab & HBsAg) Instalasi Gizi',
       reportTitle: 'Monitoring Pemeriksaan Khusus Penjamah Makanan Semester II 2026',
       location: 'Instalasi Gizi / Dapur Utama',
@@ -625,7 +625,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
       moduleId: 'k3_kesehatan_kerja',
       branch: 'K3',
       subCategory: STAFF_MCU_SUBCATEGORY,
-      flowDetail: 'Fit dengan Catatan / Pengawasan · 12/12 Radiografer',
+      flowDetail: 'Fit with Note / Pengawasan · 12/12 Radiografer',
       title: 'Pemeriksaan Khusus Pekerja Radiasi (Hematologi & Evaluasi TLD)',
       reportTitle: 'Rekap Pemeriksaan Kesehatan Khusus Radiografer & Dokter Radiologi',
       location: 'Radiologi & Kedokteran Nuklir',
@@ -639,7 +639,7 @@ export function createInitialOccupationalHealthSubRecords(): HseRecord[] {
       numericTarget: 12,
       numericUnit: 'Staf',
       documentRef: 'Pemeriksaan Khusus (Risiko Infeksi / Radiasi)',
-      rcaSummary: 'Fit dengan Catatan / Pengawasan',
+      rcaSummary: 'Fit with Note / Pengawasan',
       checklist: createHealthChecklist(STAFF_MCU_CHECKLIST_ITEMS, true),
       notes:
         'Dosis efektif TLD seluruh staf jauh di bawah NBD BAPETEN (20 mSv/tahun); 1 staf dengan catatan evaluasi tajam penglihatan ringan.',

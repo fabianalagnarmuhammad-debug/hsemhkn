@@ -8,7 +8,7 @@ export interface EquipmentAsset {
   moduleId: ModuleId;
   subCategory: string;
   specs: string;
-  lastStatus: 'Laik Operasi' | 'Perlu Isi Ulang / Servis' | 'Menunggu Kalibrasi';
+  lastStatus: 'Laik Operasi' | 'Perlu Refill / Servis' | 'Menunggu Kalibrasi';
   nextInspectionDate: string;
 }
 
@@ -27,18 +27,18 @@ export const EQUIPMENT_CATALOG: EquipmentAsset[] = [
     location: 'IGD Lantai 1',
     moduleId: 'k3_proteksi_kebakaran',
     subCategory: 'Inspeksi APAR Bulanan',
-    specs: 'Serbuk Kimia Kering 3 kg · Isi Ulang 27/02/2026 · Kedaluwarsa 27-Feb-28',
+    specs: 'Dry Chemical Powder 3 kg · Refill 27/02/2026 · Exp 27-Feb-28',
     lastStatus: 'Laik Operasi',
     nextInspectionDate: '2026-12-20',
   },
   {
     qrCode: 'MHKN-HYD-B1-003',
-    assetName: 'Pompa Hidran Elektrik, Diesel & Jockey — Basement',
-    category: 'Proteksi Kebakaran (Hidran)',
+    assetName: 'Pompa Hydrant Elektrik, Diesel & Jockey — Basement',
+    category: 'Proteksi Kebakaran (Hydrant)',
     location: 'Ruang Utility, Genset & Panel Basement B2',
     moduleId: 'k3_proteksi_kebakaran',
-    subCategory: 'Hidran, Sprinkler & Pompa Kebakaran',
-    specs: 'Kepala Statis 7,2 Bar · Mingguan Running Tes Auto Mode',
+    subCategory: 'Hydrant, Sprinkler & Pompa Kebakaran',
+    specs: 'Header Statis 7,2 Bar · Weekly Running Test Auto Mode',
     lastStatus: 'Laik Operasi',
     nextInspectionDate: '2026-12-01',
   },
@@ -49,17 +49,17 @@ export const EQUIPMENT_CATALOG: EquipmentAsset[] = [
     location: 'Lobi Utama & Registrasi Lantai 1',
     moduleId: 'k3_proteksi_kebakaran',
     subCategory: 'Alarm Kebakaran (MCFA) & Smoke Detector',
-    specs: 'Addressable 12 Loop · Cadangan Battery 24V DC · 0 Fault',
+    specs: 'Addressable 12 Loop · Backup Battery 24V DC · 0 Fault',
     lastStatus: 'Laik Operasi',
     nextInspectionDate: '2026-12-23',
   },
   {
     qrCode: 'MHKN-SPK-LAB-02',
-    assetName: 'Kit Penanganan Tumpahan B3 & Infeksius — Laboratorium Patologi',
-    category: 'Lingkungan (Kit Penanganan Tumpahan)',
+    assetName: 'Spill Kit B3 & Infeksius — Laboratorium Patologi',
+    category: 'Lingkungan (Spill Kit)',
     location: 'Laboratorium Patologi & Bank Darah Lantai 2',
     moduleId: 'ling_inventaris',
-    subCategory: 'Kit Penanganan Tumpahan',
+    subCategory: 'Spill Kit',
     specs: 'Absorbent Pad, APD Lengkap, Kantong B3 & MSDS Aktif',
     lastStatus: 'Laik Operasi',
     nextInspectionDate: '2026-12-21',
