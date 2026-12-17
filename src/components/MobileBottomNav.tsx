@@ -57,7 +57,7 @@ export function MobileBottomNav({
               isHome ? 'scale-108' : ''
             }`}
           />
-          <span>Dashboard</span>
+          <span>Dasbor</span>
         </button>
 
         <button

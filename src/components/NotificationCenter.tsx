@@ -33,7 +33,7 @@ export function NotificationCenter({
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-md no-print"
       role="dialog"
       aria-modal="true"
-      aria-label="Pusat Notifikasi Insiden Real-Time"
+      aria-label="Pusat Notifikasi Insiden waktu nyata"
     >
       <div className="w-full max-w-md bg-white/80 dark:bg-[#0F1C30]/82 backdrop-blur-2xl h-full shadow-2xl flex flex-col border-l border-white/55 dark:border-white/12">
         <div className="px-5 py-4 border-b border-white/50 dark:border-white/10 flex items-center justify-between gap-2">
@@ -42,7 +42,7 @@ export function NotificationCenter({
               Notifikasi Real-Time HSE
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {wsConnected ? 'Tersambung langsung ke server insiden' : 'Menghubungkan ulang saluran real-time...'}
+              {wsConnected ? 'Tersambung langsung ke server insiden' : 'Menghubungkan ulang saluran waktu nyata...'}
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -191,7 +191,7 @@ export function LiveIncidentToast({ notification, onDismiss, onInspect }: LiveIn
         <div className="flex items-start gap-2.5 min-w-0">
           <AlertTriangle className="w-5 h-5 text-sky-300 shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-emerald-300">Notifikasi Real-Time Masuk</p>
+            <p className="text-xs font-semibold text-emerald-300">Notifikasi waktu nyata Masuk</p>
             <p className="text-sm font-semibold text-white mt-0.5">{notification.title}</p>
             <p className="text-xs text-slate-200 mt-1 leading-relaxed">{notification.message}</p>
             <div className="mt-2.5 flex items-center gap-3">

@@ -197,7 +197,7 @@ export const PcraFollowUpSection = forwardRef<PcraFollowUpHandle, PcraFollowUpSe
       const file = e.target.files?.[0];
       if (!file) return;
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        setFormError('Ukuran file bukti dokumentasi maksimal 4 MB.');
+        setFormError('Ukuran berkas bukti dokumentasi maksimal 4 MB.');
         return;
       }
       const reader = new FileReader();

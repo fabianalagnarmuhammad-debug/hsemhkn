@@ -206,7 +206,7 @@ export const ViolenceRiskAreaSection = forwardRef<
         notes:
           mitigationNotes.trim() ||
           (hasGap
-            ? `${formScore.findings.length} kontrol mitigasi Code Grey memerlukan tindak lanjut.`
+            ? `${formScore.findings.length} kontrol mitigasi Kode Abu-abu memerlukan tindak lanjut.`
             : 'Seluruh 6 kontrol mitigasi pencegahan kekerasan di tempat kerja aktif.'),
       });
       setFormOpen(false);
@@ -275,7 +275,7 @@ export const ViolenceRiskAreaSection = forwardRef<
               }`}
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>Export Daftar Area</span>
+              <span>Ekspor Daftar Area</span>
             </button>
             <button
               type="button"
@@ -421,7 +421,7 @@ export const ViolenceRiskAreaSection = forwardRef<
                 <th className="py-3 px-3">Area &amp; Unit RS</th>
                 <th className="py-3 px-3">Identifikasi Potensi &amp; Mitigasi</th>
                 <th className="py-3 px-3">Tingkat</th>
-                <th className="py-3 px-3">Kontrol Code Grey</th>
+                <th className="py-3 px-3">Kontrol Kode Abu-abu</th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
@@ -531,7 +531,7 @@ export const ViolenceRiskAreaSection = forwardRef<
                                 )
                               )
                             }
-                            aria-label={`Export area kekerasan ${rec.code}`}
+                            aria-label={`Ekspor area kekerasan ${rec.code}`}
                             className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
                               isDark
                                 ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
@@ -801,7 +801,7 @@ export const ViolenceRiskAreaSection = forwardRef<
                   rows={2}
                   value={mitigationNotes}
                   onChange={(e) => setMitigationNotes(e.target.value)}
-                  placeholder="Contoh: Panic button terhubung pos sekuriti, CCTV 24 jam, sekuriti standby di IGD, dan pelatihan komunikasi de-eskalasi."
+                  placeholder="Contoh: Tombol panik terhubung pos keamanan, CCTV 24 jam, petugas keamanan siaga di IGD, dan pelatihan komunikasi de-eskalasi."
                   className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                 />
               </div>
@@ -950,7 +950,7 @@ export const ViolenceRiskAreaSection = forwardRef<
                       className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <FileDown className="w-3.5 h-3.5" />
-                      <span>Export Lembar Area</span>
+                      <span>Ekspor Lembar Area</span>
                     </button>
 
                     <div className="flex items-center gap-2">

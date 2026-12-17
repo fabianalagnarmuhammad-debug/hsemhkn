@@ -131,14 +131,14 @@ function describeApiMutation(
 
   if (cleanUrl.includes('/inspections') || cleanUrl.includes('/inspection')) {
     return {
-      title: 'Ceklis Inspeksi Tersimpan',
+      title: 'Daftar Periksa Inspeksi Tersimpan',
       message: 'Hasil pemeriksaan berkala berhasil dicatat dan diperbarui.',
     };
   }
   if (cleanUrl.includes('/verify') || cleanUrl.includes('/hc-verify')) {
     return {
       title: 'Verifikasi Berhasil Disimpan',
-      message: 'Status verifikasi dokumen telah diperbarui secara real-time.',
+      message: 'Status verifikasi dokumen telah diperbarui secara waktu nyata.',
     };
   }
   if (cleanUrl.includes('/investigation-report')) {
@@ -182,8 +182,8 @@ function describeApiMutation(
   }
   if (cleanUrl.includes('/hydrant')) {
     return {
-      title: 'Data Hydrant Tersimpan',
-      message: 'Inventaris & pemeriksaan hydrant berhasil diperbarui.',
+      title: 'Data Hidran Tersimpan',
+      message: 'Inventaris & pemeriksaan hidran berhasil diperbarui.',
     };
   }
   if (cleanUrl.includes('/kotak-k3') || cleanUrl.includes('/kotak-p3k') || cleanUrl.includes('/eye-wash')) {
@@ -206,7 +206,7 @@ function describeApiMutation(
   }
   if (cleanUrl.includes('/records')) {
     return {
-      title: m === 'POST' ? 'Data & Ceklis Tersimpan' : 'Data HSE Diperbarui',
+      title: m === 'POST' ? 'Data & Daftar Periksa Tersimpan' : 'Data HSE Diperbarui',
       message: 'Pencatatan operasional HSE telah berhasil disimpan.',
     };
   }

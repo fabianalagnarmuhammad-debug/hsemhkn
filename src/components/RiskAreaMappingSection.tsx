@@ -264,7 +264,7 @@ export const RiskAreaMappingSection = forwardRef<
               }`}
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>Export Daftar Area</span>
+              <span>Ekspor Daftar Area</span>
             </button>
             <button
               type="button"
@@ -509,7 +509,7 @@ export const RiskAreaMappingSection = forwardRef<
                                 )
                               )
                             }
-                            aria-label={`Export area ${rec.code}`}
+                            aria-label={`Ekspor area ${rec.code}`}
                             className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
                               isDark
                                 ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
@@ -908,7 +908,7 @@ export const RiskAreaMappingSection = forwardRef<
                       className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <FileDown className="w-3.5 h-3.5" />
-                      <span>Export Lembar Area</span>
+                      <span>Ekspor Lembar Area</span>
                     </button>
 
                     <div className="flex items-center gap-2">

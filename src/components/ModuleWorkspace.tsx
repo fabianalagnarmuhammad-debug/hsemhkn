@@ -733,7 +733,7 @@ export function ModuleWorkspace({
 
               {inspectedRecord.checklist && inspectedRecord.checklist.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 mb-2">Checklist Kepatuhan</p>
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 mb-2">Daftar Periksa Kepatuhan</p>
                   <ul className="space-y-2">
                     {inspectedRecord.checklist.map((item) => (
                       <li key={item.id} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">

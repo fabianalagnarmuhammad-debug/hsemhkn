@@ -1,4 +1,5 @@
 import { createInitialApdInventorySeed } from '../data/apdInventorySeed';
+import { displayStatusLabel } from './displayLabels';
 import { createInitialAparSeed } from '../data/aparSeed';
 import { createInitialAparSpareSeed } from '../data/aparSpareSeed';
 import {
@@ -103,7 +104,7 @@ const DEFAULT_USERS: SessionUser[] = [
     name: 'Fabian',
     email: 'fabianalagnarmuhammad@gmail.com',
     role: 'ADMIN',
-    department: 'Unit Health Safety Environment (HSE) Mayapada Hospital Kuningan (MHKN)',
+    department: 'Unit Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) Mayapada Hospital Kuningan (MHKN)',
     employeeCode: 'MHKN-HSE-001',
     active: true,
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -137,7 +138,7 @@ const DEFAULT_USERS: SessionUser[] = [
     email: 'qrm.verifikator@mhkn.local',
     role: 'VERIFIKATOR',
     unit: 'QR',
-    department: 'Quality & Risk Management (QRM)',
+    department: 'Mutu & Manajemen Risiko (QRM)',
     employeeCode: 'MHKN-QRM-004',
     active: true,
     createdAt: '2026-01-05T00:00:00.000Z',
@@ -148,7 +149,7 @@ const DEFAULT_USERS: SessionUser[] = [
     email: 'fmsga.verifikator@mhkn.local',
     role: 'VERIFIKATOR',
     unit: 'FMSGA',
-    department: 'Facility Management Services & General Affairs',
+    department: 'Layanan Manajemen Fasilitas & Urusan Umum',
     employeeCode: 'MHKN-FMS-002',
     active: true,
     createdAt: '2026-01-05T00:00:00.000Z',
@@ -626,20 +627,20 @@ function buildLocalPdcaDraft(
     `Tindakan Korektif & Implementasi Lapangan:\n` +
     `• Penanganan awal yang telah dilakukan: ${incident.immediateAction || 'Pengamanan area kejadian dan pemeriksaan kondisi staf terdampak'}.\n` +
     (type === 'tertusuk_jarum'
-      ? '• Melakukan re-edukasi larangan recapping jarum, penempatan safety box < 3/4 penuh pada titik tindakan, serta pemantauan pemeriksaan darah berkala staf terdampak sesuai protokol PPI.\n'
+      ? '• Melakukan re-edukasi larangan menutup kembali jarum suntik, penempatan kotak pengaman benda tajam < 3/4 penuh pada titik tindakan, serta pemantauan pemeriksaan darah berkala staf terdampak sesuai protokol PPI.\n'
       : type === 'tumpahan_b3'
-        ? '• Melakukan dekontaminasi area dengan Spill Kit B3 standar, pengecekan kelengkapan SDS/MSDS serta wadah sekunder (secondary containment), dan briefing penggunaan APD kimia.\n'
-        : '• Melakukan pengendalian bahaya fisik/ergonomi di lokasi kejadian, penandaan rambu peringatan bahaya, serta safety briefing kepada seluruh shift unit terkait.\n') +
+        ? '• Melakukan dekontaminasi area dengan Kit Penanganan Tumpahan B3 standar, pengecekan kelengkapan SDS/MSDS serta wadah sekunder, dan briefing penggunaan APD kimia.\n'
+        : '• Melakukan pengendalian bahaya fisik/ergonomi di lokasi kejadian, penandaan rambu peringatan bahaya, serta pengarahan keselamatan kepada seluruh shift unit terkait.\n') +
     `• Koordinasi lintas unit antara HSE/K3, kepala ruangan ${incident.unitPelapor}, dan FMSGA untuk perbaikan kondisi tidak aman.`;
 
   const checkEvaluation =
     `Evaluasi & Verifikasi Efektivitas (Check):\n` +
-    `• Melakukan inspeksi ulang (post-incident spot check) di ${incident.location} dalam 7 dan 30 hari pascakejadian untuk memastikan kepatuhan SOP & ketersediaan APD/sarana pengaman.\n` +
+    `• Melakukan inspeksi ulang (post-insiden spot pemeriksaan) di ${incident.location} dalam 7 dan 30 hari pascakejadian untuk memastikan kepatuhan SOP & ketersediaan APD/sarana pengaman.\n` +
     `• Memantau indikator nihil kejadian berulang (zero recurrence) pada shift kerja berikutnya serta memverifikasi kelengkapan dokumentasi tindak lanjut bersama PPI & QRM.`;
 
   const actionFollowUp =
     `Standardisasi & Tindak Lanjut Berkelanjutan (Action):\n` +
-    `• Membakukan hasil perbaikan ke dalam checklist inspeksi rutin unit ${incident.unitPelapor} dan materi sosialisasi safety moment bulanan MHKN.\n` +
+    `• Membakukan hasil perbaikan ke dalam daftar periksa inspeksi rutin unit ${incident.unitPelapor} dan materi sosialisasi momen keselamatan bulanan MHKN.\n` +
     `• Melaporkan penutupan investigasi kepada Human Capital untuk arsip kepegawaian, pemantauan kesehatan kerja lanjutan, dan tinjauan Komite P2K3.`;
 
   return { plan, doAction, checkEvaluation, actionFollowUp };
@@ -1291,7 +1292,7 @@ export async function handleLocalApiRequest(
       id: generateId('notif'),
       type: 'record:created',
       title: `Pengingat Pelaporan ${envData.platform}: ${record.code}`,
-      message: `${record.title} — ${reminder.reminderState}. Mohon segera lengkapi unggahan bukti lapor.`,
+      message: `${record.title} — ${displayStatusLabel(reminder.reminderState)}. Mohon segera lengkapi unggahan bukti lapor.`,
       severity: reminder.reminderState === 'Terlambat Submit' ? 'Tinggi' : 'Sedang',
       moduleId: 'ling_laporan_lingkungan',
       recipients: ['ADMIN', 'FMSGA'],
@@ -1503,7 +1504,7 @@ export async function handleLocalApiRequest(
     const id = decodeURIComponent(hydrantInspMatch[1]);
     const list = store.hydrantUnits ?? [];
     const idx = list.findIndex((u) => u.id === id);
-    if (idx === -1) return jsonResponse({ error: 'Unit Hydrant tidak ditemukan.' }, 404);
+    if (idx === -1) return jsonResponse({ error: 'Unit Hidran tidak ditemukan.' }, 404);
     const month = String(body.month || 'Jan') as AparMonthKey;
     const { month: _m, ...inspectionFields } = body;
     void _m;
@@ -1529,7 +1530,7 @@ export async function handleLocalApiRequest(
     const id = decodeURIComponent(hydrantMatch[1]);
     const list = store.hydrantUnits ?? [];
     const idx = list.findIndex((u) => u.id === id);
-    if (idx === -1) return jsonResponse({ error: 'Unit Hydrant tidak ditemukan.' }, 404);
+    if (idx === -1) return jsonResponse({ error: 'Unit Hidran tidak ditemukan.' }, 404);
     if (method === 'PATCH') {
       const updated: HydrantUnit = { ...list[idx], ...(body as Partial<HydrantUnit>), id, updatedAt: now };
       list[idx] = updated;
@@ -1686,7 +1687,7 @@ export async function handleLocalApiRequest(
       id: generateId('kotak-p3k'),
       no: Number(body.no) || nextNo,
       nomor: String(body.nomor || `P3K-A-${String(nextNo).padStart(2, '0')}`).trim(),
-      tipeKotak: 'TYPE A',
+      tipeKotak: 'Tipe A',
       lantai: String(body.lantai || 'LANTAI 1').trim(),
       lokasi: String(body.lokasi || 'Pos Perawat / Area Kerja').trim(),
       unitRuangan: String(body.unitRuangan || 'Unit Kerja MHKN').trim(),
@@ -1774,7 +1775,7 @@ export async function handleLocalApiRequest(
     const id = decodeURIComponent(eyeWashInspMatch[1]);
     const list = store.eyeWashUnits ?? [];
     const idx = list.findIndex((u) => u.id === id);
-    if (idx === -1) return jsonResponse({ error: 'Unit Eye Wash tidak ditemukan.' }, 404);
+    if (idx === -1) return jsonResponse({ error: 'Unit Pencuci Mata tidak ditemukan.' }, 404);
     const month = String(body.month || 'Jan') as AparMonthKey;
     const { month: _m, ...inspectionFields } = body;
     void _m;
@@ -1800,7 +1801,7 @@ export async function handleLocalApiRequest(
     const id = decodeURIComponent(eyeWashMatch[1]);
     const list = store.eyeWashUnits ?? [];
     const idx = list.findIndex((u) => u.id === id);
-    if (idx === -1) return jsonResponse({ error: 'Unit Eye Wash tidak ditemukan.' }, 404);
+    if (idx === -1) return jsonResponse({ error: 'Unit Pencuci Mata tidak ditemukan.' }, 404);
     if (method === 'PATCH') {
       const updated: EyeWashUnit = { ...list[idx], ...(body as Partial<EyeWashUnit>), id, updatedAt: now };
       list[idx] = updated;
@@ -1900,11 +1901,11 @@ export async function handleLocalApiRequest(
     const report: FireDrillReport = {
       id,
       code,
-      judulKegiatan: String(body.judulKegiatan || 'Laporan Fire Drill').trim(),
+      judulKegiatan: String(body.judulKegiatan || 'Laporan Latihan Penanggulangan Kebakaran').trim(),
       tanggal: String(body.tanggal || now.slice(0, 10)),
       waktu: typeof body.waktu === 'string' ? body.waktu : undefined,
       lokasi: String(body.lokasi || 'Area MHKN').trim(),
-      skenario: (body.skenario as FireDrillReport['skenario']) || 'Laporan Fire Drill',
+      skenario: (body.skenario as FireDrillReport['skenario']) || 'Laporan Latihan Penanggulangan Kebakaran',
       jumlahPeserta: Number(body.jumlahPeserta) || 0,
       unitPeserta: String(body.unitPeserta || 'Seluruh Unit').trim(),
       waktuEvakuasi: typeof body.waktuEvakuasi === 'string' ? body.waktuEvakuasi : undefined,
@@ -1931,7 +1932,7 @@ export async function handleLocalApiRequest(
     const id = decodeURIComponent(fireDrillDocMatch[1]);
     const stored = getBinaryFile(`firedrill:${id}`);
     if (!stored) {
-      return jsonResponse({ error: 'Berkas laporan Fire Drill tidak ditemukan di penyimpanan browser.' }, 404);
+      return jsonResponse({ error: 'Berkas laporan Latihan Penanggulangan Kebakaran tidak ditemukan di penyimpanan browser.' }, 404);
     }
     const bytes = decodeBase64ToBytes(stored.base64Data);
     return new Response(bytes.buffer as ArrayBuffer, {
@@ -1947,7 +1948,7 @@ export async function handleLocalApiRequest(
     const id = decodeURIComponent(fireDrillMatch[1]);
     const list = store.fireDrillReports ?? [];
     const idx = list.findIndex((r) => r.id === id);
-    if (idx === -1) return jsonResponse({ error: 'Laporan Fire Drill tidak ditemukan.' }, 404);
+    if (idx === -1) return jsonResponse({ error: 'Laporan Latihan Penanggulangan Kebakaran tidak ditemukan.' }, 404);
     if (method === 'PATCH') {
       let nextDoc = list[idx].document;
       if (body.removeDocument) {
@@ -2454,7 +2455,7 @@ export async function handleLocalApiRequest(
     const id = decodeURIComponent(b3WasteMatch[1]);
     const list = store.b3WasteLogbook ?? [];
     const idx = list.findIndex((w) => w.id === id);
-    if (idx === -1) return jsonResponse({ error: 'Data logbook limbah B3 tidak ditemukan.' }, 404);
+    if (idx === -1) return jsonResponse({ error: 'Data buku catatan limbah B3 tidak ditemukan.' }, 404);
     if (method === 'PATCH') {
       const prev = list[idx];
       const tanggalMasuk = String(body.tanggalMasuk || prev.tanggalMasuk);
