@@ -207,13 +207,13 @@ export const KotakEmergencyHubSection = forwardRef<
         await onCreateApdItem(payload);
         setFeedback({
           type: 'ok',
-          text: `Item "${payload.jenis}" berhasil ditambahkan ke Inventaris Kotak Emergency.`,
+          text: `Item "${payload.jenis}" berhasil ditambahkan ke Inventaris Kotak Darurat.`,
         });
       }
       setInvModalOpen(false);
     } catch (err) {
       setInvError(
-        err instanceof Error ? err.message : 'Gagal menyimpan data Inventaris Kotak Emergency.'
+        err instanceof Error ? err.message : 'Gagal menyimpan data Inventaris Kotak Darurat.'
       );
     } finally {
       setSavingInv(false);
@@ -242,7 +242,7 @@ export const KotakEmergencyHubSection = forwardRef<
         }
       },
       getPrimaryActionLabel: () =>
-        subTab === 'boxes' ? 'Tambah Kotak Emergency' : 'Tambah Stok Cadangan',
+        subTab === 'boxes' ? 'Tambah Kotak Darurat' : 'Tambah Stok Cadangan',
     }),
     [subTab, filteredInventory, user.name, positionFilter]
   );
@@ -375,7 +375,7 @@ export const KotakEmergencyHubSection = forwardRef<
               <select
                 value={positionFilter}
                 onChange={(e) => setPositionFilter(e.target.value)}
-                aria-label="Filter posisi penyimpanan Inventaris Kotak Emergency"
+                aria-label="Filter posisi penyimpanan Inventaris Kotak Darurat"
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0054A6]"
               >
                 <option value="ALL">Semua Posisi ({apdInventory.length})</option>
@@ -459,7 +459,7 @@ export const KotakEmergencyHubSection = forwardRef<
                               <button
                                 type="button"
                                 onClick={() => openEditInventoryModal(item)}
-                                aria-label={`Edit ${item.jenis}`}
+                                aria-label={`Ubah ${item.jenis}`}
                                 className="h-8 w-8 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
@@ -476,7 +476,7 @@ export const KotakEmergencyHubSection = forwardRef<
                                           setConfirmDeleteInvId(null);
                                           setFeedback({
                                             type: 'ok',
-                                            text: `Item "${item.jenis}" dihapus dari Inventaris Kotak Emergency.`,
+                                            text: `Item "${item.jenis}" dihapus dari Inventaris Kotak Darurat.`,
                                           });
                                         } catch (err) {
                                           setFeedback({
@@ -484,7 +484,7 @@ export const KotakEmergencyHubSection = forwardRef<
                                             text:
                                               err instanceof Error
                                                 ? err.message
-                                                : 'Gagal menghapus item Inventaris Kotak Emergency.',
+                                                : 'Gagal menghapus item Inventaris Kotak Darurat.',
                                           });
                                         }
                                       }}
@@ -529,7 +529,7 @@ export const KotakEmergencyHubSection = forwardRef<
           role="dialog"
           aria-modal="true"
           aria-label={
-            editingApd ? 'Edit Inventaris Kotak Emergency' : 'Tambah Inventaris Kotak Emergency'
+            editingApd ? 'Ubah Inventaris Kotak Darurat' : 'Tambah Inventaris Kotak Darurat'
           }
         >
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl my-auto overflow-hidden">
@@ -540,8 +540,8 @@ export const KotakEmergencyHubSection = forwardRef<
                 </p>
                 <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                   {editingApd
-                    ? `Edit Item: ${editingApd.jenis}`
-                    : 'Tambah Item Inventaris Kotak Emergency'}
+                    ? `Ubah Item: ${editingApd.jenis}`
+                    : 'Tambah Item Inventaris Kotak Darurat'}
                 </h3>
               </div>
               <button
@@ -590,7 +590,7 @@ export const KotakEmergencyHubSection = forwardRef<
                   required
                   value={invForm.jenis}
                   onChange={(e) => setInvForm((p) => ({ ...p, jenis: e.target.value }))}
-                  placeholder="Contoh: HELM SAFETY MERAH / Full Body Harness"
+                  placeholder="Contoh: HELM Keselamatan MERAH / Tali Pengaman Seluruh Tubuh"
                   className={inputClass}
                 />
               </div>

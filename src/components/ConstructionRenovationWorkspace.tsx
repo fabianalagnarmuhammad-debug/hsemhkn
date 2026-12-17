@@ -140,7 +140,7 @@ export function ConstructionRenovationWorkspace({
     {
       id: 'construction_drill',
       num: '5',
-      label: 'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Disaster Drill)',
+      label: 'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Latihan Penanggulangan Bencana)',
       icon: Siren,
       count: counts.construction_drill,
     },
@@ -188,7 +188,7 @@ export function ConstructionRenovationWorkspace({
             }`}
           >
             <FileDown className="w-4 h-4" />
-            <span>Export Laporan</span>
+            <span>Ekspor Laporan</span>
           </button>
           {showQuickCreate && (
             <button
@@ -201,7 +201,7 @@ export function ConstructionRenovationWorkspace({
                 {activePillar === 'pcra_assessment'
                   ? 'Asesmen PCRA Baru'
                   : activePillar === 'pcra_evaluation'
-                    ? 'Checklist Penilaian'
+                    ? 'Daftar Periksa Penilaian'
                     : activePillar === 'pcra_followup'
                       ? 'Catat Tindak Lanjut'
                       : activePillar === 'contractor_audit'

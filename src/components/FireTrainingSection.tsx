@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
+import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   CheckCircle2,
   Download,
@@ -144,7 +145,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
     const handleFileSelect = (file: File | null) => {
       if (!file) return;
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        setFormError('Ukuran file bukti pelatihan maksimal 4 MB.');
+        setFormError('Ukuran berkas bukti pelatihan maksimal 4 MB.');
         return;
       }
       const reader = new FileReader();
@@ -250,7 +251,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
               }`}
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>Export Rekap</span>
+              <span>Ekspor Rekap</span>
             </button>
             <button
               type="button"
@@ -373,7 +374,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
                 {filteredRecords.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-10 text-center">
-                      <p className="text-sm font-medium">Belum ada data pelatihan APAR / Hydrant</p>
+                      <p className="text-sm font-medium">Belum ada data pelatihan APAR / Hidran</p>
                       <p className={`mt-1 text-xs ${subtleText}`}>
                         Klik &ldquo;Input Data Pelatihan&rdquo; untuk menambahkan riwayat dan bukti pelatihan.
                       </p>
@@ -393,7 +394,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
                       </td>
                       <td className="px-3 py-3.5 align-top">
                         <div className="text-[11px] font-semibold text-[#00A651] dark:text-emerald-400">
-                          {rec.documentRef || 'Pelatihan APAR & Hydrant'}
+                          {displayCategoryLabel(rec.documentRef || 'Pelatihan APAR & Hidran')}
                         </div>
                         <div className="font-semibold mt-0.5">{rec.title}</div>
                         <div className={`mt-0.5 flex items-center gap-1 text-[11px] ${subtleText}`}>
@@ -456,7 +457,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
             <div className={`flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border shadow-2xl ${cardSurface}`}>
               <div className={`flex items-center justify-between border-b px-6 py-4 ${isDark ? 'border-slate-800' : 'border-[#DCE7F3]'}`}>
                 <div>
-                  <h3 className="text-base font-bold">Input Data &amp; Bukti Pelatihan APAR / Hydrant</h3>
+                  <h3 className="text-base font-bold">Input Data &amp; Bukti Pelatihan APAR / Hidran</h3>
                   <p className={`text-xs ${subtleText}`}>
                     Catat pelaksanaan pelatihan penanggulangan kebakaran beserta lampiran daftar hadir atau sertifikat.
                   </p>
@@ -598,7 +599,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
                         }`}
                       >
                         <Upload className="h-3.5 w-3.5" />
-                        <span>{attachment ? 'Ganti File Bukti' : 'Pilih File Bukti Pelatihan'}</span>
+                        <span>{attachment ? 'Ganti Berkas Bukti' : 'Pilih Berkas Bukti Pelatihan'}</span>
                       </button>
                       {attachment && (
                         <>
@@ -646,7 +647,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
               <div className={`flex items-start justify-between border-b px-6 py-4 ${isDark ? 'border-slate-800' : 'border-[#DCE7F3]'}`}>
                 <div>
                   <div className="flex items-center gap-2 text-xs text-[#00A651] font-semibold">
-                    <span>{inspectRecord.documentRef || 'Pelatihan APAR & Hydrant'}</span>
+                    <span>{displayCategoryLabel(inspectRecord.documentRef || 'Pelatihan APAR & Hidran')}</span>
                     <span>·</span>
                     <span className="font-mono text-[#0054A6] dark:text-sky-300">{inspectRecord.code}</span>
                   </div>
@@ -717,7 +718,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
                     )}
                   </div>
                 ) : (
-                  <p className={subtleText}>Tidak ada file bukti digital terlampir pada catatan ini.</p>
+                  <p className={subtleText}>Tidak ada berkas bukti digital terlampir pada catatan ini.</p>
                 )}
 
                 {canVerify && (

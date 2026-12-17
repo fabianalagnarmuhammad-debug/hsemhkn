@@ -95,11 +95,11 @@ export function compressEvidencePhoto(
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
-      reject(new Error('File harus berupa gambar (JPG, PNG, atau WebP).'));
+      reject(new Error('Berkas harus berupa gambar (JPG, PNG, atau WebP).'));
       return;
     }
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+    reader.onerror = () => reject(new Error('Gagal membaca berkas foto.'));
     reader.onload = () => {
       const src = String(reader.result || '');
       const img = new Image();

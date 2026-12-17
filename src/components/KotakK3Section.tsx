@@ -566,7 +566,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
         {/* 4-Column Executive KPI Strip */}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Kotak Emergency</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Kotak Darurat</p>
             <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                 {stats.totalBoxes}
@@ -600,7 +600,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
             <div className="mt-1.5 flex items-baseline gap-3 font-mono tabular-nums">
               <span className="text-xl sm:text-2xl font-bold text-[#0054A6] dark:text-sky-400">
                 {stats.standardBoxes}
-                <span className="font-sans text-[11px] font-medium text-slate-500 ml-1">Box K3</span>
+                <span className="font-sans text-[11px] font-medium text-slate-500 ml-1">Kotak K3</span>
               </span>
               <span className="text-xl sm:text-2xl font-bold text-[#00A651] dark:text-emerald-400">
                 {stats.centralBoxes}
@@ -718,7 +718,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nomor (KK3-B-01), posisi, lantai, atau jenis alat (Fire Blanket, Helm)..."
+                    placeholder="Cari nomor (KK3-B-01), posisi, lantai, atau jenis alat (Selimut Api, Helm)..."
                     aria-label="Cari inventaris Kotak K3"
                     className="w-full h-10 pl-9 pr-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0054A6]"
                   />
@@ -832,7 +832,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                     className="mt-2 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Kotak Emergency</span>
+                    <span>Tambah Kotak Darurat</span>
                   </button>
                 </div>
               </div>
@@ -861,7 +861,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                         <th className="py-3 px-3">Lantai &amp; Posisi</th>
                         <th className="py-3 px-3 w-36">PIC</th>
                         <th className="py-3 px-3 w-40">Kelengkapan</th>
-                        <th className="py-3 px-3 w-44">Ceklis Terakhir</th>
+                        <th className="py-3 px-3 w-44">Daftar Periksa Terakhir</th>
                         <th className="py-3 px-4 w-56 text-right">Aksi</th>
                       </tr>
                     </thead>
@@ -982,7 +982,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                                     className="h-8 px-2.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                                   >
                                     <ClipboardCheck className="w-3.5 h-3.5" />
-                                    <span>Ceklis</span>
+                                    <span>Daftar Periksa</span>
                                   </button>
                                   <button
                                     type="button"
@@ -996,7 +996,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                                   <button
                                     type="button"
                                     onClick={() => openEditModal(unit)}
-                                    aria-label={`Edit ${unit.nomor}`}
+                                    aria-label={`Ubah ${unit.nomor}`}
                                     className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                                   >
                                     <Pencil className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
@@ -1218,7 +1218,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
             className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            aria-label={modalMode === 'create' ? 'Tambah Kotak K3 Baru' : 'Edit Data Kotak K3'}
+            aria-label={modalMode === 'create' ? 'Tambah Kotak K3 Baru' : 'Ubah Data Kotak K3'}
           >
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl my-auto overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -1370,7 +1370,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                             onChange={(e) =>
                               handleUpdateItemRow(item.id, { jenisAlat: e.target.value })
                             }
-                            placeholder="Nama alat (mis. HELM SAFETY)"
+                            placeholder="Nama alat (mis. HELM Keselamatan)"
                             className="w-full h-9 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
                           />
                         </div>
@@ -1429,7 +1429,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                     type="text"
                     value={formState.keterangan}
                     onChange={(e) => setFormState((f) => ({ ...f, keterangan: e.target.value }))}
-                    placeholder="Contoh: Segel kotak utuh, perlu pengisian ulang Fire Blanket"
+                    placeholder="Contoh: Segel kotak utuh, perlu pengisian ulang Selimut Api"
                     className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
                   />
                 </div>
@@ -1528,13 +1528,13 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
         <BatchBarcodeExportModal
           open={batchQrOpen}
           themeKey="kotak_emergency"
-          categoryLabel="Kotak Emergency"
+          categoryLabel="Kotak Darurat"
           fileSlug="kotak-emergency"
           items={sortedUnits.map<BatchBarcodeCardItem>((u) => {
             const totalQty = u.items.reduce((sum, i) => sum + i.jumlah, 0);
             return {
               id: u.id,
-              equipmentCategoryTitle: 'KOTAK EMERGENCY',
+              equipmentCategoryTitle: 'KOTAK DARURAT',
               headerBadge: KOTAK_K3_CHECKLIST_DOC_CODE,
               unitCode: u.nomor,
               unitPrimaryLocation: u.posisi,

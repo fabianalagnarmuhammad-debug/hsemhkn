@@ -148,7 +148,7 @@ export function QrEquipmentScanner({
     setLookupError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCameraError(
-        'Kamera tidak tersedia pada browser ini. Silakan gunakan tab "Upload Foto Barcode" atau cari kode inventaris di bawah.'
+        'Kamera tidak tersedia pada browser ini. Silakan gunakan tab "Unggah Foto Barcode" atau cari kode inventaris di bawah.'
       );
       return;
     }
@@ -229,7 +229,7 @@ export function QrEquipmentScanner({
     } catch {
       stopCamera();
       setCameraError(
-        'Izin kamera ditolak atau tidak ada kamera aktif. Gunakan tombol "Upload Foto Barcode" atau cari kode inventaris di bawah.'
+        'Izin kamera ditolak atau tidak ada kamera aktif. Gunakan tombol "Unggah Foto Barcode" atau cari kode inventaris di bawah.'
       );
     }
   };
@@ -429,7 +429,7 @@ export function QrEquipmentScanner({
         ? kotakK3Units.slice(0, 2)
         : kotakK3Units.filter(
             (u) =>
-              'kotak emergency box k3'.includes(q) ||
+              ('kotak emergency box k3'.includes(q) || 'kotak darurat'.includes(q)) ||
               u.lantai.toLowerCase().includes(q) ||
               u.posisi.toLowerCase().includes(q) ||
               u.nomor.toLowerCase().includes(q) ||
@@ -594,7 +594,7 @@ export function QrEquipmentScanner({
             }`}
           >
             <ImageUp className="w-4 h-4 shrink-0" />
-            <span>Upload Foto Barcode</span>
+            <span>Unggah Foto Barcode</span>
           </button>
         </div>
 
@@ -661,7 +661,7 @@ export function QrEquipmentScanner({
                 className="min-h-[44px] px-4 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/35 text-[#008742] dark:text-emerald-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <ImageUp className="w-4 h-4" />
-                <span>Upload Foto</span>
+                <span>Unggah Foto</span>
               </button>
             </div>
           </div>
@@ -680,7 +680,7 @@ export function QrEquipmentScanner({
             )}
             <div className="space-y-1">
               <p className="text-xs font-bold text-slate-900 dark:text-white">
-                Upload Foto Stiker / Gambar Barcode QR
+                Unggah Foto Stiker / Gambar Barcode QR
               </p>
               <p className="text-[11px] text-slate-600 dark:text-slate-300">
                 Pilih foto barcode dari galeri HP atau ambil foto langsung untuk membuka form ceklis otomatis.
@@ -752,7 +752,7 @@ export function QrEquipmentScanner({
             <div className="space-y-1.5">
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 {manualInput.trim()
-                  ? 'Tap hasil kode inventaris untuk langsung membuka form pemeriksaan:'
+                  ? 'Ketuk hasil kode inventaris untuk langsung membuka formulir pemeriksaan:'
                   : 'Pilih cepat kode inventaris terdaftar:'}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[240px] overflow-y-auto">
@@ -846,7 +846,7 @@ export function QrEquipmentScanner({
                   className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ClipboardCheck className="w-4 h-4" />
-                  <span>Isi Checklist Pemeliharaan</span>
+                  <span>Isi Daftar Periksa Pemeliharaan</span>
                 </button>
                 <button
                   type="button"

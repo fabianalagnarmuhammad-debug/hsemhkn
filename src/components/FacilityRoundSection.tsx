@@ -130,11 +130,11 @@ interface FieldPhotoEntry {
 async function compressFieldPhotoToDataUrl(file: File, maxDim = 1280, quality = 0.82): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error(`Gagal membaca file "${file.name}".`));
+    reader.onerror = () => reject(new Error(`Gagal membaca berkas "${file.name}".`));
     reader.onload = () => {
       const rawUrl = typeof reader.result === 'string' ? reader.result : '';
       if (!rawUrl) {
-        reject(new Error(`File "${file.name}" kosong.`));
+        reject(new Error(`Berkas "${file.name}" kosong.`));
         return;
       }
       const img = new Image();
@@ -561,7 +561,7 @@ export const FacilityRoundSection = forwardRef<
                       ? `Hasil pemantauan foto lapangan (${analyzedEntries.length} foto) di ${areaFallback} — kepatuhan ceklis A–D: ${comp.compliant}/${comp.applicable} (${comp.pct}%). Indikator perlu tindak lanjut:\n${nonCompList
                           .map((line, i) => `${i + 1}. ${line}`)
                           .join('\n')}`
-                      : `Hasil pemantauan foto lapangan (${analyzedEntries.length} foto) di ${areaFallback} menunjukkan kondisi sesuai standar (${comp.compliant}/${comp.applicable} indikator ceklis A–D terpenuhi).`;
+                      : `Hasil pemantauan foto lapangan (${analyzedEntries.length} foto) di ${areaFallback} menunjukkan kondisi sesuai standar (${comp.compliant}/${comp.applicable} indikator daftar periksa A–D terpenuhi).`;
                   return {
                     ...row,
                     keteranganActionPlan: summary,
@@ -617,7 +617,7 @@ export const FacilityRoundSection = forwardRef<
             ? {
                 ...item,
                 status: 'needs_caption',
-                error: 'Isi caption foto terlebih dahulu agar AI dapat membaca temuan.',
+                error: 'Isi keterangan foto terlebih dahulu agar AI dapat membaca temuan.',
               }
             : item
         )
@@ -734,7 +734,7 @@ export const FacilityRoundSection = forwardRef<
 
     for (const file of selectedFiles) {
       if (!file.type.startsWith('image/')) {
-        setFormError(`File "${file.name}" bukan gambar yang valid.`);
+        setFormError(`Berkas "${file.name}" bukan gambar yang valid.`);
         continue;
       }
       if (file.size > MAX_PHOTO_BYTES) {
@@ -796,7 +796,7 @@ export const FacilityRoundSection = forwardRef<
     if (targets.length === 0) {
       if (missingCaption.length > 0) {
         setFormError(
-          `Isi caption terlebih dahulu pada ${missingCaption.length} foto dokumentasi agar AI dapat membacanya dengan akurat.`
+          `Isi keterangan terlebih dahulu pada ${missingCaption.length} foto dokumentasi agar AI dapat membacanya dengan akurat.`
         );
       }
       return;
@@ -824,7 +824,7 @@ export const FacilityRoundSection = forwardRef<
             ? {
                 ...p,
                 status: 'needs_caption',
-                error: 'Caption dokumentasi wajib diisi terlebih dahulu sebelum analisis AI.',
+                error: 'Keterangan dokumentasi wajib diisi terlebih dahulu sebelum analisis AI.',
               }
             : p
         )
@@ -918,7 +918,7 @@ export const FacilityRoundSection = forwardRef<
           areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
           inspectionDate: formData.gambaranUmum.tanggalInspeksi,
           inspectorName: formData.gambaranUmum.pelaksanaInspeksi || user.name,
-          complianceSummary: `${comp.compliant}/${comp.applicable} sesuai (${comp.pct}%), ${comp.nonCompliant} temuan ceklis, ${comp.naCount} NA`,
+          complianceSummary: `${comp.compliant}/${comp.applicable} sesuai (${comp.pct}%), ${comp.nonCompliant} temuan daftar periksa, ${comp.naCount} NA`,
           notesText: aiAssistantInput.trim() || aiChecklistNotes.trim(),
           checklistItems: buildChecklistItemsForAi(),
           nonCompliantItems,
@@ -993,7 +993,7 @@ export const FacilityRoundSection = forwardRef<
         tone: 'success',
         text:
           payload.summaryNote ||
-          'Asisten AI berhasil mengisi & menyempurnakan Ceklis Inspeksi, Hasil Temuan, dan Formulir Notulen MFK.',
+          'Asisten AI berhasil mengisi & menyempurnakan Daftar Periksa Inspeksi, Hasil Temuan, dan Formulir Notulen MFK.',
         checklistCount: updates.length,
         findingsCount: refinedFindings.length,
         notulenCount: notulenRows.length,
@@ -1017,7 +1017,7 @@ export const FacilityRoundSection = forwardRef<
     if (targetItems.length === 0) {
       setAiChecklistBanner({
         tone: 'error',
-        text: 'Tandai minimal 1 indikator ceklis sebagai temuan atau isi keterangan singkat terlebih dahulu agar AI dapat menyempurnakannya.',
+        text: 'Tandai minimal 1 indikator daftar periksa sebagai temuan atau isi keterangan singkat terlebih dahulu agar AI dapat menyempurnakannya.',
       });
       return;
     }
@@ -1058,7 +1058,7 @@ export const FacilityRoundSection = forwardRef<
 
       if (!res.ok || !Array.isArray(payload.refinedNotes)) {
         throw new Error(
-          payload.error || `Gagal menyempurnakan catatan ceklis (Kode ${res.status}).`
+          payload.error || `Gagal menyempurnakan catatan daftar periksa (Kode ${res.status}).`
         );
       }
 
@@ -1081,21 +1081,21 @@ export const FacilityRoundSection = forwardRef<
         tone: 'success',
         text:
           payload.summaryNote ||
-          `${payload.refinedNotes.length} catatan temuan ceklis berhasil disempurnakan oleh AI.`,
+          `${payload.refinedNotes.length} catatan temuan daftar periksa berhasil disempurnakan oleh AI.`,
       });
       if (aiAssistantOpen && !singleItemId) {
         setAiAssistantBanner({
           tone: 'success',
           text:
             payload.summaryNote ||
-            `${payload.refinedNotes.length} catatan temuan ceklis berhasil disempurnakan oleh AI.`,
+            `${payload.refinedNotes.length} catatan temuan daftar periksa berhasil disempurnakan oleh AI.`,
         });
       }
     } catch (err) {
       const errMsg =
         err instanceof Error && err.message
           ? err.message
-          : 'Gagal menyempurnakan catatan temuan ceklis.';
+          : 'Gagal menyempurnakan catatan temuan daftar periksa.';
       setAiChecklistBanner({ tone: 'error', text: errMsg });
       if (aiAssistantOpen && !singleItemId) {
         setAiAssistantBanner({ tone: 'error', text: errMsg });
@@ -1132,7 +1132,7 @@ export const FacilityRoundSection = forwardRef<
         error?: string;
       };
       if (!res.ok || !Array.isArray(payload.checklistUpdates)) {
-        throw new Error(payload.error || `Gagal menjalankan bantuan AI Ceklis (Kode ${res.status}).`);
+        throw new Error(payload.error || `Gagal menjalankan bantuan AI Daftar Periksa (Kode ${res.status}).`);
       }
 
       captureAiUndoSnapshot();
@@ -1165,7 +1165,7 @@ export const FacilityRoundSection = forwardRef<
 
       const msg =
         payload.summaryNote ||
-        `${updates.length} indikator Ceklis Inspeksi berhasil disesuaikan & disempurnakan oleh AI.`;
+        `${updates.length} indikator Daftar Periksa Inspeksi berhasil disesuaikan & disempurnakan oleh AI.`;
       setAiChecklistBanner({
         tone: 'success',
         text: msg,
@@ -1182,7 +1182,7 @@ export const FacilityRoundSection = forwardRef<
       const errMsg =
         err instanceof Error && err.message
           ? err.message
-          : 'Gagal membantu pengisian Ceklis Inspeksi dengan AI.';
+          : 'Gagal membantu pengisian Daftar Periksa Inspeksi dengan AI.';
       setAiChecklistBanner({ tone: 'error', text: errMsg });
       if (aiAssistantOpen) {
         setAiAssistantBanner({ tone: 'error', text: errMsg });
@@ -1286,7 +1286,7 @@ export const FacilityRoundSection = forwardRef<
           areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
           inspectionDate: formData.gambaranUmum.tanggalInspeksi,
           inspectorName: formData.gambaranUmum.pelaksanaInspeksi || user.name,
-          complianceSummary: `${comp.compliant}/${comp.applicable} sesuai (${comp.pct}%), ${comp.nonCompliant} temuan ceklis, ${comp.naCount} NA`,
+          complianceSummary: `${comp.compliant}/${comp.applicable} sesuai (${comp.pct}%), ${comp.nonCompliant} temuan daftar periksa, ${comp.naCount} NA`,
           nonCompliantItems,
           findings: formData.temuanLainnya,
           existingRows,
@@ -1415,7 +1415,7 @@ export const FacilityRoundSection = forwardRef<
   const handleAttachmentUpload = (file?: File) => {
     if (!file) return;
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setFormError('Ukuran file lampiran maksimal 5 MB.');
+      setFormError('Ukuran berkas lampiran maksimal 5 MB.');
       return;
     }
     const reader = new FileReader();
@@ -1454,7 +1454,7 @@ export const FacilityRoundSection = forwardRef<
         ? `Kepatuhan ceklis Bagian A–D: ${comp.compliant}/${comp.applicable} (${comp.pct}%), ${comp.naCount} NA. Catatan ketidaksesuaian ceklis:\n${nonCompList
             .map((item, i) => `${i + 1}. ${item}`)
             .join('\n')}`
-        : `Seluruh ${comp.applicable} indikator ceklis Bagian A–D yang berlaku di ${area} terpenuhi 100% (${comp.naCount} indikator NA).`;
+        : `Seluruh ${comp.applicable} indikator daftar periksa Bagian A–D yang berlaku di ${area} terpenuhi 100% (${comp.naCount} indikator NA).`;
 
     setFormData((prev) => ({
       ...prev,
@@ -1475,7 +1475,7 @@ export const FacilityRoundSection = forwardRef<
     e.preventDefault();
     const areaName = formData.gambaranUmum.namaSatkerRuangan.trim();
     if (!areaName) {
-      setFormError('Nama Satker / Ruangan wajib diisi pada tab Ceklis Inspeksi.');
+      setFormError('Nama Satker / Ruangan wajib diisi pada tab Daftar Periksa Inspeksi.');
       setFormTab('checklist');
       return;
     }
@@ -1487,7 +1487,7 @@ export const FacilityRoundSection = forwardRef<
     const missingCaptionTotal = Math.max(missingFieldCaptionCount, missingDocCaptionCount);
     if (missingCaptionTotal > 0) {
       setFormError(
-        `Setiap foto dokumentasi wajib disertai caption (${missingCaptionTotal} foto belum memiliki caption) agar temuan tetap terbaca oleh AI maupun saat audit.`
+        `Setiap foto dokumentasi wajib disertai keterangan (${missingCaptionTotal} foto belum memiliki keterangan) agar temuan tetap terbaca oleh AI maupun saat audit.`
       );
       setFormTab('photo');
       return;
@@ -1504,7 +1504,7 @@ export const FacilityRoundSection = forwardRef<
       const summaryParts = [
         formData.gambaranUmum.jenisPelayanan.trim() || 'Inspeksi Keselamatan Ruangan',
         `${comp.compliant}/${comp.applicable} Sesuai (${comp.pct}%)`,
-        comp.nonCompliant > 0 ? `${comp.nonCompliant} Temuan Ceklis` : null,
+        comp.nonCompliant > 0 ? `${comp.nonCompliant} Temuan Daftar Periksa` : null,
         formData.temuanLainnya.length > 0 ? `${formData.temuanLainnya.length} Temuan Lapangan` : null,
         attendeeCount > 0 ? `${attendeeCount} Peserta Hadir` : null,
       ].filter(Boolean);
@@ -1529,7 +1529,7 @@ export const FacilityRoundSection = forwardRef<
         checklist: checklistProjection,
         facilityTourData: formData,
         notes: hasFindings
-          ? `Ditemukan ${comp.nonCompliant} ketidaksesuaian pada tabel ceklis A–D dan ${formData.temuanLainnya.length} catatan temuan lapangan di ${areaName}.`
+          ? `Ditemukan ${comp.nonCompliant} ketidaksesuaian pada tabel daftar periksa A–D dan ${formData.temuanLainnya.length} catatan temuan lapangan di ${areaName}.`
           : `Seluruh ${comp.applicable} indikator berlaku pada Formulir Inspeksi Keselamatan ${areaName} terpenuhi 100%.`,
         attachment,
       });
@@ -1614,7 +1614,7 @@ export const FacilityRoundSection = forwardRef<
             }`}
           >
             <FileDown className="w-3.5 h-3.5" />
-            <span>Export Rekap</span>
+            <span>Ekspor Rekap</span>
           </button>
           <button
             type="button"
@@ -1640,7 +1640,7 @@ export const FacilityRoundSection = forwardRef<
         </div>
 
         <div className={`rounded-xl border p-4 ${cardSurface}`}>
-          <p className={`text-xs font-medium ${subtleText}`}>Rata-rata Kepatuhan Ceklis (A–D)</p>
+          <p className={`text-xs font-medium ${subtleText}`}>Rata-rata Kepatuhan Daftar Periksa (A–D)</p>
           <div className="mt-1.5 flex items-baseline gap-2">
             <span className="font-mono text-2xl font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
               {kpis.avgPct}%
@@ -1712,7 +1712,7 @@ export const FacilityRoundSection = forwardRef<
                 <th className="py-3 px-4">Kode</th>
                 <th className="py-3 px-3">Tanggal</th>
                 <th className="py-3 px-3">Satker / Ruangan &amp; Pelayanan</th>
-                <th className="py-3 px-3">Ceklis A–D</th>
+                <th className="py-3 px-3">Daftar Periksa A–D</th>
                 <th className="py-3 px-3">Temuan &amp; Peserta</th>
                 <th className="py-3 px-3">Pelaksana K3</th>
                 <th className="py-3 px-3">Status</th>
@@ -1833,7 +1833,7 @@ export const FacilityRoundSection = forwardRef<
                             onClick={() =>
                               onOpenPrintReport(buildFacilityTourDetailReport(rec, user.name))
                             }
-                            aria-label={`Export formulir ${rec.code}`}
+                            aria-label={`Ekspor formulir ${rec.code}`}
                             className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
                               isDark
                                 ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
@@ -1926,7 +1926,7 @@ export const FacilityRoundSection = forwardRef<
                 },
                 {
                   id: 'checklist' as const,
-                  label: `2. Ceklis Inspeksi (${formCompliance.nonCompliant > 0 ? `${formCompliance.nonCompliant} temuan` : '55'})`,
+                  label: `2. Daftar Periksa Inspeksi (${formCompliance.nonCompliant > 0 ? `${formCompliance.nonCompliant} temuan` : '55'})`,
                   Icon: ListChecks,
                 },
                 {
@@ -1981,7 +1981,7 @@ export const FacilityRoundSection = forwardRef<
                   <div>
                     <p className="text-xs font-bold text-[#00356B] dark:text-sky-200 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-[#00A651]" />
-                      <span>Asisten AI Ronde Fasilitas — Isi &amp; Sempurnakan Ceklis, Temuan &amp; Notulen MFK</span>
+                      <span>Asisten AI Ronde Fasilitas — Isi &amp; Sempurnakan Daftar Periksa, Temuan &amp; Notulen MFK</span>
                     </p>
                     <p className={`text-[11px] mt-0.5 ${subtleText}`}>
                       Konteks aktif: <strong>{formData.documentationPhotos?.length ?? 0}</strong> foto ·{' '}
@@ -2050,7 +2050,7 @@ export const FacilityRoundSection = forwardRef<
                     ) : (
                       <ListChecks className="w-3.5 h-3.5" />
                     )}
-                    <span>Isi Ceklis Inspeksi</span>
+                    <span>Isi Daftar Periksa Inspeksi</span>
                   </button>
 
                   <button
@@ -2064,7 +2064,7 @@ export const FacilityRoundSection = forwardRef<
                     ) : (
                       <Wand2 className="w-3.5 h-3.5" />
                     )}
-                    <span>Sempurnakan Catatan Temuan Ceklis</span>
+                    <span>Sempurnakan Catatan Temuan Daftar Periksa</span>
                   </button>
 
                   <button
@@ -2435,7 +2435,7 @@ export const FacilityRoundSection = forwardRef<
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <label className="text-[11px] font-bold flex items-center gap-1">
-                                      <span>Caption Dokumentasi</span>
+                                      <span>Keterangan Dokumentasi</span>
                                       <span className="text-rose-600 dark:text-rose-400">*</span>
                                       {!entry.officerNote.trim() && (
                                         <span className="text-amber-700 dark:text-amber-300 font-semibold">
@@ -2471,7 +2471,7 @@ export const FacilityRoundSection = forwardRef<
                                         className="h-8 px-3 rounded-md bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-50 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                                       >
                                         <Sparkles className="w-3.5 h-3.5" />
-                                        <span>Analisis Foto + Caption dengan AI</span>
+                                        <span>Analisis Foto + Keterangan dengan AI</span>
                                       </button>
                                     )}
                                   </div>
@@ -2485,7 +2485,7 @@ export const FacilityRoundSection = forwardRef<
 
                                 {entry.status === 'manual' && (
                                   <p className={`text-[11px] ${subtleText}`}>
-                                    Foto &amp; caption tersimpan dalam mode manual. Anda tetap dapat mengklik <strong>Analisis Foto + Caption dengan AI</strong> kapan saja.
+                                    Foto &amp; caption tersimpan dalam mode manual. Anda tetap dapat mengklik <strong>Analisis Foto + Keterangan dengan AI</strong> kapan saja.
                                   </p>
                                 )}
 
@@ -2816,7 +2816,7 @@ export const FacilityRoundSection = forwardRef<
                           }`}
                         >
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>Bantu Isi Ceklis dengan AI</span>
+                          <span>Bantu Isi Daftar Periksa dengan AI</span>
                         </button>
                         <button
                           type="button"
@@ -2856,7 +2856,7 @@ export const FacilityRoundSection = forwardRef<
                           <div>
                             <p className="text-xs font-bold text-[#00356B] dark:text-sky-200 flex items-center gap-1.5">
                               <Sparkles className="w-3.5 h-3.5 text-[#00A651]" />
-                              <span>Opsi Bantuan AI — Penyesuaian Ceklis Inspeksi (55 Indikator)</span>
+                              <span>Opsi Bantuan AI — Penyesuaian Daftar Periksa Inspeksi (55 Indikator)</span>
                             </p>
                             <p className={`text-[11px] mt-0.5 ${subtleText}`}>
                               AI membaca {formData.documentationPhotos?.length ?? 0} foto lapangan yang sudah diunggah dan/atau catatan singkat di bawah untuk otomatis menandai indikator yang sesuai atau temuan.
@@ -2925,8 +2925,8 @@ export const FacilityRoundSection = forwardRef<
                               )}
                               <span>
                                 {aiChecklistLoading
-                                  ? 'Menyesuaikan Ceklis dengan AI...'
-                                  : 'Sesuaikan Ceklis dengan AI'}
+                                  ? 'Menyesuaikan Daftar Periksa dengan AI...'
+                                  : 'Sesuaikan Daftar Periksa dengan AI'}
                               </span>
                             </button>
                           </div>
@@ -3241,7 +3241,7 @@ export const FacilityRoundSection = forwardRef<
                             addSingleFinding();
                           }
                         }}
-                        placeholder="Ketik temuan baru lalu tekan Enter (misal: Plafon bekas bocor di ruang Control Room)..."
+                        placeholder="Ketik temuan baru lalu tekan Enter (misal: Plafon bekas bocor di ruang kendali)..."
                         className={`flex-1 h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                       />
                       <button
@@ -3432,7 +3432,7 @@ export const FacilityRoundSection = forwardRef<
                                   required
                                   value={photo.caption}
                                   onChange={(e) => handleUpdatePhotoCaption(photo.id, e.target.value)}
-                                  placeholder="Caption foto wajib diisi *"
+                                  placeholder="Keterangan foto wajib diisi *"
                                   className={`w-full px-2 py-1 text-[11px] rounded border outline-none ${
                                     !photo.caption.trim()
                                       ? 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-100 placeholder:text-amber-700 dark:placeholder:text-amber-300'
@@ -3735,7 +3735,7 @@ export const FacilityRoundSection = forwardRef<
                           className="h-8 px-3 rounded-lg border border-[#0054A6]/40 bg-[#EFF6FC] dark:bg-sky-950/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          <span>Salin Ringkasan Ceklis &amp; Temuan</span>
+                          <span>Salin Ringkasan Daftar Periksa &amp; Temuan</span>
                         </button>
                       </div>
                     </div>
@@ -4017,7 +4017,7 @@ export const FacilityRoundSection = forwardRef<
                     className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
                     {fieldPhotos.some((p) => p.status === 'analyzing')
-                      ? 'Menyesuaikan Ceklis & Notulen...'
+                      ? 'Menyesuaikan Daftar Periksa & Notulen...'
                       : submitting
                         ? 'Menyimpan...'
                         : 'Simpan Formulir Ronde Fasilitas'}
@@ -4066,7 +4066,7 @@ export const FacilityRoundSection = forwardRef<
                   className="h-8 px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <FileDown className="w-3.5 h-3.5" />
-                  <span>Cetak / Export</span>
+                  <span>Cetak / Ekspor</span>
                 </button>
                 <button
                   type="button"
@@ -4196,7 +4196,7 @@ export const FacilityRoundSection = forwardRef<
                       { id: 'ALL' as const, label: 'Semua Bagian (55)' },
                       {
                         id: 'FINDINGS_ONLY' as const,
-                        label: `Temuan Ceklis Saja (${inspectCompliance.nonCompliant})`,
+                        label: `Temuan Daftar Periksa Saja (${inspectCompliance.nonCompliant})`,
                       },
                       ...FACILITY_TOUR_SECTIONS.map((s) => ({ id: s.id, label: s.shortTitle })),
                     ].map((tab) => (
@@ -4442,7 +4442,7 @@ export const FacilityRoundSection = forwardRef<
                   {inspectTourData.documentationPhotos &&
                     inspectTourData.documentationPhotos.length > 0 && (
                       <div className="space-y-2">
-                        <h4 className="font-bold text-sm">Dokumentasi Facility Tour</h4>
+                        <h4 className="font-bold text-sm">Dokumentasi Ronde Fasilitas</h4>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                           {inspectTourData.documentationPhotos.map((photo) => (
                             <figure
@@ -4558,7 +4558,7 @@ export const FacilityRoundSection = forwardRef<
                           }`}
                         >
                           <th className="py-2.5 px-3 w-10 text-center">No</th>
-                          <th className="py-2.5 px-3 w-52">Topik / Issue</th>
+                          <th className="py-2.5 px-3 w-52">Topik / Masalah</th>
                           <th className="py-2.5 px-3">Keterangan / Action Plan</th>
                           <th className="py-2.5 px-3 w-36">PIC</th>
                           <th className="py-2.5 px-3 w-32">Ket</th>

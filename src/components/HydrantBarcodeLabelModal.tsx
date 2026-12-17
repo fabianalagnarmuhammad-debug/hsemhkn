@@ -1,4 +1,5 @@
 import { Droplets } from 'lucide-react';
+import { displayCategoryLabel } from '../utils/displayLabels';
 import { HYDRANT_DEFAULT_DEPARTMENT, HYDRANT_DOCUMENT_CODE } from '../data/hydrantConfig';
 import type { HydrantUnit } from '../types/hse';
 import { getHydrantBarcodeValue } from '../utils/hydrantBarcode';
@@ -24,21 +25,21 @@ export function HydrantBarcodeLabelModal({
     <A6HangingBarcodeCardModal
       themeKey="hydrant"
       equipmentCategoryTitle="HYDRANT"
-      headerBadge={unit.tipeBox}
+      headerBadge={displayCategoryLabel(unit.tipeBox)}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.lokasi}
       unitSubLocation={unit.lantai}
       barcodeValue={barcodeValue}
       metadataItems={[
         { label: 'Area / Lantai', value: unit.lantai },
-        { label: 'Tipe Hydrant', value: unit.tipeBox },
+        { label: 'Tipe Hidran', value: displayCategoryLabel(unit.tipeBox) },
         { label: 'Departemen', value: unit.departemen || HYDRANT_DEFAULT_DEPARTMENT },
         { label: 'Kode Dokumen', value: unit.documentCode || HYDRANT_DOCUMENT_CODE },
       ]}
-      hangingInstructionTarget="Hydrant Box"
-      inspectionCardTitle={`Checklist Hydrant ${unit.nomor}`}
-      openInspectionLabel="Buka Checklist Hydrant"
-      downloadFileSlug={`hydrant-${slug}`}
+      hangingInstructionTarget="Hidran Box"
+      inspectionCardTitle={`Daftar Periksa Hidran ${unit.nomor}`}
+      openInspectionLabel="Buka Daftar Periksa Hidran"
+      downloadFileSlug={`hidran-${slug}`}
       icon={<Droplets className="w-4 h-4" />}
       onClose={onClose}
       onOpenInspectionCard={onOpenInspectionCard ? () => onOpenInspectionCard(unit) : undefined}

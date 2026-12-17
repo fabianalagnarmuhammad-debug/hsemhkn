@@ -32,7 +32,7 @@ test('official MHKN APD inventory seed matches uploaded PDF verbatim (13 items: 
   const pompa = seed.filter((i) => i.posisi === 'RUANG POMPA HYDRANT BASEMEN');
 
   assert.equal(posko.length, 1);
-  assert.equal(posko[0].jenis, 'HELM SAFETY MERAH');
+  assert.equal(posko[0].jenis, 'HELM KESELAMATAN MERAH');
   assert.equal(fmsga.length, 10);
   assert.equal(pompa.length, 2);
   assert.deepEqual(
@@ -49,8 +49,8 @@ test('official MHKN APD inventory seed matches uploaded PDF verbatim (13 items: 
 
 test('summarizeApdInventory subtracts active Sedang Dipakai usages while ignoring Dikembalikan and Habis Pakai', () => {
   const seed = createInitialApdInventorySeed();
-  const harness = seed.find((i) => i.jenis === 'Full Body Harness')!;
-  const kacamata = seed.find((i) => i.jenis === 'KACAMATA SAFETY')!;
+  const harness = seed.find((i) => i.jenis === 'Tali Pengaman Seluruh Tubuh')!;
+  const kacamata = seed.find((i) => i.jenis === 'KACAMATA KESELAMATAN')!;
 
   const usages: ApdUsageRecord[] = [
     {
@@ -107,7 +107,7 @@ test('summarizeApdInventory subtracts active Sedang Dipakai usages while ignorin
   assert.equal(invReport.title, 'INVENTARIS KOTAK EMERGENCY — MAYAPADA HOSPITAL KUNINGAN');
   assert.equal(invReport.signatories?.[0]?.role, 'Unit Head HSE');
   assert.equal(invReport.signatories?.[1]?.role, 'Kadep FMSGA');
-  assert.ok(invReport.rows.some((r) => r[2] === 'Full Body Harness' && r[4] === '1 PCS (1 dipakai)'));
+  assert.ok(invReport.rows.some((r) => r[2] === 'Tali Pengaman Seluruh Tubuh' && r[4] === '1 PCS (1 dipakai)'));
 
   const usageReport = buildApdUsageReport(usages, 'Dedi Handoko');
   assert.equal(usageReport.rows.length, 2);
