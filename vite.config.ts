@@ -48,13 +48,12 @@ export default defineConfig(() => {
             if (/[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/.test(id)) {
               return 'vendor-charts';
             }
-            if (
-              /[\\/]node_modules[\\/](exceljs|xlsx|jspdf|docx|html-to-image|fflate|jszip|canvg|dompurify)[\\/]/.test(
-                id
-              )
-            ) {
-              return 'vendor-export';
-            }
+            if (/[\\/]node_modules[\\/]exceljs[\\/]/.test(id)) return 'vendor-exceljs';
+            if (/[\\/]node_modules[\\/]xlsx[\\/]/.test(id)) return 'vendor-xlsx';
+            if (/[\\/]node_modules[\\/](jspdf|canvg|dompurify)[\\/]/.test(id)) return 'vendor-pdf';
+            if (/[\\/]node_modules[\\/]docx[\\/]/.test(id)) return 'vendor-docx';
+            if (/[\\/]node_modules[\\/]html-to-image[\\/]/.test(id)) return 'vendor-image';
+            if (/[\\/]node_modules[\\/](fflate|jszip)[\\/]/.test(id)) return 'vendor-zip';
             if (/[\\/]node_modules[\\/](jsqr|qrcode|jsbarcode)[\\/]/.test(id)) {
               return 'vendor-qr';
             }
