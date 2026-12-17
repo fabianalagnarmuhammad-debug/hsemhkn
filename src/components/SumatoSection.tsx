@@ -442,7 +442,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
         }
         if (parsedUnits.length === 0) {
           throw new Error(
-            'Tidak ditemukan kolom inventaris APAR Sumato yang sesuai (POSISI, JENIS, KAP, Kedaluwarsa, NOMOR) pada berkas Excel.'
+            'Tidak ditemukan kolom inventaris APAR Sumato yang sesuai (POSISI, JENIS, KAP, EXP, NOMOR) pada file Excel.'
           );
         }
         const importedCount = await onImportSumato(parsedUnits);
@@ -453,7 +453,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
       } catch (err) {
         setFeedback({
           type: 'err',
-          text: err instanceof Error ? err.message : 'Gagal mengimpor berkas inventaris APAR Sumato.',
+          text: err instanceof Error ? err.message : 'Gagal mengimpor file inventaris APAR Sumato.',
         });
       } finally {
         setImporting(false);
@@ -595,7 +595,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
               {stats.otherFloorCount > 0
                 ? `+${stats.otherFloorCount} unit di lantai lainnya`
-                : 'LVMDP, GWT, Hidran Pump, Chiller & RO'}
+                : 'LVMDP, GWT, Hydrant Pump, Chiller & RO'}
             </p>
           </div>
 
@@ -950,7 +950,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
             className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            aria-label={modalMode === 'create' ? 'Tambah Unit APAR Sumato Baru' : 'Ubah Data APAR Sumato'}
+            aria-label={modalMode === 'create' ? 'Tambah Unit APAR Sumato Baru' : 'Edit Data APAR Sumato'}
           >
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl my-auto overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -1231,7 +1231,7 @@ function FragmentGroup({
                 className="min-h-[32px] px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Pencil className="w-3 h-3" />
-                <span>Ubah</span>
+                <span>Edit</span>
               </button>
             </td>
           </tr>

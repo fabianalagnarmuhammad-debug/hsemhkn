@@ -441,7 +441,7 @@ export function EmergencyDisasterWorkspace({
           {
             id: 'disaster_drill' as const,
             num: '2',
-            label: 'Simulasi Wabah & Kedaruratan Bencana (Latihan Penanggulangan Bencana)',
+            label: 'Simulasi Wabah & Kedaruratan Bencana (Disaster Drill)',
             count: pillarCounts.disaster_drill,
             Icon: Siren,
           },
@@ -548,7 +548,7 @@ export function EmergencyDisasterWorkspace({
                   className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Printer className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                  <span>Ekspor Rekap Gabungan</span>
+                  <span>Export Rekap Gabungan</span>
                 </button>
               </div>
             </div>
@@ -588,7 +588,7 @@ export function EmergencyDisasterWorkspace({
                 }`}
               >
                 <ClipboardList className="w-3.5 h-3.5" />
-                <span>Lembar Evakuasi Ski Evacuation ({summaryByCategory.SKI_SHEET.totalUnits})</span>
+                <span>Ski Sheet Evacuation ({summaryByCategory.SKI_SHEET.totalUnits})</span>
               </button>
             </div>
 
@@ -884,7 +884,7 @@ export function EmergencyDisasterWorkspace({
                   list="evac-jenis-options"
                   value={draft.jenis}
                   onChange={(e) => setDraft((prev) => ({ ...prev, jenis: e.target.value }))}
-                  placeholder="Contoh: DOUBLE FOLDED Brankar, BUSCOT BABEVACCOT, Lembar Evakuasi"
+                  placeholder="Contoh: DOUBLE FOLDED STRETCHER, BUSCOT BABEVACCOT, EVACUATION SHEET"
                   className={inputClass}
                 />
                 <datalist id="evac-jenis-options">

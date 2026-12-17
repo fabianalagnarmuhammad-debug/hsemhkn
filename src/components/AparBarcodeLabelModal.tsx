@@ -32,7 +32,7 @@ export function AparBarcodeLabelModal({
         { label: 'Area / Lantai', value: unit.lantai },
         { label: 'Media & Kapasitas', value: `${unit.jenis} (${unit.kapasitasKg} kg)` },
         { label: 'Tanggal Refill', value: unit.refillDate || '-' },
-        { label: 'Tanggal Kedaluwarsa', value: unit.expDate || '-' },
+        { label: 'Exp Date', value: unit.expDate || '-' },
       ]}
       hangingInstructionTarget="tabung APAR"
       inspectionCardTitle={`Kartu Pemeriksaan APAR ${unit.nomor}`}

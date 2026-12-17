@@ -237,21 +237,21 @@ export function InventoryDataWorkspace({
     {
       id: 'spill_kit',
       num: '2',
-      label: 'Kit Penanganan Tumpahan (Barcode & Isi 18 Item)',
+      label: 'Spill Kit (Barcode & Isi 18 Item)',
       count: counts.spillKit,
       icon: PackageCheck,
     },
     {
       id: 'eye_wash',
       num: '3',
-      label: 'Pencuci Mataer & Pancuran Badan (Barcode & Daftar Periksa)',
+      label: 'Eye Washer & Body Washer (Barcode & Ceklis)',
       count: eyeWashUnits.length,
       icon: Droplets,
     },
     {
       id: 'checklist',
       num: '4',
-      label: 'Daftar Periksa Pemeriksaan Berkala',
+      label: 'Checklist Pemeriksaan Berkala',
       count: counts.checklist,
       icon: ClipboardCheck,
     },
@@ -399,7 +399,7 @@ export function InventoryDataWorkspace({
                 }`}
               >
                 <FileDown className="w-4 h-4" />
-                <span>Ekspor Laporan</span>
+                <span>Export Laporan</span>
               </button>
               <button
                 type="button"
@@ -411,8 +411,8 @@ export function InventoryDataWorkspace({
                   {activePillar === 'b3'
                     ? 'Tambah Inventaris B3'
                     : activePillar === 'spill_kit'
-                      ? 'Tambah Kit Penanganan Tumpahan'
-                      : 'Isi Daftar Periksa Pemeriksaan'}
+                      ? 'Tambah Spill Kit'
+                      : 'Isi Checklist Pemeriksaan'}
                 </span>
               </button>
             </>
@@ -429,9 +429,9 @@ export function InventoryDataWorkspace({
         }`}
       >
         <span className="font-semibold text-[#0054A6] dark:text-sky-400">Alur Pemeriksaan:</span>
-        <span className="font-medium">1. Pendataan B3, Kit Penanganan Tumpahan &amp; Pencuci Mataer / Body Washer</span>
+        <span className="font-medium">1. Pendataan B3, Spill Kit &amp; Eye Washer / Body Washer</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="font-medium">2. Scan Barcode → Daftar Periksa Mingguan &amp; Daftar Periksa B3</span>
+        <span className="font-medium">2. Scan Barcode → Ceklis Mingguan &amp; Checklist B3</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         <span className="font-semibold text-[#00A651] dark:text-emerald-400">
           3. Rekapitulasi Pemantauan Terpusat &amp; Tindak Lanjut
@@ -613,7 +613,7 @@ export function InventoryDataWorkspace({
       <BatchBarcodeExportModal
         open={batchSpillKitQrOpen}
         themeKey="spill_kit"
-        categoryLabel="Kit Penanganan Tumpahan B3"
+        categoryLabel="Spill Kit B3"
         fileSlug="spill-kit-b3"
         items={spillKitRecords.map<BatchBarcodeCardItem>((rec) => {
           const inv = rec.inventoryData;
@@ -625,7 +625,7 @@ export function InventoryDataWorkspace({
           const assetCode = inv?.assetCode || rec.code;
           return {
             id: rec.id,
-            equipmentCategoryTitle: 'KIT PENANGANAN TUMPAHAN B3',
+            equipmentCategoryTitle: 'SPILL KIT B3',
             headerBadge: SPILL_KIT_CARD_DOC_CODE,
             unitCode: assetCode,
             unitPrimaryLocation: rec.location,
@@ -633,7 +633,7 @@ export function InventoryDataWorkspace({
             barcodeValue: getSpillKitBarcodeValue(rec),
             metadataItems: [
               { label: 'Unit / Area', value: rec.location },
-              { label: 'Jenis Kit', value: inv?.spillKitType || 'Kit Penanganan Tumpahan B3 & Infeksius' },
+              { label: 'Jenis Kit', value: inv?.spillKitType || 'Spill Kit B3 & Infeksius' },
               { label: 'Isi Standar', value: `${availableCount}/${boxContents.length} Komponen` },
               { label: 'Kode Dokumen', value: SPILL_KIT_CARD_DOC_CODE },
             ],
