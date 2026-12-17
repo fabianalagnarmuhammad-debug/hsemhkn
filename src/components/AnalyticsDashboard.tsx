@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { displayStatusLabel } from '../utils/displayLabels';
 import { runViewEntranceAnimations } from '../utils/viewAnimations';
 import {
   Activity,
@@ -583,7 +584,7 @@ export function AnalyticsDashboard({
                 size={90}
                 strokeWidth={8}
                 progressColor="#38BDF8"
-                label="Ceklis"
+                label="Daftar Periksa"
               />
               <div className="text-xs space-y-1">
                 <p className="font-semibold text-white">Inspeksi Peralatan</p>
@@ -617,7 +618,7 @@ export function AnalyticsDashboard({
               </p>
               <p className="text-xs text-[#0054A6]/90 dark:text-sky-200/80 mt-0.5">
                 {p2k3Pending
-                  .map((p) => `${p.code} (${p.reminderState}, batas ${p.dueDate})`)
+                  .map((p) => `${p.code} (${displayStatusLabel(p.reminderState)}, batas ${p.dueDate})`)
                   .join(' · ')}
               </p>
             </div>
@@ -690,9 +691,9 @@ export function AnalyticsDashboard({
               rows={[
                 { label: 'Skor Kepatuhan K3', value: `${summary.k3ComplianceRate}%`, accentColor: '#0054A6' },
                 { label: 'Unit APAR Terdaftar', value: `${aparUnits.length} unit`, accentColor: '#0284C7' },
-                { label: 'Hydrant & Box K3', value: `${hydrantUnits.length + kotakK3Units.length} unit`, accentColor: '#0EA5E9' },
+                { label: 'Hidran & Kotak K3', value: `${hydrantUnits.length + kotakK3Units.length} unit`, accentColor: '#0EA5E9' },
                 {
-                  label: 'Progres Inspeksi Ceklis',
+                  label: 'Progres Inspeksi Daftar Periksa',
                   value: `${checklistProgress.totalInspected}/${checklistProgress.totalUnits}`,
                   pct: `${checklistProgress.overallPercentage}%`,
                   accentColor: '#00A651',
@@ -989,7 +990,7 @@ export function AnalyticsDashboard({
           ref={focusTabListRef}
           className="relative inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
           role="tablist"
-          aria-label="Fokus tampilan analitik dashboard"
+          aria-label="Fokus tampilan analitik dasbor"
         >
           {focusPill.ready && (
             <div
@@ -1105,7 +1106,7 @@ export function AnalyticsDashboard({
                       ? 'text-[#008742] dark:text-emerald-400'
                       : 'text-[#0054A6] dark:text-sky-400';
 
-                const tipId = `checklist-${item.id}`;
+                const tipId = `daftar periksa-${item.id}`;
                 const remaining = Math.max(0, item.total - item.inspected);
                 const isTipOpen = activeKpiTip?.id === tipId;
 
@@ -1173,7 +1174,7 @@ export function AnalyticsDashboard({
                             accentColor: item.issueCount > 0 ? '#D97706' : '#00A651',
                           },
                         ]}
-                        actionLabel={activeKpiTip?.pinned ? 'Buka Ceklis' : undefined}
+                        actionLabel={activeKpiTip?.pinned ? 'Buka Daftar Periksa' : undefined}
                         onAction={
                           activeKpiTip?.pinned
                             ? () => {
@@ -2186,7 +2187,7 @@ export function AnalyticsDashboard({
                         : {
                             chartId: 'pest_bar',
                             itemKey: pt.period,
-                            title: `Pest Control · ${pt.period}`,
+                            title: `Pengendalian Hama · ${pt.period}`,
                             subtitle: 'Perbandingan Komplain vs Temuan',
                             rows: [
                               { label: 'Komplain Unit', value: `${pt.komplain} kasus`, accentColor: '#0054A6' },

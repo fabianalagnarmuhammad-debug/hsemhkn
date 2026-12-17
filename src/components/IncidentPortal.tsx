@@ -767,7 +767,7 @@ export function IncidentPortal({
               className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-              <span>Export Statistik P2K3</span>
+              <span>Ekspor Statistik P2K3</span>
             </button>
             <button
               type="button"
@@ -1519,7 +1519,7 @@ export function IncidentPortal({
                   className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Printer className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                  <span>Export Daftar Korban</span>
+                  <span>Ekspor Daftar Korban</span>
                 </button>
               </div>
             </div>
@@ -1537,7 +1537,7 @@ export function IncidentPortal({
                     <th className="py-2.5 px-3 font-semibold">Jabatan</th>
                     <th className="py-2.5 px-3 font-semibold">Bagian Tubuh Cedera</th>
                     <th className="py-2.5 px-3 font-semibold">Tempat Perawatan</th>
-                    <th className="py-2.5 px-3 font-semibold">Lost Time</th>
+                    <th className="py-2.5 px-3 font-semibold">Kehilangan Waktu</th>
                     <th className="py-2.5 px-3 text-right font-semibold">Alur</th>
                   </tr>
                 </thead>
@@ -1691,7 +1691,7 @@ export function IncidentPortal({
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        Lost Time
+                        Kehilangan Waktu
                       </p>
                       <p className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
                         {inc.lostTimeLabel || '0'}
@@ -2474,7 +2474,7 @@ export function IncidentPortal({
                                 prev ? { ...prev, k3EvaluationNote: e.target.value } : prev
                               )
                             }
-                            placeholder="Catatan evaluasi Unit HSE (mis. edukasi ulang teknik recapping aman, kepatuhan APD, dan penutupan pemantauan medis)..."
+                            placeholder="Catatan evaluasi Unit HSE (mis. edukasi ulang teknik menutup kembali jarum yang aman, kepatuhan APD, dan penutupan pemantauan medis)..."
                             className={textareaClass}
                           />
                         </div>
@@ -2906,7 +2906,7 @@ export function IncidentPortal({
                           onClick={() => setShowEditInvestigation((prev) => !prev)}
                           className="text-[11px] font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
                         >
-                          {showEditInvestigation ? 'Tutup Edit' : 'Perbarui'}
+                          {showEditInvestigation ? 'Tutup Ubah' : 'Perbarui'}
                         </button>
                       )}
                       <button
@@ -2933,7 +2933,7 @@ export function IncidentPortal({
                       <p className="mt-0.5 whitespace-pre-wrap">{pdca.checkEvaluation || '-'}</p>
                     </div>
                     <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-indigo-200/80 dark:border-indigo-900/60">
-                      <p className="font-bold text-indigo-800 dark:text-indigo-300 text-[11px]">4. ACTION</p>
+                      <p className="font-bold text-indigo-800 dark:text-indigo-300 text-[11px]">4. TINDAKAN</p>
                       <p className="mt-0.5 whitespace-pre-wrap">{pdca.actionFollowUp || '-'}</p>
                     </div>
                   </div>

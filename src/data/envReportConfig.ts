@@ -325,7 +325,7 @@ export function createInitialEnvReportSeedRecords(): HseRecord[] {
       subCategory: 'lap_simpel',
       flowDetail: 'Lingkungan → Laporan Lingkungan → Bukti Dokumen → SIMPEL',
       title: 'Pelaporan Semester II RKL-RPL / UKL-UPL 2026 via SIMPEL KLHK',
-      reportTitle: 'Persiapan Submit & Unggah TTE SIMPEL KLHK Semester II 2026',
+      reportTitle: 'Persiapan Kirim & Unggah TTE SIMPEL KLHK Semester II 2026',
       location: 'Mayapada Hospital Kuningan — HSE / Lingkungan',
       date: '2026-12-01',
       dueDate: '2026-12-20',

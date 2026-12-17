@@ -8,7 +8,7 @@ import type {
 } from '../types/hse';
 
 export const EYE_WASH_DOC_CODE = 'FRM/MHG/FGA/004-01';
-export const EYE_WASH_DOC_TITLE = 'INSPEKSI EYE WASH / BODY WASHER';
+export const EYE_WASH_DOC_TITLE = 'INSPEKSI PENCUCI MATA / PANCURAN BADAN';
 
 export const EYE_WASH_MONTHS: AparMonthKey[] = [
   'Jan',
@@ -48,12 +48,12 @@ export const EYE_WASH_CHECKLIST_ITEMS: EyeWashChecklistItemDef[] = [
   { no: 3, key: 'bebasDebuKotoran', label: 'Instalasi bebas dari debu dan kotoran' },
   { no: 4, key: 'aliranAirEfektif', label: 'Aliran air efektif dan kontinyu' },
   { no: 5, key: 'airBersihJernih', label: 'Kondisi air bersih/jernih' },
-  { no: 6, key: 'berfungsiDenganBaik', label: 'Eye wash/body washer berfungsi dengan baik' },
+  { no: 6, key: 'berfungsiDenganBaik', label: 'Pencuci mata/pancuran badan berfungsi dengan baik' },
 ];
 
 export const EYE_WASH_NOTES: string[] = [
   'Beri tanda (✓) pada item yang terpenuhi sesuai kondisi dan tanda (X) yang tidak terpenuhi sesuai kondisi.',
-  'Bila ada kerusakan segera hubungi maintenance.',
+  'Bila ada kerusakan segera hubungi perawatan.',
 ];
 
 export function getEyeWashBarcodeValue(

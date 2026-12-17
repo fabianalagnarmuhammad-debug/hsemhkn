@@ -9,7 +9,7 @@ import type {
 
 export const PEST_COMPLAINT_SUBCATEGORY = 'Rekap Komplain Unit Harian';
 export const PEST_FINDING_SUBCATEGORY = 'Temuan Petugas';
-export const PEST_RCA_SUBCATEGORY = 'Analisis RCA Pest Control';
+export const PEST_RCA_SUBCATEGORY = 'Analisis RCA Pengendalian Hama';
 
 export const PEST_MONTHLY_TARGET_MAX = 10;
 export const PEST_HOTSPOT_THRESHOLD = 4;
@@ -27,12 +27,12 @@ export const PEST_TYPES: PestType[] = [
 
 export const PEST_INSPECTOR_SOURCES: PestInspectorSource[] = [
   'Petugas HSE / Lingkungan',
-  'Vendor Pest Control',
+  'Vendor Pengendalian Hama',
 ];
 
 export const PEST_HOSPITAL_UNITS: string[] = [
   'Area Tenant & Kafetaria Lower Ground',
-  'TPS Sampah Domestik & Loading Dock',
+  'TPS Sampah Domestik & Area Bongkar Muat',
   'Gizi & Dapur Utama (Kitchen LG)',
   'IGD & Triase Lantai 1',
   'Rawat Inap Lantai 6',
@@ -61,7 +61,7 @@ export const PEST_TREATMENT_METHODS: string[] = [
   'Gel Baiting (Semut / Kecoa)',
   'Residual Spraying',
   'Rodent Bait Station & Glue Trap',
-  'ULV / Cold Fogging',
+  'ULV / Dingin Fogging',
   'Larvasida Saluran Air',
   'Sealing / Structural Proofing',
   'Penggantian Lampu / Glue Board Insect Killer',
@@ -369,7 +369,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       branch: 'LINGKUNGAN',
       subCategory: PEST_COMPLAINT_SUBCATEGORY,
       title: `Komplain ${p.pestType} — ${p.unit} (${p.spot})`,
-      reportTitle: `Rekap Komplain Harian Pest Control — ${p.unit}`,
+      reportTitle: `Rekap Komplain Harian Pengendalian Hama — ${p.unit}`,
       location: p.unit,
       date: p.date,
       status: p.status,
@@ -423,7 +423,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       branch: 'LINGKUNGAN',
       subCategory: PEST_FINDING_SUBCATEGORY,
       title: `Temuan ${p.pestType} (${p.source === 'Vendor Pest Control' ? 'Vendor' : 'HSE'}) — ${p.unit}`,
-      reportTitle: `Laporan Temuan Lapangan Pest Control — ${p.unit}`,
+      reportTitle: `Laporan Temuan Lapangan Pengendalian Hama — ${p.unit}`,
       location: p.unit,
       date: p.date,
       status: p.status,
@@ -432,7 +432,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       assigneeUnit: 'FMSGA',
       numericValue: p.caseCount,
       numericUnit: 'Titik',
-      notes: `${p.indicator}. Treatment: ${p.treatment}. Rekomendasi: ${p.recommendation}`,
+      notes: `${p.indicator}. Tindakan: ${p.treatment}. Rekomendasi: ${p.recommendation}`,
       pestData,
       createdAt: `${p.date}T10:30:00.000Z`,
       createdBy: p.inspector,
@@ -478,7 +478,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       code: 'PEST-KMP-2026-0803',
       date: '2026-08-27',
       time: '10:05',
-      unit: 'TPS Sampah Domestik & Loading Dock',
+      unit: 'TPS Sampah Domestik & Area Bongkar Muat',
       spot: 'Area Kontainer Sampah Organik',
       reporter: 'Petugas Kebersihan TPS',
       pestType: 'Lalat',
@@ -546,7 +546,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       code: 'PEST-KMP-2026-1001',
       date: '2026-10-11',
       time: '07:50',
-      unit: 'TPS Sampah Domestik & Loading Dock',
+      unit: 'TPS Sampah Domestik & Area Bongkar Muat',
       spot: 'Pintu Dock Penerimaan Logistik',
       reporter: 'Petugas Logistik',
       pestType: 'Lalat',
@@ -628,8 +628,8 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       code: 'PEST-KMP-2026-1103',
       date: '2026-11-22',
       time: '16:45',
-      unit: 'TPS Sampah Domestik & Loading Dock',
-      spot: 'Sudut Saluran Air Loading Dock',
+      unit: 'TPS Sampah Domestik & Area Bongkar Muat',
+      spot: 'Sudut Saluran Udara Area Bongkar Muat',
       reporter: 'Petugas Lingkungan Shift Sore',
       pestType: 'Tikus / Rodent',
       caseCount: 2,
@@ -664,7 +664,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       id: 'rec-pest-fnd-02',
       code: 'PEST-TMN-2026-0901',
       date: '2026-09-14',
-      unit: 'TPS Sampah Domestik & Loading Dock',
+      unit: 'TPS Sampah Domestik & Area Bongkar Muat',
       spot: 'Rodent Bait Station #04 & #05',
       source: 'Vendor Pest Control',
       vendorName: 'PT Rentokil Indonesia',
@@ -674,7 +674,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       indicator: 'Perangkap Terisi (Bait / Glue Trap)',
       treatment: 'Rodent Bait Station & Glue Trap',
       deviceStatus: 'Perlu Penggantian / Refill',
-      recommendation: 'Refill umpan blok rodentisida dan pasang door sweep karet pada pintu dock.',
+      recommendation: 'Isi Ulang umpan blok rodentisida dan pasang door sweep karet pada pintu dock.',
       status: 'Selesai',
       riskLevel: 'Tinggi',
     }),
@@ -716,7 +716,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       id: 'rec-pest-fnd-05',
       code: 'PEST-TMN-2026-1102',
       date: '2026-11-21',
-      unit: 'TPS Sampah Domestik & Loading Dock',
+      unit: 'TPS Sampah Domestik & Area Bongkar Muat',
       spot: 'Celah Bawah Rolling Door & Drainase Terbuka',
       source: 'Vendor Pest Control',
       vendorName: 'PT Rentokil Indonesia',
@@ -740,7 +740,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       branch: 'LINGKUNGAN',
       subCategory: PEST_RCA_SUBCATEGORY,
       title: 'Analisis RCA Kemunculan Semut & Kecoa — Area Tenant & Kafetaria Lower Ground',
-      reportTitle: 'Laporan Analisis RCA Pest Control — Area Tenant & Kafetaria LG',
+      reportTitle: 'Laporan Analisis RCA Pengendalian Hama — Area Tenant & Kafetaria LG',
       location: 'Area Tenant & Kafetaria Lower Ground',
       date: '2026-09-25',
       status: 'Selesai',
@@ -788,15 +788,15 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
           },
           {
             id: 'capa-01-2',
-            action: 'Penerapan checklist closing sanitasi harian tenant & penyimpanan bahan kedap udara.',
+            action: 'Penerapan daftar periksa closing sanitasi harian tenant & penyimpanan bahan kedap udara.',
             pic: 'GA & PIC Tenant LG',
             targetDate: '2026-10-10',
             status: 'Selesai',
           },
           {
             id: 'capa-01-3',
-            action: 'Peningkatan frekuensi gel baiting mingguan oleh vendor Pest Control selama 1 bulan.',
-            pic: 'Lingkungan & Vendor Pest Control',
+            action: 'Peningkatan frekuensi gel baiting mingguan oleh vendor Pengendalian Hama selama 1 bulan.',
+            pic: 'Lingkungan & Vendor Pengendalian Hama',
             targetDate: '2026-10-30',
             status: 'Selesai',
           },
@@ -813,24 +813,24 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
       moduleId: 'ling_pest_control',
       branch: 'LINGKUNGAN',
       subCategory: PEST_RCA_SUBCATEGORY,
-      title: 'Analisis RCA Temuan Tikus & Lalat — TPS Sampah Domestik & Loading Dock',
-      reportTitle: 'Laporan Analisis RCA Pest Control — TPS Sampah & Loading Dock',
-      location: 'TPS Sampah Domestik & Loading Dock',
+      title: 'Analisis RCA Temuan Tikus & Lalat — TPS Sampah Domestik & area bongkar muat',
+      reportTitle: 'Laporan Analisis RCA Pengendalian Hama — TPS Sampah & area bongkar muat',
+      location: 'TPS Sampah Domestik & Area Bongkar Muat',
       date: '2026-11-23',
       status: 'Dalam Proses',
       riskLevel: 'Tinggi',
       pic: 'Rudi Hartono',
       assigneeUnit: 'FMSGA',
       rcaSummary:
-        'Akar masalah utama: celah 2 cm di bawah rolling door loading dock serta grill saluran air belum berkasa memungkinkan akses tikus dari saluran eksterior.',
+        'Akar masalah utama: celah 2 cm di bawah rolling door area bongkar muat serta grill saluran udara belum berkasa memungkinkan akses tikus dari saluran eksterior.',
       pestData: {
         kind: 'pest_rca',
         evaluationPeriod: 'Oktober – November 2026',
-        targetUnit: 'TPS Sampah Domestik & Loading Dock',
+        targetUnit: 'TPS Sampah Domestik & Area Bongkar Muat',
         dominantPest: 'Tikus / Rodent',
         relatedCasesCount: 9,
         problemStatement:
-          'Ditemukan aktivitas tikus (kotoran & konsumsi umpan bait station) serta lalat secara berulang di area TPS Sampah Domestik dan Loading Dock.',
+          'Ditemukan aktivitas tikus (kotoran & konsumsi umpan bait stasiun) serta lalat secara berulang di area TPS Sampah Domestik dan area bongkar muat.',
         contributingFactors: [
           {
             category: 'Lingkungan & Struktural',
@@ -846,7 +846,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
           },
         ],
         whyChain: [
-          'Why 1: Terdeteksi kotoran tikus dan konsumsi umpan pada bait station #04 dan #05 di Loading Dock.',
+          'Mengapa 1: Terdeteksi kotoran tikus dan konsumsi umpan pada bait stasiun #04 dan #05 di area bongkar muat.',
           'Why 2: Tikus dapat masuk dari saluran drainase luar dan celah bawah rolling door saat malam hari.',
           'Why 3: Proteksi fisik (door sweep & wiremesh drainase) mengalami keausan dan belum masuk inspeksi preventif bulanan.',
         ],
@@ -863,7 +863,7 @@ export function createInitialPestControlSubRecords(): HseRecord[] {
           {
             id: 'capa-02-2',
             action: 'Penambahan 2 titik Rodent Bait Station perimeter eksterior dan rotasi jenis umpan.',
-            pic: 'Vendor Pest Control (PT Rentokil)',
+            pic: 'Vendor Pengendalian Hama (PT Rentokil)',
             targetDate: '2026-12-02',
             status: 'Selesai',
           },

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   BarChart3,
@@ -110,7 +111,7 @@ function parseInputKg(raw: string): number | null {
 
 function createInitialDraftRows(): B3DraftRow[] {
   return B3_DAILY_QUICK_PRESETS.slice(0, 8).map((preset, idx) => ({
-    rowKey: `b3-in-${idx}-${preset.sumberLimbah}`,
+    rowKey: `b3-in-${idx}-${displayCategoryLabel(preset.sumberLimbah)}`,
     jenisLimbah: preset.jenisLimbah,
     sumberLimbah: preset.sumberLimbah,
     jumlahKg: '',
@@ -582,16 +583,16 @@ export function B3WasteLogbookSection({
           });
 
           const jenisRaw = String(
-            norm.jenis_limbah ?? norm.jenis_limbah_b3_masuk ?? norm.jenis ?? ''
+            norm.jenis_limbah ?? norm.jenis_limbah_b3_masuk ?? norm.jenis ?? norm.waste_type ?? norm.type_of_waste ?? ''
           ).trim();
           const sumberRaw = String(
-            norm.sumber ?? norm.sumber_limbah ?? norm.sumber_limbah_b3 ?? ''
+            norm.sumber ?? norm.sumber_limbah ?? norm.sumber_limbah_b3 ?? norm.source ?? norm.waste_source ?? ''
           ).trim();
-          const tglRaw = norm.tanggal_masuk ?? norm.tanggal_masuk_limbah_b3 ?? norm.tanggal ?? '';
+          const tglRaw = norm.tanggal_masuk ?? norm.tanggal_masuk_limbah_b3 ?? norm.tanggal ?? norm.date_in ?? norm.entry_date ?? '';
           const tonVal = parseNumericCell(
-            norm.jumlah_ton ?? norm.jumlah_limbah_b3_masuk_ton ?? norm.ton
+            norm.jumlah_ton ?? norm.jumlah_limbah_b3_masuk_ton ?? norm.ton ?? norm.quantity_ton ?? norm.amount_ton
           );
-          const kgVal = parseNumericCell(norm.jumlah_kg ?? norm.kg);
+          const kgVal = parseNumericCell(norm.jumlah_kg ?? norm.kg ?? norm.quantity_kg ?? norm.amount_kg);
 
           if (!jenisRaw || (!tonVal && !kgVal)) continue;
 
@@ -603,11 +604,11 @@ export function B3WasteLogbookSection({
           const sheetCol = String(norm.sheet ?? sheetName ?? '');
           const periodLabel = parsePeriodFromSheetName(sheetCol, tanggalMasuk);
 
-          const tglKeluarRaw = norm.tanggal_keluar ?? norm.tanggal_keluar_limbah ?? '';
+          const tglKeluarRaw = norm.tanggal_keluar ?? norm.tanggal_keluar_limbah ?? norm.date_out ?? norm.exit_date ?? '';
           const tanggalKeluar = tglKeluarRaw ? parseFlexibleDateToIso(tglKeluarRaw) : undefined;
-          const manifest = String(norm.nomor_manifest ?? norm.manifest ?? '').trim() || undefined;
+          const manifest = String(norm.nomor_manifest ?? norm.manifest ?? norm.manifest_number ?? '').trim() || undefined;
           const tujuan =
-            String(norm.tujuan_penyerahan ?? norm.transporter ?? '').trim() ||
+            String(norm.tujuan_penyerahan ?? norm.transporter ?? norm.destination ?? '').trim() ||
             (tanggalKeluar ? DEFAULT_B3_TRANSPORTER : undefined);
 
           parsedEntries.push({
@@ -623,7 +624,7 @@ export function B3WasteLogbookSection({
             tujuanPenyerahan: tujuan,
             nomorManifest: manifest,
             sisaTpsKg: tanggalKeluar ? 0 : jumlahKg,
-            petugas: String(norm.petugas ?? user.name).trim() || user.name,
+            petugas: String(norm.petugas ?? norm.officer ?? norm.staff ?? user.name).trim() || user.name,
           });
         }
       }
@@ -643,7 +644,7 @@ export function B3WasteLogbookSection({
     } catch (err) {
       setBanner({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal membaca file CSV/Excel.',
+        text: err instanceof Error ? err.message : 'Gagal membaca berkas CSV/Excel.',
       });
     } finally {
       setImporting(false);
@@ -767,7 +768,7 @@ export function B3WasteLogbookSection({
       });
       setEditingEntry(null);
       setEditDraft(null);
-      setBanner({ type: 'ok', text: 'Perubahan baris logbook limbah B3 berhasil disimpan.' });
+      setBanner({ type: 'ok', text: 'Perubahan baris buku catatan limbah B3 berhasil disimpan.' });
     } catch (err) {
       setBanner({
         type: 'err',
@@ -943,7 +944,7 @@ export function B3WasteLogbookSection({
           </div>
           <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1 truncate">
             {nearestDeadline
-              ? `${nearestDeadline.jenisLimbah} · ${nearestDeadline.sumberLimbah} (+${nearestDeadline.maksSimpanHari} hr)`
+              ? `${nearestDeadline.jenisLimbah} · ${displayCategoryLabel(nearestDeadline.sumberLimbah)} (+${nearestDeadline.maksSimpanHari} hr)`
               : 'Semua limbah B3 sudah terangkut'}
           </p>
         </div>
@@ -954,7 +955,7 @@ export function B3WasteLogbookSection({
         {[
           {
             id: 'logbook' as const,
-            label: `Logbook Harian TPS B3 (${entries.length})`,
+            label: `Buku Catatan Harian TPS B3 (${entries.length})`,
             icon: FileSpreadsheet,
           },
           {
@@ -1175,7 +1176,7 @@ export function B3WasteLogbookSection({
                           {isPending ? (
                             <input
                               type="checkbox"
-                              aria-label={`Pilih ${entry.jenisLimbah} ${entry.sumberLimbah}`}
+                              aria-label={`Pilih ${entry.jenisLimbah} ${displayCategoryLabel(entry.sumberLimbah)}`}
                               checked={isChecked}
                               onChange={() => {
                                 setTableSelectedPendingIds((prev) => {
@@ -1198,7 +1199,7 @@ export function B3WasteLogbookSection({
                           {entry.jenisLimbah}
                         </td>
                         <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
-                          {entry.sumberLimbah}
+                          {displayCategoryLabel(entry.sumberLimbah)}
                         </td>
                         <td className="px-3 py-2 text-right font-bold tabular-nums">
                           {formatB3KgId(entry.jumlahKg, true)}
@@ -1266,7 +1267,7 @@ export function B3WasteLogbookSection({
                             <button
                               type="button"
                               onClick={() => openEditModal(entry)}
-                              aria-label="Edit baris"
+                              aria-label="Ubah baris"
                               className="p-1.5 rounded-lg text-slate-500 hover:text-[#0054A6] hover:bg-sky-50 dark:hover:bg-sky-950/40 cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -1506,7 +1507,7 @@ export function B3WasteLogbookSection({
                             <input
                               type="text"
                               list="b3-portal-sources-datalist"
-                              value={r.sumberLimbah}
+                              value={displayCategoryLabel(r.sumberLimbah)}
                               onChange={(e) =>
                                 handleUpdateDraftRow(r.rowKey, { sumberLimbah: e.target.value })
                               }
@@ -1603,7 +1604,7 @@ export function B3WasteLogbookSection({
                     className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reset</span>
+                    <span>Atur Ulang</span>
                   </button>
                 </div>
 
@@ -1622,7 +1623,7 @@ export function B3WasteLogbookSection({
                     className="h-10 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-sm"
                   >
                     <ClipboardCheck className="w-4 h-4" />
-                    <span>{savingInput ? 'Menyimpan...' : 'Simpan ke Logbook B3'}</span>
+                    <span>{savingInput ? 'Menyimpan...' : 'Simpan ke Buku Catatan B3'}</span>
                   </button>
                 </div>
               </div>
@@ -1950,7 +1951,7 @@ export function B3WasteLogbookSection({
                             />
                             <div className="min-w-0">
                               <span className="font-bold">{item.jenisLimbah}</span> ·{' '}
-                              <span>{item.sumberLimbah}</span>
+                              <span>{displayCategoryLabel(item.sumberLimbah)}</span>
                               <span className="block text-[10px] text-slate-400">
                                 Masuk {formatIsoToB3ShortDate(item.tanggalMasuk)} · Maks{' '}
                                 {formatIsoToB3ShortDate(item.maksSimpanTanggal)}
@@ -2063,7 +2064,7 @@ export function B3WasteLogbookSection({
                 <label className="block font-bold mb-1">Sumber Limbah</label>
                 <input
                   type="text"
-                  value={editDraft.sumberLimbah}
+                  value={displayCategoryLabel(editDraft.sumberLimbah)}
                   onChange={(e) => setEditDraft({ ...editDraft, sumberLimbah: e.target.value })}
                   className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />

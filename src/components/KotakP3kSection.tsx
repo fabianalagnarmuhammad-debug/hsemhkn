@@ -111,7 +111,7 @@ export function KotakP3kBarcodeLabelModal({
     <A6HangingBarcodeCardModal
       themeKey="kotak_p3k"
       equipmentCategoryTitle="KOTAK P3K"
-      headerBadge={`Type ${unit.tipeKotak} · 19 Item`}
+      headerBadge={`Jenis ${unit.tipeKotak} · 19 Item`}
       unitCode={unit.nomor}
       unitPrimaryLocation={unit.lokasi}
       unitSubLocation={unit.lantai}
@@ -122,9 +122,9 @@ export function KotakP3kBarcodeLabelModal({
         { label: 'Tipe Standar', value: `Kotak P3K ${unit.tipeKotak} (19 Item)` },
         { label: 'PIC / PJ', value: `${unit.pic || 'Dedi Handoko'}` },
       ]}
-      hangingInstructionTarget="Kotak P3K Type A"
-      inspectionCardTitle={`Ceklis Kotak P3K ${unit.nomor}`}
-      openInspectionLabel="Buka Ceklis P3K"
+      hangingInstructionTarget="Kotak P3K Tipe A"
+      inspectionCardTitle={`Daftar Periksa Kotak P3K ${unit.nomor}`}
+      openInspectionLabel="Buka Daftar Periksa P3K"
       downloadFileSlug={`kotak-p3k-${slug}`}
       icon={<BriefcaseMedical className="w-4 h-4" />}
       onClose={onClose}
@@ -219,9 +219,9 @@ export function KotakP3kInspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
-      setNotice(`Ceklis Kotak P3K bulan ${selectedMonth} ${selectedYear} tersimpan.`);
+      setNotice(`Daftar Periksa Kotak P3K bulan ${selectedMonth} ${selectedYear} tersimpan.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan ceklis Kotak P3K.');
+      setError(err instanceof Error ? err.message : 'Gagal menyimpan daftar periksa Kotak P3K.');
     } finally {
       setSaving(false);
     }
@@ -280,7 +280,7 @@ export function KotakP3kInspectionCardModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Ceklis Kotak P3K"
+            aria-label="Tutup Daftar Periksa Kotak P3K"
             className={
               inlineMode
                 ? 'min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer'
@@ -288,7 +288,7 @@ export function KotakP3kInspectionCardModal({
             }
           >
             <X className="w-4 h-4" />
-            {inlineMode && <span>Tutup Ceklis</span>}
+            {inlineMode && <span>Tutup Daftar Periksa</span>}
           </button>
         </div>
       </div>
@@ -298,7 +298,7 @@ export function KotakP3kInspectionCardModal({
           <ChecklistWizardStepHeader
             step={wizardStep}
             onSelectStep={setWizardStep}
-            stepLabels={['Item Ceklis', 'Tanggal & Catatan', 'Paraf & Simpan']}
+            stepLabels={['Item Daftar Periksa', 'Tanggal & Catatan', 'Paraf & Simpan']}
           />
 
           {wizardStep === 1 && (
@@ -571,7 +571,7 @@ export function KotakP3kInspectionCardModal({
             onSave={handleSave}
             saving={saving}
             nextStep2Label="Selanjutnya: Tanggal & Catatan"
-            saveLabel={`Simpan Ceklis ${selectedMonth}`}
+            saveLabel={`Simpan Daftar Periksa ${selectedMonth}`}
           />
         </div>
       </div>
@@ -586,7 +586,7 @@ export function KotakP3kInspectionCardModal({
       className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={`Ceklis Pemeriksaan Kotak P3K ${unit.nomor}`}
+      aria-label={`Daftar Periksa Pemeriksaan Kotak P3K ${unit.nomor}`}
     >
       {cardContent}
     </div>
@@ -647,7 +647,7 @@ export function KotakP3kSection({
 
   const openCreate = () => {
     setEditingUnit(null);
-    setNomor(`P3K-A-${String(units.length + 1).padStart(2, '0')}`);
+    setNomor(`P3K--${String(units.length + 1).padStart(2, '0')}`);
     setLantai('LANTAI 1');
     setLokasi('');
     setUnitRuangan('');
@@ -729,7 +729,7 @@ export function KotakP3kSection({
       {/* Header & KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Kotak P3K Type A</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Kotak P3K Tipe A</p>
           <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">
             {summary.total}
           </p>
@@ -821,7 +821,7 @@ export function KotakP3kSection({
                 <th className="py-2.5 px-4">Kode Kotak</th>
                 <th className="py-2.5 px-3">Lantai &amp; Lokasi</th>
                 <th className="py-2.5 px-3">Unit / Ruangan</th>
-                <th className="py-2.5 px-3">Status Ceklis Terakhir</th>
+                <th className="py-2.5 px-3">Status Daftar Periksa Terakhir</th>
                 <th className="py-2.5 px-4 text-right">Aksi</th>
               </tr>
             </thead>
@@ -858,7 +858,7 @@ export function KotakP3kSection({
                             <CheckCircle2 className="w-3 h-3" />
                           )}
                           <span>
-                            {latest.month} {u.year} · {latest.hasIssue ? 'Perlu Refill' : 'Lengkap'}
+                            {latest.month} {u.year} · {latest.hasIssue ? 'Perlu Isi Ulang' : 'Lengkap'}
                           </span>
                         </span>
                       ) : (
@@ -876,7 +876,7 @@ export function KotakP3kSection({
                           className="h-8 px-2.5 rounded-lg bg-[#00A651]/12 hover:bg-[#00A651]/20 text-[#007A3D] dark:text-emerald-300 font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                         >
                           <ClipboardCheck className="w-3.5 h-3.5" />
-                          <span>Kartu Ceklis</span>
+                          <span>Kartu Daftar Periksa</span>
                         </button>
                         <button
                           type="button"
@@ -889,7 +889,7 @@ export function KotakP3kSection({
                         <button
                           type="button"
                           onClick={() => openEdit(u)}
-                          aria-label={`Edit ${u.nomor}`}
+                          aria-label={`Ubah ${u.nomor}`}
                           className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -924,7 +924,7 @@ export function KotakP3kSection({
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-                {formModal === 'create' ? 'Tambah Kotak P3K Type A' : `Edit ${editingUnit?.nomor}`}
+                {formModal === 'create' ? 'Tambah Kotak P3K Tipe A' : `Edit ${editingUnit?.nomor}`}
               </h3>
               <button
                 type="button"
@@ -1040,7 +1040,7 @@ export function KotakP3kSection({
         items={units.map<BatchBarcodeCardItem>((u) => ({
           id: u.id,
           equipmentCategoryTitle: 'KOTAK P3K',
-          headerBadge: `Type ${u.tipeKotak} · 19 Item`,
+          headerBadge: `Jenis ${u.tipeKotak} · 19 Item`,
           unitCode: u.nomor,
           unitPrimaryLocation: u.lokasi,
           unitSubLocation: u.lantai,

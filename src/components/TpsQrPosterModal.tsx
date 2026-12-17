@@ -285,7 +285,7 @@ export function TpsQrPosterModal({
                 <span>
                   {downloadingPdf
                     ? 'Menyiapkan Poster PDF...'
-                    : 'Download Poster QR Siap Cetak (PDF)'}
+                    : 'Unduh Poster QR Siap Cetak (PDF)'}
                 </span>
               </button>
 
@@ -296,7 +296,7 @@ export function TpsQrPosterModal({
                 className="w-full min-h-[40px] px-4 rounded-lg border border-[#0054A6]/35 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Gambar QR Saja (PNG)</span>
+                <span>Unduh Gambar QR Saja (PNG)</span>
               </button>
             </div>
           </div>

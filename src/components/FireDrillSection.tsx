@@ -141,9 +141,9 @@ function fileToBase64(file: File): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') resolve(reader.result);
-      else reject(new Error('Gagal membaca file dokumen.'));
+      else reject(new Error('Gagal membaca berkas dokumen.'));
     };
-    reader.onerror = () => reject(new Error('Gagal membaca file dokumen.'));
+    reader.onerror = () => reject(new Error('Gagal membaca berkas dokumen.'));
     reader.readAsDataURL(file);
   });
 }
@@ -174,9 +174,9 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
       tanggal: getTodayIso(),
       waktu: '09.00 - 11.00 WIB',
       lokasi: '',
-      skenario: 'Laporan Fire Drill',
+      skenario: 'Laporan Latihan Penanggulangan Kebakaran',
       jumlahPeserta: '25',
-      unitPeserta: 'Tim Code Red / Code Purple, Security, Perawat Unit, FMSGA & HSE',
+      unitPeserta: 'Tim Kode Merah / Code Purple, Security, Perawat Unit, FMSGA & HSE',
       waktuEvakuasi: '',
       koordinator: user.name || 'Dedi Handoko',
       ringkasan: '',
@@ -260,9 +260,9 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
         tanggal: getTodayIso(),
         waktu: '09.00 - 11.00 WIB',
         lokasi: '',
-        skenario: 'Laporan Fire Drill',
+        skenario: 'Laporan Latihan Penanggulangan Kebakaran',
         jumlahPeserta: '25',
-        unitPeserta: 'Tim Code Red / Code Purple, Security, Perawat Unit, FMSGA & HSE',
+        unitPeserta: 'Tim Kode Merah / Code Purple, Security, Perawat Unit, FMSGA & HSE',
         waktuEvakuasi: '',
         koordinator: user.name || 'Dedi Handoko',
         ringkasan: '',
@@ -374,10 +374,10 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
           lokasi: form.lokasi.trim(),
           skenario: form.skenario,
           jumlahPeserta: Math.max(0, Number(form.jumlahPeserta) || 0),
-          unitPeserta: form.unitPeserta.trim() || 'Tim Code Red & Staf Unit Terkait',
+          unitPeserta: form.unitPeserta.trim() || 'Tim Kode Merah & Staf Unit Terkait',
           waktuEvakuasi: form.waktuEvakuasi.trim() || undefined,
           koordinator: form.koordinator.trim() || user.name || 'Dedi Handoko',
-          ringkasan: form.ringkasan.trim() || 'Simulasi fire drill terlaksana sesuai prosedur Code Red MHKN.',
+          ringkasan: form.ringkasan.trim() || 'Simulasi latihan penanggulangan kebakaran terlaksana sesuai prosedur Kode Merah MHKN.',
           evaluasi: form.evaluasi.trim() || undefined,
           rekomendasi: form.rekomendasi.trim() || undefined,
           status: form.status,
@@ -398,18 +398,18 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
           await onUpdateReport(editingReport.id, payload);
           setFeedback({
             type: 'ok',
-            text: `Dokumen laporan Fire Drill "${payload.judulKegiatan}" berhasil diperbarui.`,
+            text: `Dokumen laporan Latihan Penanggulangan Kebakaran "${payload.judulKegiatan}" berhasil diperbarui.`,
           });
         } else {
           await onCreateReport(payload);
           setFeedback({
             type: 'ok',
-            text: `Dokumen laporan Fire Drill "${payload.judulKegiatan}" berhasil disimpan.`,
+            text: `Dokumen laporan Latihan Penanggulangan Kebakaran "${payload.judulKegiatan}" berhasil disimpan.`,
           });
         }
         setModalOpen(false);
       } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan laporan Fire Drill.');
+        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan laporan Latihan Penanggulangan Kebakaran.');
       } finally {
         setSaving(false);
       }
@@ -448,7 +448,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
           `/api/fire-drill/${encodeURIComponent(report.id)}/document?download=1`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        if (!res.ok) throw new Error('Gagal mengunduh dokumen Fire Drill.');
+        if (!res.ok) throw new Error('Gagal mengunduh dokumen Latihan Penanggulangan Kebakaran.');
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -461,7 +461,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
       } catch (err) {
         setFeedback({
           type: 'err',
-          text: err instanceof Error ? err.message : 'Gagal mengunduh file dokumen.',
+          text: err instanceof Error ? err.message : 'Gagal mengunduh berkas dokumen.',
         });
       }
     };
@@ -472,7 +472,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
         await onUpdateReport(report.id, { status: 'Terverifikasi' });
         setFeedback({
           type: 'ok',
-          text: `Laporan Fire Drill ${report.code} telah diverifikasi.`,
+          text: `Laporan Latihan Penanggulangan Kebakaran ${report.code} telah diverifikasi.`,
         });
       } catch (err) {
         setFeedback({
@@ -490,7 +490,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
         await onDeleteReport(id);
         setConfirmDeleteId(null);
         if (detailReport?.id === id) setDetailReport(null);
-        setFeedback({ type: 'ok', text: 'Dokumen laporan kegiatan Fire Drill telah dihapus.' });
+        setFeedback({ type: 'ok', text: 'Dokumen laporan kegiatan Latihan Penanggulangan Kebakaran telah dihapus.' });
       } catch (err) {
         setFeedback({
           type: 'err',
@@ -582,7 +582,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari judul kegiatan, kode dokumen, lokasi, koordinator, atau nama file..."
+              placeholder="Cari judul kegiatan, kode dokumen, lokasi, koordinator, atau nama berkas..."
               className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
             />
           </div>
@@ -591,7 +591,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
             <select
               value={scenarioFilter}
               onChange={(e) => setScenarioFilter(e.target.value as 'ALL' | FireDrillScenario)}
-              aria-label="Filter skenario fire drill"
+              aria-label="Filter skenario Latihan Penanggulangan Kebakaran"
               className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0054A6]"
             >
               <option value="ALL">Semua Skenario</option>
@@ -622,7 +622,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
               className="min-h-[36px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Input Dokumen Fire Drill</span>
+              <span>Input Dokumen Latihan Penanggulangan Kebakaran</span>
             </button>
           </div>
         </div>
@@ -636,7 +636,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
               </div>
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                 {reports.length === 0
-                  ? 'Belum Ada Dokumen Laporan Fire Drill'
+                  ? 'Belum Ada Dokumen Laporan Latihan Penanggulangan Kebakaran'
                   : 'Tidak Ada Laporan Sesuai Filter'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
@@ -651,7 +651,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                   className="mt-4 min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
-                  <span>Input Dokumen Fire Drill Pertama</span>
+                  <span>Input Dokumen Latihan Penanggulangan Kebakaran Pertama</span>
                 </button>
               )}
             </div>
@@ -794,7 +794,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                             <button
                               type="button"
                               onClick={() => openEditModal(r)}
-                              aria-label={`Edit ${r.code}`}
+                              aria-label={`Ubah ${r.code}`}
                               className="h-8 w-8 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -848,8 +848,8 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
             aria-modal="true"
             aria-label={
               editingReport
-                ? 'Edit Dokumen Laporan Kegiatan Fire Drill'
-                : 'Input Dokumen Laporan Kegiatan Fire Drill'
+                ? 'Ubah Dokumen Laporan Kegiatan Latihan Penanggulangan Kebakaran'
+                : 'Input Dokumen Laporan Kegiatan Latihan Penanggulangan Kebakaran'
             }
           >
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl my-auto overflow-hidden">
@@ -860,8 +860,8 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                   </p>
                   <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                     {editingReport
-                      ? `Edit Laporan Fire Drill (${editingReport.code})`
-                      : 'Input Dokumen Laporan Kegiatan Fire Drill'}
+                      ? `Ubah Laporan Latihan Penanggulangan Kebakaran (${editingReport.code})`
+                      : 'Input Dokumen Laporan Kegiatan Latihan Penanggulangan Kebakaran'}
                   </h3>
                 </div>
                 <button
@@ -891,7 +891,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                       required
                       value={form.judulKegiatan}
                       onChange={(e) => setForm((p) => ({ ...p, judulKegiatan: e.target.value }))}
-                      placeholder="Contoh: Simulasi Fire Drill & Evakuasi Code Red Lantai 6 ICU"
+                      placeholder="Contoh: Simulasi Latihan Penanggulangan Kebakaran & Evakuasi Kode Merah Lantai 6 ICU"
                       className={inputClass}
                     />
                   </div>
@@ -1036,7 +1036,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                     type="text"
                     value={form.unitPeserta}
                     onChange={(e) => setForm((p) => ({ ...p, unitPeserta: e.target.value }))}
-                    placeholder="Tim Code Red, Perawat Rawat Inap, Security, FMSGA, HSE"
+                    placeholder="Tim Kode Merah, Perawat Rawat Inap, Security, FMSGA, HSE"
                     className={inputClass}
                   />
                 </div>
@@ -1123,7 +1123,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                           ? `Terpilih: ${pendingPhoto.name}`
                           : editingReport?.photoDataUrl && !removeExistingPhoto
                             ? `Terlampir: ${editingReport.photoName || 'dokumentasi.jpg'}`
-                            : 'Tambahkan foto lapangan kegiatan fire drill'}
+                            : 'Tambahkan foto lapangan kegiatan latihan penanggulangan kebakaran'}
                       </p>
                     </div>
                   </div>
@@ -1165,7 +1165,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                     rows={3}
                     value={form.ringkasan}
                     onChange={(e) => setForm((p) => ({ ...p, ringkasan: e.target.value }))}
-                    placeholder="Uraikan jalannya simulasi Code Red, aktivasi alarm, pemadaman awal APAR/Hydrant, dan proses evakuasi..."
+                    placeholder="Uraikan jalannya simulasi Kode Merah, aktivasi alarm, pemadaman awal APAR/Hidran, dan proses evakuasi..."
                     className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
                   />
                 </div>
@@ -1214,7 +1214,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                       ? 'Menyimpan...'
                       : editingReport
                         ? 'Simpan Perubahan'
-                        : 'Simpan Laporan Fire Drill'}
+                        : 'Simpan Laporan Latihan Penanggulangan Kebakaran'}
                   </button>
                 </div>
               </form>
@@ -1228,7 +1228,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
             className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            aria-label={`Detail Laporan Fire Drill ${detailReport.code}`}
+            aria-label={`Detail Laporan Latihan Penanggulangan Kebakaran ${detailReport.code}`}
           >
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl my-auto overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -1396,7 +1396,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
             className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
-            aria-label="Pratinjau Dokumen Laporan Fire Drill"
+            aria-label="Pratinjau Dokumen Laporan Latihan Penanggulangan Kebakaran"
           >
             <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden shadow-2xl">
               <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -1417,7 +1417,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                     className="h-8 px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Unduh File</span>
+                    <span>Unduh Berkas</span>
                   </button>
                   <button
                     type="button"

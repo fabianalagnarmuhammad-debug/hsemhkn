@@ -6,6 +6,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react';
+import { displayStatusLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   Bell,
@@ -318,7 +319,7 @@ export const EnvReportPlatformSection = forwardRef<
       return;
     }
     if (!dueDate) {
-      setFormError('Batas waktu pelaporan (Due Date) wajib diisi.');
+      setFormError('Batas waktu pelaporan (Tenggat) wajib diisi.');
       return;
     }
 
@@ -485,7 +486,7 @@ export const EnvReportPlatformSection = forwardRef<
         <div className={`rounded-2xl border p-4 ${cardSurface}`}>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              {isSimpel ? 'Terbit TTE / Selesai' : 'Sudah di-Submit'}
+              {isSimpel ? 'Terbit TTE / Selesai' : 'Sudah Terkirim'}
             </span>
             <CheckCircle2 className="w-4 h-4 text-[#00A651]" />
           </div>
@@ -609,7 +610,7 @@ export const EnvReportPlatformSection = forwardRef<
                         ) : (
                           <Clock className="w-3 h-3" />
                         )}
-                        {rem.reminderState}
+                        {displayStatusLabel(rem.reminderState)}
                       </span>
                     </div>
 
@@ -767,9 +768,9 @@ export const EnvReportPlatformSection = forwardRef<
               className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
             >
               <option value="ALL">Semua Status Notifikasi</option>
-              <option value="Sudah di-Submit">Sudah di-Submit</option>
+              <option value="Sudah di-Submit">Sudah Terkirim</option>
               <option value="Segera Jatuh Tempo">Segera Jatuh Tempo</option>
-              <option value="Terlambat Submit">Terlambat Submit</option>
+              <option value="Terlambat Submit">Terlambat Terkirim</option>
               <option value="Terjadwal">Terjadwal</option>
             </select>
           </div>
@@ -790,7 +791,7 @@ export const EnvReportPlatformSection = forwardRef<
                 <th className="py-3 px-3 font-bold">Periode &amp; Jenis</th>
                 <th className="py-3 px-3 font-bold">Instansi Tujuan</th>
                 <th className="py-3 px-3 font-bold">
-                  {isSimpel ? 'No. TTE & Submit' : 'No. Tanda Terima & Submit'}
+                  {isSimpel ? 'Tidak TTE & Kirim' : 'Tidak Tanda Terima & Kirim'}
                 </th>
                 <th className="py-3 px-3 font-bold">Tenggat &amp; Notifikasi</th>
                 <th className="py-3 px-3 font-bold">Berkas Bukti</th>
@@ -881,7 +882,7 @@ export const EnvReportPlatformSection = forwardRef<
                             rem.reminderState
                           )}`}
                         >
-                          {rem.reminderState}
+                          {displayStatusLabel(rem.reminderState)}
                         </span>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
                           Batas: {rem.dueDate}
@@ -931,7 +932,7 @@ export const EnvReportPlatformSection = forwardRef<
                                 buildSingleEnvReportDetail(rec, user.name)
                               )
                             }
-                            title="Cetak / Export Bukti Arsip"
+                            title="Cetak / Ekspor Bukti Arsip"
                             className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
                               isDark
                                 ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
@@ -1121,7 +1122,7 @@ export const EnvReportPlatformSection = forwardRef<
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">
-                    Tanggal Submit Aktual
+                    Tanggal Pengiriman Aktual
                   </label>
                   <input
                     type="date"
@@ -1151,7 +1152,7 @@ export const EnvReportPlatformSection = forwardRef<
                     onChange={(e) => setStatus(e.target.value as RecordStatus)}
                     className={`w-full h-9 px-2.5 rounded-lg border outline-none ${inputSurface}`}
                   >
-                    <option value="Selesai">Selesai (Sudah Submit)</option>
+                    <option value="Selesai">Selesai (Sudah Terkirim)</option>
                     <option value="Sesuai">Sesuai (Terverifikasi)</option>
                     <option value="Dalam Proses">Dalam Proses</option>
                     <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
@@ -1358,7 +1359,7 @@ export const EnvReportPlatformSection = forwardRef<
                         rem.reminderState
                       )}`}
                     >
-                      {rem.reminderState}
+                      {displayStatusLabel(rem.reminderState)}
                     </span>
                   </div>
                   <h2 className="text-base font-extrabold mt-1">
@@ -1420,10 +1421,10 @@ export const EnvReportPlatformSection = forwardRef<
                     }`}
                   >
                     <p className="text-[10px] font-bold uppercase text-slate-400">
-                      Tanggal Submit &amp; Batas Waktu
+                      Tanggal Pengiriman &amp; Batas Waktu
                     </p>
                     <p className="font-mono mt-1">
-                      Submit: {d.submittedDate || 'Belum di-submit'}
+                      Submit: {d.submittedDate || 'Belum terkirim'}
                     </p>
                     <p className="font-mono text-slate-500 mt-0.5">
                       Batas Waktu: {rem.dueDate}

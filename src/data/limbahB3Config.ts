@@ -8,16 +8,16 @@ import type {
 } from '../types/hse';
 
 export type LimbahB3ChecklistGroup =
-  | 'Pemilahan Wadah / Kantong Kuning / Safety Box'
+  | 'Pemilahan Wadah / Kantong Kuning / Kotak Pengaman Benda Tajam'
   | 'Pelabelan Simbol B3'
   | 'Kondisi Ruang TPS Limbah B3'
-  | 'Kelengkapan Dokumen Manifes / Logbook';
+  | 'Kelengkapan Dokumen Manifes / Buku Catatan';
 
 export const LIMBAH_B3_CHECKLIST_GROUPS: LimbahB3ChecklistGroup[] = [
-  'Pemilahan Wadah / Kantong Kuning / Safety Box',
+  'Pemilahan Wadah / Kantong Kuning / Kotak Pengaman Benda Tajam',
   'Pelabelan Simbol B3',
   'Kondisi Ruang TPS Limbah B3',
-  'Kelengkapan Dokumen Manifes / Logbook',
+  'Kelengkapan Dokumen Manifes / Buku Catatan',
 ];
 
 export interface LimbahB3ChecklistTemplateItem {
@@ -31,7 +31,7 @@ export interface LimbahB3ChecklistTemplateItem {
 export const LIMBAH_B3_CHECKLIST_TEMPLATE: LimbahB3ChecklistTemplateItem[] = [
   {
     id: 'lb3-1',
-    group: 'Pemilahan Wadah / Kantong Kuning / Safety Box',
+    group: 'Pemilahan Wadah / Kantong Kuning / Kotak Pengaman Benda Tajam',
     shortLabel: 'Kantong Kuning Infeksius',
     label:
       'Pemilahan limbah infeksius ke dalam kantong plastik kuning kuat, anti bocor, dan terikat rapat (maks. 3/4 penuh)',
@@ -39,15 +39,15 @@ export const LIMBAH_B3_CHECKLIST_TEMPLATE: LimbahB3ChecklistTemplateItem[] = [
   },
   {
     id: 'lb3-2',
-    group: 'Pemilahan Wadah / Kantong Kuning / Safety Box',
-    shortLabel: 'Safety Box Benda Tajam',
+    group: 'Pemilahan Wadah / Kantong Kuning / Kotak Pengaman Benda Tajam',
+    shortLabel: 'Kotak Pengaman Benda Tajam Benda Tajam',
     label:
-      'Limbah benda tajam (jarum, spuit, ampul, bisturi) dibuang ke Safety Box tahan tusuk dan tidak melebihi garis batas 3/4',
-    criterion: 'Safety box tertutup aman, tidak ada jarum menonjol atau recapping',
+      'Limbah benda tajam (jarum, spuit, ampul, bisturi) dibuang ke Kotak Pengaman Benda Tajam tahan tusuk dan tidak melebihi garis batas 3/4',
+    criterion: 'Kotak Pengaman Benda Tajam tertutup aman, tidak ada jarum menonjol atau menutup kembali',
   },
   {
     id: 'lb3-3',
-    group: 'Pemilahan Wadah / Kantong Kuning / Safety Box',
+    group: 'Pemilahan Wadah / Kantong Kuning / Kotak Pengaman Benda Tajam',
     shortLabel: 'Wadah & Pedal Tertutup',
     label:
       'Wadah/tempat sampah Limbah B3 di unit berpenutup rapat, menggunakan pedal injak, bersih, dan terpisah dari non-B3',
@@ -80,10 +80,10 @@ export const LIMBAH_B3_CHECKLIST_TEMPLATE: LimbahB3ChecklistTemplateItem[] = [
   {
     id: 'lb3-7',
     group: 'Kondisi Ruang TPS Limbah B3',
-    shortLabel: 'Suhu Cold Storage & K3 TPS',
+    shortLabel: 'Suhu Penyimpanan Dingin & K3 TPS',
     label:
-      'Suhu Cold Storage / ruang simpan TPS terjaga sesuai standar serta tersedia Spill Kit B3, APAR aktif, dan APD petugas lengkap',
-    criterion: 'Thermometer terkalibrasi, cold storage ≤ 4°C, alat tanggap darurat siap pakai',
+      'Suhu Penyimpanan Dingin / ruang simpan TPS terjaga sesuai standar serta tersedia Kit Penanganan Tumpahan B3, APAR aktif, dan APD petugas lengkap',
+    criterion: 'Thermometer terkalibrasi, penyimpanan dingin ≤ 4°C, alat tanggap darurat siap pakai',
   },
   {
     id: 'lb3-8',
@@ -95,15 +95,15 @@ export const LIMBAH_B3_CHECKLIST_TEMPLATE: LimbahB3ChecklistTemplateItem[] = [
   },
   {
     id: 'lb3-9',
-    group: 'Kelengkapan Dokumen Manifes / Logbook',
-    shortLabel: 'Logbook & Neraca Limbah B3',
+    group: 'Kelengkapan Dokumen Manifes / Buku Catatan',
+    shortLabel: 'Buku Catatan & Neraca Limbah B3',
     label:
-      'Logbook harian pencatatan timbulan masuk/keluar TPS serta Neraca Limbah B3 terisi lengkap, akurat, dan mutakhir',
+      'Buku Catatan harian pencatatan timbulan masuk/keluar TPS serta Neraca Limbah B3 terisi lengkap, akurat, dan mutakhir',
     criterion: 'Berat masuk, saldo TPS, dan berat keluar selaras dengan hasil timbangan',
   },
   {
     id: 'lb3-10',
-    group: 'Kelengkapan Dokumen Manifes / Logbook',
+    group: 'Kelengkapan Dokumen Manifes / Buku Catatan',
     shortLabel: 'Manifest Festronik & Izin Vendor',
     label:
       'Dokumen Manifest Elektronik (Festronik KLHK), Berita Acara Pengangkutan, dan salinan izin pihak ketiga berizin terarsip lengkap',
@@ -124,7 +124,7 @@ export const LIMBAH_B3_WASTE_CATEGORIES: Array<{
     defaultMaxDaysRoom: 2,
   },
   {
-    category: 'Benda Tajam / Safety Box (A337-1)',
+    category: 'Benda Tajam / Kotak Pengaman Benda Tajam (337-1)',
     code: 'A337-1',
     defaultMaxDaysCold: 90,
     defaultMaxDaysRoom: 2,
@@ -156,7 +156,7 @@ export const LIMBAH_B3_WASTE_CATEGORIES: Array<{
 ];
 
 export const LIMBAH_B3_STORAGE_CONDITIONS: LimbahB3StorageCondition[] = [
-  'Cold Storage (≤ 0°C / 2–8°C)',
+  'Penyimpanan Dingin (≤ 0°C / 2–8°C)',
   'Ruang TPS Suhu Ruang (< 25°C)',
   'TPS B3 Non-Medis / Tertutup',
 ];
@@ -261,7 +261,7 @@ export function resolveLimbahB3Data(record: HseRecord): LimbahB3RecordPayload {
     storedInTpsKg: 0,
     storageDate: record.date,
     maxStorageDays: 90,
-    storageCondition: 'Cold Storage (≤ 0°C / 2–8°C)',
+    storageCondition: 'Penyimpanan Dingin (≤ 0°C / 2–8°C)',
     tpsTempC: 4,
     activityStage: 'Sudah Diangkut Pihak Ketiga',
     transportedKg: volume,
@@ -602,7 +602,7 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
         storedInTpsKg: 0,
         storageDate: '2026-11-18',
         maxStorageDays: 90,
-        storageCondition: 'Cold Storage (≤ 0°C / 2–8°C)',
+        storageCondition: 'Penyimpanan Dingin (≤ 0°C / 2–8°C)',
         tpsTempC: 3.5,
         activityStage: 'Sudah Diangkut Pihak Ketiga',
         transportedKg: 1840,
@@ -612,7 +612,7 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
         manifestNumber: 'FEST-2026-MHKN-1125',
       },
       notes:
-        'Suhu cold storage TPS terjaga 3,5°C, pengangkutan rutin ke PT Jasa Medivest selesai dan seluruh manifest Festronik terverifikasi.',
+        'Suhu penyimpanan dingin TPS terjaga 3,5°C, pengangkutan rutin ke PT Jasa Medivest selesai dan seluruh manifest Festronik terverifikasi.',
       verifiedBy: 'Dedi Handoko',
       verifiedAt: '2026-11-25T17:15:00.000Z',
       verificationNote: 'Manifest Festronik sesuai timbangan TPS.',
@@ -628,7 +628,7 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
       flowDetail: 'Lingkungan → Limbah B3 → Pemantauan',
       title: 'Timbulan Harian & Penyimpanan TPS — IGD & Kamar Operasi (OK)',
       reportTitle: 'Pemantauan Timbulan Limbah Infeksius IGD & OK',
-      location: 'TPS Limbah B3 — Cold Storage #1',
+      location: 'TPS Limbah B3 — Penyimpanan Dingin #1',
       date: '2026-12-03',
       status: 'Sesuai',
       riskLevel: 'Rendah',
@@ -645,16 +645,16 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
         storedInTpsKg: 68.5,
         storageDate: '2026-12-03',
         maxStorageDays: 90,
-        storageCondition: 'Cold Storage (≤ 0°C / 2–8°C)',
+        storageCondition: 'Penyimpanan Dingin (≤ 0°C / 2–8°C)',
         tpsTempC: 2.8,
         activityStage: 'Tersimpan di TPS B3',
         transportedKg: 0,
       },
       notes:
-        'Timbulan harian limbah infeksius OK & IGD sudah ditimbang, terlabel lengkap, dan disimpan di Cold Storage #1 pada suhu 2,8°C.',
+        'Timbulan harian limbah infeksius OK & IGD sudah ditimbang, terlabel lengkap, dan disimpan di Penyimpanan Dingin #1 pada suhu 2,8°C.',
       verifiedBy: 'Dedi Handoko',
       verifiedAt: '2026-12-03T18:00:00.000Z',
-      verificationNote: 'Masa simpan aman dalam cold storage.',
+      verificationNote: 'Masa simpan aman dalam penyimpanan dingin.',
       createdAt: '2026-12-03T16:30:00.000Z',
       createdBy: 'Siti Rahayu',
     },
@@ -665,8 +665,8 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
       branch: 'LINGKUNGAN',
       subCategory: 'lb3_pemantauan',
       flowDetail: 'Lingkungan → Limbah B3 → Pemantauan',
-      title: 'Penyimpanan Safety Box Benda Tajam — IGD & Hemodialisa',
-      reportTitle: 'Pemantauan Masa Simpan Safety Box Benda Tajam',
+      title: 'Penyimpanan Kotak Pengaman Benda Tajam Benda Tajam — IGD & Hemodialisa',
+      reportTitle: 'Pemantauan Masa Simpan Kotak Pengaman Benda Tajam Benda Tajam',
       location: 'TPS Limbah B3 — Rak Benda Tajam',
       date: '2026-12-04',
       status: 'Perlu Tindak Lanjut',
@@ -678,7 +678,7 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
       b3WasteData: {
         kind: 'lb3_monitoring',
         sourceUnit: 'Hemodialisa (HD)',
-        wasteCategory: 'Benda Tajam / Safety Box (A337-1)',
+        wasteCategory: 'Benda Tajam / Kotak Pengaman Benda Tajam (337-1)',
         wasteCode: 'A337-1',
         generationKg: 34.2,
         storedInTpsKg: 34.2,
@@ -785,9 +785,9 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
       moduleId: 'ling_limbah_b3',
       branch: 'LINGKUNGAN',
       subCategory: 'lb3_checklist',
-      flowDetail: 'Lingkungan → Limbah B3 → Checklist',
-      title: 'Checklist Pengelolaan Limbah B3 — TPS Limbah B3 Area Belakang',
-      reportTitle: 'Checklist Inspeksi Rutin TPS Limbah B3 MHKN',
+      flowDetail: 'Lingkungan → Limbah B3 → Daftar Periksa',
+      title: 'Daftar Periksa Pengelolaan Limbah B3 — TPS Limbah B3 Area Belakang',
+      reportTitle: 'Daftar Periksa Inspeksi Rutin TPS Limbah B3 MHKN',
       location: 'TPS Limbah B3 Area Belakang',
       date: '2026-12-03',
       status: 'Sesuai',
@@ -810,7 +810,7 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
         tpsTempC: 3.1,
       },
       notes:
-        'Seluruh 10 indikator pemilahan, pelabelan simbol B3, kondisi ruang TPS (suhu 3,1°C), dan kelengkapan logbook/Festronik terpenuhi 100%.',
+        'Seluruh 10 indikator pemilahan, pelabelan simbol B3, kondisi ruang TPS (suhu 3,1°C), dan kelengkapan buku catatan/Festronik terpenuhi 100%.',
       verifiedBy: 'Dedi Handoko',
       verifiedAt: '2026-12-03T13:00:00.000Z',
       verificationNote: 'Kondisi TPS Limbah B3 sangat baik dan patuh regulasi.',
@@ -823,9 +823,9 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
       moduleId: 'ling_limbah_b3',
       branch: 'LINGKUNGAN',
       subCategory: 'lb3_checklist',
-      flowDetail: 'Lingkungan → Limbah B3 → Checklist',
-      title: 'Checklist Pengelolaan Limbah B3 — IGD & Rawat Inap Lt. 5–8',
-      reportTitle: 'Checklist Inspeksi Pemilahan & Label Limbah B3 Unit Perawatan',
+      flowDetail: 'Lingkungan → Limbah B3 → Daftar Periksa',
+      title: 'Daftar Periksa Pengelolaan Limbah B3 — IGD & Rawat Inap Lt. 5–8',
+      reportTitle: 'Daftar Periksa Inspeksi Pemilahan & Label Limbah B3 Unit Perawatan',
       location: 'IGD & Rawat Inap Lt. 5–8',
       date: '2026-12-04',
       status: 'Perlu Tindak Lanjut',
@@ -842,7 +842,7 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
             id: t.id,
             label: t.label,
             checked: false,
-            note: '1 Safety Box di ruang tindakan IGD mendekati batas 3/4 dan perlu segera diganti.',
+            note: '1 Kotak Pengaman Benda Tajam di ruang tindakan IGD mendekati batas 3/4 dan perlu segera diganti.',
           };
         }
         if (t.id === 'lb3-5') {
@@ -850,7 +850,7 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
             id: t.id,
             label: t.label,
             checked: false,
-            note: '2 kantong kuning dari Nurse Station Lt. 6 belum mencantumkan tanggal timbulan pada label.',
+            note: '2 kantong kuning dari Nurse Stasiun Lt. 6 belum mencantumkan tanggal timbulan pada label.',
           };
         }
         return {
@@ -864,12 +864,12 @@ export function createInitialLimbahB3SeedRecords(): HseRecord[] {
         inspectionArea: 'IGD & Rawat Inap Lt. 5–8',
         checklistShift: 'Shift Siang (14.00–21.00)',
         followUpAction:
-          'Safety Box IGD segera ditutup & diganti baru oleh petugas CS medis; edukasi ulang pengisian label identitas tanggal/berat pada Nurse Station Lt. 6.',
+          'Kotak Pengaman Benda Tajam IGD segera ditutup & diganti baru oleh petugas CS medis; edukasi ulang pengisian label identitas tanggal/berat pada Nurse Stasiun Lt. 6.',
         followUpPic: 'Koordinator Cleaning Service & Kepala Ruang Lt. 6',
         followUpTargetDate: '2026-12-06',
       },
       notes:
-        'Ditemukan 2 poin ketidaksesuaian minor pada batas isi Safety Box dan kelengkapan tanggal label kantong kuning; telah dikoordinasikan untuk penggantian segera.',
+        'Ditemukan 2 poin ketidaksesuaian minor pada batas isi Kotak Pengaman Benda Tajam dan kelengkapan tanggal label kantong kuning; telah dikoordinasikan untuk penggantian segera.',
       createdAt: '2026-12-04T15:30:00.000Z',
       createdBy: 'Rudi Hartono',
     },

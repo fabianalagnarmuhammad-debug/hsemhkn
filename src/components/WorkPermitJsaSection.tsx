@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
+import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   Check,
@@ -305,7 +306,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
               <FileText className="w-4 h-4 shrink-0" />
-              <span>Izin Kerja (Work Permit) · Arsip &amp; Pengelolaan Dokumen JSA</span>
+              <span>Izin Kerja (Izin Kerja) · Arsip &amp; Pengelolaan Dokumen JSA</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -319,7 +320,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                 }`}
               >
                 <FileDown className="w-3.5 h-3.5" />
-                <span>Export Rekap JSA</span>
+                <span>Ekspor Rekap JSA</span>
               </button>
               <button
                 type="button"
@@ -344,7 +345,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     : Flame;
               return (
                 <button
-                  key={item.type}
+                  key={displayCategoryLabel(item.type)}
                   type="button"
                   onClick={() => setPermitFilter((prev) => (prev === item.type ? 'ALL' : item.type))}
                   className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
@@ -362,7 +363,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                           selected ? 'text-emerald-300' : 'text-[#0054A6] dark:text-sky-400'
                         }`}
                       />
-                      <span>{item.type}</span>
+                      <span>{displayCategoryLabel(item.type)}</span>
                     </span>
                     <span
                       className={`font-mono text-xs font-bold tabular-nums ${
@@ -399,7 +400,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold tabular-nums">{jsaRecords.length}</span>
               <span className={`text-xs ${subtleText}`}>
-                High ({countsByType['High Work Permit']}) · Confined ({countsByType['Confined Space Permit']}) · Hot ({countsByType['Hot Work Permit']})
+                Ketinggian ({countsByType['High Work Permit']}) · Ruang Terbatas ({countsByType['Confined Space Permit']}) · Pekerjaan Panas ({countsByType['Hot Work Permit']})
               </span>
             </div>
           </div>
@@ -415,7 +416,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           </div>
 
           <div className={`rounded-xl border p-4 ${cardSurface}`}>
-            <p className={`text-xs font-medium ${subtleText}`}>Arsip File JSA Terunggah</p>
+            <p className={`text-xs font-medium ${subtleText}`}>Arsip Berkas JSA Terunggah</p>
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold text-[#0054A6] dark:text-sky-300 tabular-nums">
                 {withArchiveCount}
@@ -494,7 +495,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   <th className="py-3 px-3">Periode</th>
                   <th className="py-3 px-3">Sub-Kategori Izin Kerja</th>
                   <th className="py-3 px-3">Uraian Pekerjaan &amp; Lokasi</th>
-                  <th className="py-3 px-3">Checklist JSA</th>
+                  <th className="py-3 px-3">Daftar Periksa JSA</th>
                   <th className="py-3 px-3">Arsip Dokumen</th>
                   <th className="py-3 px-3">Status</th>
                   <th className="py-3 px-4 text-right">Aksi</th>
@@ -619,7 +620,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                               onClick={() =>
                                 onOpenPrintReport(buildSingleWorkPermitReport(rec, user.name))
                               }
-                              aria-label={`Export JSA ${rec.code}`}
+                              aria-label={`Ekspor JSA ${rec.code}`}
                               className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
                                 isDark
                                   ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
@@ -691,7 +692,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       const active = permitType === item.type;
                       return (
                         <button
-                          key={item.type}
+                          key={displayCategoryLabel(item.type)}
                           type="button"
                           onClick={() => handlePermitTypeChange(item.type)}
                           className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
@@ -702,7 +703,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                                 : 'bg-white border-[#CBDCEB] text-slate-800 hover:border-[#0054A6]'
                           }`}
                         >
-                          <div className="text-xs font-bold">{item.type}</div>
+                          <div className="text-xs font-bold">{displayCategoryLabel(item.type)}</div>
                           <div
                             className={`text-[11px] mt-0.5 ${
                               active ? 'text-sky-100' : subtleText
@@ -809,7 +810,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold flex items-center gap-1.5">
                       <ClipboardCheck className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-                      <span>Checklist Persyaratan JSA — {activePermitMeta.type}</span>
+                      <span>Daftar Periksa Persyaratan JSA — {displayCategoryLabel(activePermitMeta.type)}</span>
                     </label>
                     <span className="font-mono text-xs font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
                       {formScore.passed}/{formScore.total} ({formScore.pct}%)
@@ -919,7 +920,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       }`}
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{attachment ? 'Ganti Dokumen JSA' : 'Pilih File Dokumen JSA'}</span>
+                      <span>{attachment ? 'Ganti Dokumen JSA' : 'Pilih Berkas Dokumen JSA'}</span>
                     </button>
                     {attachment && (
                       <span className="text-xs font-medium text-[#00A651] dark:text-emerald-400 inline-flex items-center gap-1.5">
@@ -1110,7 +1111,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <FileDown className="w-3.5 h-3.5" />
-                        <span>Export Lembar JSA</span>
+                        <span>Ekspor Lembar JSA</span>
                       </button>
 
                       <div className="flex items-center gap-2">

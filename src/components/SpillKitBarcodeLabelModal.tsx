@@ -24,14 +24,14 @@ export function SpillKitBarcodeLabelModal({
   const availableCount = boxContents.filter((c) => c.available).length;
   const totalCount = boxContents.length;
   const itemName = inv?.itemName || record.title;
-  const spillKitType = inv?.spillKitType || 'Spill Kit B3 & Infeksius';
+  const spillKitType = inv?.spillKitType || 'Kit Penanganan Tumpahan B3 & Infeksius';
   const assetCode = inv?.assetCode || record.code;
   const slug = assetCode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   return (
     <A6HangingBarcodeCardModal
       themeKey="spill_kit"
-      equipmentCategoryTitle="SPILL KIT B3"
+      equipmentCategoryTitle="KIT PENANGANAN TUMPAHAN B3"
       headerBadge={SPILL_KIT_CARD_DOC_CODE}
       unitCode={assetCode}
       unitPrimaryLocation={record.location}
@@ -43,8 +43,8 @@ export function SpillKitBarcodeLabelModal({
         { label: 'Isi Standar', value: `${availableCount}/${totalCount} Komponen` },
         { label: 'Kode Dokumen', value: SPILL_KIT_CARD_DOC_CODE },
       ]}
-      hangingInstructionTarget="kotak Spill Kit B3"
-      inspectionCardTitle={`Kartu Pemeriksaan Spill Kit B3 (${SPILL_KIT_CARD_DOC_CODE})`}
+      hangingInstructionTarget="kotak Kit Penanganan Tumpahan B3"
+      inspectionCardTitle={`Kartu Pemeriksaan Kit Penanganan Tumpahan B3 (${SPILL_KIT_CARD_DOC_CODE})`}
       openInspectionLabel="Buka Kartu Pemeriksaan"
       downloadFileSlug={`spillkit-${slug}`}
       icon={<Package className="w-4 h-4" />}

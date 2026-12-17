@@ -285,7 +285,7 @@ export function B3TpsQrPosterModal({
                 <span>
                   {downloadingPdf
                     ? 'Menyiapkan Poster PDF...'
-                    : 'Download Poster QR TPS B3 (PDF)'}
+                    : 'Unduh Poster QR TPS B3 (PDF)'}
                 </span>
               </button>
 
@@ -296,7 +296,7 @@ export function B3TpsQrPosterModal({
                 className="w-full min-h-[40px] px-4 rounded-lg border border-amber-600/35 bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Gambar QR Saja (PNG)</span>
+                <span>Unduh Gambar QR Saja (PNG)</span>
               </button>
             </div>
           </div>

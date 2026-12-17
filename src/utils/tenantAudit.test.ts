@@ -168,7 +168,7 @@ test('N/A (Tidak Tersedia) marks do not penalize compliance and export cleanly p
 
   const detail = buildTenantAuditDetailReport(rec, 'Admin HSE');
   assert.match(detail.filenameBase, /^ceklist-audit-tenant-tahta-coffee-/);
-  const kfsRow = detail.rows.find((r) => r[1].startsWith('Kitchen Fire Suppression'));
+  const kfsRow = detail.rows.find((r) => r[1].startsWith('Sistem Pemadam Kebakaran Dapur'));
   assert.ok(kfsRow);
   assert.equal(kfsRow[3], 'N/A');
   assert.equal(kfsRow[4], 'N/A');

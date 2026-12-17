@@ -6,6 +6,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react';
+import { displayStatusLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   CalendarClock,
@@ -137,7 +138,7 @@ export const StaffHealthMonitoringSection = forwardRef<
       }
       const sched = evaluateMcuScheduleStatus(rec.dueDate);
       if (sched.state === 'segera' || sched.state === 'lewat') soonOrOverdue += 1;
-      if ((rec.rcaSummary || 'Fit to Work').toLowerCase().includes('fit to work')) fitCount += 1;
+      if ((rec.rcaSummary || 'Fit to Work').toLowerCase().includes('fit to work') || (rec.rcaSummary || '').toLowerCase().includes('layak kerja')) fitCount += 1;
     }
     return {
       totalPrograms: mcuRecords.length,
@@ -207,7 +208,7 @@ export const StaffHealthMonitoringSection = forwardRef<
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setFormError('Ukuran file lampiran maksimal 4 MB.');
+      setFormError('Ukuran berkas lampiran maksimal 4 MB.');
       return;
     }
     const reader = new FileReader();
@@ -333,7 +334,7 @@ export const StaffHealthMonitoringSection = forwardRef<
             }`}
           >
             <FileDown className="w-3.5 h-3.5" />
-            <span>Export Rekap MCU</span>
+            <span>Ekspor Rekap MCU</span>
           </button>
           <button
             type="button"
@@ -473,7 +474,7 @@ export const StaffHealthMonitoringSection = forwardRef<
                         : `${rec.numericValue}${rec.numericUnit === '%' ? '%' : ` ${rec.numericUnit || 'Staf'}`}`
                       : '-';
                   const fitLabel = rec.rcaSummary || 'Fit to Work';
-                  const isFit = fitLabel.toLowerCase().includes('fit to work');
+                  const isFit = fitLabel.toLowerCase().includes('fit to work') || fitLabel.toLowerCase().includes('layak kerja');
 
                   return (
                     <tr
@@ -521,7 +522,7 @@ export const StaffHealthMonitoringSection = forwardRef<
                               : 'text-amber-600 dark:text-amber-300'
                           }
                         >
-                          {fitLabel}
+                          {displayStatusLabel(fitLabel)}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -552,7 +553,7 @@ export const StaffHealthMonitoringSection = forwardRef<
                                 )
                               )
                             }
-                            aria-label={`Export MCU ${rec.code}`}
+                            aria-label={`Ekspor MCU ${rec.code}`}
                             className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
                               isDark
                                 ? 'border-slate-700 text-emerald-300 hover:bg-slate-800'
@@ -634,7 +635,7 @@ export const StaffHealthMonitoringSection = forwardRef<
                   >
                     {MCU_FITNESS_RESULTS.map((f) => (
                       <option key={f} value={f}>
-                        {f}
+                        {displayStatusLabel(f)}
                       </option>
                     ))}
                   </select>
@@ -821,7 +822,7 @@ export const StaffHealthMonitoringSection = forwardRef<
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Contoh: Seluruh staf Fit to Work; 2 staf dengan catatan kolesterol ringan diberikan edukasi gizi."
+                  placeholder="Contoh: Seluruh staf Layak Kerja; 2 staf dengan catatan kolesterol ringan diberikan edukasi gizi."
                   className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                 />
               </div>
@@ -928,7 +929,7 @@ export const StaffHealthMonitoringSection = forwardRef<
                 <div>
                   <p className={subtleText}>Hasil Kelaikan</p>
                   <p className="font-semibold text-[#00A651] dark:text-emerald-400 mt-0.5">
-                    {inspectRecord.rcaSummary || 'Fit to Work'}
+                    {displayStatusLabel(inspectRecord.rcaSummary || 'Fit to Work')}
                   </p>
                 </div>
               </div>
@@ -1005,7 +1006,7 @@ export const StaffHealthMonitoringSection = forwardRef<
                       className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <FileDown className="w-3.5 h-3.5" />
-                      <span>Export Lembar MCU</span>
+                      <span>Ekspor Lembar MCU</span>
                     </button>
 
                     <div className="flex items-center gap-2">

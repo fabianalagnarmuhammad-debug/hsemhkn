@@ -32,9 +32,9 @@ export {
 };
 
 export const INVENTORY_B3_SUBCATEGORY = 'Inventaris B3';
-export const INVENTORY_SPILLKIT_SUBCATEGORY = 'Inventaris Spill Kit';
-export const INVENTORY_CHECKLIST_B3_SUBCATEGORY = 'Checklist Pemeriksaan B3';
-export const INVENTORY_CHECKLIST_SPILLKIT_SUBCATEGORY = 'Checklist Pemeriksaan Spill Kit';
+export const INVENTORY_SPILLKIT_SUBCATEGORY = 'Inventaris Kit Penanganan Tumpahan';
+export const INVENTORY_CHECKLIST_B3_SUBCATEGORY = 'Daftar Periksa Pemeriksaan B3';
+export const INVENTORY_CHECKLIST_SPILLKIT_SUBCATEGORY = 'Daftar Periksa Pemeriksaan Kit Penanganan Tumpahan';
 
 export const B3_HAZARD_CLASSES = [
   'Iritan / Berbahaya (Harmful)',
@@ -47,11 +47,11 @@ export const B3_HAZARD_CLASSES = [
 ] as const;
 
 export const SPILL_KIT_TYPES = [
-  'Spill Kit B3 Kimia',
-  'Spill Kit Infeksius / Cairan Tubuh',
-  'Spill Kit B3 & Infeksius',
-  'Spill Kit Sitotoksik / Kemoterapi',
-  'Spill Kit Merkuri / Khusus',
+  'Kit Penanganan Tumpahan B3 Kimia',
+  'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
+  'Kit Penanganan Tumpahan B3 & Infeksius',
+  'Kit Penanganan Tumpahan Sitotoksik / Kemoterapi',
+  'Kit Penanganan Tumpahan Merkuri / Khusus',
 ] as const;
 
 export const INVENTORY_UNITS_LOCATIONS: string[] = [...OFFICIAL_B3_UNIT_LIST];
@@ -79,8 +79,8 @@ export const B3_CHECKLIST_TEMPLATE: InventoryChecklistTemplateItem[] = [
   {
     id: 'chk-b3-03',
     aspect: 'Penyimpanan',
-    item: 'Secondary Containment (Bak Penampung)',
-    criteria: 'Tersedia nampan/bak penampung tumpahan (secondary containment) di bawah wadah B3 cair.',
+    item: 'Wadah Sekunder (Bak Penampung)',
+    criteria: 'Tersedia nampan/bak penampung tumpahan (wadah sekunder) di bawah wadah B3 cair.',
   },
   {
     id: 'chk-b3-04',
@@ -110,13 +110,13 @@ export const B3_CHECKLIST_TEMPLATE: InventoryChecklistTemplateItem[] = [
     id: 'chk-b3-08',
     aspect: 'Kelengkapan',
     item: 'Ketersediaan APD Penanganan B3',
-    criteria: 'APD sesuai MSDS (sarung tangan nitril/kimia, kacamata safety, masker/respirator, apron) tersedia.',
+    criteria: 'APD sesuai MSDS (sarung tangan nitril/kimia, kacamata keselamatan, masker/Respirator, Apron) tersedia.',
   },
   {
     id: 'chk-b3-09',
     aspect: 'Kesiapan Darurat',
-    item: 'Akses Eye Wash / Emergency Shower & Spill Kit',
-    criteria: 'Eye wash/shower darurat berfungsi dan Spill Kit B3 terdekat bebas hambatan.',
+    item: 'Akses pencuci mata / Darurat Pancuran & Kit Penanganan Tumpahan',
+    criteria: 'Eye wash/shower darurat berfungsi dan Kit Penanganan Tumpahan B3 terdekat bebas hambatan.',
   },
   {
     id: 'chk-b3-10',
@@ -153,9 +153,9 @@ export const SPILL_KIT_STANDARD_CONTENTS: ReadonlyArray<{
   { no: 13, id: 'spk-box-13', name: 'Hands Glove', standardQty: '1 Pasang' },
   { no: 14, id: 'spk-box-14', name: 'Desinfektan', standardQty: '1 Botol' },
   { no: 15, id: 'spk-box-15', name: 'Air Bersih', standardQty: '1 Botol' },
-  { no: 16, id: 'spk-box-16', name: 'Cara Pemakaian Spill Kit Infeksius dan B3', standardQty: '2 Pcs' },
+  { no: 16, id: 'spk-box-16', name: 'Cara Pemakaian Kit Penanganan Tumpahan Infeksius dan B3', standardQty: '2 Pcs' },
   { no: 17, id: 'spk-box-17', name: 'Formulir Pencatatan Kejadian Tumpahan', standardQty: '1 Lembar' },
-  { no: 18, id: 'spk-box-18', name: 'Form Ceklist kelengkapan Spill Kit', standardQty: '1 Pcs' },
+  { no: 18, id: 'spk-box-18', name: 'Formulir Ceklist kelengkapan Kit Penanganan Tumpahan', standardQty: '1 Pcs' },
 ];
 
 export function createSpillKitBoxContents(missingIds: string[] = []): SpillKitBoxContentItem[] {
@@ -192,7 +192,7 @@ export const SPILL_KIT_WEEKLY_CARD_TEMPLATE: ReadonlyArray<{
   { no: 9, id: 'chk-spk-09', itemName: 'PLASTIK KUNING', standardQty: 2, aspect: 'Penyimpanan' },
   { no: 10, id: 'chk-spk-10', itemName: 'DESINFEKTAN/CHLORIN', standardQty: 1, aspect: 'Label & MSDS' },
   { no: 11, id: 'chk-spk-11', itemName: 'SEPATU BOOTS', standardQty: 1, aspect: 'Kelengkapan' },
-  { no: 12, id: 'chk-spk-12', itemName: 'WARNING SIGN', standardQty: 1, aspect: 'Kesiapan Darurat' },
+  { no: 12, id: 'chk-spk-12', itemName: 'RAMBU PERINGATAN', standardQty: 1, aspect: 'Kesiapan Darurat' },
 ];
 
 export const SPILL_KIT_CHECKLIST_TEMPLATE: InventoryChecklistTemplateItem[] =
@@ -200,7 +200,7 @@ export const SPILL_KIT_CHECKLIST_TEMPLATE: InventoryChecklistTemplateItem[] =
     id: t.id,
     aspect: t.aspect,
     item: t.itemName,
-    criteria: `Jumlah standar: ${t.standardQty} — Tersedia (ADA) dan layak pakai di dalam kotak Spill Kit B3 (${SPILL_KIT_CARD_DOC_CODE}).`,
+    criteria: `Jumlah standar: ${t.standardQty} — Tersedia (ADA) dan layak pakai di dalam kotak Kit Penanganan Tumpahan B3 (${SPILL_KIT_CARD_DOC_CODE}).`,
   }));
 
 export function createSpillKitWeeklyCardData(params: {
@@ -323,7 +323,7 @@ export function spillKitCardToChecklistItems(
       id: row.id,
       aspect: tmpl?.aspect ?? 'Kelengkapan',
       item: `${row.itemName} (Std: ${row.standardQty})`,
-      criteria: `Pemeriksaan Mingguan Spill Kit B3 (${card.documentCode}) — Minggu 1 s.d. 4`,
+      criteria: `Pemeriksaan Mingguan Kit Penanganan Tumpahan B3 (${card.documentCode}) — Minggu 1 s.d. 4`,
       mark,
       finding: hasTidak ? `TIDAK ADA pada ${tidakWeeks.join(', ')}` : '',
       actionPlan: hasTidak ? 'Segera hubungi Lingkungan untuk pengisian ulang komponen.' : '',
@@ -470,8 +470,8 @@ export function buildInventoryMonitoringRows(records: HseRecord[]): InventoryMon
       tsItems.length > 0
         ? tsItems.map((it) => `${it.item}: ${it.finding || 'Tidak sesuai standar'}`).join('; ')
         : latestChecklist
-          ? 'Seluruh indikator checklist sesuai standar.'
-          : 'Belum dilakukan pemeriksaan checklist berkala.';
+          ? 'Seluruh indikator daftar periksa sesuai standar.'
+          : 'Belum dilakukan pemeriksaan daftar periksa berkala.';
 
     const followUpAction =
       latestChecklist?.inventoryData?.followUpAction ||
@@ -479,7 +479,7 @@ export function buildInventoryMonitoringRows(records: HseRecord[]): InventoryMon
         .map((it) => it.actionPlan)
         .filter(Boolean)
         .join('; ') ||
-      (latestChecklist ? 'Pertahankan pemantauan rutin bulanan.' : 'Jadwalkan inspeksi checklist awal.');
+      (latestChecklist ? 'Pertahankan pemantauan rutin bulanan.' : 'Jadwalkan inspeksi daftar periksa awal.');
 
     const hasMetadataIssue = isB3
       ? d?.labelStatus === 'Tidak Ada' ||
@@ -507,7 +507,7 @@ export function buildInventoryMonitoringRows(records: HseRecord[]): InventoryMon
 
     const specSummary = isB3
       ? `${d?.hazardClass || 'B3'} · ${d?.stockQty ?? inv.numericValue ?? '-'} ${d?.stockUnit || inv.numericUnit || 'Liter'}`
-      : `${d?.spillKitType || 'Spill Kit'} · ${d?.setCount ?? inv.numericValue ?? 1} Set`;
+      : `${d?.spillKitType || 'Kit Penanganan Tumpahan'} · ${d?.setCount ?? inv.numericValue ?? 1} Set`;
 
     const labelOrSealStatus = isB3
       ? `Label: ${d?.labelStatus || 'Lengkap'} · MSDS: ${d?.msdsStatus || 'Tersedia & Mutakhir'}`
@@ -564,7 +564,7 @@ export function createInitialInventorySubRecords(): HseRecord[] {
   const chkB3CssdItems = makeChecklist('B3', {
     'chk-b3-05': {
       finding: 'Label piktogram GHS pada 1 jerigen sekunder Cidex OPA mulai memudar.',
-      actionPlan: 'Cetak dan tempel ulang stiker label GHS tahan air oleh Unit CSSD maks. 3 hari kerja.',
+      actionPlan: 'Cetak dan tempel ulang stiker label GHS tahan udara oleh Unit CSSD maks. 3 hari kerja.',
     },
     'chk-b3-06': {
       finding: 'Salinan MSDS cetak versi revisi terbaru belum diperbarui di binder dinding.',
@@ -579,7 +579,7 @@ export function createInitialInventorySubRecords(): HseRecord[] {
     defaultAllWeeks: 'ADA',
     inspectorName: 'Siti Rahayu',
     inspectionDate: '2026-11-21',
-    recommendation: 'Seluruh 12 item peralatan Spill Kit B3 lengkap dan siap pakai di Minggu 1–4.',
+    recommendation: 'Seluruh 12 item peralatan Kit Penanganan Tumpahan B3 lengkap dan siap pakai di Minggu 1–4.',
   });
   spkLabCard.weekDates = {
     week1: '2026-11-02',
@@ -597,7 +597,7 @@ export function createInitialInventorySubRecords(): HseRecord[] {
     inspectorName: 'Dedi Handoko',
     inspectionDate: '2026-11-03',
     recommendation:
-      'HANDSCOON/LATEX dan MASKER RESPIRATOR kurang pada Minggu ke-4 pasca simulasi — segera hubungi Lingkungan untuk refill.',
+      'HANDSCOON/LATEX dan MASKER RESPIRATOR kurang pada Minggu ke-4 pasca simulasi — segera hubungi Lingkungan untuk isi ulang.',
   });
   spkKemoCard.rows = spkKemoCard.rows.map((r) => ({
     ...r,
@@ -643,9 +643,9 @@ export function createInitialInventorySubRecords(): HseRecord[] {
       moduleId: 'ling_inventaris',
       branch: 'LINGKUNGAN',
       subCategory: INVENTORY_CHECKLIST_B3_SUBCATEGORY,
-      flowDetail: 'Lingkungan → Data Inventaris → Checklist Pemeriksaan B3 → Pemantauan',
-      title: 'Checklist Pemeriksaan Berkala B3 — Methanol Laboratorium (MHKN-B3-LAB-04)',
-      reportTitle: 'Checklist Pemeriksaan B3 Nov 2026 — Laboratorium',
+      flowDetail: 'Lingkungan → Data Inventaris → Daftar Periksa Pemeriksaan B3 → Pemantauan',
+      title: 'Daftar Periksa Pemeriksaan Berkala B3 — Methanol Laboratorium (MHKN-B3-LAB-04)',
+      reportTitle: 'Daftar Periksa Pemeriksaan B3 Nov 2026 — Laboratorium',
       location: 'Laboratorium',
       date: '2026-11-22',
       status: 'Sesuai',
@@ -682,9 +682,9 @@ export function createInitialInventorySubRecords(): HseRecord[] {
       moduleId: 'ling_inventaris',
       branch: 'LINGKUNGAN',
       subCategory: INVENTORY_CHECKLIST_B3_SUBCATEGORY,
-      flowDetail: 'Lingkungan → Data Inventaris → Checklist Pemeriksaan B3 → Pemantauan',
-      title: 'Checklist Pemeriksaan Berkala B3 — STERLAD Glutaraldehyde CSSD (MHKN-B3-CSSD-15)',
-      reportTitle: 'Checklist Pemeriksaan B3 Nov 2026 — Unit CSSD',
+      flowDetail: 'Lingkungan → Data Inventaris → Daftar Periksa Pemeriksaan B3 → Pemantauan',
+      title: 'Daftar Periksa Pemeriksaan Berkala B3 — STERLAD Glutaraldehid CSSD (MHKN-B3-CSSD-15)',
+      reportTitle: 'Daftar Periksa Pemeriksaan B3 Nov 2026 — Unit CSSD',
       location: 'CSSD',
       date: '2026-11-23',
       status: 'Perlu Tindak Lanjut',
@@ -707,10 +707,10 @@ export function createInitialInventorySubRecords(): HseRecord[] {
         category: 'B3',
         linkedInventoryId: cssdSterlad?.id ?? 'rec-inv-b3-037',
         linkedAssetCode: 'MHKN-B3-CSSD-15',
-        linkedItemName: 'STERLAD - A 30-DAY GLUTARALDEHYDE',
+        linkedItemName: 'STERLAD - 30-HARI GLUTARALDEHID',
         inspectionPeriod: '2026-11',
         checklistItems: chkB3CssdItems,
-        followUpAction: 'Penggantian stiker label GHS tahan air dan pembaruan binder MSDS oleh Unit CSSD maks. 3 hari.',
+        followUpAction: 'Penggantian stiker label GHS tahan udara dan pembaruan binder MSDS oleh Unit CSSD maks. 3 hari.',
       },
       createdAt: '2026-11-23T11:30:00.000Z',
       createdBy: 'Rudi Hartono',
@@ -721,9 +721,9 @@ export function createInitialInventorySubRecords(): HseRecord[] {
       moduleId: 'ling_inventaris',
       branch: 'LINGKUNGAN',
       subCategory: INVENTORY_CHECKLIST_SPILLKIT_SUBCATEGORY,
-      flowDetail: 'Lingkungan → Data Inventaris → Checklist Pemeriksaan Spill Kit → Pemantauan',
-      title: 'Checklist Pemeriksaan Spill Kit — Area Netralisir Basement (MHKN-SPK-B-01)',
-      reportTitle: 'Checklist Pemeriksaan Spill Kit Jun 2026 — Area Netralisir Basement',
+      flowDetail: 'Lingkungan → Data Inventaris → Daftar Periksa Pemeriksaan Kit Penanganan Tumpahan → Pemantauan',
+      title: 'Daftar Periksa Pemeriksaan Kit Penanganan Tumpahan — Area Netralisir Basemen (MHKN-SPK-B-01)',
+      reportTitle: 'Daftar Periksa Pemeriksaan Kit Penanganan Tumpahan Jun 2026 — Area Netralisir Basemen',
       location: 'Basement — Area Netralisir',
       date: '2026-06-15',
       status: 'Sesuai',
@@ -746,7 +746,7 @@ export function createInitialInventorySubRecords(): HseRecord[] {
         category: 'SPILL_KIT',
         linkedInventoryId: 'rec-inv-spk-01',
         linkedAssetCode: 'MHKN-SPK-B-01',
-        linkedItemName: 'Spill Kit Area Netralisir (Basement)',
+        linkedItemName: 'Kit Penanganan Tumpahan Area Netralisir (Basement)',
         inspectionPeriod: '2026-06',
         checklistItems: chkSpkLabItems,
         spillKitCard: {
@@ -765,8 +765,8 @@ export function createInitialInventorySubRecords(): HseRecord[] {
       moduleId: 'ling_inventaris',
       branch: 'LINGKUNGAN',
       subCategory: INVENTORY_CHECKLIST_SPILLKIT_SUBCATEGORY,
-      flowDetail: 'Lingkungan → Data Inventaris → Checklist Pemeriksaan Spill Kit → Pemantauan',
-      title: 'Kartu Pemeriksaan Spill Kit B3 — IGD Lantai 1 (MHKN-SPK-L1-01)',
+      flowDetail: 'Lingkungan → Data Inventaris → Daftar Periksa Pemeriksaan Kit Penanganan Tumpahan → Pemantauan',
+      title: 'Kartu Pemeriksaan Kit Penanganan Tumpahan B3 — IGD Lantai 1 (MHKN-SPK-L1-01)',
       reportTitle: 'Kartu Pemeriksaan Peralatan/Isi Spill Kit B3 (FRM/MHG/FGA/014-00) — IGD Lantai 1',
       location: 'Lantai 1 — IGD',
       date: '2026-06-18',
@@ -790,7 +790,7 @@ export function createInitialInventorySubRecords(): HseRecord[] {
         category: 'SPILL_KIT',
         linkedInventoryId: 'rec-inv-spk-04',
         linkedAssetCode: 'MHKN-SPK-L1-01',
-        linkedItemName: 'Spill Kit IGD (Lantai 1)',
+        linkedItemName: 'Kit Penanganan Tumpahan IGD (Lantai 1)',
         inspectionPeriod: '2026-06',
         checklistItems: chkSpkKemoItems,
         spillKitCard: {
@@ -798,7 +798,7 @@ export function createInitialInventorySubRecords(): HseRecord[] {
           unitArea: 'Lantai 1 — IGD',
           monthYear: 'Juni 2026',
         },
-        followUpAction: 'Refill Masker Respirator & Handscoon/Latex serta pemasangan segel baru melalui Lingkungan.',
+        followUpAction: 'Isi Ulang Masker Respirator & Handscoon/Latex serta pemasangan segel baru melalui Lingkungan.',
       },
       createdAt: '2026-06-18T15:10:00.000Z',
       createdBy: 'Dedi Handoko',

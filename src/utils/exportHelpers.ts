@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { displayStatusLabel } from './displayLabels';
 import { toCanvas } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { APAR_CHECK_ITEMS, APAR_FLOORS_ORDER, APAR_MONTHS } from '../data/aparSeed';
@@ -236,7 +237,7 @@ export interface ReportExportOptions {
 
 export const REPORT_VERIFICATION_NOTE_TITLE = 'Catatan Pengesahan & Arsip Digital HSE';
 export const REPORT_VERIFICATION_NOTE_BODY =
-  'Dokumen ini diterbitkan secara resmi melalui Portal Health Safety Environment (HSE) Mayapada Hospital Kuningan (MHKN) dan telah melewati tahapan pencatatan serta verifikasi unit terkait (Human Capital, PPI, QR, dan FMSGA).';
+  'Dokumen ini diterbitkan secara resmi melalui Portal Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) Mayapada Hospital Kuningan (MHKN) dan telah melewati tahapan pencatatan serta verifikasi unit terkait (Human Capital, PPI, QR, dan FMSGA).';
 
 export const DEFAULT_REPORT_SIGNATORIES: ReportSignatory[] = [
   { heading: 'Disusun Oleh,', name: 'Unit HSE', role: 'Mayapada Hospital Kuningan (MHKN)' },
@@ -306,7 +307,7 @@ export async function resolvePngLogoDataUrl(src?: string | null): Promise<string
       const blob = await resp.blob();
       dataSrc = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Failed reading logo blob'));
+        reader.onerror = () => reject(new Error('Gagal reading logo blob'));
         reader.onloadend = () =>
           resolve(typeof reader.result === 'string' ? reader.result : EMBEDDED_MAYAPADA_LOGO_LIGHT);
         reader.readAsDataURL(blob);
@@ -445,7 +446,7 @@ export async function downloadExcelReport(
   brandCell.alignment = { vertical: 'bottom', horizontal: 'left', indent: 1 };
 
   const unitCell = sheet.getCell(2, textStartCol);
-  unitCell.value = 'Unit Health Safety Environment (HSE)';
+  unitCell.value = 'Unit Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE)';
   unitCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF475569' } };
   unitCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
@@ -572,7 +573,7 @@ export async function downloadExcelReport(
     rowIdx += 1;
     sheet.mergeCells(rowIdx, 1, rowIdx, colCount);
     const noteCell = sheet.getCell(rowIdx, 1);
-    noteCell.value = `Menampilkan ${report.rows.length} baris teratas dari ${totalRowCount} total data (pilih template Lengkap untuk seluruh baris).`;
+    noteCell.value = `Menampilkan ${report.rows.length} baris teratas dari ${totalRowCount} total data (pilih templat Lengkap untuk seluruh baris).`;
     noteCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF64748B' } };
     noteCell.alignment = { vertical: 'middle', horizontal: 'left' };
     sheet.getRow(rowIdx).height = 18;
@@ -1140,7 +1141,7 @@ export function buildOfficialDocumentMarkup(
       <td style="width:155px;vertical-align:middle;padding-bottom:10px;">
         ${logoMarkup}
       </td>
-      <td style="vertical-align:middle;border-left:1px solid #E2E8F0;padding-left:12px;padding-bottom:10px;">
+      <td style="vertical-align:middle;border-left:1px padat #E2E8F0;padding-left:12px;padding-bottom:10px;">
         <p class="brand-title">Mayapada Hospital Kuningan (MHKN)</p>
         <p class="brand-sub">Unit Health Safety Environment (HSE)</p>
         <p class="brand-addr">Jl. H.R. Rasuna Said Kav. C-17, Karet Kuningan, Jakarta Selatan</p>
@@ -1388,7 +1389,7 @@ export function buildSingleWorkAccidentReport(
       ['HALAMAN 2', '8b. Tindakan dilakukan oleh', f.tindakanOleh || '-'],
       ['HALAMAN 2', '8c. Hasil Tindakan yang dilakukan', f.hasilTindakan || '-'],
       ['HALAMAN 2', '9. Sering terjadi di unit kerja lain', f.seringTerjadiDiUnitLain || '-'],
-      ['HALAMAN 2', '10. Next Follow Up', f.nextFollowUp || '-'],
+      ['HALAMAN 2', '10. Tindak Lanjut Berikutnya', f.nextFollowUp || '-'],
       [
         'PENGESAHAN',
         'Pembuat laporan',
@@ -1706,7 +1707,7 @@ export function buildAparInventoryReport(
     filenameBase: `data-inventaris-apar-${floorSlug}-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
       { label: 'Total Unit APAR', value: String(units.length) },
-      { label: 'POWDER / CO2', value: `${powder} / ${co2}` },
+      { label: 'SERBUK / CO2', value: `${powder} / ${co2}` },
       { label: 'WATER SPRAY', value: String(waterSpray) },
     ],
     headers: ['NO', 'LANTAI', 'POSISI', 'JENIS', 'KAP (KG)', 'EXP', 'NOMOR', 'KETERANGAN'],
@@ -1744,7 +1745,7 @@ export function buildAparExpiryReport(
   const waterSpray = items.filter((i) => i.unit.jenis === 'WATER SPRAY').length;
 
   return {
-    title: `Daftar Pemantauan Kedaluwarsa & Jadwal Refill APAR (${options.horizonLabel})`,
+    title: `Daftar Pemantauan Kedaluwarsa & Jadwal Isi Ulang APAR (${options.horizonLabel})`,
     subtitle: '',
     metaLines: [
       'Unit : Proteksi Kebakaran (HSE)',
@@ -1756,10 +1757,10 @@ export function buildAparExpiryReport(
       timeStyle: 'short',
     }),
     preparedBy: options.preparedBy,
-    filenameBase: `jadwal-refill-apar-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `jadwal-isi ulang-apar-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
       { label: 'Unit Dalam Pantauan', value: String(items.length) },
-      { label: 'POWDER / CO2', value: `${powder} / ${co2}` },
+      { label: 'SERBUK / CO2', value: `${powder} / ${co2}` },
       { label: 'WATER SPRAY', value: String(waterSpray) },
     ],
     headers: ['NO', 'NOMOR APAR', 'LANTAI / AREA', 'POSISI', 'JENIS', 'KAP (KG)', 'TGL EXP', 'SISA WAKTU', 'REKOMENDASI TINDAK LANJUT'],
@@ -1827,7 +1828,7 @@ export function buildAparRekapReport(
     filenameBase: `rekapitulasi-apar-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
       { label: 'Total Unit APAR', value: String(units.length) },
-      { label: 'POWDER / CO2 / WATER SPRAY', value: `${totalPowder} / ${totalCo2} / ${totalWater}` },
+      { label: 'SERBUK / CO2 / SEMPROTAN AIR', value: `${totalPowder} / ${totalCo2} / ${totalWater}` },
       { label: 'Jumlah Area / Lantai', value: String(APAR_FLOORS_ORDER.length) },
     ],
     headers: ['LANTAI', 'JUMLAH APAR', 'POWDER', 'CO2', 'WATER SPRAY', 'TERINSPEKSI 2026'],
@@ -1886,8 +1887,8 @@ export function buildAparInspectionCardReport(
       `Jenis APAR : ${unit.jenis} (${unit.kapasitasKg} kg)`,
       `Lokasi : ${unit.posisi} - ${unit.lantai}`,
       `PIC : ${unit.pic}`,
-      `Refill Date : ${unit.refillDate}`,
-      `Exp Date : ${unit.expDate}`,
+      `Isi Ulang Tanggal : ${unit.refillDate}`,
+      `Tanggal Kedaluwarsa : ${unit.expDate}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -1978,8 +1979,8 @@ export function buildHydrantInventoryReport(
   return {
     title:
       options.floorLabel === 'Semua Lantai'
-        ? 'Data Inventaris Hydrant Indoor dan Outdoor — Mayapada Hospital Kuningan'
-        : `Data Inventaris Hydrant — ${options.floorLabel}`,
+        ? 'Data Inventaris Hidran Dalam Ruangan dan Luar Ruangan — Mayapada Hospital Kuningan'
+        : `Data Inventaris Hidran — ${options.floorLabel}`,
     subtitle: '',
     metaLines: [
       `Departemen : ${HYDRANT_DEFAULT_DEPARTMENT}`,
@@ -1991,11 +1992,11 @@ export function buildHydrantInventoryReport(
       timeStyle: 'short',
     }),
     preparedBy: options.preparedBy,
-    filenameBase: `data-inventaris-hydrant-${floorSlug}-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `data-inventaris-hidran-${floorSlug}-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
-      { label: 'Total Unit Hydrant', value: String(units.length) },
-      { label: 'Hydrant Indoor', value: String(indoor) },
-      { label: 'Hydrant Outdoor', value: String(outdoor) },
+      { label: 'Total Unit Hidran', value: String(units.length) },
+      { label: 'Hidran Dalam Ruangan', value: String(indoor) },
+      { label: 'Hidran Luar Ruangan', value: String(outdoor) },
     ],
     headers: ['NO', 'LANTAI / AREA', 'POSISI', 'JENIS', 'NOMOR', 'PIC', 'KETERANGAN'],
     rows: units.map((u, idx) => [
@@ -2045,7 +2046,7 @@ export function buildHydrantRekapReport(
   ]);
 
   return {
-    title: 'Rekapitulasi Inventaris Hydrant Indoor & Outdoor — Mayapada Hospital Kuningan (MHKN)',
+    title: 'Rekapitulasi Inventaris Hidran Dalam Ruangan & Luar Ruangan — Mayapada Hospital Kuningan (MHKN)',
     subtitle: '',
     metaLines: [
       `Departemen : ${HYDRANT_DEFAULT_DEPARTMENT}`,
@@ -2057,10 +2058,10 @@ export function buildHydrantRekapReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `rekapitulasi-hydrant-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `rekapitulasi-hidran-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
-      { label: 'Total Unit Hydrant', value: String(units.length) },
-      { label: 'Indoor / Outdoor', value: `${totalIndoor} / ${totalOutdoor}` },
+      { label: 'Total Unit Hidran', value: String(units.length) },
+      { label: 'Dalam Ruangan / Luar Ruangan', value: `${totalIndoor} / ${totalOutdoor}` },
       { label: 'Jumlah Area / Lantai', value: String(HYDRANT_FLOORS_ORDER.length) },
     ],
     headers: ['LANTAI / AREA', 'INDOOR', 'OUTDOOR', 'JUMLAH', 'TERINSPEKSI 2026'],
@@ -2115,7 +2116,7 @@ export function buildHydrantInspectionCardReport(
     .replace(/(^-|-$)/g, '');
 
   return {
-    title: `Checklist ${unit.tipeBox === 'HYDRANT INDOOR' ? 'Hydrant Box Indoor' : 'Hydrant Outdoor'} ${unit.year} — ${unit.nomor}`,
+    title: `Daftar Periksa ${unit.tipeBox === 'HYDRANT INDOOR' ? 'Kotak Hidran Dalam Ruangan' : 'Hidran Luar Ruangan'} ${unit.year} — ${unit.nomor}`,
     subtitle: '',
     metaLines: [
       `Departemen : ${unit.departemen || HYDRANT_DEFAULT_DEPARTMENT}`,
@@ -2131,7 +2132,7 @@ export function buildHydrantInspectionCardReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-hydrant-${nomorSlug}-${unit.year}`,
+    filenameBase: `daftar periksa-hidran-${nomorSlug}-${unit.year}`,
     summaryMetrics: [
       { label: 'Bulan Terinspeksi', value: `${inspectedMonths.length} / 12` },
       { label: 'Temuan Rusak (X)', value: String(damagedCount) },
@@ -2219,7 +2220,7 @@ export function buildDomesticWasteLogbookReport(
       timeStyle: 'short',
     }),
     preparedBy: options.preparedBy,
-    filenameBase: `logbook-sampah-domestik-mhkn-${periodSlug || 'tps'}-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `buku catatan-sampah-domestik-mhkn-${periodSlug || 'tps'}-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
       { label: 'Total Sampah Masuk (Kg)', value: `${formatKgId(totalMasuk, false)} kg` },
       { label: 'Sampah Daur Ulang (Kg)', value: `${formatKgId(totalDaurUlang, false)} kg` },
@@ -2273,7 +2274,7 @@ export function buildSumatoInventoryReport(
         : `Data Inventaris APAR Sumato (SM-05) — ${options.floorLabel}`,
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) / FMSGA',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan) / FMSGA',
       `Cakupan Area : ${options.floorLabel}`,
       'Nama APAR & Media : SM-05 · Isi POWDER (0,5 kg)',
     ],
@@ -2327,7 +2328,7 @@ export function buildSumatoRekapReport(
     return [
       floor,
       String(floorUnits.length),
-      'SM-05 (POWDER)',
+      'SM-05 (SERBUK)',
       `${floorKg.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 })} kg`,
       expDates || '-',
     ];
@@ -2337,7 +2338,7 @@ export function buildSumatoRekapReport(
   rows.push([
     'TOTAL',
     String(units.length),
-    'SM-05 (POWDER)',
+    'SM-05 (SERBUK)',
     `${totalKg.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 })} kg`,
     '-',
   ]);
@@ -2346,7 +2347,7 @@ export function buildSumatoRekapReport(
     title: 'Rekapitulasi Inventaris APAR Sumato (SM-05) — Mayapada Hospital Kuningan (MHKN)',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) / FMSGA',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan) / FMSGA',
       'Nama APAR & Media : SM-05 · Isi POWDER (0,5 kg)',
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -2413,7 +2414,7 @@ export function buildKotakK3InventoryReport(
         : `DATA INVENTARIS KOTAK K3 MHKN — ${options.floorLabel}`,
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) / FMSGA',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan) / FMSGA',
       `Cakupan Area : ${options.floorLabel}`,
       'Tipe Proteksi : Kotak K3 Peralatan Tanggap Darurat (Inventaris)',
     ],
@@ -2424,7 +2425,7 @@ export function buildKotakK3InventoryReport(
     preparedBy: options.preparedBy,
     filenameBase: `data-inventaris-kotak-k3-${floorSlug || 'mhkn'}-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
-      { label: 'Total Kotak K3', value: `${units.length} Box (${centralCount} Central)` },
+      { label: 'Total Kotak K3', value: `${units.length} Kotak (${centralCount} Central)` },
       { label: 'Total Unit Peralatan', value: String(totalEquipmentQty) },
       { label: 'Item Kosong / Rusak', value: String(issueItems) },
     ],
@@ -2467,7 +2468,7 @@ export function buildKotakK3RekapReport(
     title: 'REKAPITULASI PERALATAN KOTAK K3 — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) / FMSGA',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan) / FMSGA',
       `Sebaran Area : ${activeFloors.length} Lantai / Area`,
       `Total Kotak K3 : ${units.length} Box`,
     ],
@@ -2478,7 +2479,7 @@ export function buildKotakK3RekapReport(
     preparedBy,
     filenameBase: `rekapitulasi-kotak-k3-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
-      { label: 'Total Kotak K3', value: `${units.length} Box` },
+      { label: 'Total Kotak K3', value: `${units.length} Kotak` },
       { label: 'Jenis Peralatan', value: `${summaryRows.length} Jenis` },
       { label: 'Total Unit Peralatan', value: String(totalUnitAlat) },
     ],
@@ -2528,9 +2529,9 @@ export function buildWorkAccidentStats2026Report(
     title: `LAPORAN STATISTIK KECELAKAAN KERJA ${stats.year} — P2K3 MHKN`,
     subtitle: '',
     metaLines: [
-      'Dokumen : Lampiran Form P2K3 (Korban Kecelakaan Kerja)',
+      'Dokumen : Lampiran Formulir P2K3 (Korban Kecelakaan Kerja)',
       `Periode : Januari – Desember ${stats.year}`,
-      `Jumlah Pekerja : ${stats.totalWorkers} orang · Target : 0% (Zero Accident)`,
+      `Jumlah Pekerja : ${stats.totalWorkers} orang · Target : 0% (nihil kecelakaan)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -2586,7 +2587,7 @@ export function buildWorkAccidentVictimListReport(
     title: `DAFTAR KORBAN KECELAKAAN KERJA ${stats.year} — MAYAPADA HOSPITAL KUNINGAN`,
     subtitle: '',
     metaLines: [
-      'Dokumen : Lampiran Form P2K3 (Daftar Korban & Kehilangan Jam Kerja)',
+      'Dokumen : Lampiran Formulir P2K3 (Daftar Korban & Kehilangan Jam Kerja)',
       `Periode : Januari – Desember ${stats.year}`,
       `Total Korban : ${stats.totalVictims} orang · LR: ${stats.lrCount} · LB: ${stats.lbCount} · M: ${stats.mCount}`,
     ],
@@ -2599,7 +2600,7 @@ export function buildWorkAccidentVictimListReport(
     summaryMetrics: [
       { label: 'Total Korban', value: `${stats.totalVictims} orang` },
       { label: 'Komposisi Status', value: `LR ${stats.lrCount} · LB ${stats.lbCount} · M ${stats.mCount}` },
-      { label: 'Total Lost Time', value: `${stats.totalLostTimeHours} jam kerja` },
+      { label: 'Total Kehilangan Waktu', value: `${stats.totalLostTimeHours} jam kerja` },
     ],
     headers: [
       'NO',
@@ -2611,7 +2612,7 @@ export function buildWorkAccidentVictimListReport(
       'JABATAN',
       'BAGIAN TUBUH CEDERA',
       'TEMPAT PERAWATAN',
-      'LOST TIME',
+      'KEHILANGAN WAKTU',
     ],
     rows,
     signatories: [
@@ -2699,14 +2700,14 @@ export function buildEvacuationInventoryReport(
   return {
     title: meta
       ? `${meta.documentTitle} — MAYAPADA HOSPITAL KUNINGAN`
-      : 'REKAPITULASI INVENTARIS ALAT EVAKUASI (TANDU · BABEVAC · SKI SHEET) — MHKN',
+      : 'REKAPITULASI INVENTARIS ALAT EVAKUASI (TANDU · BABEVAC · LEMBAR EVAKUASI SKI) — MHKN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Kedaruratan & Bencana',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Kedaruratan & Bencana',
       `Cakupan Area : ${options.floorLabel}`,
       meta
         ? `Kategori : ${meta.shortLabel}`
-        : 'Kategori : Tandu, Evakuasi Bayi (Babevac) & Ski Sheet Evacuation',
+        : 'Kategori : Tandu, Evakuasi Bayi (Babevac) & Lembar Evakuasi Ski',
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -2745,19 +2746,19 @@ export function buildFireDrillReportsExport(
     r.lokasi,
     `${r.jumlahPeserta} org`,
     r.waktuEvakuasi || '-',
-    r.document ? r.document.fileName : 'Belum ada file',
+    r.document ? r.document.fileName : 'Belum ada berkas',
     r.status,
   ]);
 
   if (rows.length === 0) {
-    rows.push(['-', '-', '-', 'Belum ada dokumen laporan kegiatan Fire Drill.', '-', '-', '0 org', '-', '-', '-']);
+    rows.push(['-', '-', '-', 'Belum ada dokumen laporan kegiatan Latihan Penanggulangan Kebakaran.', '-', '-', '0 org', '-', '-', '-']);
   }
 
   return {
-    title: 'REKAPITULASI DOKUMEN LAPORAN KEGIATAN FIRE DRILL — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI DOKUMEN LAPORAN KEGIATAN LATIHAN PENANGGULANGAN KEBAKARAN — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Proteksi Kebakaran',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Proteksi Kebakaran',
       `Total Kegiatan Tercatat : ${summary.totalReports} Kegiatan (${summary.withDocuments} Dokumen Terunggah)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -2767,8 +2768,8 @@ export function buildFireDrillReportsExport(
     preparedBy,
     filenameBase: `laporan-kegiatan-fire-drill-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
-      { label: 'Total Kegiatan Fire Drill', value: `${summary.totalReports} Kegiatan` },
-      { label: 'Dokumen Terunggah', value: `${summary.withDocuments} File` },
+      { label: 'Total Kegiatan Latihan Penanggulangan Kebakaran', value: `${summary.totalReports} Kegiatan` },
+      { label: 'Dokumen Terunggah', value: `${summary.withDocuments} Berkas` },
       { label: 'Total Peserta Terlatih', value: `${summary.totalParticipants} Orang` },
     ],
     headers: [
@@ -2840,10 +2841,10 @@ export function buildApdInventoryReport(
   );
 
   return {
-    title: 'INVENTARIS KOTAK EMERGENCY — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'INVENTARIS KOTAK DARURAT — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan)',
       `Total Item : ${summary.itemTypes} Jenis Item (${summary.totalPcs} PCS, ${summary.totalPck} PCK)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -2898,7 +2899,7 @@ export function buildApdUsageReport(
     title: 'LAPORAN DATA PEMAKAIAN APD — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan)',
       `Ringkasan : ${usages.length} Pemakaian (${activeCount} Sedang Dipakai · ${returnedCount} Dikembalikan · ${consumableCount} Habis Pakai)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -3019,8 +3020,8 @@ export function buildKdmMonitoringReport(
       'REKAPITULASI PEMANTAUAN KEPATUHAN KAWASAN DILARANG MEROKOK (KDM) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Lingkungan',
-      `Total Area Terpantau : ${byArea.size} Area · Total Inspeksi : ${kdmRecords.length} Checklist`,
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Lingkungan',
+      `Total Area Terpantau : ${byArea.size} Area · Total Inspeksi : ${kdmRecords.length} Daftar Periksa`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -3097,22 +3098,22 @@ export function buildKdmChecklistReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', '-', 'Belum ada data checklist KDM.', '-', '-', '-', '-', '-', '-']);
+    rows.push(['-', '-', '-', 'Belum ada data daftar periksa KDM.', '-', '-', '-', '-', '-', '-']);
   }
 
   return {
-    title: 'REKAPITULASI CHECKLIST KAWASAN DILARANG MEROKOK (KDM) — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI DAFTAR PERIKSA KAWASAN DILARANG MEROKOK (KDM) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Lingkungan',
-      `Total Inspeksi Checklist Tercatat : ${sorted.length} Laporan`,
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Lingkungan',
+      `Total Inspeksi Daftar Periksa Tercatat : ${sorted.length} Laporan`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `rekap-checklist-kdm-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `rekap-daftar periksa-kdm-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [],
     headers: [
       'NO',
@@ -3156,7 +3157,7 @@ export function buildSingleKdmChecklistReport(
   ]);
 
   if (rows.length === 0) {
-    rows.push(['-', 'Belum ada rincian indikator checklist.', '-', record.notes || '-']);
+    rows.push(['-', 'Belum ada rincian indikator daftar periksa.', '-', record.notes || '-']);
   } else {
     rows.push([
       'TOTAL',
@@ -3173,7 +3174,7 @@ export function buildSingleKdmChecklistReport(
     : null;
 
   return {
-    title: `LEMBAR CHECKLIST KAWASAN DILARANG MEROKOK (KDM) — ${record.code}`,
+    title: `LEMBAR DAFTAR PERIKSA KAWASAN DILARANG MEROKOK (KDM) — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Area / Lokasi : ${record.location}${record.kdmData?.floorZone ? ` (${record.kdmData.floorZone})` : ''}`,
@@ -3186,11 +3187,11 @@ export function buildSingleKdmChecklistReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-kdm-${record.code.toLowerCase()}-${record.date}`,
+    filenameBase: `daftar periksa-kdm-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
     headers: [
       'NO',
-      'INDIKATOR CHECKLIST KAWASAN DILARANG MEROKOK (KDM)',
+      'INDIKATOR DAFTAR PERIKSA KAWASAN DILARANG MEROKOK (KDM)',
       'HASIL',
       'KETERANGAN / TEMUAN & TINDAK LANJUT',
     ],
@@ -3253,7 +3254,7 @@ export function buildFireChecklistReport(
     title: `REKAPITULASI ${reportTitle.toUpperCase()} — MAYAPADA HOSPITAL KUNINGAN`,
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Proteksi Kebakaran',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Proteksi Kebakaran',
       `Total Pemeriksaan Tercatat : ${sorted.length} Lembar`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -3305,7 +3306,7 @@ export function buildSingleFireChecklistReport(
   ]);
 
   if (rows.length === 0) {
-    rows.push(['-', 'Belum ada rincian checklist.', '-', record.notes || '-']);
+    rows.push(['-', 'Belum ada rincian daftar periksa.', '-', record.notes || '-']);
   } else {
     rows.push([
       'TOTAL',
@@ -3328,7 +3329,7 @@ export function buildSingleFireChecklistReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-${record.code.toLowerCase()}-${record.date}`,
+    filenameBase: `daftar periksa-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
     headers: ['NO', 'INDIKATOR PEMERIKSAAN', 'HASIL', 'KETERANGAN / TEMUAN'],
     rows,
@@ -3353,7 +3354,7 @@ export function buildFireTrainingReport(
     String(idx + 1),
     rec.code,
     rec.date,
-    rec.documentRef || 'Pelatihan APAR & Hydrant',
+    rec.documentRef || 'Pelatihan APAR & Hidran',
     rec.title,
     rec.location,
     rec.pic,
@@ -3369,7 +3370,7 @@ export function buildFireTrainingReport(
       'TOTAL',
       `${sorted.length} Sesi`,
       '-',
-      'APAR & Hydrant',
+      'APAR & Hidran',
       'Total Akumulasi Peserta Terlatih',
       'Mayapada Hospital Kuningan',
       '-',
@@ -3380,10 +3381,10 @@ export function buildFireTrainingReport(
   }
 
   return {
-    title: 'REKAPITULASI PELATIHAN PENANGGULANGAN KEBAKARAN (APAR & HYDRANT) — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI PELATIHAN PENANGGULANGAN KEBAKARAN (APAR & HIDRAN) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Proteksi Kebakaran',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Proteksi Kebakaran',
       `Total Pelaksanaan : ${sorted.length} Sesi · Total Peserta : ${totalParticipants} Orang`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -3391,7 +3392,7 @@ export function buildFireTrainingReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `rekap-pelatihan-apar-hydrant-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `rekap-pelatihan-apar-hidran-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [],
     headers: [
       'NO',
@@ -3426,7 +3427,7 @@ export function buildWorkPermitRekapReport(
       String(idx + 1),
       rec.code,
       rec.date + (rec.dueDate ? ` s/d ${rec.dueDate}` : ''),
-      rec.documentRef || 'High Work Permit',
+      rec.documentRef || 'Izin Bekerja di Ketinggian',
       rec.title,
       rec.location,
       rec.rcaSummary || rec.pic,
@@ -3441,10 +3442,10 @@ export function buildWorkPermitRekapReport(
   }
 
   return {
-    title: 'REKAPITULASI IZIN KERJA (WORK PERMIT & JSA) — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI IZIN KERJA (IZIN KERJA & JSA) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan)',
       `Total Dokumen JSA & Izin Kerja : ${sorted.length} Dokumen`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -3501,7 +3502,7 @@ export function buildSingleWorkPermitReport(
   }
 
   return {
-    title: `DOKUMEN JSA & ${(record.documentRef || 'WORK PERMIT').toUpperCase()} — ${record.code}`,
+    title: `DOKUMEN JSA & ${(record.documentRef || 'IZIN KERJA').toUpperCase()} — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Pekerjaan : ${record.title}`,
@@ -3561,7 +3562,7 @@ export function buildSafetyChecklistRekapReport(
     title: `REKAPITULASI ${reportTitle.toUpperCase()} — MAYAPADA HOSPITAL KUNINGAN`,
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan)',
       `Total Inspeksi Tercatat : ${sorted.length} Lembar`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -3607,7 +3608,7 @@ export function buildSingleSafetyChecklistReport(
   ]);
 
   if (rows.length === 0) {
-    rows.push(['-', 'Belum ada rincian checklist.', '-', record.notes || '-']);
+    rows.push(['-', 'Belum ada rincian daftar periksa.', '-', record.notes || '-']);
   } else {
     rows.push([
       'TOTAL',
@@ -3630,7 +3631,7 @@ export function buildSingleSafetyChecklistReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-${record.code.toLowerCase()}-${record.date}`,
+    filenameBase: `daftar periksa-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
     headers: ['NO', 'INDIKATOR PEMERIKSAAN', 'HASIL', 'KETERANGAN / TEMUAN'],
     rows,
@@ -3672,7 +3673,7 @@ export function buildFacilityTourRekapReport(
     title: `REKAPITULASI RONDE FASILITAS (${FACILITY_TOUR_DOC_CODE}) — MAYAPADA HOSPITAL KUNINGAN`,
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan)',
       `Formulir Resmi : ${FACILITY_TOUR_DOC_CODE} · Total Kegiatan : ${sorted.length} Inspeksi`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -3750,7 +3751,7 @@ export function buildFacilityTourDetailReport(
   if (data.daftarHadir && data.daftarHadir.attendees.length > 0) {
     rows.push([
       'ABSEN',
-      `DAFTAR HADIR FACILITY TOUR (${data.daftarHadir.docCode})`,
+      `DAFTAR HADIR Ronde Fasilitas (${data.daftarHadir.docCode})`,
       '',
       '',
       '',
@@ -3801,7 +3802,7 @@ export function buildFacilityTourDetailReport(
       `No. Formulir : ${data.docCode} · Kode : ${record.code} · Tanggal Inspeksi : ${data.gambaranUmum.tanggalInspeksi || record.date}`,
       `Satker / Ruangan : ${data.gambaranUmum.namaSatkerRuangan} · Jenis Pelayanan : ${data.gambaranUmum.jenisPelayanan || '-'}`,
       `Petugas Medis : ${data.gambaranUmum.jumlahPetugasMedis || '-'} org · Non Medis : ${data.gambaranUmum.jumlahPetugasNonMedis || '-'} org · Kapasitas Pasien : ${data.gambaranUmum.kapasitasPasien || '-'} org`,
-      `Kepatuhan Ceklis : ${comp.compliant}/${comp.applicable} (${comp.pct}%) · Temuan Ceklis : ${comp.nonCompliant} · NA : ${comp.naCount} · Temuan Lainnya : ${data.temuanLainnya.length}`,
+      `Kepatuhan Daftar Periksa : ${comp.compliant}/${comp.applicable} (${comp.pct}%) · Temuan Daftar Periksa : ${comp.nonCompliant} · NA : ${comp.naCount} · Temuan Lainnya : ${data.temuanLainnya.length}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -3857,7 +3858,7 @@ export function buildTenantAuditRekapReport(
     title: 'REKAPITULASI AUDIT KESELAMATAN & KEPATUHAN TENANT — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja · Supervisi FMS / GA / HSE',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Keselamatan Kerja · Supervisi FMS / GA / HSE',
       `Total Tenant Diaudit : ${sorted.length} Tenant · 8 Kategori (93 Indikator · Week 1–4 · S / TS / N/A)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4029,7 +4030,7 @@ export function buildRiskAreaMappingReport(
     title: 'DAFTAR PEMETAAN AREA BERPOTENSI (KESELAMATAN, KEAMANAN & SELF-HARM) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
+      'Unit : HSE (Keselamatan, Kesehatan Kerja, dan Lingkungan)',
       `Total Area Terpetakan : ${sorted.length} Area Berpotensi`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4083,14 +4084,14 @@ export function buildFirstAidKitReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', 'Belum ada data inventaris & checklist Kotak P3K.', '-', '-', '-', '-', '-', '-', '-']);
+    rows.push(['-', '-', 'Belum ada data inventaris & daftar periksa Kotak P3K.', '-', '-', '-', '-', '-', '-', '-']);
   }
 
   return {
-    title: 'INVENTARIS & CHECKLIST KELENGKAPAN KOTAK P3K — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'INVENTARIS & DAFTAR PERIKSA KELENGKAPAN KOTAK P3K — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Permenaker No. 15 Tahun 2008',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Permenaker Tidak 15 Tahun 2008',
       `Total Kotak P3K Terdaftar : ${sorted.length} Unit`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4098,7 +4099,7 @@ export function buildFirstAidKitReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-kotak-p3k-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `daftar periksa-kotak-p3k-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [],
     headers: [
       'NO',
@@ -4154,7 +4155,7 @@ export function buildStaffInfectionExposureReport(
     title: 'DATA IDENTIFIKASI STAF TERPAPAR INFEKSI — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Kesehatan Kerja & PPI',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Kesehatan Kerja & PPI',
       `Total Pendataan Tercatat : ${sorted.length} Kelompok / Unit Kerja`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4214,7 +4215,7 @@ export function buildInfectionRiskAreaReport(
     title: 'MAPPING AREA KERJA BERBASIS RISIKO INFEKSI — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Kesehatan Kerja & PPI',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Kesehatan Kerja & PPI',
       `Total Area Terpetakan : ${sorted.length} Area Kerja`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4265,7 +4266,7 @@ export function buildStaffMcuReport(
       rec.date,
       rec.dueDate || '-',
       coverage,
-      rec.rcaSummary || 'Fit to Work',
+      displayStatusLabel(rec.rcaSummary || 'Fit to Work'),
       rec.status,
     ];
   });
@@ -4278,7 +4279,7 @@ export function buildStaffMcuReport(
     title: 'REKAPITULASI MONITORING PEMERIKSAAN KESEHATAN STAF (MCU) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) & Human Capital',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) & Human Capital',
       `Total Program / Rekap MCU Tercatat : ${sorted.length} Data Pemeriksaan`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4338,7 +4339,7 @@ export function buildViolenceRiskAreaReport(
     title: 'DAFTAR AREA BERPOTENSI KEKERASAN (WORKPLACE VIOLENCE / CODE GREY) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Kesehatan Kerja & Keamanan',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Kesehatan Kerja & Keamanan',
       `Total Area Terpetakan : ${sorted.length} Area Berpotensi`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4453,11 +4454,11 @@ export function buildHvaMatrixReport(
   }
 
   return {
-    title: 'MATRIKS HAZARD VULNERABILITY ANALYSIS (HVA) INTERNAL & EKSTERNAL — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'MATRIKS ANALISIS KERENTANAN BAHAYA (HVA) INTERNAL & EKSTERNAL — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Penanganan Kedaruratan Bencana',
-      `Total Bahaya Dianalisis : ${sorted.length} Risiko Bencana (Urut Relative Risk Tertinggi)`,
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Penanganan Kedaruratan Bencana',
+      `Total Bahaya Dianalisis : ${sorted.length} Risiko Bencana (Urut Risiko Relatif Tertinggi)`,
       'Skala HVA : 0=N/A · 1=Rendah/Baik · 2=Sedang · 3=Tinggi/Rentan · Dampak (Manusia/Properti/Layanan) · Kesiapan (Pra/Internal/Eksternal)',
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -4476,7 +4477,7 @@ export function buildHvaMatrixReport(
       'PROB',
       'DAMPAK (M/P/L)',
       'KESIAPAN (P/I/E)',
-      'RELATIVE RISK',
+      'RISIKO RELATIF',
       'MITIGASI & PENGENDALIAN',
     ],
     rows,
@@ -4505,7 +4506,7 @@ export function buildSingleHvaReport(
 
   rows.push([
     'TOTAL',
-    `Relative Risk HVA — ${record.title}`,
+    `Risiko Relatif HVA — ${record.title}`,
     typeof record.numericValue === 'number' ? `${record.numericValue}%` : '-',
     `Tingkat Risiko: ${record.riskLevel || 'Sedang'} · ${record.notes || '-'}`,
   ]);
@@ -4516,7 +4517,7 @@ export function buildSingleHvaReport(
     metaLines: [
       `Lingkup & Kelompok : ${record.documentRef || 'Eksternal'} · ${record.flowDetail || '-'}`,
       `Lokasi Terdampak : ${record.location} · Tanggal Kajian : ${record.date}`,
-      `PIC : ${record.pic} · Relative Risk : ${record.numericValue ?? '-'}% (${record.riskLevel || 'Sedang'})`,
+      `PIC : ${record.pic} · Risiko Relatif : ${record.numericValue ?? '-'}% (${record.riskLevel || 'Sedang'})`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -4573,7 +4574,7 @@ export function buildOfficialHvaWorkbookReport(
 
     rows.push([
       'TOTAL',
-      'Total for FMS (Rata-Rata 8 Program)',
+      'Total untuk FMS (Rata-Rata 8 Program)',
       String(summary.totalEvents),
       summary.totalProbability.toFixed(2),
       summary.totalSeverity.toFixed(2),
@@ -4586,18 +4587,18 @@ export function buildOfficialHvaWorkbookReport(
     ]);
 
     return {
-      title: `HAZARD VULNERABILITY ASSESSMENT (HVA) ${workbook.year} — RINGKASAN & 3 RISIKO TERTINGGI PER FMS`,
+      title: `Penilaian Kerentanan Bahaya (HVA) ${workbook.year} — RINGKASAN & 3 RISIKO TERTINGGI Per FMS`,
       subtitle: 'Mayapada Hospital Kuningan · Kaiser Permanente HVA Methodology (JCI 7th Ed. FMS 5 – FMS 12)',
       metaLines: [
         `Total Peristiwa Dinilai : ${summary.totalEvents} peristiwa pada 8 kategori FMS (FMS 5 – FMS 12)`,
-        `Total Probability : ${summary.totalProbability.toFixed(2)} · Total Severity : ${summary.totalSeverity.toFixed(2)} · Hazard Specific Relative Risk : ${summary.totalRelativeRisk.toFixed(2)} (${summary.totalRelativeRiskPct}%)`,
+        `Total Probabilitas : ${summary.totalProbability.toFixed(2)} · Total Keparahan : ${summary.totalSeverity.toFixed(2)} · Hazard Specific Risiko Relatif : ${summary.totalRelativeRisk.toFixed(2)} (${summary.totalRelativeRiskPct}%)`,
         `FMS Risiko Tertinggi : ${HVA_FMS_META[summary.highestCategory.fmsId].indonesianTitle} (${summary.highestCategory.relativeRiskPct}%)`,
       ],
       generatedAt,
       preparedBy,
       filenameBase: `hva-ringkasan-mhkn-${workbook.year}`,
       summaryMetrics: [
-        { label: 'Relative Risk Total', value: `${summary.totalRelativeRiskPct}%` },
+        { label: 'Risiko Relatif Total', value: `${summary.totalRelativeRiskPct}%` },
         { label: 'Avg Probability', value: summary.totalProbability.toFixed(2) },
         { label: 'Avg Severity', value: summary.totalSeverity.toFixed(2) },
         { label: 'Total Peristiwa', value: String(summary.totalEvents) },
@@ -4608,7 +4609,7 @@ export function buildOfficialHvaWorkbookReport(
         'ITEM',
         'PROB',
         'SEV',
-        'RELATIVE RISK',
+        'RISIKO RELATIF',
         'RISIKO TERTINGGI #1',
         'RISIKO TERTINGGI #2',
         'RISIKO TERTINGGI #3',
@@ -4642,7 +4643,7 @@ export function buildOfficialHvaWorkbookReport(
 
   rows.push([
     'AVG',
-    `AVERAGE SCORE (${stats.eventCount} Peristiwa)`,
+    `Rata-rata Nilai (${stats.eventCount} Peristiwa)`,
     stats.avgProbability.toFixed(2),
     stats.avgHumanImpact.toFixed(2),
     stats.avgPropertyImpact.toFixed(2),
@@ -4659,7 +4660,7 @@ export function buildOfficialHvaWorkbookReport(
     subtitle: `${meta.sheetSubtitle} · Mayapada Hospital Kuningan`,
     metaLines: [
       `Standar JCI 7th Ed. : ${meta.englishTitle} · Jumlah Peristiwa : ${stats.eventCount}`,
-      `Average Probability : ${stats.avgProbability.toFixed(2)} · Average Severity : ${stats.avgSeverity.toFixed(2)} · Relative Risk : ${stats.relativeRisk.toFixed(2)} (${stats.relativeRiskPct}%)`,
+      `Average Probability : ${stats.avgProbability.toFixed(2)} · Average Severity : ${stats.avgSeverity.toFixed(2)} · Risiko Relatif : ${stats.relativeRisk.toFixed(2)} (${stats.relativeRiskPct}%)`,
       `Top 3 Risiko : ${
         stats.top3.map((t, i) => `#${i + 1} ${t.event} (${t.riskPct}%)`).join(' | ') || '-'
       }`,
@@ -4668,14 +4669,14 @@ export function buildOfficialHvaWorkbookReport(
     preparedBy,
     filenameBase: `hva-${scope}-mhkn-${workbook.year}`,
     summaryMetrics: [
-      { label: 'Relative Risk', value: `${stats.relativeRiskPct}%` },
+      { label: 'Risiko Relatif', value: `${stats.relativeRiskPct}%` },
       { label: 'Avg Probability', value: stats.avgProbability.toFixed(2) },
       { label: 'Avg Severity', value: stats.avgSeverity.toFixed(2) },
       { label: 'Jumlah Peristiwa', value: String(stats.eventCount) },
     ],
     headers: [
       'NO',
-      'PERISTIWA / HAZARD',
+      'PERISTIWA / BAHAYA',
       'PROB',
       'MANUSIA',
       'ALAT',
@@ -4692,7 +4693,7 @@ export function buildOfficialHvaWorkbookReport(
 }
 
 function formatHsiRatingLabel(r: HsiRating): string {
-  if (r === 'low') return 'Rendah (Low)';
+  if (r === 'low') return 'Rendah';
   if (r === 'average') return 'Sedang (Average)';
   if (r === 'high') return 'Tinggi (High)';
   return 'Tidak diisi (Blank)';
@@ -4735,7 +4736,7 @@ export function buildOfficialHsiWorkbookReport(
     });
 
     rows.push([
-      'OVERALL HOSPITAL SAFETY INDEX',
+      'INDEKS KESELAMATAN RUMAH SAKIT KESELURUHAN',
       `${summary.totalLow} / ${summary.totalAverage} / ${summary.totalHigh} (${summary.totalItems} Item)`,
       '-',
       '-',
@@ -4748,12 +4749,12 @@ export function buildOfficialHsiWorkbookReport(
     ]);
 
     return {
-      title: `HOSPITAL SAFETY INDEX (HSI) ${workbook.year} — RINGKASAN DASHBOARD & HASIL PER MODUL`,
+      title: `Indeks Keselamatan Rumah Sakit (HSI) ${workbook.year} — RINGKASAN Dasbor & HASIL Per MODUL`,
       subtitle:
-        'Mayapada Hospital Kuningan · Standar WHO/PAHO Hospital Safety Index (2nd Edition)',
+        'Mayapada Hospital Kuningan · Standar WHO/PAHO Indeks Keselamatan Rumah Sakit (Edisi ke-2)',
       metaLines: [
-        `Overall Safety Index : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
-        `Overall Vulnerability Index : ${summary.overallVulnerabilityIndex.toFixed(3)} · Total Item Dinilai : ${summary.totalItems} item`,
+        `Indeks Keselamatan Keseluruhan : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
+        `Indeks Kerentanan Keseluruhan : ${summary.overallVulnerabilityIndex.toFixed(3)} · Total Item Dinilai : ${summary.totalItems} item`,
         `Distribusi Rating : ${summary.totalHigh} Tinggi · ${summary.totalAverage} Sedang · ${summary.totalLow} Rendah · ${summary.totalBlank} Tidak diisi`,
       ],
       generatedAt,
@@ -4761,7 +4762,7 @@ export function buildOfficialHsiWorkbookReport(
       filenameBase: `hsi-ringkasan-mhkn-${workbook.year}`,
       summaryMetrics: [
         {
-          label: 'Overall Safety Index',
+          label: 'Overall Indeks Keselamatan',
           value: `${summary.overallSafetyIndex.toFixed(2)} (Kat. ${summary.overallCategory})`,
         },
         {
@@ -4781,7 +4782,7 @@ export function buildOfficialHsiWorkbookReport(
         'SEDANG (%)',
         'TINGGI (%)',
         'CRUDE',
-        'SAFETY INDEX',
+        'INDEKS KESELAMATAN',
         'VULNERABILITY',
         'KAT.',
         'BOBOT',
@@ -4804,18 +4805,18 @@ export function buildOfficialHsiWorkbookReport(
     ]);
 
     return {
-      title: `DAFTAR RATING & BOBOT SELURUH ITEM HOSPITAL SAFETY INDEX (${workbook.year})`,
+      title: `DAFTAR RATING & BOBOT SELURUH ITEM Indeks Keselamatan Rumah Sakit (${workbook.year})`,
       subtitle: `Mayapada Hospital Kuningan · ${sorted.length} Item Penilaian (Modul 2, 3, dan 4)`,
       metaLines: [
-        `Overall Safety Index : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
-        `Distribusi : ${summary.totalHigh} Tinggi · ${summary.totalAverage} Sedang · ${summary.totalLow} Rendah · ${summary.totalBlank} Blank`,
+        `Indeks Keselamatan Keseluruhan : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
+        `Distribusi : ${summary.totalHigh} Tinggi · ${summary.totalAverage} Sedang · ${summary.totalLow} Rendah · ${summary.totalBlank} Kosong`,
       ],
       generatedAt,
       preparedBy,
       filenameBase: `hsi-seluruh-item-mhkn-${workbook.year}`,
       summaryMetrics: [
         {
-          label: 'Overall Safety Index',
+          label: 'Overall Indeks Keselamatan',
           value: `${summary.overallSafetyIndex.toFixed(2)} (${summary.overallCategory})`,
         },
         { label: 'Total Item', value: String(sorted.length) },
@@ -4846,10 +4847,10 @@ export function buildOfficialHsiWorkbookReport(
   ]);
 
   return {
-    title: `CHECKLIST HOSPITAL SAFETY INDEX (${workbook.year}) — ${meta.indonesianTitle.toUpperCase()}`,
+    title: `DAFTAR PERIKSA INDEKS KESELAMATAN RUMAH SAKIT (${workbook.year}) — ${meta.indonesianTitle.toUpperCase()}`,
     subtitle: `${meta.englishTitle} · Mayapada Hospital Kuningan`,
     metaLines: [
-      `Safety Index : ${st.safetyIndex.toFixed(3)} · Vulnerability Index : ${st.vulnerabilityIndex.toFixed(3)} · Kategori : ${st.category}`,
+      `Indeks Keselamatan : ${st.safetyIndex.toFixed(3)} · Indeks Kerentanan : ${st.vulnerabilityIndex.toFixed(3)} · Kategori : ${st.category}`,
       `Kontribusi Berbobot : Rendah ${st.weightedLow.toFixed(2)}% · Sedang ${st.weightedAverage.toFixed(2)}% · Tinggi ${st.weightedHigh.toFixed(2)}%`,
       `Bobot Vertikal Modul : ${st.verticalWeight}% · Jumlah Item : ${st.totalItems}`,
     ],
@@ -4857,7 +4858,7 @@ export function buildOfficialHsiWorkbookReport(
     preparedBy,
     filenameBase: `hsi-${scope}-mhkn-${workbook.year}`,
     summaryMetrics: [
-      { label: 'Safety Index', value: `${st.safetyIndex.toFixed(3)} (Kat. ${st.category})` },
+      { label: 'Indeks Keselamatan', value: `${st.safetyIndex.toFixed(3)} (Kat. ${st.category})` },
       { label: 'Vulnerability Index', value: st.vulnerabilityIndex.toFixed(3) },
       { label: 'Crude Index', value: st.crudeIndex.toFixed(3) },
       { label: 'Total Item', value: String(st.totalItems) },
@@ -4900,11 +4901,11 @@ export function buildDisasterDrillArchiveReport(
   }
 
   return {
-    title: 'REKAPITULASI & ARSIP SIMULASI WABAH DAN KEDARURATAN BENCANA (DISASTER DRILL) — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI & ARSIP SIMULASI WABAH DAN KEDARURATAN BENCANA (LATIHAN PENANGGULANGAN BENCANA) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Penanganan Kedaruratan Bencana',
-      `Total Laporan Simulasi Terarsip : ${sorted.length} Laporan Disaster Drill`,
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Penanganan Kedaruratan Bencana',
+      `Total Laporan Simulasi Terarsip : ${sorted.length} Laporan Latihan Penanggulangan Bencana`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -4961,7 +4962,7 @@ export function buildSingleDisasterDrillReport(
   }
 
   return {
-    title: `LAPORAN SIMULASI WABAH & KEDARURATAN BENCANA (DISASTER DRILL) — ${record.code}`,
+    title: `LAPORAN SIMULASI WABAH & KEDARURATAN BENCANA (LATIHAN PENANGGULANGAN BENCANA) — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Kategori : ${record.documentRef || 'Simulasi Kedaruratan Bencana'} · Lokasi : ${record.location}`,
@@ -4975,7 +4976,7 @@ export function buildSingleDisasterDrillReport(
     preparedBy,
     filenameBase: `laporan-disaster-drill-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
-    headers: ['NO', 'INDIKATOR EVALUASI DISASTER DRILL', 'HASIL', 'TEMUAN / REKOMENDASI'],
+    headers: ['NO', 'INDIKATOR EVALUASI LATIHAN BENCANA', 'HASIL', 'TEMUAN / REKOMENDASI'],
     rows,
     signatories: [
       { heading: 'Koordinator Simulasi,', name: record.pic, role: 'Tim Tanggap Darurat / HSE' },
@@ -5019,7 +5020,7 @@ export function buildPcraRiskAssessmentArchiveReport(
     title: 'REKAPITULASI ASESMEN RISIKO PRA-KONSTRUKSI (PCRA — 8 PARAMETER) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Konstruksi & Renovasi (PCRA / ICRA)',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Konstruksi & Renovasi (PCRA / ICRA)',
       `Parameter Kajian : Kualitas Udara, PPI, Utilitas, Kebisingan, Getaran, B3, Keselamatan Kebakaran, Prosedur & Layanan Darurat`,
       `Total Kajian PCRA : ${sorted.length} Proyek`,
     ],
@@ -5080,7 +5081,7 @@ export function buildSinglePcraRiskAssessmentReport(
   }
 
   return {
-    title: `IDENTIFIKASI RISIKO PRE CONSTRUCTION RISK ASSESSMENT (PCRA) TAHUN ${year}`,
+    title: `IDENTIFIKASI RISIKO PRA-KONSTRUKSI (PCRA) TAHUN ${year}`,
     subtitle: `${p?.projectName || record.title} (Kontraktor: ${p?.contractorName || '-'} | Pelaksanaan: ${periodText} | ${p?.workType || 'Tipe C'}, Risiko ${p?.patientRiskGroup === 'Sangat Tinggi' ? 'Tertinggi' : p?.patientRiskGroup || record.riskLevel || '-'}, ICRA ${p?.riskClass || record.documentRef || '-'})`,
     metaLines: [
       `Kode Dokumen : ${record.code} · Lokasi : ${record.location}`,
@@ -5097,7 +5098,7 @@ export function buildSinglePcraRiskAssessmentReport(
     summaryMetrics: [],
     headers: [
       'NO',
-      'FORM PEMERIKSAAN',
+      'FORMULIR PEMERIKSAAN',
       'IDENTIFIKASI BAHAYA',
       'KONSEKUENSI / DAMPAK',
       'PENILAIAN RESIKO (D×P=R)',
@@ -5147,15 +5148,15 @@ export function buildPcraEvaluationArchiveReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', '-', '-', 'Belum ada data penilaian checklist PCRA.', '-', '-', '-', '-', '-']);
+    rows.push(['-', '-', '-', '-', 'Belum ada data penilaian daftar periksa PCRA.', '-', '-', '-', '-', '-']);
   }
 
   return {
-    title: 'REKAPITULASI CHECKLIST PENILAIAN RISIKO PCRA — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI DAFTAR PERIKSA PENILAIAN RISIKO PCRA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Penilaian Asesmen PCRA',
-      `Total Penilaian Checklist PCRA : ${sorted.length} Formulir`,
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Penilaian Asesmen PCRA',
+      `Total Penilaian Daftar Periksa PCRA : ${sorted.length} Formulir`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -5171,7 +5172,7 @@ export function buildPcraEvaluationArchiveReport(
       'TANGGAL',
       'PROYEK KONSTRUKSI / RENOVASI',
       'LOKASI',
-      'RINGKASAN CHECKLIST',
+      'RINGKASAN DAFTAR PERIKSA',
       'SKOR & INDEKS RISIKO',
       'KELAS & TINGKAT RISIKO',
       'STATUS',
@@ -5209,7 +5210,7 @@ export function buildSinglePcraEvaluationReport(
   ]);
 
   return {
-    title: `CHECKLIST PENILAIAN RISIKO PCRA — ${record.code}`,
+    title: `Daftar Periksa Penilaian Risiko PCRA — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Proyek : ${record.pcraData?.projectName || record.title} · Ref PCRA : ${record.pcraData?.linkedPcraCode || '-'}`,
@@ -5221,7 +5222,7 @@ export function buildSinglePcraEvaluationReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-penilaian-pcra-${record.code.toLowerCase()}-${record.date}`,
+    filenameBase: `daftar periksa-penilaian-pcra-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
     headers: ['NO', 'PARAMETER', 'KRITERIA PENILAIAN RISIKO PCRA', 'BOBOT', 'JAWABAN', 'CATATAN / MITIGASI'],
     rows,
@@ -5265,7 +5266,7 @@ export function buildPcraFollowUpArchiveReport(
     title: 'REKAPITULASI TINDAK LANJUT & DOKUMENTASI MITIGASI PCRA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Tindak Lanjut PCRA',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Tindak Lanjut PCRA',
       `Total Item Tindak Lanjut Mitigasi : ${sorted.length} Catatan`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -5312,7 +5313,7 @@ export function buildContractorAuditArchiveReport(
       rec.pcraData?.projectName || rec.title,
       rec.location,
       rec.pcraData?.workerCount ? `${rec.pcraData.workerCount} Pekerja` : '-',
-      items.length > 0 ? `${summary.sesuai} S / ${summary.tidakSesuai} TS / ${summary.na} N/A` : '-',
+      items.length > 0 ? `${summary.sesuai} S / ${summary.tidakSesuai} TS / ${summary.na} N/` : '-',
       `${items.length > 0 ? summary.compliancePct : (rec.numericValue ?? 0)}%`,
       rec.pic,
       rec.status,
@@ -5327,7 +5328,7 @@ export function buildContractorAuditArchiveReport(
     title: 'REKAPITULASI AUDIT KEPATUHAN KONTRAKTOR — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Pemantauan Pihak Ketiga / Kontraktor',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Pemantauan Pihak Ketiga / Kontraktor',
       `Total Audit Kepatuhan Kontraktor : ${sorted.length} Laporan`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -5378,14 +5379,14 @@ export function buildSingleContractorAuditReport(
     'TOTAL',
     'SKOR KEPATUHAN KONTRAKTOR',
     record.pcraData?.contractorName || '-',
-    `${summary.sesuai} Sesuai · ${summary.tidakSesuai} Tidak Sesuai · ${summary.na} N/A`,
+    `${summary.sesuai} Sesuai · ${summary.tidakSesuai} Tidak Sesuai · ${summary.na} N/`,
     `${summary.compliancePct}%`,
     `Risiko: ${record.riskLevel || summary.riskLevel}`,
     record.notes || '-',
   ]);
 
   return {
-    title: `CHECKLIST AUDIT KEPATUHAN KONTRAKTOR — ${record.code}`,
+    title: `Daftar Periksa AUDIT KEPATUHAN KONTRAKTOR — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Kontraktor : ${record.pcraData?.contractorName || '-'} (PIC: ${record.pcraData?.contractorPic || '-'}) · Pekerja Aktif : ${record.pcraData?.workerCount ?? '-'} Orang`,
@@ -5397,7 +5398,7 @@ export function buildSingleContractorAuditReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-audit-kontraktor-${record.code.toLowerCase()}-${record.date}`,
+    filenameBase: `daftar periksa-audit-kontraktor-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
     headers: ['NO', 'KATEGORI', 'ITEM AUDIT', 'KRITERIA KEPATUHAN', 'HASIL', 'TEMUAN LAPANGAN', 'RENCANA TINDAK LANJUT'],
     rows,
@@ -5438,10 +5439,10 @@ export function buildConstructionDrillArchiveReport(
   }
 
   return {
-    title: 'ARSIP LAPORAN SIMULASI WABAH & KEDARURATAN BENCANA KONSTRUKSI (DISASTER DRILL) — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'ARSIP LAPORAN SIMULASI WABAH & KEDARURATAN BENCANA KONSTRUKSI (LATIHAN PENANGGULANGAN BENCANA) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Konstruksi & Renovasi',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Konstruksi & Renovasi',
       `Total Laporan Simulasi Konstruksi Terarsip : ${sorted.length} Laporan`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -5650,15 +5651,15 @@ export function buildSpillKitInventoryReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', 'Belum ada data inventaris Spill Kit terdaftar.', '-', '-', '-', '-', '-', '-', '-', '-', '-']);
+    rows.push(['-', '-', 'Belum ada data inventaris Kit Penanganan Tumpahan terdaftar.', '-', '-', '-', '-', '-', '-', '-', '-', '-']);
   }
 
   return {
-    title: 'DAFTAR INVENTARIS SPILL KIT B3 & INFEKSIUS — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'DAFTAR INVENTARIS KIT PENANGANAN TUMPAHAN B3 & INFEKSIUS — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
       `Unit : Lingkungan / HSE · Modul Data Inventaris (Sistem Barcode & Standar 18 Item)`,
-      `Total Titik Spill Kit Terdaftar : ${sorted.length} Lokasi · Formulir Pemeriksaan : ${SPILL_KIT_CARD_DOC_CODE}`,
+      `Total Titik Kit Penanganan Tumpahan Terdaftar : ${sorted.length} Lokasi · Formulir Pemeriksaan : ${SPILL_KIT_CARD_DOC_CODE}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -5669,9 +5670,9 @@ export function buildSpillKitInventoryReport(
     summaryMetrics: [],
     headers: [
       'NO',
-      'KODE BARCODE SPILL KIT',
-      'NAMA / TITIK SPILL KIT',
-      'JENIS SPILL KIT',
+      'KODE BARCODE KIT PENANGANAN TUMPAHAN',
+      'NAMA / TITIK KIT PENANGANAN TUMPAHAN',
+      'JENIS KIT PENANGANAN TUMPAHAN',
       'JUMLAH SET',
       'LOKASI / UNIT',
       'KONDISI SEGEL',
@@ -5708,7 +5709,7 @@ export function buildSpillKitBoxContentsReport(
   ]);
 
   return {
-    title: 'PERALATAN ISI SPILL KIT B3 DAN INFEKSIUS — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'PERALATAN ISI KIT PENANGANAN TUMPAHAN B3 DAN INFEKSIUS — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
       `Kode Barcode : ${barcodeCode} · Nama Kit : ${d?.itemName || record.title}`,
@@ -5722,7 +5723,7 @@ export function buildSpillKitBoxContentsReport(
     preparedBy,
     filenameBase: `isi-spill-kit-18-item-${barcodeCode.toLowerCase()}-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [],
-    headers: ['NO', 'ISI SPILL KIT', 'JUMLAH STANDAR', 'JUMLAH AKTUAL', 'STATUS'],
+    headers: ['NO', 'ISI KIT PENANGANAN TUMPAHAN', 'JUMLAH STANDAR', 'JUMLAH AKTUAL', 'STATUS'],
     rows,
     signatories: [
       { heading: 'Kepala Unit Ruangan,', name: record.pic, role: record.location },
@@ -5783,11 +5784,11 @@ export function buildSpillKitWeeklyCardReport(
   const slug = assetCode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   return {
-    title: `KARTU PEMERIKSAAN PERALATAN / ISI SPILL KIT B3 (${docCode})`,
+    title: `KARTU PEMERIKSAAN PERALATAN / ISI KIT PENANGANAN TUMPAHAN B3 (${docCode})`,
     subtitle: '',
     metaLines: [
       `Unit / Area : ${card.unitArea} · Bulan / Tahun : ${card.monthYear}`,
-      `Kode Barcode : ${assetCode} · Kotak Spill Kit : ${itemName}`,
+      `Kode Barcode : ${assetCode} · Kotak Kit Penanganan Tumpahan : ${itemName}`,
       'Keterangan : Beri tanda ( ✓ ) pada item yang ada atau tidak · Bila ada kekurangan segera hubungi Lingkungan.',
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -5799,7 +5800,7 @@ export function buildSpillKitWeeklyCardReport(
     summaryMetrics: [],
     headers: [
       'NO',
-      'PERALATAN / ISI SPILL KIT B3',
+      'PERALATAN / ISI KIT PENANGANAN TUMPAHAN B3',
       'JUMLAH',
       'MINGGU KE 1 (ADA/TIDAK)',
       'MINGGU KE 2 (ADA/TIDAK)',
@@ -5827,7 +5828,7 @@ export function buildInventoryChecklistArchiveReport(
       String(idx + 1),
       rec.code,
       rec.date,
-      d?.category === 'SPILL_KIT' ? 'Spill Kit' : 'B3',
+      d?.category === 'SPILL_KIT' ? 'Kit Penanganan Tumpahan' : 'B3',
       d?.linkedAssetCode || rec.documentRef || '-',
       d?.linkedItemName || rec.title,
       rec.location,
@@ -5839,26 +5840,26 @@ export function buildInventoryChecklistArchiveReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', '-', '-', '-', 'Belum ada riwayat checklist pemeriksaan.', '-', '-', '-', '-', '-']);
+    rows.push(['-', '-', '-', '-', '-', 'Belum ada riwayat daftar periksa pemeriksaan.', '-', '-', '-', '-', '-']);
   }
 
   return {
-    title: 'REKAPITULASI CHECKLIST PEMERIKSAAN BERKALA B3 & SPILL KIT — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI DAFTAR PERIKSA PEMERIKSAAN BERKALA B3 & KIT PENANGANAN TUMPAHAN — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Lingkungan / HSE · Checklist Pemeriksaan Berkala Inventaris',
-      `Total Pemeriksaan Checklist : ${sorted.length} Laporan`,
+      'Unit : Lingkungan / HSE · Daftar Periksa Pemeriksaan Berkala Inventaris',
+      `Total Pemeriksaan Daftar Periksa : ${sorted.length} Laporan`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `rekap-checklist-inventaris-b3-spillkit-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `rekap-daftar periksa-inventaris-b3-spillkit-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [],
     headers: [
       'NO',
-      'KODE CHECKLIST',
+      'KODE DAFTAR PERIKSA',
       'TANGGAL',
       'KATEGORI',
       'KODE INVENTARIS',
@@ -5892,7 +5893,7 @@ export function buildSingleInventoryChecklistReport(
   }
   const items = d?.checklistItems ?? [];
   const calc = computeInventoryChecklistSummary(items);
-  const catLabel = d?.category === 'SPILL_KIT' ? 'SPILL KIT' : 'B3 (BAHAN BERBAHAYA & BERACUN)';
+  const catLabel = d?.category === 'SPILL_KIT' ? 'KIT PENANGANAN TUMPAHAN' : 'B3 (BAHAN BERBAHAYA & BERACUN)';
 
   const rows: string[][] = items.map((it, idx) => [
     String(idx + 1),
@@ -5915,7 +5916,7 @@ export function buildSingleInventoryChecklistReport(
   ]);
 
   return {
-    title: `CHECKLIST PEMERIKSAAN BERKALA ${catLabel} — ${record.code}`,
+    title: `Daftar Periksa PEMERIKSAAN BERKALA ${catLabel} — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Kode Inventaris : ${d?.linkedAssetCode || record.documentRef || '-'} · Item : ${d?.linkedItemName || record.title}`,
@@ -5927,7 +5928,7 @@ export function buildSingleInventoryChecklistReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-inventaris-${record.code.toLowerCase()}-${record.date}`,
+    filenameBase: `daftar periksa-inventaris-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
     headers: ['NO', 'ASPEK', 'ITEM PEMERIKSAAN', 'KRITERIA STANDAR', 'HASIL', 'TEMUAN', 'RENCANA TINDAK LANJUT'],
     rows,
@@ -5945,7 +5946,7 @@ export function buildInventoryMonitoringReport(
   const monitoringRows = buildInventoryMonitoringRows(records);
   const rows: string[][] = monitoringRows.map((row, idx) => [
     String(idx + 1),
-    row.category === 'SPILL_KIT' ? 'Spill Kit' : 'B3',
+    row.category === 'SPILL_KIT' ? 'Kit Penanganan Tumpahan' : 'B3',
     row.assetCode,
     row.itemName,
     row.location,
@@ -5962,11 +5963,11 @@ export function buildInventoryMonitoringReport(
   }
 
   return {
-    title: 'PEMANTAUAN TERPUSAT KEPATUHAN & TINDAK LANJUT DATA INVENTARIS (B3 & SPILL KIT) — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'PEMANTAUAN TERPUSAT KEPATUHAN & TINDAK LANJUT DATA INVENTARIS (B3 & KIT PENANGANAN TUMPAHAN) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
       'Unit : Lingkungan / HSE · Rekapitulasi Pemantauan Terpusat',
-      `Total Inventaris Dipantau : ${monitoringRows.length} Item (B3 & Spill Kit)`,
+      `Total Inventaris Dipantau : ${monitoringRows.length} Item (B3 & Kit Penanganan Tumpahan)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -5984,7 +5985,7 @@ export function buildInventoryMonitoringReport(
       'KONDISI LABEL / MSDS / SEGEL',
       'CEK TERAKHIR',
       'SKOR',
-      'TEMUAN CHECKLIST',
+      'TEMUAN DAFTAR PERIKSA',
       'TINDAK LANJUT',
       'STATUS PEMANTAUAN',
     ],
@@ -6037,7 +6038,7 @@ export function buildPestComplaintReport(
       '-',
       '-',
       '-',
-      'Belum ada data komplain unit harian Pest Control.',
+      'Belum ada data komplain unit harian Pengendalian Hama.',
       '-',
       '-',
       '-',
@@ -6050,10 +6051,10 @@ export function buildPestComplaintReport(
   }
 
   return {
-    title: 'REKAP KOMPLAIN UNIT HARIAN PEST CONTROL — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAP KOMPLAIN UNIT HARIAN PENGENDALIAN HAMA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Lingkungan / HSE · Modul Pest Control',
+      'Unit : Lingkungan / HSE · Modul Pengendalian Hama',
       `Total Laporan : ${complaints.length} Laporan · Total Akumulasi Kasus : ${totalCases} Kasus`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -6123,7 +6124,7 @@ export function buildPestFindingReport(
       '-',
       '-',
       '-',
-      'Belum ada data temuan petugas Pest Control.',
+      'Belum ada data temuan petugas Pengendalian Hama.',
       '-',
       '-',
       '-',
@@ -6137,10 +6138,10 @@ export function buildPestFindingReport(
   }
 
   return {
-    title: 'LAPORAN TEMUAN PETUGAS & VENDOR PEST CONTROL — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'LAPORAN TEMUAN PETUGAS & VENDOR PENGENDALIAN HAMA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Lingkungan / HSE · Inspeksi Lapangan Pest Control',
+      'Unit : Lingkungan / HSE · Inspeksi Lapangan Pengendalian Hama',
       `Total Laporan Temuan : ${findings.length} Inspeksi · Total Titik Temuan : ${totalSpots} Titik`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -6241,7 +6242,7 @@ export function buildPestMonitoringTrendReport(
   if (rows.length === 0) {
     rows.push([
       '-',
-      'Belum ada data pemantauan Pest Control untuk filter yang dipilih.',
+      'Belum ada data pemantauan Pengendalian Hama untuk filter yang dipilih.',
       '0',
       '0',
       '0',
@@ -6251,7 +6252,7 @@ export function buildPestMonitoringTrendReport(
   }
 
   return {
-    title: 'EVALUASI & REKAPITULASI GRAFIK PEMANTAUAN PEST CONTROL — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'EVALUASI & REKAPITULASI GRAFIK PEMANTAUAN PENGENDALIAN HAMA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
       'Unit : Lingkungan / HSE · Integrasi Komplain Unit & Temuan Petugas',
@@ -6317,7 +6318,7 @@ export function buildPestRcaArchiveReport(
       '-',
       '-',
       '-',
-      'Belum ada dokumen Analisis RCA Pest Control.',
+      'Belum ada dokumen Analisis RCA Pengendalian Hama.',
       '-',
       '-',
       '-',
@@ -6329,10 +6330,10 @@ export function buildPestRcaArchiveReport(
   }
 
   return {
-    title: 'REKAPITULASI ANALISIS RCA (ROOT CAUSE ANALYSIS) PEST CONTROL — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'REKAPITULASI ANALISIS RCA (ROOT CAUSE ANALYSIS) PENGENDALIAN HAMA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Lingkungan / HSE · Tindak Lanjut Area Hotspot Pest Control',
+      'Unit : Lingkungan / HSE · Tindak Lanjut Area Hotspot Pengendalian Hama',
       `Total Dokumen RCA : ${rcas.length} Dokumen`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -6401,11 +6402,11 @@ export function buildSinglePestRcaReport(
 
   const whys = pd?.whyChain ?? [];
   whys.forEach((w, idx) => {
-    rows.push(['D. ANALISIS 5-WHY', `Penelusuran #${idx + 1}`, w]);
+    rows.push(['D. ANALISIS 5-MENGAPA', `Penelusuran #${idx + 1}`, w]);
   });
 
   rows.push([
-    'D. ANALISIS 5-WHY',
+    'D. ANALISIS 5-MENGAPA',
     'Kesimpulan Akar Masalah Utama',
     pd?.rootCauseConclusion || record.rcaSummary || '-',
   ]);
@@ -6430,7 +6431,7 @@ export function buildSinglePestRcaReport(
   ]);
 
   return {
-    title: `FORMULIR ANALISIS RCA (ROOT CAUSE ANALYSIS) PEST CONTROL — ${record.code}`,
+    title: `FORMULIR ANALISIS RCA (Analisis Akar Masalah) Pengendalian Hama — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Unit Prioritas : ${pd?.targetUnit || record.location} · Periode : ${pd?.evaluationPeriod || '-'}`,
@@ -6610,7 +6611,7 @@ export function buildCleanWaterRoReport(
     subtitle: '',
     metaLines: [
       'Unit : Lingkungan / HSE & Engineering · Pemantauan Air Bersih & RO',
-      `Total Pemakaian Air Bersih : ${summary.totalCleanWaterUsageM3} m³ · Total Permeate RO : ${summary.totalRoPermeateM3} m³ (Rerata Recovery: ${summary.avgRoRecoveryPct}%)`,
+      `Total Pemakaian Air Bersih : ${summary.totalCleanWaterUsageM3} m³ · Total Permeate RO : ${summary.totalRoPermeateM3} m³ (Rerata Pemulihan: ${summary.avgRoRecoveryPct}%)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -6816,7 +6817,7 @@ export function buildSingleWaterLabReport(
     ],
     [
       'Dokumen LHU Terlampir',
-      record.attachment?.fileName || 'Belum dilampirkan file LHU',
+      record.attachment?.fileName || 'Belum dilampirkan berkas LHU',
       'Parameter Teruji',
       `${labSum.measuredCount} parameter`,
       labSum.exceededCount > 0 ? `${labSum.exceededCount} Melebihi Baku Mutu` : 'Memenuhi Semua Baku Mutu',
@@ -6857,7 +6858,7 @@ export function buildSingleWaterLabReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `evaluasi-uji-lab-air-${codeSlug}-${record.date}`,
+    filenameBase: `evaluasi-uji-lab-udara-${codeSlug}-${record.date}`,
     summaryMetrics: [],
     headers: ['PARAMETER / BAGIAN', 'NILAI / SATUAN', 'STANDAR BAKU MUTU / BIDANG', 'HASIL UJI / KETERANGAN', 'STATUS EVALUASI'],
     rows,
@@ -7085,7 +7086,7 @@ export function buildSingleWorkEnvRealizationReport(
     ['B. INDIKATOR PERBANDINGAN KESESUAIAN', '', '', ''],
     ['Rencana vs Realisasi Titik', `${realizedPts} dari ${plannedPts} Titik (${pct}%)`, 'Ketepatan Waktu Jadwal', timeliness.label],
     ['Evaluasi Kepatuhan NAB', wd?.nabStatus ?? 'Memenuhi NAB', 'Status Pelaksanaan', record.status],
-    ['Parameter yang Diukur', (wd?.parameters ?? []).join(', ') || '-', 'Dokumen Laporan Terlampir', record.attachment?.fileName || 'Belum dilampirkan file'],
+    ['Parameter yang Diukur', (wd?.parameters ?? []).join(', ') || '-', 'Dokumen Laporan Terlampir', record.attachment?.fileName || 'Belum dilampirkan berkas'],
     ['C. RINGKASAN HASIL & REKOMENDASI', '', '', ''],
     ['Ringkasan Hasil Uji', wd?.measuredSummary || record.notes || '-', 'Rekomendasi / Tindak Lanjut', wd?.recommendation || '-'],
     ['PIC / Evaluator', record.pic, 'Verifikasi', record.verifiedBy ? `${record.verifiedBy} (${record.verificationNote || 'Terverifikasi'})` : 'Belum Diverifikasi'],
@@ -7156,7 +7157,7 @@ export function buildWorkEnvErgonomicsReport(
     title: 'REKAPITULASI PENGUKURAN & EVALUASI ERGONOMI KERJA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Lingkungan / HSE · Penilaian Postur Kerja (REBA, RULA, ROSA, NIOSH Lifting & Checklist RS)',
+      'Unit : Lingkungan / HSE · Penilaian Postur Kerja (REBA, RULA, ROSA, NIOSH Lifting & Daftar Periksa Ergonomi RS)',
       `Total Evaluasi : ${summary.totalAssessments} Penilaian · Staf Dievaluasi : ${summary.totalEvaluatedWorkers} Orang · Risiko Rendah / Sesuai : ${summary.lowRiskCount}/${summary.totalAssessments} (${summary.compliancePct}%)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -7305,7 +7306,7 @@ export function buildLimbahB3MonitoringReport(
       'REKAPITULASI PEMANTAUAN PENGELOLAAN LIMBAH B3 — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Lingkungan (TPS Limbah B3)',
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Lingkungan (TPS Limbah B3)',
       `Total Timbulan : ${totalGen.toFixed(1)} Kg · Tersimpan di TPS : ${totalStored.toFixed(1)} Kg · Terangkut Pihak Ketiga : ${totalTransported.toFixed(1)} Kg`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -7366,23 +7367,23 @@ export function buildLimbahB3ChecklistReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', '-', 'Belum ada data Checklist Pengelolaan Limbah B3.', '-', '-', '-', '-', '-']);
+    rows.push(['-', '-', '-', 'Belum ada data Daftar Periksa Pengelolaan Limbah B3.', '-', '-', '-', '-', '-']);
   }
 
   return {
     title:
-      'REKAPITULASI CHECKLIST PENGELOLAAN LIMBAH B3 — MAYAPADA HOSPITAL KUNINGAN',
+      'REKAPITULASI DAFTAR PERIKSA PENGELOLAAN LIMBAH B3 — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Lingkungan',
-      `Total Inspeksi Checklist Limbah B3 : ${checklistRecords.length} Laporan`,
+      'Unit : Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) · Lingkungan',
+      `Total Inspeksi Daftar Periksa Limbah B3 : ${checklistRecords.length} Laporan`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `rekap-checklist-limbah-b3-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `rekap-daftar periksa-limbah-b3-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [],
     headers: [
       'NO',
@@ -7426,19 +7427,19 @@ export function buildSingleLimbahB3ChecklistReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', 'Belum ada rincian indikator checklist.', '-', record.notes || '-']);
+    rows.push(['-', '-', 'Belum ada rincian indikator daftar periksa.', '-', record.notes || '-']);
   } else {
     rows.push([
       'TOTAL',
       'RINGKASAN',
-      `Kepatuhan Checklist Pengelolaan Limbah B3 — ${d.inspectionArea || record.location}`,
+      `Kepatuhan Daftar Periksa Pengelolaan Limbah B3 — ${d.inspectionArea || record.location}`,
       `${comp.passed}/${comp.total} (${comp.percent}%)`,
       d.followUpAction?.trim() || record.notes?.trim() || `Status: ${record.status}`,
     ]);
   }
 
   return {
-    title: `LEMBAR CHECKLIST PENGELOLAAN LIMBAH B3 — ${record.code}`,
+    title: `LEMBAR DAFTAR PERIKSA PENGELOLAAN LIMBAH B3 — ${record.code}`,
     subtitle: '',
     metaLines: [
       `Lokasi / Unit Inspeksi : ${d.inspectionArea || record.location}`,
@@ -7450,12 +7451,12 @@ export function buildSingleLimbahB3ChecklistReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `checklist-limbah-b3-${record.code.toLowerCase()}-${record.date}`,
+    filenameBase: `daftar periksa-limbah-b3-${record.code.toLowerCase()}-${record.date}`,
     summaryMetrics: [],
     headers: [
       'NO',
       'KELOMPOK PEMERIKSAAN',
-      'INDIKATOR CHECKLIST PENGELOLAAN LIMBAH B3',
+      'INDIKATOR DAFTAR PERIKSA PENGELOLAAN LIMBAH B3',
       'HASIL',
       'KETERANGAN / TEMUAN & TINDAK LANJUT',
     ],
@@ -7492,7 +7493,7 @@ export function buildEnvReportSklSummaryReport(
       d.receiptNumber || r.documentRef || '-',
       d.submittedDate || '-',
       d.dueDate || r.dueDate || '-',
-      `${r.status} (${rem.reminderState})`,
+      `${r.status} (${displayStatusLabel(rem.reminderState)})`,
       r.attachment ? r.attachment.fileName : 'Belum diunggah',
       d.complianceNotes?.trim() || r.notes?.trim() || '-',
     ];
@@ -7504,7 +7505,7 @@ export function buildEnvReportSklSummaryReport(
     rows.push([
       'TOTAL',
       `${summary.total} Dokumen`,
-      `Submit: ${summary.submittedCount}`,
+      `Kirim: ${summary.submittedCount}`,
       `Terlampir: ${summary.withAttachmentCount}`,
       `Tanda Terima: ${summary.withReceiptCount}`,
       `Kepatuhan: ${summary.compliancePct}%`,
@@ -7522,7 +7523,7 @@ export function buildEnvReportSklSummaryReport(
     metaLines: [
       'Unit Kerja : HSE / Lingkungan — Mayapada Hospital Kuningan',
       'Platform Pelaporan : Sistem / Dokumen SKL (Surat Kelayakan Lingkungan)',
-      `Total Arsip : ${summary.total} Dokumen · Sudah di-Submit : ${summary.submittedCount} (${summary.compliancePct}%) · Lampiran Bukti : ${summary.withAttachmentCount}`,
+      `Total Arsip : ${summary.total} Dokumen · sudah terkirim : ${summary.submittedCount} (${summary.compliancePct}%) · Lampiran Bukti : ${summary.withAttachmentCount}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -7538,7 +7539,7 @@ export function buildEnvReportSklSummaryReport(
       'JENIS DOKUMEN SKL',
       'INSTANSI TUJUAN',
       'NO. TANDA TERIMA / REG',
-      'TGL SUBMIT',
+      'TGL KIRIM',
       'BATAS WAKTU',
       'STATUS & PENGINGAT',
       'BERKAS BUKTI',
@@ -7573,7 +7574,7 @@ export function buildEnvReportSimpelSummaryReport(
       d.receiptNumber || r.documentRef || '-',
       d.submittedDate || '-',
       d.dueDate || r.dueDate || '-',
-      `${r.status} (${rem.reminderState})`,
+      `${r.status} (${displayStatusLabel(rem.reminderState)})`,
       r.attachment ? r.attachment.fileName : 'Belum diunggah',
       d.complianceNotes?.trim() || r.notes?.trim() || '-',
     ];
@@ -7587,7 +7588,7 @@ export function buildEnvReportSimpelSummaryReport(
       `${summary.total} Pelaporan`,
       `Terbit TTE: ${summary.submittedCount}`,
       `Lampiran TTE: ${summary.withAttachmentCount}`,
-      `No. TTE Tercatat: ${summary.withReceiptCount}`,
+      `Tidak TTE Tercatat: ${summary.withReceiptCount}`,
       `Kepatuhan: ${summary.compliancePct}%`,
       '-',
       `Tenggat Aktif: ${summary.overdueCount + summary.upcomingCount}`,
@@ -7619,7 +7620,7 @@ export function buildEnvReportSimpelSummaryReport(
       'JENIS LAPORAN SIMPEL',
       'INSTANSI TUJUAN',
       'NO. TTE (TANDA TERIMA ELEKTRONIK)',
-      'TGL SUBMIT',
+      'TGL KIRIM',
       'BATAS WAKTU',
       'STATUS & PENGINGAT',
       'BERKAS TTE',
@@ -7653,12 +7654,12 @@ export function buildSingleEnvReportDetail(
       d.receiptNumber || record.documentRef || 'Belum dicatat',
     ],
     ['7', 'ID Akun / Referensi Portal', d.portalAccountRef || '-'],
-    ['8', 'Tanggal Submit Aktual', d.submittedDate || 'Belum di-submit'],
-    ['9', 'Batas Waktu Pelaporan (Due Date)', d.dueDate || record.dueDate || '-'],
+    ['8', 'Tanggal Kirim Aktual', d.submittedDate || 'Belum terkirim'],
+    ['9', 'Batas Waktu Pelaporan (Tenggat)', d.dueDate || record.dueDate || '-'],
     [
       '10',
       'Status Pelaporan & Pengingat',
-      `${record.status} — ${rem.reminderState} (${d.reminderEnabled ? `Pengingat H-${d.reminderDaysBefore ?? 21} Aktif` : 'Pengingat Nonaktif'})`,
+      `${record.status} — ${displayStatusLabel(rem.reminderState)} (${d.reminderEnabled ? `Pengingat H-${d.reminderDaysBefore ?? 21} Aktif` : 'Pengingat Nonaktif'})`,
     ],
     ['11', 'PIC Pelaporan & Unit', `${record.pic} (${record.assigneeUnit})`],
     [
@@ -7686,7 +7687,7 @@ export function buildSingleEnvReportDetail(
     metaLines: [
       `Periode : ${d.reportingPeriod} · Instansi : ${d.agencyName}`,
       `${isSimpel ? 'No. TTE' : 'No. Tanda Terima'} : ${d.receiptNumber || record.documentRef || '-'} · Batas Waktu : ${d.dueDate || record.dueDate || '-'}`,
-      `PIC : ${record.pic} · Status : ${record.status} (${rem.reminderState})`,
+      `PIC : ${record.pic} · Status : ${record.status} (${displayStatusLabel(rem.reminderState)})`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -7747,10 +7748,10 @@ export function buildKotakK3InspectionCardReport(
     .find((entry) => entry && (entry.signatureDataUrl || entry.inspectorName));
 
   return {
-    title: `KARTU PEMERIKSAAN EMERGENCY BOX — ${unit.nomor}`,
+    title: `KARTU PEMERIKSAAN Kotak Darurat — ${unit.nomor}`,
     subtitle: `${KOTAK_K3_CHECKLIST_DOC_CODE} · Tahun ${year}`,
     metaLines: [
-      `Nomor : ${unit.nomor} · Kode QR : ${barcode} · No. Dokumen : ${KOTAK_K3_CHECKLIST_DOC_CODE}`,
+      `Nomor : ${unit.nomor} · Kode QR : ${barcode} · Tidak Dokumen : ${KOTAK_K3_CHECKLIST_DOC_CODE}`,
       `Lokasi : ${unit.lantai} — ${unit.posisi} · PIC : ${unit.pic || 'Dedi Handoko'} · Tahun : ${year}`,
       `Keterangan Tanda Cek : B = Baik · R = Rusak · T/A = Tidak Ada`,
       `Notes : ${KOTAK_K3_CHECKLIST_NOTES.map((n, i) => `${i + 1}. ${n}`).join(' ')}`,
@@ -7775,7 +7776,7 @@ export function buildKotakK3InspectionCardReport(
       {
         heading: 'Diperiksa Oleh,',
         name: latestSigned?.inspectorName || preparedBy || 'Petugas Inspeksi HSE',
-        role: 'Petugas Pemeriksa Kotak Emergency',
+        role: 'Petugas Pemeriksa Kotak Darurat',
         signatureDataUrl: latestSigned?.signatureDataUrl,
       },
       {
@@ -7832,12 +7833,12 @@ export function buildKotakP3kInspectionCardReport(
     .find((entry) => entry && (entry.signatureDataUrl || entry.pemeriksaName));
 
   return {
-    title: `CEKLIS PEMERIKSAAN KOTAK P3K TYPE A — ${unit.nomor}`,
+    title: `DAFTAR PERIKSA KOTAK P3K Tipe A — ${unit.nomor}`,
     subtitle: `${KOTAK_P3K_DOC_SUBTITLE} · Tahun ${year}`,
     metaLines: [
-      `Nomor Unit : ${unit.nomor} · Kode QR : ${barcode} · Jenis : Kotak P3K Type A`,
+      `Nomor Unit : ${unit.nomor} · Kode QR : ${barcode} · Jenis : Kotak P3K Tipe A`,
       `Lokasi : ${unit.lokasi} · Lantai : ${unit.lantai} · Ruangan : ${unit.unitRuangan}`,
-      `PIC : ${unit.pic} · Standar : 19 Item Resmi Kotak P3K Type A`,
+      `PIC : ${unit.pic} · Standar : 19 Item Resmi Kotak P3K Tipe A`,
       `Tata Cara : ${KOTAK_P3K_TATA_CARA.join(' | ')}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -7845,7 +7846,7 @@ export function buildKotakP3kInspectionCardReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `ceklis-kotak-p3k-${unit.nomor.toLowerCase()}-${year}`,
+    filenameBase: `daftar periksa-kotak-p3k-${unit.nomor.toLowerCase()}-${year}`,
     summaryMetrics: [
       { label: 'Kode QR P3K', value: barcode },
       { label: 'Lokasi', value: `${unit.lokasi} (${unit.lantai})` },
@@ -7854,7 +7855,7 @@ export function buildKotakP3kInspectionCardReport(
         value: `${KOTAK_P3K_MONTHS.filter((m) => Boolean(inspections[m])).length} / 12 Bulan`,
       },
     ],
-    headers: ['NO', 'ISI KOTAK P3K (TYPE A)', 'STD', ...KOTAK_P3K_MONTHS],
+    headers: ['NO', 'ISI KOTAK P3K (TIPE A)', 'STD', ...KOTAK_P3K_MONTHS],
     rows,
     signatories: [
       {
@@ -7984,7 +7985,7 @@ export function buildKotakP3kInventoryReport(
     filenameBase: `inventaris-kotak-p3k-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
       { label: 'Total Kotak P3K', value: `${units.length} unit` },
-      { label: 'Standar Isi', value: `${KOTAK_P3K_TYPE_A_ITEMS.length} item Tipe A` },
+      { label: 'Standar Isi', value: `${KOTAK_P3K_TYPE_A_ITEMS.length} item Tipe` },
     ],
     headers: ['NO', 'NOMOR BOX', 'KODE QR', 'UNIT / RUANGAN', 'LANTAI', 'LOKASI DETAIL', 'TIPE', 'PIC', 'STATUS CEKLIS'],
     rows,
@@ -8017,10 +8018,10 @@ export function buildEyeWashInventoryReport(
   });
 
   return {
-    title: 'DATA INVENTARIS EYE WASH & BODY WASHER — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'DATA INVENTARIS PENCUCI MATA & PANCURAN BADAN — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: `Formulir Standar ${EYE_WASH_DOC_CODE} · Pemeriksaan Mingguan`,
     metaLines: [
-      `Total Unit Terdaftar : ${units.length} unit (${ewCount} Eye Wash · ${bwCount} Body Washer)`,
+      `Total Unit Terdaftar : ${units.length} unit (${ewCount} Pencuci Mata · ${bwCount} Pancuran Badan)`,
       `Periode Tahun : ${units[0]?.year || new Date().getFullYear()}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
@@ -8153,7 +8154,7 @@ export function buildOfficialFsraWorkbookReport(
   }
 
   return {
-    title: `FIRE SAFETY RISK ASSESSMENT (FSRA) MHKN ${workbook.year} — RINGKASAN DASHBOARD`,
+    title: `Penilaian Risiko Keselamatan Kebakaran (FSRA) MHKN ${workbook.year} — RINGKASAN Dasbor`,
     subtitle: 'Rekapitulasi Hasil Penilaian per Kategori (A–L) & Status Keseluruhan',
     metaLines,
     generatedAt,

@@ -97,11 +97,11 @@ const MAX_FINDING_PHOTO_DIM = 1200;
 function readFindingPhotoAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+    reader.onerror = () => reject(new Error('Gagal membaca berkas gambar.'));
     reader.onload = () => {
       const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
       if (!rawDataUrl.startsWith('data:image/')) {
-        reject(new Error('Format dokumentasi harus berupa file gambar (JPG, PNG, WEBP).'));
+        reject(new Error('Format dokumentasi harus berupa berkas gambar (JPG, PNG, WEBP).'));
         return;
       }
       const img = new Image();
@@ -468,7 +468,7 @@ export const TenantAuditSection = forwardRef<
     const itemId = activePhotoItemIdRef.current;
     if (!file || !itemId) return;
     if (!file.type.startsWith('image/')) {
-      setFormError('Dokumentasi temuan harus berupa file gambar (JPG, PNG, atau WEBP).');
+      setFormError('Dokumentasi temuan harus berupa berkas gambar (JPG, PNG, atau WEBP).');
       return;
     }
     if (file.size > MAX_FINDING_PHOTO_BYTES) {
@@ -515,7 +515,7 @@ export const TenantAuditSection = forwardRef<
   const handleAttachmentUpload = (file?: File) => {
     if (!file) return;
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setFormError('Ukuran file lampiran maksimal 5 MB.');
+      setFormError('Ukuran berkas lampiran maksimal 5 MB.');
       return;
     }
     const reader = new FileReader();
@@ -666,7 +666,7 @@ export const TenantAuditSection = forwardRef<
             }`}
           >
             <FileDown className="w-3.5 h-3.5" />
-            <span>Export Rekap</span>
+            <span>Ekspor Rekap</span>
           </button>
           <button
             type="button"
@@ -818,8 +818,8 @@ export const TenantAuditSection = forwardRef<
                       <button
                         type="button"
                         onClick={() => openEditTenantModal(tenant)}
-                        aria-label={`Edit tenant ${tenant.name}`}
-                        title="Edit tenant"
+                        aria-label={`Ubah tenant ${tenant.name}`}
+                        title="Ubah tenant"
                         className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-[#0054A6] dark:text-slate-400 dark:hover:text-sky-300 inline-flex items-center justify-center cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" />
@@ -921,7 +921,7 @@ export const TenantAuditSection = forwardRef<
                         onClick={() =>
                           onOpenPrintReport(buildTenantAuditDetailReport(st.latestRecord!, user.name))
                         }
-                        title={`Export ceklist audit terbaru ${tenant.name}`}
+                        title={`Ekspor ceklist audit terbaru ${tenant.name}`}
                         className={`h-7 px-2 rounded-md text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer ${
                           isDark
                             ? 'border-emerald-700/70 text-emerald-300 hover:bg-emerald-950/50'
@@ -929,7 +929,7 @@ export const TenantAuditSection = forwardRef<
                         }`}
                       >
                         <FileDown className="w-3 h-3" />
-                        <span>Export</span>
+                        <span>Ekspor</span>
                       </button>
                     )}
                   </div>
@@ -1005,7 +1005,7 @@ export const TenantAuditSection = forwardRef<
                 <th className="py-3 px-3">Periode</th>
                 <th className="py-3 px-3">Nama Tenant &amp; Lokasi</th>
                 <th className="py-3 px-3">PIC Tenant</th>
-                <th className="py-3 px-3">Supervisi Week 1–4</th>
+                <th className="py-3 px-3">Supervisi Minggu 1–4</th>
                 <th className="py-3 px-3">Kepatuhan</th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
@@ -1131,7 +1131,7 @@ export const TenantAuditSection = forwardRef<
                             onClick={() =>
                               onOpenPrintReport(buildTenantAuditDetailReport(rec, user.name))
                             }
-                            aria-label={`Export ceklist audit tenant ${ta.namaTenant || rec.code}`}
+                            aria-label={`Ekspor daftar periksa audit tenant ${ta.namaTenant || rec.code}`}
                             className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
                               isDark
                                 ? 'border-emerald-700/70 text-emerald-300 hover:bg-emerald-950/50'
@@ -1139,7 +1139,7 @@ export const TenantAuditSection = forwardRef<
                             }`}
                           >
                             <FileDown className="w-3.5 h-3.5" />
-                            <span>Export Ceklist</span>
+                            <span>Ekspor Ceklist</span>
                           </button>
                         </div>
                       </td>
@@ -1676,7 +1676,7 @@ export const TenantAuditSection = forwardRef<
                                               <button
                                                 type="button"
                                                 onClick={() => toggleWeekMark(tpl.id, wk.key, 'NA')}
-                                                title="Tidak Tersedia / Not Available"
+                                                title="Tidak Tersedia"
                                                 className={`h-6 px-1.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
                                                   val === 'NA'
                                                     ? 'bg-slate-600 text-white border-slate-600 dark:bg-slate-500 dark:border-slate-500'
@@ -1764,7 +1764,7 @@ export const TenantAuditSection = forwardRef<
                                             }`}
                                           >
                                             <Camera className="w-3 h-3 shrink-0" />
-                                            <span>Upload Foto</span>
+                                            <span>Unggah Foto</span>
                                           </button>
                                         )}
                                       </td>
@@ -2041,7 +2041,7 @@ export const TenantAuditSection = forwardRef<
                   className="h-8 px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <FileDown className="w-3.5 h-3.5" />
-                  <span>Export Ceklist Tenant</span>
+                  <span>Ekspor Ceklist Tenant</span>
                 </button>
                 <button
                   type="button"
@@ -2593,7 +2593,7 @@ export const TenantAuditSection = forwardRef<
           className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label={editingTenant ? 'Edit Data Tenant' : 'Tambah Tenant Baru'}
+          aria-label={editingTenant ? 'Ubah Data Tenant' : 'Tambah Tenant Baru'}
         >
           <div className={`rounded-2xl border w-full max-w-lg shadow-2xl my-auto overflow-hidden ${cardSurface}`}>
             <div
@@ -2606,7 +2606,7 @@ export const TenantAuditSection = forwardRef<
                   Daftar Tenant · Mayapada Hospital Kuningan
                 </p>
                 <h3 className="font-display font-bold text-base sm:text-lg">
-                  {editingTenant ? `Edit Tenant: ${editingTenant.name}` : 'Tambah Tenant Baru'}
+                  {editingTenant ? `Ubah Tenant: ${editingTenant.name}` : 'Tambah Tenant Baru'}
                 </h3>
               </div>
               <button

@@ -274,7 +274,7 @@ if (
   !FIRE_DRILL_FILES_DIR.startsWith(DATA_DIR + path.sep) ||
   !ARCHIVE_FILES_DIR.startsWith(DATA_DIR + path.sep)
 ) {
-  throw new Error('Invalid persistence file path');
+  throw new Error('Jalur Berkas Penyimpanan Permanen Tidak Valid');
 }
 
 interface StoredAccount extends SessionUser {
@@ -317,7 +317,7 @@ function atomicWriteJson(targetPath: string, data: unknown): void {
   const baseName = path.basename(targetPath);
   const tempFile = path.resolve(DATA_DIR, `${baseName}.${crypto.randomBytes(4).toString('hex')}.tmp`);
   if (!tempFile.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid temp store path');
+    throw new Error('Jalur Penyimpanan Sementara Tidak Valid');
   }
   fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf-8');
   fs.renameSync(tempFile, targetPath);
@@ -940,7 +940,7 @@ function ensurePrimaryAdminAccount(): StoredAccount {
       name: 'Fabian',
       email: 'fabianalagnarmuhammad@gmail.com',
       role: 'ADMIN',
-      department: 'Unit Health Safety Environment (HSE) Mayapada Hospital Kuningan (MHKN)',
+      department: 'Unit Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) Mayapada Hospital Kuningan (MHKN)',
       employeeCode: 'MHKN-HSE-001',
       avatarUrl: DEFAULT_ADMIN_AVATAR,
       active: true,
@@ -1537,7 +1537,7 @@ async function startServer() {
         payload = await fetchOpenMeteoKuninganWeather(nowMs).catch(() => null);
       }
       if (!payload) {
-        throw new Error('All weather providers unavailable');
+        throw new Error('Semua Penyedia Cuaca Tidak Tersedia');
       }
       weatherCache = { fetchedAt: nowMs, payload };
       res.setHeader('Cache-Control', 'no-store');
@@ -1562,7 +1562,7 @@ async function startServer() {
     const email = cleanText(req.body?.email, 120).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const employeeCode = cleanText(req.body?.employeeCode, 40) || 'MHKN-HSE-001';
-    const department = cleanText(req.body?.department, 140) || 'Unit Health Safety Environment (HSE) Mayapada Hospital Kuningan (MHKN)';
+    const department = cleanText(req.body?.department, 140) || 'Unit Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE) Mayapada Hospital Kuningan (MHKN)';
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       res.status(400).json({ error: 'Masukkan alamat email yang valid untuk akun Admin.' });
@@ -1798,7 +1798,7 @@ async function startServer() {
 
     if (typeof req.body?.newPassword === 'string' && req.body.newPassword.length > 0) {
       if (req.body.newPassword.length < 6) {
-        res.status(400).json({ error: 'Reset kata sandi minimal 6 karakter.' });
+        res.status(400).json({ error: 'Atur ulang kata sandi minimal 6 karakter.' });
         return;
       }
       target.passwordHash = hashPassword(req.body.newPassword);
@@ -2200,7 +2200,7 @@ async function startServer() {
       const obj = typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : {};
       return {
         id: cleanText(obj.id, 24) || `chk-${idx + 1}`,
-        label: cleanText(obj.label, 240) || `Item checklist ${idx + 1}`,
+        label: cleanText(obj.label, 240) || `Item daftar periksa ${idx + 1}`,
         checked: Boolean(obj.checked),
       };
     });
@@ -3181,7 +3181,7 @@ async function startServer() {
         contents,
         config: {
           systemInstruction:
-            'Anda adalah Spesialis Senior HSE & K3 Rumah Sakit (K3RS) Mayapada Hospital Kuningan yang berpengalaman menyusun laporan investigasi insiden berbasis metode PDCA sesuai regulasi K3RS (Permenkes No. 66 Tahun 2016), PPI, dan QRM. Jawab selalu dalam format JSON valid sesuai skema dalam Bahasa Indonesia yang formal, objektif, dan aplikatif.',
+            'Anda adalah Spesialis Senior HSE & K3 Rumah Sakit (K3RS) Mayapada Hospital Kuningan yang berpengalaman menyusun laporan investigasi insiden berbasis metode PDCA sesuai regulasi K3RS (Permenkes Tidak 66 Tahun 2016), PPI, dan QRM. Jawab selalu dalam format JSON valid sesuai skema dalam Bahasa Indonesia yang formal, objektif, dan aplikatif.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -3307,7 +3307,7 @@ async function startServer() {
         ansRaw === 'Ya' || ansRaw === 'Tidak' || ansRaw === 'NA' ? ansRaw : undefined;
       return {
         id: cleanText(obj.id, 24) || `chk-${idx + 1}`,
-        label: cleanText(obj.label, 240) || `Checklist ${idx + 1}`,
+        label: cleanText(obj.label, 240) || `Daftar Periksa ${idx + 1}`,
         checked: Boolean(obj.checked),
         ...(answer ? { answer } : {}),
         ...(locationArea ? { locationArea } : {}),
@@ -3376,7 +3376,7 @@ async function startServer() {
           const daftarHadir = rawAtt
             ? {
                 docCode: cleanText(rawAtt.docCode, 40) || 'FRM/MHG/HCT/021-00',
-                topik: cleanText(rawAtt.topik, 120) || 'Facility Tour',
+                topik: cleanText(rawAtt.topik, 120) || 'Ronde Fasilitas',
                 deptUnit: cleanText(rawAtt.deptUnit, 80) || 'FMSGA',
                 pembicara: cleanText(rawAtt.pembicara, 100),
                 tanggal: cleanText(rawAtt.tanggal, 20) || date,
@@ -4789,10 +4789,10 @@ async function startServer() {
     const platformLabel = envData.platform === 'SIMPEL' ? 'SIMPEL KLHK' : 'SKL';
     const deltaText =
       rem.reminderState === 'Sudah di-Submit'
-        ? `Status sudah di-submit${envData.receiptNumber ? ` (No. ${envData.receiptNumber})` : ''}.`
+        ? `Status sudah terkirim${envData.receiptNumber ? ` (No. ${envData.receiptNumber})` : ''}.`
         : rem.daysDelta < 0
           ? `Terlambat ${Math.abs(rem.daysDelta)} hari dari batas waktu ${rem.dueDate}.`
-          : `Batas submit ${rem.dueDate} (${rem.daysDelta} hari lagi).`;
+          : `Batas kirim ${rem.dueDate} (${rem.daysDelta} hari lagi).`;
 
     const notification: RealtimeNotification = {
       id: `notif-env-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
@@ -5223,12 +5223,12 @@ async function startServer() {
     const nomor = cleanText(req.body?.nomor, 40).toUpperCase();
     const lokasi = cleanText(req.body?.lokasi, 140).toUpperCase();
     if (!nomor || !lokasi) {
-      res.status(400).json({ error: 'Nomor Hydrant dan Lokasi wajib diisi.' });
+      res.status(400).json({ error: 'Nomor Hidran dan Lokasi wajib diisi.' });
       return;
     }
     const list = (hseStore.hydrantUnits ??= []);
     if (list.some((u) => u.nomor.toLowerCase() === nomor.toLowerCase())) {
-      res.status(409).json({ error: `Nomor Hydrant ${nomor} sudah terdaftar.` });
+      res.status(409).json({ error: `Nomor Hidran ${nomor} sudah terdaftar.` });
       return;
     }
 
@@ -5254,7 +5254,7 @@ async function startServer() {
 
     list.push(unit);
     saveStore(hseStore);
-    broadcastEvent('hydrant:created', { unit });
+    broadcastEvent('hidran:created', { unit });
     res.status(201).json({ unit });
   });
 
@@ -5262,7 +5262,7 @@ async function startServer() {
     const list = (hseStore.hydrantUnits ??= []);
     const unit = list.find((u) => u.id === req.params.id);
     if (!unit) {
-      res.status(404).json({ error: 'Unit Hydrant tidak ditemukan.' });
+      res.status(404).json({ error: 'Unit Hidran tidak ditemukan.' });
       return;
     }
     if (req.body?.nomor !== undefined) {
@@ -5286,7 +5286,7 @@ async function startServer() {
     unit.updatedAt = new Date().toISOString();
 
     saveStore(hseStore);
-    broadcastEvent('hydrant:updated', { unit });
+    broadcastEvent('hidran:updated', { unit });
     res.json({ unit });
   });
 
@@ -5294,7 +5294,7 @@ async function startServer() {
     const list = (hseStore.hydrantUnits ??= []);
     const unit = list.find((u) => u.id === req.params.id);
     if (!unit) {
-      res.status(404).json({ error: 'Unit Hydrant tidak ditemukan.' });
+      res.status(404).json({ error: 'Unit Hidran tidak ditemukan.' });
       return;
     }
 
@@ -5358,7 +5358,7 @@ async function startServer() {
     unit.updatedAt = nowIso;
 
     saveStore(hseStore);
-    broadcastEvent('hydrant:updated', { unit });
+    broadcastEvent('hidran:updated', { unit });
     res.json({ unit });
   });
 
@@ -5366,19 +5366,19 @@ async function startServer() {
     const list = (hseStore.hydrantUnits ??= []);
     const idx = list.findIndex((u) => u.id === req.params.id);
     if (idx === -1) {
-      res.status(404).json({ error: 'Unit Hydrant tidak ditemukan.' });
+      res.status(404).json({ error: 'Unit Hidran tidak ditemukan.' });
       return;
     }
     const [removed] = list.splice(idx, 1);
     saveStore(hseStore);
-    broadcastEvent('hydrant:deleted', { id: removed.id });
+    broadcastEvent('hidran:deleted', { id: removed.id });
     res.json({ ok: true, id: removed.id });
   });
 
   app.post('/api/hydrant/import', requireAuth, (req: AuthedRequest, res: Response) => {
     const rows = Array.isArray(req.body?.units) ? req.body.units : [];
     if (rows.length === 0) {
-      res.status(400).json({ error: 'Tidak ada baris Hydrant valid untuk diimpor.' });
+      res.status(400).json({ error: 'Tidak ada baris Hidran valid untuk diimpor.' });
       return;
     }
     const list = (hseStore.hydrantUnits ??= []);
@@ -5417,12 +5417,12 @@ async function startServer() {
     }
 
     if (imported.length === 0) {
-      res.status(400).json({ error: 'Semua nomor Hydrant sudah ada atau kolom Excel belum sesuai format inventaris Hydrant.' });
+      res.status(400).json({ error: 'Semua nomor Hidran sudah ada atau kolom Excel belum sesuai format inventaris Hidran.' });
       return;
     }
 
     saveStore(hseStore);
-    broadcastEvent('hydrant:imported', { units: imported });
+    broadcastEvent('hidran:imported', { units: imported });
     res.status(201).json({ importedCount: imported.length, units: imported });
   });
 
@@ -5807,7 +5807,7 @@ async function startServer() {
       id: `p3k-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
       no: nextNo,
       nomor,
-      tipeKotak: 'TYPE A',
+      tipeKotak: 'Tipe A',
       lantai: cleanText(req.body?.lantai, 40).toUpperCase() || 'LANTAI 1',
       lokasi,
       unitRuangan: cleanText(req.body?.unitRuangan, 100) || lokasi,
@@ -5976,7 +5976,7 @@ async function startServer() {
     const list = (hseStore.eyeWashUnits ??= []);
     const unit = list.find((u) => u.id === req.params.id);
     if (!unit) {
-      res.status(404).json({ error: 'Unit Eye Wash / Body Washer tidak ditemukan.' });
+      res.status(404).json({ error: 'Unit Pencuci Mata / Pancuran Badan tidak ditemukan.' });
       return;
     }
     if (req.body?.nomor !== undefined) {
@@ -6008,7 +6008,7 @@ async function startServer() {
     const list = (hseStore.eyeWashUnits ??= []);
     const unit = list.find((u) => u.id === req.params.id);
     if (!unit) {
-      res.status(404).json({ error: 'Unit Eye Wash / Body Washer tidak ditemukan.' });
+      res.status(404).json({ error: 'Unit Pencuci Mata / Pancuran Badan tidak ditemukan.' });
       return;
     }
 
@@ -6087,7 +6087,7 @@ async function startServer() {
     const list = (hseStore.eyeWashUnits ??= []);
     const idx = list.findIndex((u) => u.id === req.params.id);
     if (idx === -1) {
-      res.status(404).json({ error: 'Unit Eye Wash / Body Washer tidak ditemukan.' });
+      res.status(404).json({ error: 'Unit Pencuci Mata / Pancuran Badan tidak ditemukan.' });
       return;
     }
     const [removed] = list.splice(idx, 1);
@@ -6222,7 +6222,7 @@ async function startServer() {
     if ((FIRE_DRILL_SCENARIOS as readonly string[]).includes(val)) {
       return val as FireDrillScenario;
     }
-    return 'Simulasi Code Red';
+    return 'Simulasi Kode Merah';
   }
 
   function normalizeFireDrillStatus(raw: unknown): FireDrillStatus {
@@ -6252,7 +6252,7 @@ async function startServer() {
     const base64Raw = typeof obj.base64Data === 'string' ? obj.base64Data.trim() : '';
 
     if (!fileName || !mimeType || !base64Raw) {
-      return { error: 'Data file dokumen laporan Fire Drill tidak lengkap.' };
+      return { error: 'Data berkas dokumen Laporan Latihan Penanggulangan Kebakaran tidak lengkap.' };
     }
 
     const ext = FIRE_DRILL_ALLOWED_MIMES[mimeType];
@@ -6265,7 +6265,7 @@ async function startServer() {
 
     const cleanedB64 = base64Raw.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
     if (!/^[A-Za-z0-9+/=]+$/.test(cleanedB64)) {
-      return { error: 'Encoding dokumen tidak valid.' };
+      return { error: 'Pengodean dokumen tidak valid.' };
     }
 
     const buf = Buffer.from(cleanedB64, 'base64');
@@ -6281,7 +6281,7 @@ async function startServer() {
     const storedFileName = `${safePrefix}-${crypto.randomBytes(4).toString('hex')}${ext}`;
     const targetPath = resolveFireDrillFilePath(storedFileName);
     if (!targetPath) {
-      return { error: 'Gagal menyimpan file dokumen.' };
+      return { error: 'Gagal menyimpan berkas dokumen.' };
     }
 
     fs.writeFileSync(targetPath, buf);
@@ -6355,10 +6355,10 @@ async function startServer() {
       lokasi,
       skenario: normalizeFireDrillScenario(req.body?.skenario),
       jumlahPeserta,
-      unitPeserta: cleanText(req.body?.unitPeserta, 240) || 'Tim Code Red & Staf Unit Terkait',
+      unitPeserta: cleanText(req.body?.unitPeserta, 240) || 'Tim Kode Merah & Staf Unit Terkait',
       waktuEvakuasi: cleanText(req.body?.waktuEvakuasi, 60) || undefined,
       koordinator: cleanText(req.body?.koordinator, 100) || req.user?.name || 'Dedi Handoko',
-      ringkasan: ringkasan || 'Kegiatan simulasi fire drill terlaksana sesuai skenario.',
+      ringkasan: ringkasan || 'Kegiatan simulasi latihan penanggulangan kebakaran terlaksana sesuai skenario.',
       evaluasi: cleanText(req.body?.evaluasi, 1500) || undefined,
       rekomendasi: cleanText(req.body?.rekomendasi, 1500) || undefined,
       status: normalizeFireDrillStatus(req.body?.status),
@@ -6380,7 +6380,7 @@ async function startServer() {
     const list = (hseStore.fireDrillReports ??= []);
     const report = list.find((r) => r.id === req.params.id);
     if (!report) {
-      res.status(404).json({ error: 'Dokumen laporan kegiatan Fire Drill tidak ditemukan.' });
+      res.status(404).json({ error: 'Dokumen laporan kegiatan Latihan Penanggulangan Kebakaran tidak ditemukan.' });
       return;
     }
 
@@ -6470,13 +6470,13 @@ async function startServer() {
     const list = hseStore.fireDrillReports ?? [];
     const report = list.find((r) => r.id === req.params.id);
     if (!report || !report.document) {
-      res.status(404).json({ error: 'File dokumen Fire Drill tidak ditemukan.' });
+      res.status(404).json({ error: 'Berkas dokumen Latihan Penanggulangan Kebakaran tidak ditemukan.' });
       return;
     }
 
     const filePath = resolveFireDrillFilePath(report.document.storedFileName);
     if (!filePath || !fs.existsSync(filePath)) {
-      res.status(404).json({ error: 'File dokumen tidak tersedia di penyimpanan server.' });
+      res.status(404).json({ error: 'Berkas dokumen tidak tersedia di penyimpanan server.' });
       return;
     }
 
@@ -6498,7 +6498,7 @@ async function startServer() {
       const list = (hseStore.fireDrillReports ??= []);
       const idx = list.findIndex((r) => r.id === req.params.id);
       if (idx === -1) {
-        res.status(404).json({ error: 'Dokumen laporan Fire Drill tidak ditemukan.' });
+        res.status(404).json({ error: 'Dokumen laporan Latihan Penanggulangan Kebakaran tidak ditemukan.' });
         return;
       }
       const [removed] = list.splice(idx, 1);
@@ -6570,7 +6570,7 @@ async function startServer() {
     error?: string;
   } {
     if (!upload || typeof upload !== 'object') {
-      return { error: 'File dokumen wajib dipilih.' };
+      return { error: 'Berkas dokumen wajib dipilih.' };
     }
     const obj = upload as Record<string, unknown>;
     const fileName = cleanText(obj.fileName, 180);
@@ -6578,7 +6578,7 @@ async function startServer() {
     const base64Raw = typeof obj.base64Data === 'string' ? obj.base64Data.trim() : '';
 
     if (!fileName || !base64Raw) {
-      return { error: 'Data file dokumen tidak lengkap.' };
+      return { error: 'Data berkas dokumen tidak lengkap.' };
     }
 
     // Fallback MIME resolution by extension only for known safe office/text types when browser reports empty or octet-stream
@@ -6612,12 +6612,12 @@ async function startServer() {
 
     const cleanedB64 = base64Raw.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
     if (!/^[A-Za-z0-9+/=]+$/.test(cleanedB64)) {
-      return { error: 'Encoding file dokumen tidak valid.' };
+      return { error: 'Pengodean berkas dokumen tidak valid.' };
     }
 
     const buf = Buffer.from(cleanedB64, 'base64');
     if (buf.length === 0 || buf.length > ARCHIVE_MAX_FILE_BYTES) {
-      return { error: 'Ukuran file maksimal 10 MB.' };
+      return { error: 'Ukuran berkas maksimal 10 MB.' };
     }
 
     if (!fs.existsSync(ARCHIVE_FILES_DIR)) {
@@ -6628,7 +6628,7 @@ async function startServer() {
     const storedFileName = `${safePrefix}-${crypto.randomBytes(4).toString('hex')}${ext}`;
     const targetPath = resolveArchiveFilePath(storedFileName);
     if (!targetPath) {
-      return { error: 'Gagal menyimpan file dokumen.' };
+      return { error: 'Gagal menyimpan berkas dokumen.' };
     }
 
     fs.writeFileSync(targetPath, buf);
@@ -6814,7 +6814,7 @@ async function startServer() {
     const docId = `adoc-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
     const saved = saveUploadedArchiveFile(docId, req.body?.file);
     if (saved.error || !saved.meta) {
-      res.status(400).json({ error: saved.error || 'Gagal mengunggah file dokumen.' });
+      res.status(400).json({ error: saved.error || 'Gagal mengunggah berkas dokumen.' });
       return;
     }
 
@@ -6906,7 +6906,7 @@ async function startServer() {
 
     const filePath = resolveArchiveFilePath(doc.storedFileName);
     if (!filePath || !fs.existsSync(filePath)) {
-      res.status(404).json({ error: 'File dokumen tidak tersedia di penyimpanan server.' });
+      res.status(404).json({ error: 'Berkas dokumen tidak tersedia di penyimpanan server.' });
       return;
     }
 
@@ -7469,7 +7469,7 @@ async function startServer() {
   app.post('/api/domestic-waste/import', requireAuth, (req: AuthedRequest, res: Response) => {
     const rows = Array.isArray(req.body?.entries) ? req.body.entries : [];
     if (rows.length === 0) {
-      res.status(400).json({ error: 'Tidak ada baris valid untuk diimpor dari file Excel sampah domestik.' });
+      res.status(400).json({ error: 'Tidak ada baris valid untuk diimpor dari berkas Excel sampah domestik.' });
       return;
     }
 
@@ -7537,7 +7537,7 @@ async function startServer() {
     }
 
     if (imported.length === 0) {
-      res.status(400).json({ error: 'Kolom file Excel belum sesuai format Log Book Sampah Domestik TPS.' });
+      res.status(400).json({ error: 'Kolom berkas Excel belum sesuai format Buku Catatan Sampah Domestik TPS.' });
       return;
     }
 

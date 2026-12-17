@@ -262,17 +262,17 @@ export const FSRA_GUIDANCE_NOTES: { ref: string; title: string; points: string[]
     ref: 'Catatan 9',
     title: 'Pengujian Peralatan Listrik Portabel (PAT)',
     points: [
-      'Ini merupakan rekomendasi bahwa peralatan diuji dengan PAT (portable appliance test)/travo isolasi dan ditandai dalam kondisi baik (biasanya label dengan tanda centang dan tulisan hijau).',
+      'Ini merupakan rekomendasi bahwa peralatan diuji dengan PAT (portable appliance tes)/travo isolasi dan ditandai dalam kondisi baik (biasanya label dengan tanda centang dan tulisan hijau).',
     ],
   },
   {
     ref: 'Catatan 14 - 18',
-    title: 'Pencatatan Temuan & Logbook',
-    points: ['Semua temuan dicatat dalam logbook.'],
+    title: 'Pencatatan Temuan & Buku Catatan',
+    points: ['Semua temuan dicatat dalam buku catatan.'],
   },
   {
     ref: 'Catatan 30',
-    title: 'Tangga Darurat Outdoor',
+    title: 'Tangga Darurat Luar Ruangan',
     points: [
       'Tangga outdoor mungkin diperlukan untuk bangunan tertentu. Jika bangunan memiliki 5 lantai atau lebih, memiliki sertifikat atau arahan dari pemerintah atau otoritas setempat di tempat Anda.',
     ],
@@ -386,7 +386,7 @@ const OFFICIAL_2026_ITEMS_RAW: Omit<FsraChecklistItem, 'id'>[] = [
     no: 10,
     category: 'B',
     pic: 'FMSGA',
-    question: 'Apakah penggunaan adaptor dan kabel ekstensi dijaga agar tetap dalam level minimum?',
+    question: 'Apakah penggunaan adaptor dan kabel ekstensi dijaga agar tetap dalam tingkat minimum?',
     rating: 'baik',
     supportingNote: 'Sudah sesuai dengan standar SNI',
   },
@@ -397,7 +397,7 @@ const OFFICIAL_2026_ITEMS_RAW: Omit<FsraChecklistItem, 'id'>[] = [
     category: 'C',
     pic: 'FMSGA',
     question:
-      'Apakah ada faktor risiko pengapian/sumber api yang harus diperhitungkan? Jika ya, tandai sebagai checklist kurang baik.',
+      'Apakah ada faktor risiko pengapian/sumber api yang harus diperhitungkan? Jika ya, tandai sebagai daftar periksa kurang baik.',
     rating: 'baik',
     supportingNote: '',
   },
@@ -461,7 +461,7 @@ const OFFICIAL_2026_ITEMS_RAW: Omit<FsraChecklistItem, 'id'>[] = [
     pic: 'K3L',
     question: 'Apakah prosedur kebakaran / prosedur evakuasi yang tertulis telah tersedia dan apakah sesuai serta memadai?',
     rating: 'baik',
-    supportingNote: 'Sudah ada dibuat SPO Code Red dan Code Purple (Evakuasi)',
+    supportingNote: 'Sudah ada dibuat SPO Kode Merah dan Code Purple (Evakuasi)',
   },
 
   // F. Pintu Darurat (19-27, K3L)
@@ -611,7 +611,7 @@ const OFFICIAL_2026_ITEMS_RAW: Omit<FsraChecklistItem, 'id'>[] = [
     category: 'H',
     pic: 'FMSGA',
     question:
-      'Apakah terdapat faktor lain mengenai cara menyelamatkan diri yang harus diperhitungkan? Jika ya, checklist kurang baik.',
+      'Apakah terdapat faktor lain mengenai cara menyelamatkan diri yang harus diperhitungkan? Jika ya, daftar periksa kurang baik.',
     rating: 'baik',
     supportingNote:
       'Terdapat faktor lain untuk area kritikal lantai 6 saat melakukan evakuasi terkait dengan kondisi pasien imobilisasi dan proses evakuasi satu pasien dengan 6 orang perawat',
@@ -651,7 +651,7 @@ const OFFICIAL_2026_ITEMS_RAW: Omit<FsraChecklistItem, 'id'>[] = [
     question:
       'Apakah semua tanda dan informasi dalam kondisi baik, tidak terhalang, dapat dibaca, dan terpasang dengan baik? (lihat catatan 39)',
     rating: 'baik',
-    supportingNote: 'Semua sudah diberikan penanda/rambu fire exit sign, APAR, Hydrant',
+    supportingNote: 'Semua sudah diberikan penanda/rambu fire exit sign, APAR, Hidran',
   },
 
   // J. Pencahayaan (40-44, FMSGA)
@@ -869,7 +869,7 @@ export function createOfficialFsra2026Workbook(): FsraYearWorkbook {
         {
           roleLabel: 'Direview oleh,',
           name: 'Ns. Dwi Novrita Maulidia, S.Kep., SKM',
-          title: 'Quality Risk Management Dept Head',
+          title: 'Manajemen Risiko Mutu Dept Kepala',
         },
         {
           roleLabel: 'Disetujui Oleh,',

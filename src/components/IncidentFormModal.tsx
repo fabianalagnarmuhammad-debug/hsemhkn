@@ -284,7 +284,7 @@ export function IncidentFormModal({
             : occurredIso,
           description: finalB3.kronologis.trim(),
           immediateAction:
-            finalB3.penangananKejadian.trim() || 'Penanganan tumpahan B3 menggunakan spill kit & APD.',
+            finalB3.penangananKejadian.trim() || 'Penanganan tumpahan B3 menggunakan kit penanganan tumpahan & APD.',
           affectedPerson: finalB3.mengenaiSeseorang === 'Ya' ? finalB3.namaPelapor.trim() : '',
           b3FormData: finalB3,
           sourceChannel: window.innerWidth < 768 ? 'Mobile Lapangan' : 'Web Portal',
@@ -297,7 +297,7 @@ export function IncidentFormModal({
             },
             {
               id: 'b3-2',
-              label: 'Penanganan kejadian (Spill Kit & APD lengkap) terdokumentasi',
+              label: 'Penanganan kejadian (Kit Penanganan Tumpahan & APD lengkap) terdokumentasi',
               checked: Boolean(finalB3.penangananKejadian.trim()),
             },
             {
@@ -857,7 +857,7 @@ export function IncidentFormModal({
                         rows={3}
                         value={b3Form.penangananKejadian}
                         onChange={(e) => updateB3Field('penangananKejadian', e.target.value)}
-                        placeholder="Contoh: Penanganan kejadian pembersihan menggunakan Spill Kit dan APD lengkap..."
+                        placeholder="Contoh: Penanganan kejadian pembersihan menggunakan Kit Penanganan Tumpahan dan APD lengkap..."
                         className={textareaClass}
                       />
                     </div>
@@ -1514,7 +1514,7 @@ export function IncidentFormModal({
                               }
                               placeholder={
                                 incidentType === 'tertusuk_jarum'
-                                  ? 'Contoh: Menyuntik / memasang infus / recapping jarum / membuang spuit ke safety box...'
+                                  ? 'Contoh: Menyuntik / memasang infus / menutup kembali jarum / membuang spuit ke Kotak Pengaman Benda Tajam...'
                                   : 'Tuliskan jenis pekerjaan saat kecelakaan terjadi...'
                               }
                               className={textareaClass}
@@ -2069,7 +2069,7 @@ export function IncidentFormModal({
                 >
                   <option value="Kecelakaan Kerja (KAK)">Kecelakaan Kerja (KAK)</option>
                   <option value="Penyakit Akibat Kerja (PAK)">Penyakit Akibat Kerja (PAK)</option>
-                  <option value="Near Miss">Near Miss</option>
+                  <option value="Near Miss">Nyaris Celaka</option>
                   <option value="Kondisi Tidak Aman">Kondisi Tidak Aman</option>
                 </select>
               </div>

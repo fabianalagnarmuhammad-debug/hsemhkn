@@ -411,7 +411,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
               })),
               findings: activeWorkbook.findings.map((f, idx) => ({
                 ...f,
-                id: `fsra-finding-${targetYear}-${idx + 1}`,
+                id: `fsra-temuan-${targetYear}-${idx + 1}`,
               })),
               updatedAt: new Date().toISOString(),
             }
@@ -598,7 +598,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   title="Pulihkan data resmi MHKN 2026"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset 2026</span>
+                  <span>Atur Ulang 2026</span>
                 </button>
               )}
 
@@ -608,7 +608,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                 className="h-9 px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Export Laporan FSRA</span>
+                <span>Ekspor Laporan FSRA</span>
               </button>
             </div>
           </div>
@@ -704,7 +704,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
               },
               {
                 id: 'bagian1' as FsraSubTab,
-                label: `Checklist Bagian 1 (${summary.total} Item)`,
+                label: `Daftar Periksa Bagian 1 (${summary.total} Item)`,
                 icon: ClipboardCheck,
               },
               {
@@ -1024,7 +1024,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Cetak Ringkasan Dashboard</span>
+                  <span>Cetak Ringkasan Dasbor</span>
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -1325,7 +1325,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                                     <button
                                       type="button"
                                       onClick={() => handleOpenEditItem(item)}
-                                      title="Edit pertanyaan item"
+                                      title="Ubah pertanyaan item"
                                       className="p-1.5 rounded-lg text-slate-500 hover:text-[#0054A6] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                                     >
                                       <Edit3 className="w-3.5 h-3.5" />
@@ -1477,7 +1477,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                                 type="button"
                                 onClick={() => handleOpenEditFinding(finding)}
                                 className="p-1.5 rounded-lg text-slate-500 hover:text-[#0054A6] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                                title="Edit temuan"
+                                title="Ubah temuan"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -1710,7 +1710,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
             >
               <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                  {itemDraft.id ? 'Edit Item Penilaian FSRA' : 'Tambah Item Penilaian FSRA Baru'}
+                  {itemDraft.id ? 'Ubah Item Penilaian FSRA' : 'Tambah Item Penilaian FSRA Baru'}
                 </h4>
                 <button
                   type="button"
@@ -1833,7 +1833,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
             >
               <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                  {findingDraft.id ? 'Edit Temuan Penting (Bagian 2)' : 'Tambah Temuan Penting (Bagian 2)'}
+                  {findingDraft.id ? 'Ubah Temuan Penting (Bagian 2)' : 'Tambah Temuan Penting (Bagian 2)'}
                 </h4>
                 <button
                   type="button"

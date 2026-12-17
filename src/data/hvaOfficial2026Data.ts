@@ -130,14 +130,14 @@ export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
   fms5: {
     id: 'fms5',
     code: 'FMS 5',
-    shortName: 'Safety',
+    shortName: 'Keselamatan',
     indonesianTitle: 'FMS 5 (Keselamatan)',
-    englishTitle: 'FMS 5 - Safety',
+    englishTitle: 'FMS 5 - Keselamatan',
     sheetSubtitle: 'PENILAIAN KERENTANAN TERKAIT KESELAMATAN (SAFETY)',
     chartColor: '#F59E0B',
     badgeColor: '#EA580C',
     probabilitySource:
-      'Terjadinya peristiwa incident dan near miss di RS, sumber data dari data incident report.',
+      'Terjadinya peristiwa insiden dan nyaris celaka di RS, sumber data dari data Laporan Insiden.',
     preparedness0: [
       'Hirarki pengendalian bahaya K3 minimal 4 sudah dilakukan:',
       'Eliminasi: menghilangkan sumber bahaya.',
@@ -179,7 +179,7 @@ export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
     chartColor: '#9333EA',
     badgeColor: '#00A651',
     probabilitySource:
-      'Terjadinya peristiwa di area RS, sumber data dari data incident report, laporan security, laporan kejadian code black dan code grey.',
+      'Terjadinya peristiwa di area RS, sumber data dari data Laporan Insiden, laporan keamanan, laporan kejadian Kode Hitam dan Kode Abu-abu.',
     preparedness0: [
       'SPO penanganan kejadian;',
       'Sudah dilakukan sosialisasi dan pelatihan ke unit kerja terkait;',
@@ -211,17 +211,17 @@ export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
   fms7: {
     id: 'fms7',
     code: 'FMS 7',
-    shortName: 'Hazardous Materials & Waste',
+    shortName: 'Bahan Berbahaya & Limbah',
     indonesianTitle: 'FMS 7 (Bahan Berbahaya)',
-    englishTitle: 'FMS 7 - Hazardous Materials & Waste',
+    englishTitle: 'FMS 7 - Bahan Berbahaya & Limbah',
     sheetSubtitle: 'PENILAIAN KERENTANAN KARENA BAHAN BERBAHAYA',
     chartColor: '#10B981',
     badgeColor: '#0284C7',
     probabilitySource:
-      'Terjadinya peristiwa di area RS, sumber data dari data incident report, data kejadian tumpahan/paparan, data penggunaan spill kit.',
+      'Terjadinya peristiwa di area RS, sumber data dari data Laporan Insiden, data kejadian tumpahan/paparan, data penggunaan Kit Penanganan Tumpahan.',
     preparedness0: [
       'SPO penanganan kejadian;',
-      'Ketersediaan peralatan penanganan peristiwa: spill kit, eyewash, safety shower, kotak P3K dll dan pemeriksaan rutin;',
+      'Ketersediaan peralatan penanganan peristiwa: Kit Penanganan Tumpahan, eyewash, pancuran keselamatan, kotak P3K dll dan pemeriksaan rutin;',
       'Pemenuhan administrasi seperti pelatihan, tanda bahaya, rambu, poster, label, perijinan dll;',
       'Alat Pelindung Diri atau alat proteksi alat dan ruangan.',
     ],
@@ -251,19 +251,19 @@ export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
   fms8: {
     id: 'fms8',
     code: 'FMS 8',
-    shortName: 'Fire Safety',
+    shortName: 'Keselamatan Kebakaran',
     indonesianTitle: 'FMS 8 (Kebakaran)',
-    englishTitle: 'FMS 8 - Fire Safety',
+    englishTitle: 'FMS 8 - Keselamatan Kebakaran',
     sheetSubtitle: 'PENILAIAN KERENTANAN KARENA KEBAKARAN',
     chartColor: '#2563EB',
     badgeColor: '#DC2626',
     probabilitySource:
-      'Terjadinya peristiwa di area RS, sumber data dari data incident report, laporan kejadian code red.',
+      'Terjadinya peristiwa di area RS, sumber data dari data Laporan Insiden, laporan kejadian Kode Merah.',
     preparedness0: [
       'SPO penanganan kejadian;',
       'Proteksi kebakaran aktif dan pasif area tersebut serta perijinan;',
       'Sosialisasi dan simulasi penanganan kejadian;',
-      'Maintenance dan pemeriksaan rutin.',
+      'Perawatan dan pemeriksaan rutin.',
     ],
     preparedness1: 'Sudah dilakukan 3 penanganan bahaya',
     preparedness2: 'Sudah dilakukan 2 penanganan bahaya',
@@ -290,9 +290,9 @@ export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
   fms9: {
     id: 'fms9',
     code: 'FMS 9',
-    shortName: 'Medical Equipment',
+    shortName: 'Peralatan Medis',
     indonesianTitle: 'FMS 9 (Peralatan Medis)',
-    englishTitle: 'FMS 9 - Medical Equipment',
+    englishTitle: 'FMS 9 - Peralatan Medis',
     sheetSubtitle: 'PENILAIAN KERENTANAN KARENA PERALATAN MEDIS',
     chartColor: '#6366F1',
     badgeColor: '#CA8A04',
@@ -408,10 +408,10 @@ export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
     chartColor: '#0EA5E9',
     badgeColor: '#F97316',
     probabilitySource:
-      'Terjadinya peristiwa di area RS, sumber data dari data form PCRA dan ICRA.',
+      'Terjadinya peristiwa di area RS, sumber data dari data formulir PCRA dan ICRA.',
     preparedness0: [
       'Prosedur mekanisme pengisian PCRA dan monitoring PCRA;',
-      'Safety induction terhadap kontraktor;',
+      'Induksi keselamatan terhadap kontraktor;',
       'Prosedur mekanisme komunikasi darurat oleh kontraktor;',
       'Alat pelindung diri tenaga kerja dan peralatan proteksi terhadap bahaya.',
     ],
@@ -445,7 +445,7 @@ export const OFFICIAL_HVA_2026_SIGNATORIES: HvaSignatory[] = [
   {
     roleLabel: 'DiReview Oleh',
     name: 'Ns. Dwi Novrita Maulidia, S.Kep., SKM',
-    title: 'Kadept Quality Risk Management',
+    title: 'Kadept Manajemen Risiko Mutu',
   },
   {
     roleLabel: 'Disetujui Oleh',
@@ -489,7 +489,7 @@ export function createOfficialHva2026Workbook(year = 2026): HvaYearWorkbook {
         row('f5-01', 'Barang/benda besar terjatuh dari ketinggian', 1, 3, 2, 2, 0, 0, 0),
         row('f5-02', 'Gangguan hewan pengerat dan hama', 3, 0, 1, 0, 0, 0, 0),
         row('f5-03', 'Gondola jatuh', 2, 3, 3, 3, 0, 0, 0),
-        row('f5-04', 'Insiden Kecelakaan lalu lintas Driver Ambulance, home care & delivery', 1, 3, 1, 1, 0, 0, 0),
+        row('f5-04', 'Insiden Kecelakaan lalu lintas Driver ambulans, beranda perawatan & delivery', 1, 3, 1, 1, 0, 0, 0),
         row('f5-05', 'Jatuh karena bekerja diketinggian', 2, 3, 2, 2, 0, 0, 0),
         row('f5-06', 'Keracunan makanan dari dapur RS', 2, 2, 1, 1, 0, 0, 0),
         row('f5-07', 'Kerusakan/ malfungsi eskalator', 0, 0, 0, 0, 0, 0, 0),

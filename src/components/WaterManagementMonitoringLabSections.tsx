@@ -91,7 +91,7 @@ function readLabAttachment(
       uploadedAt: new Date().toISOString(),
     });
   };
-  reader.onerror = () => onError('Gagal membaca file hasil uji laboratorium.');
+  reader.onerror = () => onError('Gagal membaca berkas hasil uji laboratorium.');
   reader.readAsDataURL(file);
 }
 
@@ -1656,7 +1656,7 @@ export const WaterLabMeasurementSection = forwardRef<
                   >
                     <Upload className="w-5 h-5 text-[#0054A6] dark:text-sky-400" />
                     <span className="text-[11px] font-medium truncate max-w-full">
-                      {attachment ? attachment.fileName : 'Pilih file LHU (maks. 5 MB)'}
+                      {attachment ? attachment.fileName : 'Pilih berkas LHU (maks. 5 MB)'}
                     </span>
                     <input
                       type="file"

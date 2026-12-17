@@ -58,8 +58,8 @@ export function TopBar({
   onSearchSelectIncident,
   onSearchSelectRecord,
 }: TopBarProps) {
-  let sectionLabel = 'Dashboard';
-  let mobileSectionLabel = 'Dashboard';
+  let sectionLabel = 'Dasbor';
+  let mobileSectionLabel = 'Dasbor';
   let parentLabel = '';
 
   if (activeView.kind === 'module') {
@@ -184,7 +184,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenNotifications}
-          aria-label={`Buka pusat notifikasi real-time (${unreadNotifications} belum dibaca)`}
+          aria-label={`Buka pusat notifikasi waktu nyata (${unreadNotifications} belum dibaca)`}
           className="hidden sm:flex relative min-h-[40px] px-3 rounded-[12px] neu-btn text-slate-800 dark:text-slate-100 items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Bell className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
@@ -195,10 +195,10 @@ export function TopBar({
             </span>
           )}
           <span
-            title={wsConnected ? 'Koneksi real-time aktif' : 'Menghubungkan ulang...'}
+            title={wsConnected ? 'Koneksi waktu nyata aktif' : 'Menghubungkan ulang...'}
             className="sr-only"
           >
-            {wsConnected ? 'Real-time tersambung' : 'Menghubungkan'}
+            {wsConnected ? 'Waktu Nyata tersambung' : 'Menghubungkan'}
           </span>
         </button>
 
@@ -206,12 +206,12 @@ export function TopBar({
           type="button"
           data-specular="true"
           onClick={onOpenAparScanner}
-          title="Scan Barcode Checklist untuk membuka Kartu Pemeriksaan"
-          aria-label="Scan Checklist"
+          title="Scan Barcode Daftar Periksa untuk membuka Kartu Pemeriksaan"
+          aria-label="Scan Daftar Periksa"
           className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-[12px] neu-btn-emerald text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Barcode className="w-4 h-4 shrink-0" />
-          <span className="hidden md:inline">Scan Checklist</span>
+          <span className="hidden md:inline">Scan Daftar Periksa</span>
         </button>
 
         <button

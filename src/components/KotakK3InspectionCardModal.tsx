@@ -235,11 +235,11 @@ export function KotakK3InspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
-      setNotice(`Kartu pemeriksaan Kotak Emergency ${unit.nomor} (${selectedMonth}) berhasil tersimpan.`);
+      setNotice(`Kartu pemeriksaan Kotak Darurat ${unit.nomor} (${selectedMonth}) berhasil tersimpan.`);
       setSavedFlash(true);
       pushAppToast({
         tone: 'success',
-        title: `Ceklis Kotak Emergency ${unit.nomor} tersimpan`,
+        title: `Daftar Periksa Kotak Darurat ${unit.nomor} tersimpan`,
         message: `Pemeriksaan bulan ${selectedMonth} (${unit.lantai} · ${unit.posisi}) telah diperbarui.`,
       });
       window.setTimeout(() => setSavedFlash(false), 1800);
@@ -308,7 +308,7 @@ export function KotakK3InspectionCardModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Kartu Pemeriksaan Emergency Box"
+            aria-label="Tutup Kartu Pemeriksaan Kotak Darurat"
             className={
               inlineMode
                 ? 'min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer'
@@ -316,7 +316,7 @@ export function KotakK3InspectionCardModal({
             }
           >
             <X className="w-4 h-4" />
-            {inlineMode && <span>Tutup Ceklis</span>}
+            {inlineMode && <span>Tutup Daftar Periksa</span>}
           </button>
         </div>
       </div>
@@ -346,7 +346,7 @@ export function KotakK3InspectionCardModal({
               }`}
             >
               <Package className="w-3.5 h-3.5" />
-              <span>Daftar Isi Standar Emergency Box (9 Item)</span>
+              <span>Daftar Isi Standar Kotak Darurat (9 Item)</span>
             </button>
           </div>
 
@@ -635,7 +635,7 @@ export function KotakK3InspectionCardModal({
                 <ChecklistWizardStepHeader
                   step={wizardStep}
                   onSelectStep={setWizardStep}
-                  stepLabels={['Item Ceklis', 'Tanggal & Catatan', 'Paraf & Simpan']}
+                  stepLabels={['Item Daftar Periksa', 'Tanggal & Catatan', 'Paraf & Simpan']}
                 />
 
                 {wizardStep === 1 && (
@@ -738,7 +738,7 @@ export function KotakK3InspectionCardModal({
                     </div>
 
                     <div className="text-[11px] text-slate-600 dark:text-slate-400 space-y-0.5 rounded-lg bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 p-3">
-                      <p className="font-semibold text-slate-700 dark:text-slate-200">Notes:</p>
+                      <p className="font-semibold text-slate-700 dark:text-slate-200">Catatan:</p>
                       {KOTAK_K3_CHECKLIST_NOTES.map((n, i) => (
                         <p key={i}>
                           {i + 1}. {n}
@@ -809,7 +809,7 @@ export function KotakK3InspectionCardModal({
       className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={`Kartu Pemeriksaan Emergency Box ${unit.nomor}`}
+      aria-label={`Kartu Pemeriksaan Kotak Darurat ${unit.nomor}`}
     >
       {cardContent}
     </div>

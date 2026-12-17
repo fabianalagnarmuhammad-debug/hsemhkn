@@ -230,7 +230,7 @@ async function renderK3EmblemAsset(sizePx = 42): Promise<ResolvedImageAsset | nu
         typeof reader.result === 'string'
           ? resolve(reader.result)
           : reject(new Error('Invalid K3 logo PNG'));
-      reader.onerror = () => reject(new Error('Failed reading K3 logo blob'));
+      reader.onerror = () => reject(new Error('Gagal reading K3 logo blob'));
       reader.readAsDataURL(blob);
     });
     return await resolvePngImageAsset(dataUrl, sizePx, sizePx);
@@ -455,7 +455,7 @@ export async function buildGeneralReportDocxDocument(
                   spacing: { before: 0, after: 15 },
                   children: [
                     new TextRun({
-                      text: 'Unit Health Safety Environment (HSE)',
+                      text: 'Unit Keselamatan, Kesehatan Kerja, dan Lingkungan (HSE)',
                       size: 17,
                       color: COLOR_MUTED,
                       font: FONT_SANS,
@@ -649,7 +649,7 @@ export async function buildGeneralReportDocxDocument(
         spacing: { before: 90, after: 40 },
         children: [
           new TextRun({
-            text: `Menampilkan ${report.rows.length} baris teratas dari ${totalRowCount} total data (pilih template Lengkap untuk seluruh baris).`,
+            text: `Menampilkan ${report.rows.length} baris teratas dari ${totalRowCount} total data (pilih templat Lengkap untuk seluruh baris).`,
             italics: true,
             size: 16,
             color: COLOR_SUBTLE,
@@ -1591,7 +1591,7 @@ export async function downloadWorkAccidentWordDocx(
     new Paragraph({
       spacing: { before: 0, after: 20 },
       children: [
-        new TextRun({ text: '10. Next Follow Up :', bold: true, size: 17, color: COLOR_TEXT, font: FONT_SANS }),
+        new TextRun({ text: '10. Tindak Lanjut Berikutnya :', bold: true, size: 17, color: COLOR_TEXT, font: FONT_SANS }),
       ],
     }),
     new Paragraph({

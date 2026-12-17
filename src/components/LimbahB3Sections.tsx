@@ -1,4 +1,5 @@
 import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
+import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   forwardRef,
   useImperativeHandle,
@@ -214,7 +215,7 @@ export const LimbahB3MonitoringSection = forwardRef<
     useState<LimbahB3WasteCategory>('Infeksius (A337-1)');
   const [generationKg, setGenerationKg] = useState('25.0');
   const [storageCondition, setStorageCondition] =
-    useState<LimbahB3StorageCondition>('Cold Storage (≤ 0°C / 2–8°C)');
+    useState<LimbahB3StorageCondition>('Penyimpanan Dingin (≤ 0°C / 2–8°C)');
   const [storageDate, setStorageDate] = useState(todayIso);
   const [maxStorageDays, setMaxStorageDays] = useState('90');
   const [tpsTempC, setTpsTempC] = useState('3.2');
@@ -246,7 +247,7 @@ export const LimbahB3MonitoringSection = forwardRef<
     setLocation('TPS Limbah B3 Area Belakang');
     setWasteCategory('Infeksius (A337-1)');
     setGenerationKg('25.0');
-    setStorageCondition('Cold Storage (≤ 0°C / 2–8°C)');
+    setStorageCondition('Penyimpanan Dingin (≤ 0°C / 2–8°C)');
     setStorageDate(todayIso);
     setMaxStorageDays('90');
     setTpsTempC('3.2');
@@ -389,11 +390,11 @@ export const LimbahB3MonitoringSection = forwardRef<
       'image/webp',
     ];
     if (!allowed.includes(file.type)) {
-      setAttachmentError('Format file harus PDF, JPG, PNG, atau WEBP.');
+      setAttachmentError('Format berkas harus PDF, JPG, PNG, atau WEBP.');
       return;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setAttachmentError('Ukuran file maksimal 5 MB.');
+      setAttachmentError('Ukuran berkas maksimal 5 MB.');
       return;
     }
     const reader = new FileReader();
@@ -521,7 +522,7 @@ export const LimbahB3MonitoringSection = forwardRef<
           notes.trim() ||
           (isTransported
             ? `Pengangkutan ${transVal} Kg ${wasteCategory} oleh ${transporterName} (Manifest: ${manifestNumber || '-'}).`
-            : `Timbulan ${genVal} Kg ${wasteCategory} dari ${sourceUnit} disimpan di ${storageCondition} (batas ${maxDaysVal} hari).`),
+            : `Timbulan ${genVal} Kg ${wasteCategory} dari ${sourceUnit} disimpan di ${displayCategoryLabel(storageCondition)} (batas ${maxDaysVal} hari).`),
       });
       setFormOpen(false);
     } catch (err) {
@@ -1173,7 +1174,7 @@ export const LimbahB3MonitoringSection = forwardRef<
                     ? 'text-slate-400 hover:bg-slate-800 hover:text-white'
                     : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
                 }`}
-                aria-label="Tutup form"
+                aria-label="Tutup formulir"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1298,7 +1299,7 @@ export const LimbahB3MonitoringSection = forwardRef<
                         Kondisi Penyimpanan TPS B3
                       </label>
                       <select
-                        value={storageCondition}
+                        value={displayCategoryLabel(storageCondition)}
                         onChange={(e) =>
                           handleStorageConditionChange(
                             e.target.value as LimbahB3StorageCondition
@@ -1488,7 +1489,7 @@ export const LimbahB3MonitoringSection = forwardRef<
                       rows={2}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Tambahkan catatan timbangan, kondisi cold storage, atau jadwal angkut..."
+                      placeholder="Tambahkan catatan timbangan, kondisi penyimpanan dingin, atau jadwal angkut..."
                       className={`w-full rounded-xl border px-3 py-2 text-xs outline-none ${inputSurface}`}
                     />
                   </div>
@@ -1527,7 +1528,7 @@ export const LimbahB3MonitoringSection = forwardRef<
                         }`}
                       >
                         <Upload className="h-4 w-4" />
-                        <span>Pilih File Manifest / Logbook / Foto</span>
+                        <span>Pilih Berkas Manifes / Buku Catatan / Foto</span>
                         <input
                           type="file"
                           accept=".pdf,image/jpeg,image/png,image/webp"
@@ -1671,7 +1672,7 @@ export const LimbahB3MonitoringSection = forwardRef<
                           </span>
                         </div>
                         <div className={`mt-1 text-xs ${subtleText}`}>
-                          {limit.label} · {d.storageCondition}
+                          {limit.label} · {displayCategoryLabel(d.storageCondition)}
                         </div>
                       </div>
 
@@ -2006,11 +2007,11 @@ export const LimbahB3ChecklistSection = forwardRef<
       'image/webp',
     ];
     if (!allowed.includes(file.type)) {
-      setAttachmentError('Format file harus PDF, JPG, PNG, atau WEBP.');
+      setAttachmentError('Format berkas harus PDF, JPG, PNG, atau WEBP.');
       return;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setAttachmentError('Ukuran file maksimal 5 MB.');
+      setAttachmentError('Ukuran berkas maksimal 5 MB.');
       return;
     }
     const reader = new FileReader();
@@ -2057,8 +2058,8 @@ export const LimbahB3ChecklistSection = forwardRef<
       await onCreateRecord({
         moduleId: 'ling_limbah_b3',
         subCategory: 'lb3_checklist',
-        title: `Checklist Pengelolaan Limbah B3 — ${cleanArea}`,
-        reportTitle: `Checklist Pengelolaan Limbah B3 — ${cleanArea}`,
+        title: `Daftar Periksa Pengelolaan Limbah B3 — ${cleanArea}`,
+        reportTitle: `Daftar Periksa Pengelolaan Limbah B3 — ${cleanArea}`,
         location: cleanArea,
         date,
         status: computedStatus,
@@ -2090,14 +2091,14 @@ export const LimbahB3ChecklistSection = forwardRef<
           notes.trim() ||
           (hasFindings
             ? `Ditemukan ${formCompliance.findings.length} indikator pengelolaan Limbah B3 perlu perbaikan di ${cleanArea}.`
-            : `Seluruh ${formCompliance.total} indikator Checklist Pengelolaan Limbah B3 terpenuhi 100%.`),
+            : `Seluruh ${formCompliance.total} indikator Daftar Periksa Pengelolaan Limbah B3 terpenuhi 100%.`),
       });
       setFormOpen(false);
     } catch (err) {
       setFormError(
         err instanceof Error
           ? err.message
-          : 'Gagal menyimpan Checklist Pengelolaan Limbah B3.'
+          : 'Gagal menyimpan Daftar Periksa Pengelolaan Limbah B3.'
       );
     } finally {
       setSubmitting(false);
@@ -2249,7 +2250,7 @@ export const LimbahB3ChecklistSection = forwardRef<
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari kode, unit/TPS, petugas, temuan checklist..."
+                placeholder="Cari kode, unit/TPS, petugas, temuan daftar periksa..."
                 className={`h-9 w-full rounded-xl border pl-8 pr-3 text-xs outline-none ${inputSurface}`}
               />
             </div>
@@ -2424,7 +2425,7 @@ export const LimbahB3ChecklistSection = forwardRef<
                                 )
                               )
                             }
-                            title="Export Lembar Checklist Limbah B3"
+                            title="Ekspor Lembar Daftar Periksa Limbah B3"
                             className={`inline-flex items-center justify-center rounded-lg border p-1.5 cursor-pointer ${
                               isDark
                                 ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -2560,14 +2561,14 @@ export const LimbahB3ChecklistSection = forwardRef<
                     </label>
                     <input
                       type="text"
-                      list="lb3-checklist-areas-list"
+                      list="lb3-daftar periksa-areas-list"
                       value={inspectionArea}
                       onChange={(e) => setInspectionArea(e.target.value)}
                       placeholder="Pilih TPS Limbah B3 atau unit penghasil..."
                       required
                       className={`w-full rounded-xl border px-3 py-2 text-sm outline-none ${inputSurface}`}
                     />
-                    <datalist id="lb3-checklist-areas-list">
+                    <datalist id="lb3-daftar periksa-areas-list">
                       {LIMBAH_B3_SOURCE_UNITS.map((u) => (
                         <option key={u} value={u} />
                       ))}
@@ -2815,7 +2816,7 @@ export const LimbahB3ChecklistSection = forwardRef<
                           }`}
                         >
                           <Upload className="h-4 w-4" />
-                          <span>Pilih Foto Wadah / TPS / Logbook</span>
+                          <span>Pilih Foto Wadah / TPS / Buku Catatan</span>
                           <input
                             type="file"
                             accept=".pdf,image/jpeg,image/png,image/webp"
@@ -2872,7 +2873,7 @@ export const LimbahB3ChecklistSection = forwardRef<
                     disabled={submitting}
                     className="rounded-xl bg-[#00A651] hover:bg-[#008C44] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Checklist Limbah B3'}
+                    {submitting ? 'Menyimpan...' : 'Simpan Daftar Periksa Limbah B3'}
                   </button>
                 </div>
               </div>

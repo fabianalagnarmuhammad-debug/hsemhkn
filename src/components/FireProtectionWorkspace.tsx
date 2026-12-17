@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { displayCategoryLabel } from '../utils/displayLabels';
 import {
   AlertTriangle,
   Award,
@@ -231,7 +232,7 @@ type UjiSubTab =
 
 type AparTab = 'inventory' | 'cadangan' | 'card' | 'rekap';
 type ConditionFilter = 'ALL' | 'GOOD' | 'DAMAGED' | 'UNINSPECTED';
-type ExpiryFilter = 'ALL' | 'WITHIN_3M' | 'WITHIN_6M' | 'WITHIN_12M' | 'SAFE';
+type ExpiryFilter = 'ALL' | 'DALAM_3M' | 'DALAM_6M' | 'DALAM_12M' | 'SAFE';
 type ExpiryHorizonView = '3m' | '6m' | '12m' | 'all';
 
 function getCurrentMonthKey(): AparMonthKey {
@@ -396,7 +397,7 @@ function parseExcelToAparUnits(rows: unknown[][], fallbackFloor: AparFloorGroup)
   const colPosisi = findCol('POSISI', 'LOKASI');
   const colJenis = findCol('JENIS');
   const colKap = findCol('KAP', 'BERAT');
-  const colExp = findCol('EXP', 'KADALUARSA');
+  const colExp = findCol('EXP', 'KADALUARSA', 'KEDALUWARSA');
   const colNomor = findCol('NOMOR', 'KODE');
   const colLantai = findCol('LANTAI', 'AREA');
   const colKet = findCol('KETERANGAN', 'CATATAN');
@@ -513,7 +514,7 @@ function AparAnatomySchematic() {
           <text x="242" y="21" textAnchor="start">Handle</text>
           <line x1="199" y1="18" x2="237" y2="18" stroke="#94A3B8" strokeWidth="1" />
 
-          <text x="242" y="38" textAnchor="start">Pressure</text>
+          <text x="242" y="38" textAnchor="start">Tekanan</text>
           <line x1="194" y1="31" x2="237" y2="35" stroke="#94A3B8" strokeWidth="1" />
 
           <text x="242" y="88" textAnchor="start">Tabung</text>
@@ -1014,7 +1015,7 @@ export function FireProtectionWorkspace({
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setInspectionError('File bukti pemeriksaan harus berupa gambar (JPG, PNG, atau WebP).');
+      setInspectionError('Berkas bukti pemeriksaan harus berupa gambar (JPG, PNG, atau WebP).');
       return;
     }
     setUploadingPhoto(true);
@@ -1188,26 +1189,26 @@ export function FireProtectionWorkspace({
   };
 
   const primaryActionLabel = useMemo(() => {
-    if (pillar === 'fsra') return 'Input Checklist FSRA';
+    if (pillar === 'fsra') return 'Input Daftar Periksa FSRA';
     if (pillar === 'pelatihan') return 'Input Pelatihan';
     if (pillar === 'simulasi') return 'Input Laporan Simulasi';
     if (pillar === 'mkkg') return 'Input Audit MKKG';
     if (isAparVisible) return 'Tambah APAR';
-    if (isHydrantVisible) return 'Tambah Hydrant';
+    if (isHydrantVisible) return 'Tambah Hidran';
     if (isSumatoVisible) return 'Tambah Sumato';
     if (pillar === 'kotak_emergency') {
-      return emergencySubTab === 'boxes' ? 'Tambah Kotak Emergency' : 'Tambah Stok Cadangan';
+      return emergencySubTab === 'boxes' ? 'Tambah Kotak Darurat' : 'Tambah Stok Cadangan';
     }
-    if (isKotakK3InventoryVisible) return 'Tambah Kotak Emergency';
-    if (pillar === 'aktif' && aktifTab === 'mcfa') return 'Input Checklist MCFA';
+    if (isKotakK3InventoryVisible) return 'Tambah Kotak Darurat';
+    if (pillar === 'aktif' && aktifTab === 'mcfa') return 'Input Daftar Periksa MCFA';
     if (pillar === 'pasif') {
       if (pasifTab === 'jalur_evakuasi') return 'Input Jalur Evakuasi';
       if (pasifTab === 'titik_kumpul') return 'Input Titik Kumpul';
       return 'Input Tangga Darurat';
     }
     if (pillar === 'uji_pemeliharaan') {
-      if (ujiTab === 'mcfa_check') return 'Input Checklist MCFA';
-      if (ujiTab === 'emergency_call_lift') return 'Input Emergency Lift';
+      if (ujiTab === 'mcfa_check') return 'Input Daftar Periksa MCFA';
+      if (ujiTab === 'emergency_call_lift') return 'Input Lift Darurat';
       return 'Input Check Tangga';
     }
     return 'Input Data';
@@ -1283,7 +1284,7 @@ export function FireProtectionWorkspace({
       }
       if (allUnits.length === 0) {
         throw new Error(
-          'Tidak ditemukan kolom inventaris APAR yang sesuai (POSISI, JENIS, KAP, EXP, NOMOR) pada file Excel.'
+          'Tidak ditemukan kolom inventaris APAR yang sesuai (POSISI, JENIS, KAP, Kedaluwarsa, NOMOR) pada berkas Excel.'
         );
       }
       const importedCount = await onImportApar(allUnits);
@@ -1294,7 +1295,7 @@ export function FireProtectionWorkspace({
     } catch (err) {
       setImportFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal mengimpor file Excel APAR.',
+        text: err instanceof Error ? err.message : 'Gagal mengimpor berkas Excel APAR.',
       });
     } finally {
       setImporting(false);
@@ -1310,7 +1311,7 @@ export function FireProtectionWorkspace({
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
             <ClipboardCheck className="w-4 h-4 text-[#00A651] shrink-0" />
             <span>
-              Tampilan Scan Barcode · Form Ceklis {scanPriorityMode === 'apar' ? 'APAR' : 'Hydrant'} &amp; Data Inventaris
+              Tampilan Scan Barcode · Form Ceklis {scanPriorityMode === 'apar' ? 'APAR' : 'Hidran'} &amp; Data Inventaris
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -1359,8 +1360,8 @@ export function FireProtectionWorkspace({
               <QrCode className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
               <span>
                 {isHydrantVisible
-                  ? `Export Semua Barcode (${hydrantUnits.length})`
-                  : `Export Semua Barcode (${aparUnits.length})`}
+                  ? `Ekspor Semua Barcode (${hydrantUnits.length})`
+                  : `Ekspor Semua Barcode (${aparUnits.length})`}
               </span>
             </button>
           )}
@@ -1372,7 +1373,7 @@ export function FireProtectionWorkspace({
               className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Barcode className="w-4 h-4" />
-              <span>{isHydrantVisible ? 'Scan Barcode Hydrant' : 'Scan Barcode APAR'}</span>
+              <span>{isHydrantVisible ? 'Scan Barcode Hidran' : 'Scan Barcode APAR'}</span>
             </button>
           )}
 
@@ -1495,7 +1496,7 @@ export function FireProtectionWorkspace({
             {
               id: 'kotak_emergency' as const,
               num: '8',
-              label: 'Kotak Emergency',
+              label: 'Kotak Darurat',
               count: kotakK3Units.length,
               Icon: BriefcaseMedical,
             },
@@ -1544,10 +1545,10 @@ export function FireProtectionWorkspace({
               Sub-Bagian Proteksi Aktif:
             </span>
             {[
-              { id: 'apar' as const, label: 'APAR (Inventaris & Checklist)', count: aparStats.total, Icon: Flame },
-              { id: 'hydrant' as const, label: 'Hydrant (Inventaris & Checklist)', count: hydrantUnits.length, Icon: Droplets },
+              { id: 'apar' as const, label: 'APAR (Inventaris & Daftar Periksa)', count: aparStats.total, Icon: Flame },
+              { id: 'hydrant' as const, label: 'Hidran (Inventaris & Daftar Periksa)', count: hydrantUnits.length, Icon: Droplets },
               { id: 'sumato' as const, label: 'APAR Sumato / SM-05 (Inventaris)', count: sumatoUnits.length, Icon: ShieldCheck },
-              { id: 'mcfa' as const, label: 'MCFA (Inventaris & Checklist)', count: pillarCounts.mcfa, Icon: Radio },
+              { id: 'mcfa' as const, label: 'MCFA (Inventaris & Daftar Periksa)', count: pillarCounts.mcfa, Icon: Radio },
             ].map(({ id, label, count, Icon }) => {
               const active = aktifTab === id;
               return (
@@ -1625,17 +1626,17 @@ export function FireProtectionWorkspace({
               Sub-Bagian Uji Coba &amp; Pemeliharaan:
             </span>
             {[
-              { id: 'apar_check' as const, label: 'Checklist APAR', count: aparStats.total, Icon: Flame },
-              { id: 'hydrant_check' as const, label: 'Checklist Hydrant', count: hydrantUnits.length, Icon: Droplets },
-              { id: 'mcfa_check' as const, label: 'Checklist MCFA', count: pillarCounts.mcfa, Icon: Radio },
-              { id: 'emergency_call_lift' as const, label: 'Emergency Call Lift', count: pillarCounts.emergencyCallLift, Icon: PhoneCall },
+              { id: 'apar_check' as const, label: 'Daftar Periksa APAR', count: aparStats.total, Icon: Flame },
+              { id: 'hydrant_check' as const, label: 'Daftar Periksa Hidran', count: hydrantUnits.length, Icon: Droplets },
+              { id: 'mcfa_check' as const, label: 'Daftar Periksa MCFA', count: pillarCounts.mcfa, Icon: Radio },
+              { id: 'emergency_call_lift' as const, label: 'Darurat Call Lift', count: pillarCounts.emergencyCallLift, Icon: PhoneCall },
               {
                 id: 'kotak_k3' as const,
-                label: 'Checklist Kotak Emergency',
+                label: 'Daftar Periksa Kotak Darurat',
                 count: kotakK3Units.length,
                 Icon: BriefcaseMedical,
               },
-              { id: 'tangga_darurat' as const, label: 'Check Tangga Darurat', count: pillarCounts.tanggaDarurat, Icon: Building2 },
+              { id: 'tangga_darurat' as const, label: 'Periksa Tangga Darurat', count: pillarCounts.tanggaDarurat, Icon: Building2 },
             ].map(({ id, label, count, Icon }) => {
               const active = ujiTab === id;
               return (
@@ -1722,7 +1723,7 @@ export function FireProtectionWorkspace({
               <div className="mt-1.5 flex items-baseline gap-3 font-mono tabular-nums">
                 <span className="text-xl sm:text-2xl font-bold text-[#0054A6] dark:text-sky-400">
                   {aparStats.powder}
-                  <span className="font-sans text-[11px] font-medium text-slate-500 ml-1">Powder</span>
+                  <span className="font-sans text-[11px] font-medium text-slate-500 ml-1">Serbuk</span>
                 </span>
                 <span className="text-xl sm:text-2xl font-bold text-[#00A651] dark:text-emerald-400">
                   {aparStats.co2}
@@ -1782,7 +1783,7 @@ export function FireProtectionWorkspace({
                       : 'text-[#00A651] dark:text-emerald-400'
                   }`}
                 >
-                  {expirySummary.within3MonthsCount > 0 ? 'Perlu Refill Awal' : 'Aman 90 Hari'}
+                  {expirySummary.within3MonthsCount > 0 ? 'Perlu Isi Ulang Awal' : 'Aman 90 Hari'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
@@ -1874,7 +1875,7 @@ export function FireProtectionWorkspace({
                     className="min-h-[36px] px-3 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    <span>Export Daftar Refill</span>
+                    <span>Ekspor Daftar Isi Ulang</span>
                   </button>
                 )}
               </div>
@@ -1955,7 +1956,7 @@ export function FireProtectionWorkspace({
                 {[
                   {
                     label: 'Lewat / ≤ 30 Hari',
-                    sub: 'Refill segera',
+                    sub: 'Isi Ulang segera',
                     count: expirySummary.expiredCount + expirySummary.critical30Count,
                     swatch: 'bg-[#003B73]',
                     text: 'text-[#0054A6] dark:text-sky-300',
@@ -2142,7 +2143,7 @@ export function FireProtectionWorkspace({
                             className="h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] hover:bg-sky-50/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3 text-[#0054A6] dark:text-sky-400" />
-                            <span>Catat Refill</span>
+                            <span>Catat Isi Ulang</span>
                           </button>
                         </div>
                       </div>
@@ -2160,11 +2161,11 @@ export function FireProtectionWorkspace({
                       onClick={() => {
                         setExpiryFilter(
                           expiryHorizon === '3m'
-                            ? 'WITHIN_3M'
+                            ? 'DALAM_3M'
                             : expiryHorizon === '6m'
-                              ? 'WITHIN_6M'
+                              ? 'DALAM_6M'
                               : expiryHorizon === '12m'
-                                ? 'WITHIN_12M'
+                                ? 'DALAM_12M'
                                 : 'ALL'
                         );
                         setSelectedFloor('ALL');
@@ -2254,7 +2255,7 @@ export function FireProtectionWorkspace({
 
               <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <CalendarClock className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400 shrink-0" />
-                <span>Refill massal: 27/02/2026 · Exp utama: 27/02/2028</span>
+                <span>Isi Ulang massal: 27/02/2026 · Exp utama: 27/02/2028</span>
               </div>
             </div>
             )}
@@ -2359,9 +2360,9 @@ export function FireProtectionWorkspace({
                       className="w-full h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0054A6]"
                     >
                       <option value="ALL">Semua Masa Berlaku (EXP)</option>
-                      <option value="WITHIN_3M">Kedaluwarsa ≤ 3 Bulan ({expirySummary.within3MonthsCount})</option>
-                      <option value="WITHIN_6M">Kedaluwarsa ≤ 6 Bulan ({expirySummary.within6MonthsCount})</option>
-                      <option value="WITHIN_12M">Kedaluwarsa ≤ 12 Bulan ({expirySummary.within12MonthsItems.length})</option>
+                      <option value="DALAM_3M">Kedaluwarsa ≤ 3 Bulan ({expirySummary.within3MonthsCount})</option>
+                      <option value="DALAM_6M">Kedaluwarsa ≤ 6 Bulan ({expirySummary.within6MonthsCount})</option>
+                      <option value="DALAM_12M">Kedaluwarsa ≤ 12 Bulan ({expirySummary.within12MonthsItems.length})</option>
                       <option value="SAFE">Aman &gt; 12 Bulan ({expirySummary.safeCount})</option>
                     </select>
                   </div>
@@ -2509,7 +2510,7 @@ export function FireProtectionWorkspace({
                                 <button
                                   type="button"
                                   onClick={() => openEditAparModal(unit)}
-                                  aria-label={`Edit unit ${unit.nomor}`}
+                                  aria-label={`Ubah unit ${unit.nomor}`}
                                   className="h-8 w-8 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -2595,7 +2596,7 @@ export function FireProtectionWorkspace({
                     className="min-h-[38px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                    <span>Edit Info Unit</span>
+                    <span>Ubah Info Unit</span>
                   </button>
                   <button
                     type="button"
@@ -2603,7 +2604,7 @@ export function FireProtectionWorkspace({
                     className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    <span>Export Kartu Ini</span>
+                    <span>Ekspor Kartu Ini</span>
                   </button>
                 </div>
               </div>
@@ -2681,7 +2682,7 @@ export function FireProtectionWorkspace({
                           <span className="font-medium text-slate-800 dark:text-slate-200">{activeCardUnit.pic}</span>
                         </div>
                         <div className="flex justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-0.5">
-                          <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">Refill / Exp</span>
+                          <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">Isi Ulang / Exp</span>
                           <span className="font-mono text-[11px] text-slate-800 dark:text-slate-200 whitespace-nowrap tabular-nums">
                             {activeCardUnit.refillDate} → {activeCardUnit.expDate}
                           </span>
@@ -3455,7 +3456,7 @@ export function FireProtectionWorkspace({
                     className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    <span>Export Rekap</span>
+                    <span>Ekspor Rekap</span>
                   </button>
                 </div>
 
@@ -3465,7 +3466,7 @@ export function FireProtectionWorkspace({
                       <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                         <th className="py-3 px-4">Lantai / Area</th>
                         <th className="py-3 px-3 text-center">Jumlah APAR</th>
-                        <th className="py-3 px-3 text-center">Powder</th>
+                        <th className="py-3 px-3 text-center">Serbuk</th>
                         <th className="py-3 px-3 text-center">CO2</th>
                         <th className="py-3 px-3 text-center">Water Spray</th>
                         <th className="py-3 px-4 w-48">Progres Inspeksi 2026</th>
@@ -3707,7 +3708,7 @@ export function FireProtectionWorkspace({
           className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label={unitModalMode === 'create' ? 'Tambah Unit APAR Baru' : 'Edit Data Unit APAR'}
+          aria-label={unitModalMode === 'create' ? 'Tambah Unit APAR Baru' : 'Ubah Data Unit APAR'}
         >
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl my-auto overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -3831,7 +3832,7 @@ export function FireProtectionWorkspace({
                     className="text-[11px] font-semibold text-[#00A651] dark:text-emerald-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
-                    <span>Refill Hari Ini (+2 Thn)</span>
+                    <span>Isi Ulang Hari Ini (+2 Thn)</span>
                   </button>
                 </div>
 
@@ -3952,7 +3953,7 @@ export function FireProtectionWorkspace({
             { label: 'Area / Lantai', value: u.lantai },
             { label: 'Media & Kapasitas', value: `${u.jenis} (${u.kapasitasKg} kg)` },
             { label: 'Tanggal Refill', value: u.refillDate || '-' },
-            { label: 'Exp Date', value: u.expDate || '-' },
+            { label: 'Tanggal Kedaluwarsa', value: u.expDate || '-' },
           ],
         }))}
         onClose={() => setBatchBarcodeCategory(null)}
@@ -3961,7 +3962,7 @@ export function FireProtectionWorkspace({
       <BatchBarcodeExportModal
         open={batchBarcodeCategory === 'hydrant'}
         themeKey="hydrant"
-        categoryLabel="Hydrant"
+        categoryLabel="Hidran"
         fileSlug="hydrant"
         items={hydrantUnits.map<BatchBarcodeCardItem>((u) => ({
           id: u.id,
@@ -3973,7 +3974,7 @@ export function FireProtectionWorkspace({
           barcodeValue: getHydrantBarcodeValue(u),
           metadataItems: [
             { label: 'Area / Lantai', value: u.lantai },
-            { label: 'Tipe Hydrant', value: u.tipeBox },
+            { label: 'Tipe Hidran', value: displayCategoryLabel(u.tipeBox) },
             { label: 'Departemen', value: u.departemen || HYDRANT_DEFAULT_DEPARTMENT },
             { label: 'Kode Dokumen', value: u.documentCode || HYDRANT_DOCUMENT_CODE },
           ],

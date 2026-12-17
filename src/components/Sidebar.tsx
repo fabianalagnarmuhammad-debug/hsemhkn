@@ -385,7 +385,7 @@ function SidebarRail({
               customLogoUrl={customLogoUrl}
               size="sm"
               hospitalTitle="Mayapada Hospital Kuningan"
-              subtitle="Health, Safety, and Environment"
+              subtitle="Keselamatan, Kesehatan Kerja, dan Lingkungan"
             />
           </button>
 
@@ -482,7 +482,7 @@ function SidebarRail({
                       : NAV_COLOR_STYLES.mayapadaBlue.icon
                   }`}
                 />
-                <span className="truncate">Dashboard</span>
+                <span className="truncate">Dasbor</span>
               </button>
 
               <button
@@ -814,7 +814,7 @@ export function Sidebar(props: SidebarProps) {
           />
           <div
             className={`relative z-10 w-[292px] max-w-[85vw] h-full shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-              drawerVisible ? 'translate-x-0' : '-translate-x-full'
+              drawerVisible ? 'translate-x-0' : '-translate-x-penuh'
             }`}
           >
             <SidebarRail

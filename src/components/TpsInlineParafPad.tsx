@@ -182,7 +182,7 @@ export function TpsInlineParafPad({
             <span className="text-[10px] text-slate-400 mt-0.5">
               {officerName?.trim()
                 ? `Atas nama: ${officerName.trim()}`
-                : 'Isi Nama Petugas & goreskan paraf sebelum submit'}
+                : 'Isi Nama Petugas & goreskan paraf sebelum kirim'}
             </span>
           </div>
         )}

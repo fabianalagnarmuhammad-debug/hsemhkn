@@ -96,7 +96,7 @@ function readPhotoAttachment(
       uploadedAt: new Date().toISOString(),
     });
   };
-  reader.onerror = () => onError('Gagal membaca file lampiran.');
+  reader.onerror = () => onError('Gagal membaca berkas lampiran.');
   reader.readAsDataURL(file);
 }
 
@@ -295,7 +295,7 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
           moduleId: 'ling_pest_control',
           subCategory: PEST_COMPLAINT_SUBCATEGORY,
           title: `Komplain ${pestType} — ${unit} (${specificSpot.trim()})`,
-          reportTitle: `Rekap Komplain Harian Pest Control — ${unit}`,
+          reportTitle: `Rekap Komplain Harian Pengendalian Hama — ${unit}`,
           location: unit,
           date,
           status,
@@ -335,7 +335,7 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
         await onVerifyRecord(
           inspectRecord.id,
           nextStatus,
-          verifyNote.trim() || `Verifikasi Rekap Komplain Pest Control oleh ${user.name}`
+          verifyNote.trim() || `Verifikasi Rekap Komplain Pengendalian Hama oleh ${user.name}`
         );
         setInspectRecord(null);
         setVerifyNote('');
@@ -594,7 +594,7 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-[#0054A6] text-white">
                 <div className="flex items-center gap-2">
                   <Bug className="w-4 h-4" />
-                  <h3 className="text-sm font-bold">Input Rekap Komplain Unit Harian (Pest Control)</h3>
+                  <h3 className="text-sm font-bold">Input Rekap Komplain Unit Harian (Pengendalian Hama)</h3>
                 </div>
                 <button type="button" onClick={() => setFormOpen(false)} className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer">
                   <X className="w-4 h-4" />
@@ -712,7 +712,7 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
                     required
                     value={initialAction}
                     onChange={(e) => setInitialAction(e.target.value)}
-                    placeholder="Jelaskan tindakan cepat oleh Lingkungan / vendor pest control (mis. gel baiting, spraying, sealing)..."
+                    placeholder="Jelaskan tindakan cepat oleh Lingkungan / vendor pengendalian hama (mis. umpan gel, penyemprotan, penutupan celah)..."
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                   />
                 </div>
@@ -980,7 +980,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
 
     const resetForm = () => {
       setDate(new Date().toISOString().slice(0, 10));
-      setInspectorSource('Vendor Pest Control');
+      setInspectorSource('Vendor Pengendalian Hama');
       setVendorName('PT Rentokil Indonesia');
       setInspectorName(user.name);
       setUnit(PEST_HOSPITAL_UNITS[0]);
@@ -1034,7 +1034,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
           moduleId: 'ling_pest_control',
           subCategory: PEST_FINDING_SUBCATEGORY,
           title: `Temuan ${pestType} (${sourceTag}) — ${unit}`,
-          reportTitle: `Laporan Temuan Lapangan Pest Control — ${unit}`,
+          reportTitle: `Laporan Temuan Lapangan Pengendalian Hama — ${unit}`,
           location: unit,
           date,
           status,
@@ -1053,7 +1053,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
             inspectorSource,
             vendorName:
               inspectorSource === 'Vendor Pest Control'
-                ? vendorName.trim() || 'Vendor Pest Control'
+                ? vendorName.trim() || 'Vendor Pengendalian Hama'
                 : undefined,
             findingIndicator,
             treatmentMethod,
@@ -1077,7 +1077,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
         await onVerifyRecord(
           inspectRecord.id,
           nextStatus,
-          verifyNote.trim() || `Verifikasi Temuan Petugas Pest Control oleh ${user.name}`
+          verifyNote.trim() || `Verifikasi Temuan Petugas Pengendalian Hama oleh ${user.name}`
         );
         setInspectRecord(null);
         setVerifyNote('');
@@ -1374,7 +1374,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
                   </div>
                   {inspectorSource === 'Vendor Pest Control' && (
                     <div>
-                      <label className="block text-[11px] font-semibold mb-1">Nama Vendor Pest Control</label>
+                      <label className="block text-[11px] font-semibold mb-1">Nama Vendor Pengendalian Hama</label>
                       <input
                         type="text"
                         value={vendorName}
@@ -1479,7 +1479,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
                       className={inputClass}
                     >
                       <option value="Normal / Berfungsi">Normal / Berfungsi</option>
-                      <option value="Perlu Penggantian / Refill">Perlu Penggantian / Refill</option>
+                      <option value="Perlu Penggantian / Refill">Perlu Penggantian / Isi Ulang</option>
                       <option value="Tidak Tersedia">Tidak Tersedia</option>
                     </select>
                   </div>
@@ -1511,7 +1511,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
                     required
                     value={unitRecommendation}
                     onChange={(e) => setUnitRecommendation(e.target.value)}
-                    placeholder="Contoh: Pasang kasa drainase, sealing celah nat keramik, tingkatkan jadwal deep cleaning..."
+                    placeholder="Contoh: Pasang kasa drainase, penutupan celah nat keramik, tingkatkan jadwal pembersihan mendalam..."
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                   />
                 </div>

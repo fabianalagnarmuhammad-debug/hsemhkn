@@ -1186,11 +1186,11 @@ export const KdmChecklistSection = forwardRef<
       'image/webp',
     ];
     if (!allowed.includes(file.type)) {
-      setAttachmentError('Format file harus PDF, JPG, PNG, atau WEBP.');
+      setAttachmentError('Format berkas harus PDF, JPG, PNG, atau WEBP.');
       return;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setAttachmentError('Ukuran file maksimal 5 MB.');
+      setAttachmentError('Ukuran berkas maksimal 5 MB.');
       return;
     }
     const reader = new FileReader();
@@ -1266,8 +1266,8 @@ export const KdmChecklistSection = forwardRef<
       await onCreateRecord({
         moduleId: 'ling_kdm',
         subCategory: 'kdm_checklist',
-        title: `Checklist KDM — ${cleanLocation}`,
-        reportTitle: `Checklist Kawasan Dilarang Merokok (KDM) — ${cleanLocation}`,
+        title: `Daftar Periksa KDM — ${cleanLocation}`,
+        reportTitle: `Daftar Periksa Kawasan Dilarang Merokok (KDM) — ${cleanLocation}`,
         location: cleanLocation,
         date,
         status: computedStatus,
@@ -1309,7 +1309,7 @@ export const KdmChecklistSection = forwardRef<
       setFormOpen(false);
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : 'Gagal menyimpan Checklist KDM.'
+        err instanceof Error ? err.message : 'Gagal menyimpan Daftar Periksa KDM.'
       );
     } finally {
       setSubmitting(false);
@@ -1494,7 +1494,7 @@ export const KdmChecklistSection = forwardRef<
               >
                 <th className="px-5 py-3">Kode &amp; Tanggal</th>
                 <th className="px-4 py-3">Lokasi / Lantai &amp; Petugas</th>
-                <th className="px-4 py-3">Hasil Checklist &amp; Rambu</th>
+                <th className="px-4 py-3">Hasil Daftar Periksa &amp; Rambu</th>
                 <th className="px-4 py-3">Dokumentasi Tindak Lanjut</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-5 py-3 text-right">Aksi</th>
@@ -1668,7 +1668,7 @@ export const KdmChecklistSection = forwardRef<
                                 buildSingleKdmChecklistReport(rec, user.name)
                               )
                             }
-                            title="Export Lembar Checklist"
+                            title="Ekspor Lembar Daftar Periksa"
                             className={`inline-flex items-center justify-center rounded-lg border p-1.5 cursor-pointer transition-colors ${
                               isDark
                                 ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -1715,7 +1715,7 @@ export const KdmChecklistSection = forwardRef<
                     ? 'text-slate-400 hover:bg-slate-800 hover:text-white'
                     : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
                 }`}
-                aria-label="Tutup form"
+                aria-label="Tutup formulir"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -2211,7 +2211,7 @@ export const KdmChecklistSection = forwardRef<
                     disabled={submitting}
                     className="rounded-xl bg-[#00A651] hover:bg-[#008C44] px-4 py-2 text-xs font-semibold text-white cursor-pointer transition-colors disabled:opacity-60"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Checklist KDM'}
+                    {submitting ? 'Menyimpan...' : 'Simpan Daftar Periksa KDM'}
                   </button>
                 </div>
               </div>

@@ -139,7 +139,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
           <div className="mhkn-stagger-card flex flex-wrap items-center justify-between gap-3">
             <MayapadaLogo
               size="md"
-              subtitle="MHKN · Health Safety Environment"
+              subtitle="MHKN · Keselamatan, Kesehatan Kerja, dan Lingkungan"
               inverted
               forceWhite
             />
@@ -274,7 +274,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
                 onClick={handleDirectEnter}
                 className="w-full h-12 rounded-[12px] neu-btn-primary disabled:opacity-60 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>{submitting ? 'Membuka Dashboard...' : 'Masuk'}</span>
+                <span>{submitting ? 'Membuka Dasbor...' : 'Masuk'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 

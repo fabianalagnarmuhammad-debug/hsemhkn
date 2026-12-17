@@ -19,7 +19,7 @@ export function MayapadaLogo({
   size = 'md',
   showWordmark = true,
   hospitalTitle,
-  subtitle = 'Health, Safety, and Environment',
+  subtitle = 'Keselamatan, Kesehatan Kerja, dan Lingkungan',
   inverted = false,
   forceWhite = false,
   className = '',
