@@ -146,6 +146,7 @@ export function PublicTpsInputPage({
 
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<Record<string, unknown> | null>(null);
 
   const isDark = theme === 'dark';
   const logoSrc =
@@ -230,6 +231,19 @@ export function PublicTpsInputPage({
     setRows((prev) => (prev.length <= 1 ? prev : prev.filter((r) => r.rowKey !== rowKey)));
   };
 
+  const downloadLastReceipt = () => {
+    if (!lastReceipt) return;
+    const blob = new Blob([JSON.stringify(lastReceipt, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bukti-tps-domestik-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
@@ -238,7 +252,7 @@ export function PublicTpsInputPage({
     if (!officerName) {
       setFeedback({
         type: 'err',
-        text: 'Nama Petugas Pencatat wajib diisi sebelum submit.',
+        text: 'Nama Petugas Pencatat wajib diisi sebelum disimpan.',
       });
       return;
     }
@@ -246,7 +260,7 @@ export function PublicTpsInputPage({
     if (!petugasParaf.trim()) {
       setFeedback({
         type: 'err',
-        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum submit.',
+        text: 'Paraf Petugas wajib digoreskan terlebih dahulu sebelum disimpan.',
       });
       return;
     }
@@ -357,6 +371,12 @@ export function PublicTpsInputPage({
 
       await loadEntries();
       onDataSaved?.();
+      setLastReceipt({
+        jenisKiriman: 'TPS Sampah Domestik',
+        entries: batch,
+        savedAt: new Date().toISOString(),
+        mode: 'local',
+      });
 
       const totalSavedKg = roundKg(
         batch.reduce(
@@ -374,7 +394,7 @@ export function PublicTpsInputPage({
 
       setFeedback({
         type: 'ok',
-        text: `Berhasil mencatat ${batch.length} baris (${formatKgId(totalSavedKg, false)} kg) tanggal ${dateLabel} atas nama ${officerName} dengan paraf tersimpan.`,
+        text: `Tersimpan di perangkat ini (mode lokal): ${batch.length} baris (${formatKgId(totalSavedKg, false)} kg) tanggal ${dateLabel} atas nama ${officerName} dengan paraf tersimpan. Kiriman ini belum terkirim ke tim HSE; unduh bukti kiriman untuk diteruskan.`,
       });
 
       if (inputMode === 'sheet') {
@@ -437,6 +457,26 @@ export function PublicTpsInputPage({
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-5 space-y-5 pb-14">
+        <div className="px-4 py-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <p>
+            <strong>Mode lokal:</strong> kiriman pada halaman ini tersimpan di perangkat ini dan belum terkirim ke tim HSE. Setelah menyimpan, unduh bukti kiriman (JSON) dan teruskan ke tim HSE melalui kanal yang disepakati.
+          </p>
+        </div>
+
+        {lastReceipt && (
+          <div className="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] text-xs flex flex-wrap items-center justify-between gap-3">
+            <span className="font-semibold text-slate-700 dark:text-slate-200">Bukti kiriman terakhir siap diunduh untuk diteruskan ke tim HSE.</span>
+            <button
+              type="button"
+              onClick={downloadLastReceipt}
+              className="h-9 px-3 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-bold cursor-pointer"
+            >
+              Unduh bukti kiriman (JSON)
+            </button>
+          </div>
+        )}
+
         {/* Form Card */}
         <form
           onSubmit={handleSubmit}

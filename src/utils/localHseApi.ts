@@ -456,6 +456,8 @@ function ensureBinaryFilesLoaded(): void {
 function saveBinaryFile(key: string, file: StoredBinaryFile): void {
   ensureBinaryFilesLoaded();
   memoryBinaryFiles.set(key, file);
+  let persistedCurrentFile = false;
+  let skippedAnyFile = false;
   try {
     const record: Record<string, StoredBinaryFile> = {};
     let totalBytes = 0;
@@ -464,11 +466,28 @@ function saveBinaryFile(key: string, file: StoredBinaryFile): void {
       if (totalBytes + approxLen <= MAX_PERSISTED_FILES_BYTES) {
         record[k] = v;
         totalBytes += approxLen;
+        if (k === key) persistedCurrentFile = true;
+      } else {
+        skippedAnyFile = true;
       }
     }
     window.localStorage.setItem(FILES_STORAGE_KEY, JSON.stringify(record));
   } catch {
-    // Always retained in memoryBinaryFiles for current session even if localStorage is full
+    skippedAnyFile = true;
+  }
+  if (!persistedCurrentFile || skippedAnyFile) {
+    try {
+      window.dispatchEvent(
+        new CustomEvent('mhkn:storage-warning', {
+          detail: {
+            message:
+              'Sebagian foto atau berkas hanya tersimpan pada sesi ini karena batas penyimpanan lokal tercapai. Unduh cadangan data lokal agar berkas tidak hilang setelah halaman dimuat ulang.',
+          },
+        })
+      );
+    } catch {
+      // Abaikan bila peristiwa peringatan tidak dapat dikirim.
+    }
   }
 }
 
@@ -788,7 +807,7 @@ export async function handleLocalApiRequest(
       ? (body.evidenceImages as Array<{ caption?: string; fileName?: string }>)
       : [];
     const pdca = buildLocalPdcaDraft(incident, evidenceImages);
-    return jsonResponse({ pdca, analyzedImagesCount: evidenceImages.length });
+    return jsonResponse({ pdca, analyzedImagesCount: evidenceImages.length, source: 'local' });
   }
 
   // 7. INCIDENTS ROUTES

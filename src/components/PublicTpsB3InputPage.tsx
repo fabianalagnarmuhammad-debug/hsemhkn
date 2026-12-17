@@ -110,11 +110,25 @@ export function PublicTpsB3InputPage({
 
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<Record<string, unknown> | null>(null);
 
   const isDark = theme === 'dark';
   const logoSrc =
     customLogoUrl ||
     (isDark ? OFFICIAL_MAYAPADA_DARK_LOGO_URL : OFFICIAL_MAYAPADA_LOGO_URL);
+
+  const downloadLastReceipt = () => {
+    if (!lastReceipt) return;
+    const blob = new Blob([JSON.stringify(lastReceipt, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bukti-tps-b3-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const loadEntries = useCallback(async () => {
     try {
@@ -280,10 +294,16 @@ export function PublicTpsB3InputPage({
 
       await loadEntries();
       onDataSaved?.();
+      setLastReceipt({
+        jenisKiriman: 'TPS Limbah B3 - banyak baris',
+        entries: payloadEntries,
+        savedAt: new Date().toISOString(),
+        mode: 'local',
+      });
       setRows(createInitialB3Rows());
       setFeedback({
         type: 'ok',
-        text: `Berhasil menyimpan ${payloadEntries.length} baris limbah B3 (${formatB3KgId(sheetDraftTotalKg, true)} Kg = ${formatTonId(kgToTon(sheetDraftTotalKg), true)} Ton) oleh ${petugas.trim()}.`,
+        text: `Tersimpan di perangkat ini (mode lokal): ${payloadEntries.length} baris limbah B3 (${formatB3KgId(sheetDraftTotalKg, true)} Kg = ${formatTonId(kgToTon(sheetDraftTotalKg), true)} Ton) oleh ${petugas.trim()}. Kiriman ini belum terkirim ke tim HSE; unduh bukti kiriman untuk diteruskan.`,
       });
     } catch (err) {
       setFeedback({
@@ -329,29 +349,30 @@ export function PublicTpsB3InputPage({
     try {
       const cleanTanggalKeluar = tanggalKeluar.trim();
       const maksDays = singleMaksHari > 0 ? singleMaksHari : inferDefaultStorageDays(cleanJenis);
+      const payload = {
+        periodLabel: deriveB3PeriodLabelFromIso(tanggalMasuk),
+        jenisLimbah: cleanJenis,
+        tanggalMasuk,
+        sumberLimbah: sumber,
+        jumlahKg: kg,
+        jumlahTon: kgToTon(kg),
+        maksSimpanHari: maksDays,
+        maksSimpanTanggal: addDaysIso(tanggalMasuk, maksDays),
+        tanggalKeluar: cleanTanggalKeluar || undefined,
+        pickupBatchId: cleanTanggalKeluar
+          ? `pickup-${cleanTanggalKeluar}-${Date.now().toString(36)}`
+          : undefined,
+        jumlahKeluarTon: cleanTanggalKeluar ? kgToTon(kg) : undefined,
+        tujuanPenyerahan: cleanTanggalKeluar ? DEFAULT_B3_TRANSPORTER : undefined,
+        sisaTpsKg: cleanTanggalKeluar ? 0 : kg,
+        keterangan: singleKeterangan.trim() || undefined,
+        petugas: petugas.trim(),
+        petugasParaf,
+      };
       const res = await apiFetch('/api/b3-waste', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          periodLabel: deriveB3PeriodLabelFromIso(tanggalMasuk),
-          jenisLimbah: cleanJenis,
-          tanggalMasuk,
-          sumberLimbah: sumber,
-          jumlahKg: kg,
-          jumlahTon: kgToTon(kg),
-          maksSimpanHari: maksDays,
-          maksSimpanTanggal: addDaysIso(tanggalMasuk, maksDays),
-          tanggalKeluar: cleanTanggalKeluar || undefined,
-          pickupBatchId: cleanTanggalKeluar
-            ? `pickup-${cleanTanggalKeluar}-${Date.now().toString(36)}`
-            : undefined,
-          jumlahKeluarTon: cleanTanggalKeluar ? kgToTon(kg) : undefined,
-          tujuanPenyerahan: cleanTanggalKeluar ? DEFAULT_B3_TRANSPORTER : undefined,
-          sisaTpsKg: cleanTanggalKeluar ? 0 : kg,
-          keterangan: singleKeterangan.trim() || undefined,
-          petugas: petugas.trim(),
-          petugasParaf,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -360,11 +381,17 @@ export function PublicTpsB3InputPage({
 
       await loadEntries();
       onDataSaved?.();
+      setLastReceipt({
+        jenisKiriman: 'TPS Limbah B3 - satu baris',
+        entry: payload,
+        savedAt: new Date().toISOString(),
+        mode: 'local',
+      });
       setSingleKg('');
       setSingleKeterangan('');
       setFeedback({
         type: 'ok',
-        text: `Tersimpan: ${cleanJenis} dari ${sumber} (${formatB3KgId(kg, true)} Kg = ${formatTonId(kgToTon(kg), true)} Ton).`,
+        text: `Tersimpan di perangkat ini (mode lokal): ${cleanJenis} dari ${sumber} (${formatB3KgId(kg, true)} Kg = ${formatTonId(kgToTon(kg), true)} Ton). Kiriman ini belum terkirim ke tim HSE; unduh bukti kiriman untuk diteruskan.`,
       });
     } catch (err) {
       setFeedback({
@@ -406,6 +433,26 @@ export function PublicTpsB3InputPage({
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-5 space-y-5">
+        <div className="px-4 py-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <p>
+            <strong>Mode lokal:</strong> kiriman pada halaman ini tersimpan di perangkat ini dan belum terkirim ke tim HSE. Setelah menyimpan, unduh bukti kiriman (JSON) dan teruskan ke tim HSE melalui kanal yang disepakati.
+          </p>
+        </div>
+
+        {lastReceipt && (
+          <div className="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] text-xs flex flex-wrap items-center justify-between gap-3">
+            <span className="font-semibold text-slate-700 dark:text-slate-200">Bukti kiriman terakhir siap diunduh untuk diteruskan ke tim HSE.</span>
+            <button
+              type="button"
+              onClick={downloadLastReceipt}
+              className="h-9 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Unduh bukti kiriman (JSON)
+            </button>
+          </div>
+        )}
+
         {/* Feedback Banner */}
         {feedback && (
           <div

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Download,
   ImagePlus,
   KeyRound,
   Plus,
@@ -9,6 +10,7 @@ import {
   Shield,
   Trash2,
   UserCheck,
+  Upload,
   UserMinus,
   Users,
   X,
@@ -19,6 +21,7 @@ import { TableShimmerSkeleton } from './SkeletonLoader';
 import { UserAvatar } from './UserAvatar';
 import { removeLogoBackground } from '../utils/logoBackgroundRemoval';
 import { apiFetch } from '../utils/toastBus';
+import { exportLocalBackup, importLocalBackup } from '../utils/localBackup';
 
 interface AdminUserManagementProps {
   token: string;
@@ -59,6 +62,7 @@ export function AdminUserManagement({
 
   // Logo upload busy state
   const [logoSaving, setLogoSaving] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -281,6 +285,19 @@ export function AdminUserManagement({
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleImportLocalBackup = async (file: File | undefined) => {
+    if (!file) return;
+    setBackupBusy(true);
+    setError(null);
+    try {
+      await importLocalBackup(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memulihkan cadangan data lokal.');
+    } finally {
+      setBackupBusy(false);
+    }
   };
 
   const handleResetLogo = async () => {
@@ -559,6 +576,40 @@ export function AdminUserManagement({
               <span>Bawaan</span>
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Local Data Backup Card */}
+      <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">Cadangan Data Lokal</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-md">
+            Unduh salinan data yang tersimpan di perangkat ini sebagai jaring pengaman sebelum berpindah perangkat atau membersihkan penyimpanan peramban.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={exportLocalBackup}
+            className="min-h-[40px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#00457f] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            <span>Unduh cadangan data lokal</span>
+          </button>
+          <label className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+            <Upload className="w-4 h-4" />
+            <span>{backupBusy ? 'Memulihkan...' : 'Pulihkan dari cadangan'}</span>
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              disabled={backupBusy}
+              onChange={(e) => {
+                void handleImportLocalBackup(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
         </div>
       </div>
 
