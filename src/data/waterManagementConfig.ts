@@ -55,7 +55,7 @@ export const IPAL_LOCATIONS: string[] = [
 export const CLEAN_WATER_RO_LOCATIONS: string[] = [
   'Meter Induk PAM Jaya — Ruang Pompa Basement',
   'Ground Water Tank (GWT) & Booster Pump Basement',
-  'Ruang Water Treatment RO Hemodialisa Lt. 4',
+  'Ruang Air Tindakan RO Hemodialisa Lt. 4',
   'Ruang Instalasi RO CSSD & Laboratorium Basement',
   'Instalasi RO Kitchen / Gizi Lower Ground',
   'Roof Tank & Distribusi Air Bersih Lantai 10',
@@ -122,8 +122,8 @@ export const WATER_LAB_PARAMETER_TEMPLATES: Record<
   'Air Limbah Outlet IPAL (PermenLHK P.68/2016)': [
     { key: 'ph', label: 'pH', unit: '-', standardLabel: '6,0 – 9,0', minAllowed: 6.0, maxAllowed: 9.0 },
     { key: 'suhu', label: 'Suhu', unit: '°C', standardLabel: '≤ 38 °C', maxAllowed: 38 },
-    { key: 'bod', label: 'BOD₅ (Biochemical Oxygen Demand)', unit: 'mg/L', standardLabel: '≤ 30 mg/L', maxAllowed: 30 },
-    { key: 'cod', label: 'COD (Chemical Oxygen Demand)', unit: 'mg/L', standardLabel: '≤ 100 mg/L', maxAllowed: 100 },
+    { key: 'bod', label: 'BOD₅ (Biochemical Oksigen Kebutuhan)', unit: 'mg/L', standardLabel: '≤ 30 mg/L', maxAllowed: 30 },
+    { key: 'cod', label: 'COD (Kimia Oksigen Kebutuhan)', unit: 'mg/L', standardLabel: '≤ 100 mg/L', maxAllowed: 100 },
     { key: 'tss', label: 'TSS (Total Suspended Solids)', unit: 'mg/L', standardLabel: '≤ 30 mg/L', maxAllowed: 30 },
     { key: 'amonia', label: 'Amonia (NH₃-N)', unit: 'mg/L', standardLabel: '≤ 10 mg/L', maxAllowed: 10 },
     { key: 'minyak_lemak', label: 'Minyak & Lemak', unit: 'mg/L', standardLabel: '≤ 5 mg/L', maxAllowed: 5 },
@@ -480,7 +480,7 @@ export function buildCleanWaterSystemBreakdown(
 
   const shortMap: Record<WaterSystemType, string> = {
     'Air Bersih PDAM / PAM Jaya': 'PDAM / PAM Jaya',
-    'Air Bersih Deep Well / GWT': 'Deep Well / GWT',
+    'Air Bersih Dalam Baik / GWT': 'Deep Well / GWT',
     'Instalasi RO Hemodialisa': 'RO Hemodialisa',
     'Instalasi RO CSSD & Laboratorium': 'RO CSSD & Lab',
     'Instalasi RO Gizi / Kitchen & Umum': 'RO Gizi / Kitchen',
@@ -829,7 +829,7 @@ export function createInitialWaterManagementSubRecords(): HseRecord[] {
       code: 'AIR-ROHD-2026-1125',
       date: '2026-11-25',
       systemType: 'Instalasi RO Hemodialisa',
-      location: 'Ruang Water Treatment RO Hemodialisa Lt. 4',
+      location: 'Ruang Air Tindakan RO Hemodialisa Lt. 4',
       meterCode: 'MHKN-RO-HD-01',
       usageVolumeM3: 12.5,
       roPermeateM3: 9.2,
@@ -993,7 +993,7 @@ export function createInitialWaterManagementSubRecords(): HseRecord[] {
       code: 'LAB-ROHD-2026-11',
       date: '2026-11-22',
       category: 'Air RO Hemodialisa / Medis (Standar AAMI)',
-      samplingPoint: 'Ruang Water Treatment RO Hemodialisa Lt. 4',
+      samplingPoint: 'Ruang Air Tindakan RO Hemodialisa Lt. 4',
       labName: 'PT Saraswanti Indo Genetech (KAN)',
       certificateNumber: 'LHU/SIG/2026/11-7712',
       values: {

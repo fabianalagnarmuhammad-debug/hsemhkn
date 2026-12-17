@@ -301,8 +301,8 @@ export function collectAllStoredDocuments(
           moduleId: rec.moduleId,
           moduleLabel,
           subCategory: photo.caption
-            ? `${rec.subCategory || 'Facility Tour'} · ${photo.caption}`
-            : rec.subCategory || 'Foto Facility Tour',
+            ? `${rec.subCategory || 'Ronde Fasilitas'} · ${photo.caption}`
+            : rec.subCategory || 'Foto Ronde Fasilitas',
           parentId: rec.id,
           parentCode: rec.code,
           parentTitle: rec.title,
@@ -459,7 +459,7 @@ export function collectAllStoredDocuments(
         branch: 'K3',
         moduleId: 'k3_proteksi_kebakaran',
         moduleLabel: MODULE_MAP.k3_proteksi_kebakaran?.shortTitle ?? 'Proteksi Kebakaran',
-        subCategory: fd.skenario || 'Laporan Fire Drill',
+        subCategory: fd.skenario || 'Laporan Latihan Penanggulangan Kebakaran',
         parentId: fd.id,
         parentCode: fd.code,
         parentTitle: fd.judulKegiatan,
@@ -483,7 +483,7 @@ export function collectAllStoredDocuments(
         branch: 'K3',
         moduleId: 'k3_proteksi_kebakaran',
         moduleLabel: MODULE_MAP.k3_proteksi_kebakaran?.shortTitle ?? 'Proteksi Kebakaran',
-        subCategory: `${fd.skenario || 'Fire Drill'} · Foto`,
+        subCategory: `${fd.skenario || 'Latihan Penanggulangan Kebakaran'} · Foto`,
         parentId: fd.id,
         parentCode: fd.code,
         parentTitle: fd.judulKegiatan,
@@ -543,10 +543,10 @@ function readFileAsBase64(file: File): Promise<string> {
       if (typeof reader.result === 'string') {
         resolve(reader.result);
       } else {
-        reject(new Error('Gagal membaca file.'));
+        reject(new Error('Gagal membaca berkas.'));
       }
     };
-    reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat.'));
+    reader.onerror = () => reject(new Error('Gagal membaca berkas dari perangkat.'));
     reader.readAsDataURL(file);
   });
 }
@@ -950,7 +950,7 @@ export function DocumentsArchiveWorkspace({
     if (doc.serverDownloadPath) {
       setDownloadingId(doc.id);
       try {
-        const res = await apiFetch(`${doc.serverDownloadPath}?download=1`, {
+        const res = await apiFetch(`${doc.serverDownloadPath}?unduh=1`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error('Gagal mengunduh dokumen.');
@@ -1008,7 +1008,7 @@ export function DocumentsArchiveWorkspace({
     if (incoming.length === 0) return;
     const oversized = incoming.find((f) => f.size > MAX_UPLOAD_BYTES);
     if (oversized) {
-      setUploadError(`Ukuran file "${oversized.name}" melebihi batas maksimal 10 MB.`);
+      setUploadError(`Ukuran berkas "${oversized.name}" melebihi batas maksimal 10 MB.`);
       return;
     }
     setUploadError(null);
@@ -1021,7 +1021,7 @@ export function DocumentsArchiveWorkspace({
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (uploadFiles.length === 0) {
-      setUploadError('Pilih minimal satu file dokumen untuk diunggah.');
+      setUploadError('Pilih minimal satu berkas dokumen untuk diunggah.');
       return;
     }
     setUploading(true);
@@ -1431,7 +1431,7 @@ export function DocumentsArchiveWorkspace({
                       className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
-                      <span>Reset</span>
+                      <span>Atur Ulang</span>
                     </button>
                   </>
                 ) : (
@@ -1446,7 +1446,7 @@ export function DocumentsArchiveWorkspace({
               <span className="text-slate-500 dark:text-slate-400 font-medium mr-0.5">
                 Pencarian cepat:
               </span>
-              {['APAR', 'Hydrant', 'Kotak K3', 'Insiden', 'Limbah B3', 'Ergonomi', 'P2K3', 'SOP'].map(
+              {['APAR', 'Hidran', 'Kotak K3', 'Insiden', 'Limbah B3', 'Ergonomi', 'P2K3', 'SOP'].map(
                 (keyword) => {
                   const isActiveKeyword = search.trim().toLowerCase() === keyword.toLowerCase();
                   return (
@@ -1558,7 +1558,7 @@ export function DocumentsArchiveWorkspace({
                 className="h-8.5 px-2.5 rounded-lg text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:bg-[#EFF6FC] dark:hover:bg-sky-950/50 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
+                <span>Atur Ulang</span>
               </button>
             )}
           </div>

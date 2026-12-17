@@ -1056,7 +1056,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                                   </div>
                                 </div>
                                 <div>
-                                  <div className="text-[10px] text-slate-400">Risk</div>
+                                  <div className="text-[10px] text-slate-400">Risiko</div>
                                   <div className="font-bold text-[#0054A6] dark:text-sky-400">
                                     {d.relativeRiskPct}% ({formatDecimal2(d.relativeRisk)})
                                   </div>
@@ -1892,8 +1892,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                                     type="button"
                                     onClick={() => handleStartEditName(item)}
                                     className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-[#0054A6] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400"
-                                    title="Edit nama peristiwa"
-                                    aria-label={`Edit ${item.event}`}
+                                    title="Ubah nama peristiwa"
+                                    aria-label={`Ubah ${item.event}`}
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
                                   </button>
@@ -3097,17 +3097,17 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 // ============================================================================
 
 const JCI_6TH_ITEMS: Array<{ code: string; label: string }> = [
-  { code: 'FMS 1', label: 'Laws & Regulations' },
-  { code: 'FMS 2', label: 'Facility Safety Plan' },
+  { code: 'FMS 1', label: 'Laws & Regulasi' },
+  { code: 'FMS 2', label: 'Fasilitas Keselamatan Rencana' },
   { code: 'FMS 3', label: 'Qualified Individual' },
-  { code: 'FMS 4', label: 'Safety & Security' },
-  { code: 'FMS 5', label: 'Hazardous Materials & Waste' },
+  { code: 'FMS 4', label: 'Keselamatan & Keamanan' },
+  { code: 'FMS 5', label: 'Bahan Berbahaya & Limbah' },
   { code: 'FMS 6', label: 'Disaster Preparedness' },
-  { code: 'FMS 7', label: 'Fire Safety' },
-  { code: 'FMS 8', label: 'Medical Equipment' },
+  { code: 'FMS 7', label: 'Keselamatan Kebakaran' },
+  { code: 'FMS 8', label: 'Peralatan Medis' },
   { code: 'FMS 9', label: 'Utility Systems' },
   { code: 'FMS 10', label: 'Monitoring Data' },
-  { code: 'FMS 11', label: 'Education & Training' },
+  { code: 'FMS 11', label: 'Education & Pelatihan' },
 ];
 
 const JCI_7TH_ITEMS: Array<{
@@ -3117,14 +3117,14 @@ const JCI_7TH_ITEMS: Array<{
   isNew?: boolean;
 }> = [
   { code: 'FMS 1', label: 'Leadership & Planning' },
-  { code: 'FMS 2', label: 'Laws, Regulations & Inspections' },
-  { code: 'FMS 3', label: 'Qualified Individual & Risk Plan' },
-  { code: 'FMS 4', label: 'Staff Education & Training' },
-  { code: 'FMS 5', label: 'Safety', fmsId: 'fms5' },
+  { code: 'FMS 2', label: 'Laws, Regulasi & Inspeksi' },
+  { code: 'FMS 3', label: 'Qualified Individual & Risiko Rencana' },
+  { code: 'FMS 4', label: 'Staf Education & Pelatihan' },
+  { code: 'FMS 5', label: 'Keselamatan', fmsId: 'fms5' },
   { code: 'FMS 6', label: 'Security', fmsId: 'fms6' },
-  { code: 'FMS 7', label: 'Hazardous Materials & Waste', fmsId: 'fms7' },
-  { code: 'FMS 8', label: 'Fire Safety', fmsId: 'fms8' },
-  { code: 'FMS 9', label: 'Medical Equipment', fmsId: 'fms9' },
+  { code: 'FMS 7', label: 'Bahan Berbahaya & Limbah', fmsId: 'fms7' },
+  { code: 'FMS 8', label: 'Keselamatan Kebakaran', fmsId: 'fms8' },
+  { code: 'FMS 9', label: 'Peralatan Medis', fmsId: 'fms9' },
   { code: 'FMS 10', label: 'Utility Systems', fmsId: 'fms10' },
   { code: 'FMS 11', label: 'Disaster Preparedness', fmsId: 'fms11' },
   { code: 'FMS 12', label: 'Construction & Renovation', fmsId: 'fms12', isNew: true },
@@ -3174,7 +3174,7 @@ function JciFmsMappingSvg({
       viewBox={`0 0 920 ${svgHeight}`}
       className="mx-auto w-full min-w-[780px] max-w-[920px]"
       role="img"
-      aria-label="Diagram Pemetaan Standar JCI 6th Edition ke JCI 7th Edition FMS 1 sampai 13"
+      aria-label="Diagram Pemetaan Standar JCI Edisi ke-6 ke JCI Edisi ke-7 FMS 1 sampai 13"
     >
       <defs>
         <marker

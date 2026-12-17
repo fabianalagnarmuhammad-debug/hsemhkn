@@ -60,10 +60,10 @@ export const EVACUATION_CATEGORY_META: Record<
   },
   SKI_SHEET: {
     id: 'SKI_SHEET',
-    shortLabel: 'Ski Sheet Evacuation',
-    documentTitle: 'DATA INVENTARIS ALAT EVAKUASI (SKI SHEET)',
+    shortLabel: 'Lembar Evakuasi Ski',
+    documentTitle: 'DATA INVENTARIS ALAT EVAKUASI (LEMBAR EVAKUASI SKI)',
     subtitle: '',
-    defaultJenisOptions: ['EVACUATION SHEET'],
+    defaultJenisOptions: ['LEMBAR EVAKUASI'],
   },
 };
 
@@ -104,11 +104,11 @@ export function createInitialEvacuationEquipmentSeed(): EvacuationEquipmentItem[
   ];
 
   const skiSheetSeed: Omit<EvacuationEquipmentItem, 'category' | 'pic' | 'updatedAt'>[] = [
-    { id: 'evac-ski-01', no: 1, lantai: 'LANTAI 6', posisi: 'ICU', jenis: 'EVACUATION SHEET', jumlah: 6, keterangan: 'LAYAK PAKAI' },
-    { id: 'evac-ski-02', no: 2, lantai: 'LANTAI 7', posisi: 'ISOLASI IPD 7', jenis: 'EVACUATION SHEET', jumlah: 2, keterangan: 'LAYAK PAKAI' },
-    { id: 'evac-ski-03', no: 3, lantai: 'LANTAI 5', posisi: 'ISOLASI IPD 5', jenis: 'EVACUATION SHEET', jumlah: 2, keterangan: 'LAYAK PAKAI' },
-    { id: 'evac-ski-04', no: 4, lantai: 'LANTAI 6', posisi: 'CATHLAB', jenis: 'EVACUATION SHEET', jumlah: 2, keterangan: 'LAYAK PAKAI' },
-    { id: 'evac-ski-05', no: 5, lantai: 'LANTAI 8', posisi: 'IPD', jenis: 'EVACUATION SHEET', jumlah: 2, keterangan: 'LAYAK PAKAI' },
+    { id: 'evac-ski-01', no: 1, lantai: 'LANTAI 6', posisi: 'ICU', jenis: 'LEMBAR EVAKUASI', jumlah: 6, keterangan: 'LAYAK PAKAI' },
+    { id: 'evac-ski-02', no: 2, lantai: 'LANTAI 7', posisi: 'ISOLASI IPD 7', jenis: 'LEMBAR EVAKUASI', jumlah: 2, keterangan: 'LAYAK PAKAI' },
+    { id: 'evac-ski-03', no: 3, lantai: 'LANTAI 5', posisi: 'ISOLASI IPD 5', jenis: 'LEMBAR EVAKUASI', jumlah: 2, keterangan: 'LAYAK PAKAI' },
+    { id: 'evac-ski-04', no: 4, lantai: 'LANTAI 6', posisi: 'CATHLAB', jenis: 'LEMBAR EVAKUASI', jumlah: 2, keterangan: 'LAYAK PAKAI' },
+    { id: 'evac-ski-05', no: 5, lantai: 'LANTAI 8', posisi: 'IPD', jenis: 'LEMBAR EVAKUASI', jumlah: 2, keterangan: 'LAYAK PAKAI' },
   ];
 
   return [

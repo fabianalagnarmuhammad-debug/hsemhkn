@@ -24,7 +24,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Basement',
     area: 'Area Netralisir',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit B3 Kimia',
+    spillKitType: 'Kit Penanganan Tumpahan B3 Kimia',
   },
   {
     id: 'rec-inv-spk-02',
@@ -32,7 +32,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Basement',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
   {
     id: 'rec-inv-spk-03',
@@ -40,7 +40,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Basement',
     area: 'CSSD',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit B3 Kimia',
+    spillKitType: 'Kit Penanganan Tumpahan B3 Kimia',
   },
 
   // b. Lantai 1 (8 unit)
@@ -50,7 +50,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'IGD',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-05',
@@ -58,7 +58,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'OT',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-06',
@@ -66,7 +66,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'Poli TNC',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-07',
@@ -74,7 +74,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
   {
     id: 'rec-inv-spk-08',
@@ -82,7 +82,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'MM Juice',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
   {
     id: 'rec-inv-spk-09',
@@ -90,7 +90,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'Imperial Cake',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
   {
     id: 'rec-inv-spk-10',
@@ -98,7 +98,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'Ambulance GrandMax',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-11',
@@ -106,7 +106,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 1',
     area: 'Ambulance Hiace',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
 
   // c. Lantai 2 (3 unit)
@@ -116,7 +116,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 2',
     area: 'Poli Radiologi',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit B3 Kimia',
+    spillKitType: 'Kit Penanganan Tumpahan B3 Kimia',
   },
   {
     id: 'rec-inv-spk-13',
@@ -124,7 +124,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 2',
     area: 'Poli Dental',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-14',
@@ -132,7 +132,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 2',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 
   // d. Lantai 3 (3 unit)
@@ -142,7 +142,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 3',
     area: 'Poli Lantai 3',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-16',
@@ -150,7 +150,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 3',
     area: 'Fisioterapi',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-17',
@@ -158,7 +158,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 3',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 
   // e. Lantai 5 (2 unit)
@@ -168,7 +168,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 5',
     area: 'DU Lantai 5',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-19',
@@ -176,7 +176,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 5',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 
   // f. Lantai 6 (4 unit)
@@ -186,7 +186,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 6',
     area: 'Hemodialisa',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-21',
@@ -194,7 +194,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 6',
     area: 'ICU',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-22',
@@ -202,7 +202,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 6',
     area: 'LDR',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-23',
@@ -210,7 +210,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 6',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 
   // g. Lantai 7 (2 unit)
@@ -220,7 +220,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 7',
     area: 'DU Lantai 7',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-25',
@@ -228,7 +228,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 7',
     area: 'Troli SJS',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 
   // h. Lantai 8 (2 unit)
@@ -238,7 +238,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 8',
     area: 'DU Lantai 8',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-27',
@@ -246,7 +246,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 8',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 
   // i. Lantai 9 (2 unit)
@@ -256,7 +256,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 9',
     area: 'Poli Lantai 9',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-29',
@@ -264,7 +264,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Lantai 9',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 
   // j. Binakarsa Lantai 15 (3 unit)
@@ -274,7 +274,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Binakarsa Lantai 15',
     area: 'SITPAC',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit Infeksius / Cairan Tubuh',
+    spillKitType: 'Kit Penanganan Tumpahan Infeksius / Cairan Tubuh',
   },
   {
     id: 'rec-inv-spk-31',
@@ -282,7 +282,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Binakarsa Lantai 15',
     area: 'Poli Gigi dan Farmasi',
     ownership: 'MHKN',
-    spillKitType: 'Spill Kit B3 Kimia',
+    spillKitType: 'Kit Penanganan Tumpahan B3 Kimia',
   },
   {
     id: 'rec-inv-spk-32',
@@ -290,7 +290,7 @@ const OFFICIAL_SPILL_KIT_SPECS: ReadonlyArray<OfficialSpillKitSeedSpec> = [
     floorGroup: 'Binakarsa Lantai 15',
     area: 'Troli SJS',
     ownership: 'VENDOR',
-    spillKitType: 'Spill Kit B3 & Infeksius',
+    spillKitType: 'Kit Penanganan Tumpahan B3 & Infeksius',
   },
 ];
 
@@ -300,7 +300,7 @@ export function createOfficialSpillKitInventorySeed(
 ): HseRecord[] {
   return OFFICIAL_SPILL_KIT_SPECS.map((spec, idx) => {
     const fullLocation = `${spec.floorGroup} — ${spec.area}`;
-    const itemName = `Spill Kit ${spec.area} (${spec.floorGroup})`;
+    const itemName = `Kit Penanganan Tumpahan ${spec.area} (${spec.floorGroup})`;
     const pic = spec.ownership === 'VENDOR' ? 'Vendor / SJS & Sanitarian' : 'Dhea Rosana M.Y';
     return {
       id: spec.id,
@@ -308,9 +308,9 @@ export function createOfficialSpillKitInventorySeed(
       moduleId: 'ling_inventaris',
       branch: 'LINGKUNGAN',
       subCategory,
-      flowDetail: 'Lingkungan → Data Inventaris → Inventaris Spill Kit',
+      flowDetail: 'Lingkungan → Data Inventaris → Inventaris Kit Penanganan Tumpahan',
       title: `${itemName} [${spec.ownership}]`,
-      reportTitle: `Inventaris Spill Kit MHKN — ${fullLocation}`,
+      reportTitle: `Inventaris Kit Penanganan Tumpahan MHKN — ${fullLocation}`,
       location: fullLocation,
       date: '2026-06-15',
       dueDate: '2027-06-30',

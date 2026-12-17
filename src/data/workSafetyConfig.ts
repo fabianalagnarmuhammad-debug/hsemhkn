@@ -34,11 +34,11 @@ export interface SafetyChecklistTemplateItem {
   criterion: string;
 }
 
-export const WORK_PERMIT_SUBCATEGORY = 'Izin Kerja (Work Permit & JSA)';
+export const WORK_PERMIT_SUBCATEGORY = 'Izin Kerja (Izin Kerja & JSA)';
 export const RONDE_FASILITAS_SUBCATEGORY = 'Ronde Fasilitas';
 export const INSPEKSI_TENANT_SUBCATEGORY = 'Inspeksi Tenant / Penyewa Lahan';
 export const AREA_BERPOTENSI_SUBCATEGORY = 'Daftar Area Berpotensi';
-export const KOTAK_P3K_SUBCATEGORY = 'Checklist Kotak P3K';
+export const KOTAK_P3K_SUBCATEGORY = 'Daftar Periksa Kotak P3K';
 
 export const WORK_PERMIT_TYPES: Array<{
   type: WorkPermitSubType;
@@ -61,7 +61,7 @@ export const WORK_PERMIT_TYPES: Array<{
       },
       {
         id: 'hw-2',
-        label: 'Full Body Harness & Double Lanyard',
+        label: 'Tali Pengaman Seluruh Tubuh & Double Lanyard',
         criterion: 'Harness standar SNI/ANSI terpasang baik, tidak sobek, dengan shock absorber',
       },
       {
@@ -76,12 +76,12 @@ export const WORK_PERMIT_TYPES: Array<{
       },
       {
         id: 'hw-5',
-        label: 'Barikade & Rambu Area Bawah (Drop Zone)',
-        criterion: 'Area di bawah pekerjaan diberi safety line dan rambu bahaya benda jatuh',
+        label: 'Barikade & Rambu Area Bawah (Letakkan Zona)',
+        criterion: 'Area di bawah pekerjaan diberi keselamatan line dan rambu bahaya benda jatuh',
       },
       {
         id: 'hw-6',
-        label: 'Kondisi Cuaca & Kesehatan Pekerja (Fit to Work)',
+        label: 'Kondisi Cuaca & Kesehatan Pekerja (Layak Kerja)',
         criterion: 'Pekerja sehat/tidak vertigo, kecepatan angin aman, dan tidak hujan/petir',
       },
     ],
@@ -111,7 +111,7 @@ export const WORK_PERMIT_TYPES: Array<{
       {
         id: 'cs-4',
         label: 'Isolasi Energi & LOTO (Lock Out Tag Out)',
-        criterion: 'Katup aliran air/limbah/listrik dikunci dan diberi label LOTO terverifikasi',
+        criterion: 'Katup aliran udara/limbah/listrik dikunci dan diberi label LOTO terverifikasi',
       },
       {
         id: 'cs-5',
@@ -144,7 +144,7 @@ export const WORK_PERMIT_TYPES: Array<{
       },
       {
         id: 'hot-3',
-        label: 'APAR Siaga & Fire Blanket di Lokasi Kerja',
+        label: 'APAR Siaga & Selimut Api di Lokasi Kerja',
         criterion: 'Minimal 1 unit APAR aktif (tekanan hijau) & fire blanket siap dalam jarak < 5 m',
       },
       {
@@ -173,13 +173,13 @@ export const RISK_AREA_CATEGORIES: Array<{
 }> = [
   {
     category: 'Keselamatan',
-    shortLabel: 'Keselamatan (Safety)',
+    shortLabel: 'Keselamatan (Keselamatan)',
     description: 'Area berisiko kecelakaan kerja, terjatuh, sengatan listrik, paparan B3, atau bahaya mekanikal.',
   },
   {
     category: 'Keamanan',
     shortLabel: 'Keamanan (Security)',
-    description: 'Area berisiko akses tidak berwenang, pencurian aset/obat narkotika, penculikan bayi (Code Pink), atau gangguan keamanan.',
+    description: 'Area berisiko akses tidak berwenang, pencurian aset/obat narkotika, penculikan bayi (Kode Merah Muda), atau gangguan keamanan.',
   },
   {
     category: 'Bunuh Diri & Self-Harm',
@@ -223,7 +223,7 @@ export const RONDE_FASILITAS_ITEMS: SafetyChecklistTemplateItem[] = [
   {
     id: 'rf-6',
     label: 'Akses Jalur Evakuasi & Pintu Darurat',
-    criterion: 'Jalur keluar, tangga darurat, dan depan APAR/Hydrant 100% bebas barang',
+    criterion: 'Jalur keluar, tangga darurat, dan depan APAR/Hidran 100% bebas barang',
   },
   {
     id: 'rf-7',
@@ -233,7 +233,7 @@ export const RONDE_FASILITAS_ITEMS: SafetyChecklistTemplateItem[] = [
   {
     id: 'rf-8',
     label: 'Housekeeping, Rambu K3 & Penanda Lantai Basah',
-    criterion: 'Area kerja rapi, rambu K3 terbaca jelas, dan wet floor sign digunakan saat pembersihan',
+    criterion: 'Area kerja rapi, rambu K3 terbaca jelas, dan wet lantai rambu digunakan saat pembersihan',
   },
 ];
 
@@ -304,7 +304,7 @@ export const RISK_AREA_CONTROL_ITEMS: SafetyChecklistTemplateItem[] = [
   {
     id: 'ra-5',
     label: 'Prosedur Tanggap Darurat & Edukasi Staf Unit',
-    criterion: 'Staf memahami eskalasi kode darurat (Code Red/Grey/Pink/Blue) & skrining risiko pasien',
+    criterion: 'Staf memahami eskalasi kode darurat (Kode Merah/Grey/Pink/Blue) & skrining risiko pasien',
   },
 ];
 
@@ -526,9 +526,9 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
       subCategory: WORK_PERMIT_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Izin Kerja (JSA) → Confined Space Permit',
+      flowDetail: 'K3 → Keselamatan Kerja → Izin Kerja (JSA) → Izin Ruang Terbatas',
       title: 'Pembersihan & Inspeksi Ground Water Tank (GWT) Basement B2',
-      reportTitle: 'JSA & Confined Space Permit Pembersihan GWT Basement B2',
+      reportTitle: 'JSA & Izin Ruang Terbatas Pembersihan GWT Basemen B2',
       location: 'Ground Water Tank & Area IPAL Basement',
       date: '2026-11-24',
       dueDate: '2026-11-26',
@@ -552,9 +552,9 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
       subCategory: WORK_PERMIT_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Izin Kerja (JSA) → Hot Work Permit',
+      flowDetail: 'K3 → Keselamatan Kerja → Izin Kerja (JSA) → Izin Pekerjaan Panas',
       title: 'Pengelasan Bracket Pipa Chiller & Pemotongan Besi Ruang Utility',
-      reportTitle: 'JSA & Hot Work Permit Pengelasan Bracket Pipa Chiller B2',
+      reportTitle: 'JSA & Izin Pekerjaan Panas Pengelasan Bracket Pipa Chiller B2',
       location: 'Ruang Utility, Genset & Panel Basement B2',
       date: '2026-11-27',
       dueDate: '2026-11-28',
@@ -578,9 +578,9 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
       subCategory: WORK_PERMIT_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Izin Kerja (JSA) → High Work Permit',
+      flowDetail: 'K3 → Keselamatan Kerja → Izin Kerja (JSA) → Izin Bekerja di Ketinggian',
       title: 'Pembersihan Kaca Fasad Luar & Perawatan Lampu Atrium Lantai 5',
-      reportTitle: 'JSA & High Work Permit Pembersihan Kaca Fasad Tower A',
+      reportTitle: 'JSA & Izin Bekerja di Ketinggian Pembersihan Kaca Fasad Tower',
       location: 'Rooftop Chiller & Helipad Area',
       date: '2026-12-01',
       dueDate: '2026-12-03',
@@ -589,7 +589,7 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       pic: 'Agus Prasetyo',
       assigneeUnit: 'FMSGA',
       documentRef: 'High Work Permit',
-      rcaSummary: 'PT Graha Fasad Nusantara (3 Teknisi Rope Access)',
+      rcaSummary: 'PT Graha Fasad Nusantara (3 Teknisi Rope Akses)',
       checklist: hwChecklist,
       notes: 'Full body harness, double lanyard, dan barikade drop zone Lobi Utama telah terpasang.',
       createdAt: '2026-12-01T07:50:00.000Z',
@@ -639,11 +639,11 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       pic: 'Dhea Rosana',
       assigneeUnit: 'FMSGA',
       documentRef: FACILITY_TOUR_DOC_CODE,
-      rcaSummary: 'Penunjang, Utilitas, Rekam Medis & Parkir · 4 Temuan Ceklis + 34 Temuan Lapangan · 8 Peserta Hadir',
+      rcaSummary: 'Penunjang, Utilitas, Rekam Medis & Parkir · 4 Temuan Daftar Periksa + 34 Temuan Lapangan · 8 Peserta Hadir',
       checklist: rondeFinding,
       facilityTourData: rondeBasementData,
       notes:
-        'Ditemukan 4 ketidaksesuaian pada tabel ceklis (lantai rusak/berlubang, plafon rusak/bolong, plafon bocor, kabel tidak rapi) serta 34 catatan temuan lapangan di Lantai Basement. Tindak lanjut dipantau melalui Notulen MFK (On Progress Perbaikan).',
+        'Ditemukan 4 ketidaksesuaian pada tabel daftar periksa (lantai rusak/berlubang, plafon rusak/bolong, plafon bocor, kabel tidak rapi) serta 34 catatan temuan lapangan di Lantai Basement. Tindak lanjut dipantau melalui Notulen MFK (On Progress Perbaikan).',
       attachment: {
         fileName: 'Ceklist_ronde_fasilitas_bulan_agustus_2026.pdf',
         mimeType: 'application/pdf',
@@ -756,9 +756,9 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       assigneeUnit: 'FMSGA',
       verifiedBy: 'Suwari',
       verifiedAt: '2026-11-23T10:30:00.000Z',
-      verificationNote: 'Access card, CCTV 24 jam, dan protokol Code Pink aktif.',
+      verificationNote: 'Access card, CCTV 24 jam, dan protokol Kode Merah Muda aktif.',
       documentRef: 'Keamanan',
-      rcaSummary: 'Potensi akses tidak berwenang, penculikan bayi (Code Pink), dan penyalahgunaan obat narkotika/psikotropika.',
+      rcaSummary: 'Potensi akses tidak berwenang, penculikan bayi (Kode Merah Muda), dan penyalahgunaan obat narkotika/psikotropika.',
       checklist: riskCtrlOk,
       notes: 'Pintu akses kartu terkunci otomatis, CCTV mengarah ke koridor masuk, lemari narkotika double-lock.',
       createdAt: '2026-11-23T09:15:00.000Z',
@@ -794,9 +794,9 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
       subCategory: KOTAK_P3K_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Checklist Kotak P3K',
+      flowDetail: 'K3 → Keselamatan Kerja → Daftar Periksa Kotak P3K',
       title: 'Kotak P3K Posko Security & Lobi Utama Lantai 1 (MHKN-P3K-01)',
-      reportTitle: 'Checklist Kelengkapan & Kedaluwarsa Kotak P3K MHKN-P3K-01',
+      reportTitle: 'Daftar Periksa Kelengkapan & Kedaluwarsa Kotak P3K MHKN-P3K-01',
       location: 'Lobi Utama & Registrasi Lantai 1',
       date: '2026-11-28',
       dueDate: '2027-08-31',
@@ -820,9 +820,9 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
       subCategory: KOTAK_P3K_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Checklist Kotak P3K',
+      flowDetail: 'K3 → Keselamatan Kerja → Daftar Periksa Kotak P3K',
       title: 'Kotak P3K Ruang Admin FMSGA & Workshop Engineering B2 (MHKN-P3K-02)',
-      reportTitle: 'Checklist Kelengkapan & Kedaluwarsa Kotak P3K MHKN-P3K-02',
+      reportTitle: 'Daftar Periksa Kelengkapan & Kedaluwarsa Kotak P3K MHKN-P3K-02',
       location: 'Ruang Utility, Genset & Panel Basement B2',
       date: '2026-12-02',
       dueDate: '2027-01-20',

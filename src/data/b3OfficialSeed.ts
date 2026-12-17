@@ -1,7 +1,7 @@
 import type { GhsPictogramKey, HseRecord, RiskLevel } from '../types/hse';
 
 export const B3_OFFICIAL_SUBCATEGORY = 'Inventaris B3';
-export const B3_OFFICIAL_UPDATE_NOTE = 'Update per Februari 2026';
+export const B3_OFFICIAL_UPDATE_NOTE = 'Perbarui Per Februari 2026';
 export const B3_OFFICIAL_KESLING_EXT = 'Jika ada bahan B3 baru harap melapor dan menghubungi petugas Lingkungan pada extention 6308';
 
 export const GHS_PICTOGRAM_META: Record<
@@ -146,9 +146,9 @@ const B3_CANONICAL_NAME_MAP: Record<string, string> = {
   'hoffman handsoap bubble gum': 'Hoffman Handsoap Bubble Gum',
   'ci dezyme': 'CI Dezyme',
   'rinse aid': 'Rinse Aid',
-  'enzymatic plus': 'Getinge Clean Enzymatic Plus',
-  'getting clean enzymatic plus': 'Getinge Clean Enzymatic Plus',
-  'getinge clean enzymatic plus': 'Getinge Clean Enzymatic Plus',
+  'enzymatic plus': 'Getinge Bersih Enzymatic Plus',
+  'getting bersih enzymatic plus': 'Getinge Bersih Enzymatic Plus',
+  'getinge bersih enzymatic plus': 'Getinge Bersih Enzymatic Plus',
   'giga sept': 'Gigasept',
   'gigasept': 'Gigasept',
   'gigasept paa': 'Gigasept PAA',
@@ -167,17 +167,17 @@ const B3_CANONICAL_NAME_MAP: Record<string, string> = {
   'deconex prozyme alka-x': 'Deconex Prozyme Alka-X',
   'frics manual enzyme disinfectant': 'FRICS Manual Enzyme Disinfectant',
   'alkessi glu': 'Alkessi Glu',
-  'sterlad a 30-day glutaraldehyde': 'Sterlad 30-Day Glutaraldehyde',
-  'sterlad 30-day glutaraldehyde': 'Sterlad 30-Day Glutaraldehyde',
+  'sterlad 30-hari glutaraldehid': 'Sterlad 30-Hari Glutaraldehid',
+  'sterlad 30-hari glutaraldehid': 'Sterlad 30-Hari Glutaraldehid',
   'alkessi rinse aid': 'Alkessi Rinse Aid',
   'florex cairan pembersih lantai': 'Florex Cairan Pembersih Lantai',
   'gentle gen deterjen tumbuhan': 'Gentle Gen Deterjen Tumbuhan',
   'dishwashing liquid (prima professionals)': 'Prima Professionals Dishwashing Liquid',
-  'floor cleaner herbal (prima professionals)': 'Prima Professionals Floor Cleaner Herbal',
+  'Pembersih Lantai Herbal (Prima Professionals)': 'Pembersih Lantai Herbal (Prima Professionals)',
   'glass cleaner (xyz)': 'XYZ Glass Cleaner',
   'xyz glass cleaner': 'XYZ Glass Cleaner',
   'hand sanitizer prima protect+': 'Prima Protect+ Hand Sanitizer',
-  'pledge furniture spray (lemon clean)': 'Pledge Furniture Spray (Lemon Clean)',
+  'pledge furniture spray (lemon bersih)': 'Pledge Furniture Spray (Lemon Bersih)',
   'drain opener / oxford chem': 'Drain Cleaner (Oxford Chem)',
   'drain cleaner / oxford chem': 'Drain Cleaner (Oxford Chem)',
   'drain cleaner (oxford chem)': 'Drain Cleaner (Oxford Chem)',
@@ -193,11 +193,11 @@ const B3_CANONICAL_NAME_MAP: Record<string, string> = {
   'acetone': 'Acetone',
   'sunlight': 'Sunlight',
   'flusher rinse': 'Flusher Rinse',
-  'getinge clean': 'Getinge Clean',
+  'getinge clean': 'Getinge Bersih',
   'aica aibon rq 651': 'Aica Aibon RQ 651',
   'cat besi': 'Cat Besi',
-  'contac cleaner': 'Contact Cleaner',
-  'contact cleaner': 'Contact Cleaner',
+  'contac cleaner': 'Kontak Cleaner',
+  'contact cleaner': 'Kontak Cleaner',
   'freon r32': 'Freon R32',
   'freon r32 (tabung)': 'Freon R32',
   'gas (n-butane)': 'Gas Butana (N-Butane)',
@@ -238,8 +238,8 @@ const B3_CANONICAL_NAME_MAP: Record<string, string> = {
   'odex': 'Odex',
   'wipol': 'Wipol',
   'alproject': 'Alproject',
-  'pro solid super yellow / pro dental': 'Pro Solid Super Yellow (Pro Dental)',
-  'pro solid super yellow (pro dental)': 'Pro Solid Super Yellow (Pro Dental)',
+  'pro padat super yellow / pro dental': 'Pro Padat Super Yellow (Pro Dental)',
+  'pro padat super yellow (pro dental)': 'Pro Padat Super Yellow (Pro Dental)',
 };
 
 export function canonicalizeB3MaterialName(rawName: string): string {
@@ -374,7 +374,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, mudah terbakar, bahaya bagi lingkungan',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Gas',
-    ppe: 'Mata/wajah: Kacamata pengaman dengan pelindung samping. Kulit: Sarung tangan safety nitril, pakaian lengan panjang. Pernapasan: Kenakan masker.',
+    ppe: 'Mata/wajah: Kacamata pengaman dengan pelindung samping. Kulit: Sarung tangan keselamatan nitril, pakaian lengan panjang. Pernapasan: Kenakan masker.',
     firstAid:
       'Mata: Bilas air 20 menit. Kulit: Lepas pakaian terkontaminasi, bilas air & sabun 20 menit. Tertelan: Jangan dimuntahkan, segera hubungi dokter. Terhirup: Berbaring, pindahkan ke udara segar.',
   },
@@ -386,7 +386,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, oksidator, mudah terbakar',
     hazardClass: 'Oksidator (Oxidizing)',
     physicalForm: 'Cair',
-    ppe: 'Mata/wajah: Kacamata. Kulit: Sarung tangan, sepatu, pakaian safety. Pernapasan: Masker gas NIOSH.',
+    ppe: 'Mata/wajah: Kacamata. Kulit: Sarung tangan, sepatu, pakaian keselamatan. Pernapasan: Masker gas NIOSH.',
     firstAid:
       'Mata: Bilas air 15 menit. Kulit: Lepas pakaian terkontaminasi, bilas air 15 menit. Tertelan: Minum air 240–330 ml. Terhirup: Berbaring, pindahkan ke udara segar.',
   },
@@ -398,7 +398,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, mudah terbakar, karsinogenik',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Mata/wajah: Kacamata & pelindung kepala safety. Kulit: Sarung tangan & pakaian safety. Pernapasan: Kenakan masker gas.',
+    ppe: 'Mata/wajah: Kacamata & pelindung kepala keselamatan. Kulit: Sarung tangan & pakaian keselamatan. Pernapasan: Kenakan masker gas.',
     firstAid: P3K_ALKOHOL_70,
   },
   vg32_pneumatic_oil: {
@@ -415,7 +415,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
   deconex_prozyme: {
     name: 'Deconex Prozyme Alka-X (enzymatic alkaline detergent)',
     activeIngredient: 'Enzim protease & amilase',
-    usage: 'Detergen enzimatik basa untuk pre-cleaning & machine cleaning instrumen',
+    usage: 'Detergen enzimatik basa untuk pembersihan awal & pembersihan mesin instrumen',
     ghs: ['exclamation'],
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
@@ -435,9 +435,9 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_CSSD_ENZYME,
   },
   getinge_neutralizer: {
-    name: 'Getinge Clean Neutralizer Plus',
+    name: 'Getinge Bersih Neutralizer Plus',
     activeIngredient: 'Asam organik (citric acid atau derivatifnya, 5–15%)',
-    usage: 'Deterjen alkaline pada mesin washer-disinfector',
+    usage: 'Deterjen alkaline pada mesin pencuci-disinfektor',
     ghs: ['exclamation'],
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
@@ -457,7 +457,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_CSSD_ENZYME,
   },
   sterlad_glutaraldehyde: {
-    name: 'STERLAD - A 30-DAY GLUTARALDEHYDE',
+    name: 'STERLAD - 30-HARI GLUTARALDEHID',
     activeIngredient: 'Glutaraldehida 2–3%',
     usage: 'Disinfektan tingkat tinggi berbasis glutaraldehyde',
     ghs: ['exclamation', 'health', 'environment'],
@@ -468,7 +468,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_CSSD_ENZYME,
   },
   frics_dtt: {
-    name: 'FRICS DTT High Level Disinfection',
+    name: 'FRICS DTT Disinfeksi Tingkat Tinggi',
     activeIngredient: 'Didecyl Dimethyl Ammonium Chloride',
     usage: 'Desinfeksi tingkat tinggi',
     ghs: ['exclamation', 'corrosion'],
@@ -501,7 +501,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_CSSD_ENZYME,
   },
   getting_clean_enzymatic: {
-    name: 'Getting Clean Enzymatic Plus',
+    name: 'Getting Bersih Enzymatic Plus',
     activeIngredient: 'Protease',
     usage: 'Pembersih enzimatik multienzim',
     ghs: ['exclamation'],
@@ -612,7 +612,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_TENANT_STD,
   },
   xyz_general_cleaner: {
-    name: 'XYZ General Cleaner (Auto Dish Rinse Liquid)',
+    name: 'XYZ Umum Cleaner (Auto Dish Rinse Cair)',
     activeIngredient: 'Surfaktan anionik/non-ionik, bahan pengikat, air, zat tambahan',
     usage: 'Pembersih umum, khusus bilas otomatis peralatan makan',
     ghs: ['exclamation'],
@@ -679,7 +679,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_TENANT_STD,
   },
   prima_floor_cleaner: {
-    name: 'Floor Cleaner Herbal (Prima Professionals)',
+    name: 'Lantai Cleaner Herbal (Prima Professionals)',
     activeIngredient: 'Surfactant, Fragrance, Solvent',
     usage: 'Pembersih lantai, memberikan aroma segar',
     ghs: ['exclamation'],
@@ -713,7 +713,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
       'Terkena Mata: Bilas perlahan dengan air beberapa menit, lepaskan lensa kontak jika ada. Tertelan: Bilas mulut, cari pertolongan medis bila tidak enak badan. Terhirup: Pindahkan ke tempat berudara segar. Kontak Kulit: Bilas dengan air.',
   },
   action_150: {
-    name: 'Action 150',
+    name: 'Tindakan 150',
     activeIngredient: 'Natrium hidroksida, Etanolamin, Alkil dimetilamin oksida, Nonyl phenol Ethoxylate, Sodium EDTA, Air',
     usage: 'Cairan pembersih',
     ghs: ['exclamation', 'environment'],
@@ -724,7 +724,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_POWER_LIME,
   },
   pledge_spray: {
-    name: 'PLEDGE® FURNITURE SPRAY (LEMON CLEAN)',
+    name: 'PLEDGE® FURNITURE SPRAY (LEMON BERSIH)',
     activeIngredient: 'Naphtha, petroleum, light alkylate',
     usage: 'Pembersih kaca / furniture',
     ghs: ['exclamation'],
@@ -735,14 +735,14 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: 'Kontak mata/kulit/pernapasan: Tidak ada persyaratan khusus. Tertelan: Dapatkan perawatan medis/konsul dokter.',
   },
   marble_polishing: {
-    name: 'Extra Marble Polishing Powder',
+    name: 'Extra Marble Polishing Serbuk',
     activeIngredient: '60–80% Acid Potassium Oxalate',
     usage: 'Mengkilapkan permukaan lantai marmer, teraso, tegel, acian semen, dan granit',
     ghs: ['exclamation'],
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Padat',
-    ppe: 'Tangan: Sarung tangan rumah tangga. Mata: Kacamata pelindung/goggle. Kulit: Pakaian pelindung total untuk kulit. Pernapasan: Tidak dibutuhkan pemakaian normal.',
+    ppe: 'Tangan: Sarung tangan rumah tangga. Mata: Kacamata pelindung. Kulit: Pakaian pelindung total untuk kulit. Pernapasan: Tidak dibutuhkan pemakaian normal.',
     firstAid:
       'Kontak kulit/mata: Segera bilas air mengalir. Pernapasan: Pindahkan ke udara segar, konsultasi dokter jika sakit. Tertelan: Jika menyebabkan muntah, cari bantuan medis.',
   },
@@ -766,12 +766,12 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Padat',
-    ppe: 'Normalnya tidak dibutuhkan; sarung tangan dan kacamata safety bila dibutuhkan menghindari percikan.',
+    ppe: 'Normalnya tidak dibutuhkan; sarung tangan dan kacamata keselamatan bila dibutuhkan menghindari percikan.',
     firstAid:
       'Mata: Bilas air mengalir 15 menit. Kulit: Bilas air banyak, lepas pakaian terkontaminasi. Tertelan: Jangan induksi muntah, cuci mulut & beri air/susu jika sadar, segera ke medis.',
   },
   power_view: {
-    name: 'Power View',
+    name: 'Daya Lihat',
     activeIngredient: 'Sodium hydroxide',
     usage: 'Membersihkan berbagai macam permukaan kaca',
     ghs: ['exclamation'],
@@ -822,18 +822,18 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Sarung tangan dan kacamata pelindung (Safety Glasses, Face Shield, Goggle Glasses).',
+    ppe: 'Sarung tangan dan kacamata pelindung (Kacamata Keselamatan, Pelindung Wajah, Kacamata Pelindung).',
     firstAid: P3K_ACS_STD,
   },
   oxcut_clean: {
-    name: 'Oxcut Clean',
+    name: 'Oxcut Bersih',
     activeIngredient: 'Soda Ash, Sodium Bicarbonate, Alcohol',
     usage: 'Produk penghilang noda',
     ghs: ['exclamation'],
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Padat',
-    ppe: 'Sarung tangan dan kacamata pelindung (Safety Glasses, Face Shield, Goggle Glasses).',
+    ppe: 'Sarung tangan dan kacamata pelindung (Kacamata Keselamatan, Pelindung Wajah, Kacamata Pelindung).',
     firstAid: P3K_ACS_STD,
   },
   oxgrease_cutter: {
@@ -844,7 +844,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Sarung tangan dan kacamata pelindung (Safety Glasses, Face Shield, Goggle Glasses).',
+    ppe: 'Sarung tangan dan kacamata pelindung (Kacamata Keselamatan, Pelindung Wajah, Kacamata Pelindung).',
     firstAid: P3K_ACS_STD,
   },
   mama_lemon: {
@@ -855,7 +855,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Pemakaian normal aman; untuk non-rumah tangga disarankan safety goggle jika ada bahaya percikan.',
+    ppe: 'Pemakaian normal aman; untuk non-rumah tangga disarankan kacamata keselamatan jika ada bahaya percikan.',
     firstAid: P3K_ACS_STD,
   },
   ox_mpc: {
@@ -866,7 +866,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Sarung tangan dan kacamata pelindung (Safety Glasses, Face Shield, Goggle Glasses).',
+    ppe: 'Sarung tangan dan kacamata pelindung (Kacamata Keselamatan, Pelindung Wajah, Kacamata Pelindung).',
     firstAid: P3K_ACS_STD,
   },
   super_pell: {
@@ -888,7 +888,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Sarung tangan dan kacamata pelindung (Safety Glasses, Face Shield, Goggle Glasses).',
+    ppe: 'Sarung tangan dan kacamata pelindung (Kacamata Keselamatan, Pelindung Wajah, Kacamata Pelindung).',
     firstAid: P3K_ACS_STD,
   },
   handsoap_lemon: {
@@ -921,7 +921,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Sarung tangan dan kacamata pelindung (Safety Glasses, Face Shield, Goggle Glasses).',
+    ppe: 'Sarung tangan dan kacamata pelindung (Kacamata Keselamatan, Pelindung Wajah, Kacamata Pelindung).',
     firstAid: P3K_ACS_STD,
   },
   alkohol_96: {
@@ -932,7 +932,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, mudah terbakar, karsinogenik',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Mata/wajah: Masker wajah/kacamata safety. Kulit: Sarung tangan, sepatu, dan pakaian kerja.',
+    ppe: 'Mata/wajah: Masker wajah/kacamata keselamatan. Kulit: Sarung tangan, sepatu, dan pakaian kerja.',
     firstAid: P3K_BETADINE,
   },
   sofnolime: {
@@ -1113,7 +1113,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, mudah terbakar',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Mata/wajah: Kacamata & pelindung kepala safety. Kulit: Sarung tangan & pakaian safety. Pernapasan: Masker gas.',
+    ppe: 'Mata/wajah: Kacamata & pelindung kepala keselamatan. Kulit: Sarung tangan & pakaian keselamatan. Pernapasan: Masker gas.',
     firstAid:
       'Mata: Bilas air 15 menit. Kulit: Lepas pakaian terkontaminasi, bilas air & sabun. Tertelan: Berikan air, jangan paksa muntah. Terhirup: Berbaring, pindah ke udara segar.',
   },
@@ -1148,7 +1148,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Mudah terbakar, gas bertekanan',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Gas',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan & pakaian safety, masker gas.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan & pakaian keselamatan, masker gas.',
     firstAid: P3K_ALKOHOL_70,
   },
   grease: {
@@ -1159,7 +1159,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Padat',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan & pakaian safety, masker gas.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan & pakaian keselamatan, masker gas.',
     firstAid: 'Mata: Bilas air 10 menit. Kulit: Bilas air & sabun. Tertelan: Bersihkan mulut, minum air. Terhirup: Pindah ke udara segar.',
   },
   lem_pipa: {
@@ -1170,7 +1170,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, mudah terbakar',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan & pakaian safety, masker gas.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan & pakaian keselamatan, masker gas.',
     firstAid: P3K_HANDRUB,
   },
   r410a: {
@@ -1181,7 +1181,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, bahaya bagi lingkungan, mudah terbakar',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Gas',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan & pakaian safety, masker gas.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan & pakaian keselamatan, masker gas.',
     firstAid: P3K_DERMANIOS,
   },
   sealant: {
@@ -1192,7 +1192,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Bahaya bagi lingkungan',
     hazardClass: 'Berbahaya bagi Lingkungan',
     physicalForm: 'Padat',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan & pakaian safety, masker gas.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan & pakaian keselamatan, masker gas.',
     firstAid: P3K_ALKOHOL_70,
   },
   thinner: {
@@ -1203,7 +1203,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, karsinogenik, mudah terbakar',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan latex & pakaian safety, masker gas.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan latex & pakaian keselamatan, masker gas.',
     firstAid:
       'Tertelan: Segera hubungi pusat racun/dokter. Kulit: Tanggalkan pakaian terkontaminasi, basuh air mengalir. Terhirup: Pindah ke udara segar. Mata: Bilas hati-hati dengan air beberapa menit.',
   },
@@ -1239,7 +1239,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, mudah terbakar',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan karet & pakaian safety, masker gas.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan karet & pakaian keselamatan, masker gas.',
     firstAid:
       'Mata: Bilas air 15 menit. Kulit: Lap kering lalu cuci air sabun & bilas 20 menit. Tertelan: Bilas mulut, jangan paksa muntah, minum 1–2 gelas air. Terhirup: Pindah ke udara segar.',
   },
@@ -1262,7 +1262,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Mudah terbakar',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Kacamata goggle dengan perlindungan samping, sarung tangan, sepatu, pakaian kerja, masker.',
+    ppe: 'Kacamata pelindung dengan perlindungan samping, sarung tangan, sepatu, pakaian kerja, masker.',
     firstAid:
       'Mata: Bilas air 15 menit. Kulit: Lepas pakaian terkontaminasi, bilas air 20 menit. Tertelan: Basuh mulut lalu hubungi dokter. Terhirup: Berbaring, pindah ke udara segar.',
   },
@@ -1377,7 +1377,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Mudah terbakar, gas bertekanan',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Gas',
-    ppe: 'Mata/wajah: Kacamata & pelindung kepala safety. Kulit: Sarung tangan & pakaian safety. Pernapasan: Masker gas.',
+    ppe: 'Mata/wajah: Kacamata & pelindung kepala keselamatan. Kulit: Sarung tangan & pakaian keselamatan. Pernapasan: Masker gas.',
     firstAid: P3K_GAS,
     storageContainer: 'Ruang Gas Sentral Lt 10 Berventilasi + Gas Detector & Rantai Pengaman Tabung',
   },
@@ -1389,7 +1389,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Mudah terbakar (oksidator), gas bertekanan',
     hazardClass: 'Oksidator (Oxidizing)',
     physicalForm: 'Gas',
-    ppe: 'Dilarang merokok; hindari atmosfer kaya oksigen (>21%); kacamata & pelindung kepala safety, sarung tangan & pakaian safety.',
+    ppe: 'Dilarang merokok; hindari atmosfer kaya oksigen (>21%); kacamata & pelindung kepala keselamatan, sarung tangan & pakaian keselamatan.',
     firstAid: P3K_GAS,
     storageContainer: 'Ruang Sentral Gas Medis Oksigen + Rantai Pengikat Tabung & Rambu Dilarang Merokok',
   },
@@ -1401,7 +1401,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Mudah terbakar, gas bertekanan',
     hazardClass: 'Oksidator (Oxidizing)',
     physicalForm: 'Gas',
-    ppe: 'Dilarang merokok; kenakan pelindung tangan, tubuh, mata/wajah & kepala safety.',
+    ppe: 'Dilarang merokok; kenakan pelindung tangan, tubuh, mata/wajah & kepala keselamatan.',
     firstAid: P3K_GAS,
     storageContainer: 'Ruang Sentral Gas Medis + Rantai Pengikat Tabung',
   },
@@ -1413,7 +1413,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Kacamata & pelindung kepala safety, sarung tangan kedap air & pakaian safety, masker.',
+    ppe: 'Kacamata & pelindung kepala keselamatan, sarung tangan kedap udara & pakaian keselamatan, masker.',
     firstAid:
       'Mata: Irigasi banyak air 15 menit. Kulit: Cuci sabun & air. Terhirup: Jauhkan dari paparan, beri oksigen bila sesak. Tertelan: Bilas mulut, beri 1–2 gelas air, jangan induksi muntah.',
   },
@@ -1462,7 +1462,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     ppe: 'Kacamata/Goggles pelindung rapat, pakaian pelindung tahan asam, masker respirator asam, sarung tangan tahan kimia.',
     firstAid:
       'Terhirup: Udara segar, panggil dokter. Kulit: Tanggalkan pakaian terkontaminasi, bilas pancuran air, panggil dokter. Mata: Bilas banyak air, hubungi dokter mata. Tertelan: Beri air maks. 2 gelas, hindari muntah (risiko perforasi), jangan menetralisir.',
-    storageContainer: 'Ruang Netralisir IPAL + Secondary Containment Tahan Asam',
+    storageContainer: 'Ruang Netralisir IPAL + Wadah Sekunder Tahan Asam',
   },
   caustic_soda_48: {
     name: 'Caustic Soda Liquid 48%',
@@ -1474,8 +1474,8 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     physicalForm: 'Cair',
     ppe: 'APD lengkap: sarung tangan tahan kimia, goggles pelindung, apron tahan basa.',
     firstAid:
-      'Kulit: Bilas air mengalir minimal 15–20 menit. Mata: Bilas dengan eye washer/air mengalir >=15 menit. Terhirup: Udara segar. Tertelan: Jangan paksa muntah, bilas mulut, beri sedikit air jika sadar.',
-    storageContainer: 'Ruang Netralisir IPAL + Secondary Containment Tahan Basa',
+      'Kulit: Bilas air mengalir minimal 15–20 menit. Mata: Bilas dengan pencuci mata/air mengalir >=15 menit. Terhirup: Udara segar. Tertelan: Jangan paksa muntah, bilas mulut, beri sedikit air jika sadar.',
+    storageContainer: 'Ruang Netralisir IPAL + Wadah Sekunder Tahan Basa',
   },
   nuvet_plus: {
     name: 'NUVET PLUS 600 EC',
@@ -1485,7 +1485,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, bahaya bagi lingkungan',
     hazardClass: 'Berbahaya bagi Lingkungan',
     physicalForm: 'Cair',
-    ppe: 'Kacamata/goggle safety, sarung tangan karet, sepatu plus kaos kaki, kemeja lengan panjang dan celana panjang.',
+    ppe: 'Kacamata/goggle keselamatan, sarung tangan karet, sepatu plus kaos kaki, kemeja lengan panjang dan celana panjang.',
     firstAid: P3K_ACS_STD,
   },
   k_othrine: {
@@ -1507,7 +1507,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Bahaya bagi lingkungan, Karsinogen',
     hazardClass: 'Berbahaya bagi Lingkungan',
     physicalForm: 'Padat',
-    ppe: 'Sarung tangan dan kacamata pelindung (Safety Glasses, Face Shield, Goggle Glasses).',
+    ppe: 'Sarung tangan dan kacamata pelindung (Kacamata Keselamatan, Pelindung Wajah, Kacamata Pelindung).',
     firstAid:
       'Terhirup: Pindah ke udara segar, cari medis. Kulit: Cuci sabun & air banyak. Mata: Bilas air mengalir 15 menit. Tertelan: Berkumur, minum air 200–300 ml, cari bantuan medis.',
   },
@@ -1542,7 +1542,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Tidak ada indikasi bahaya akut (berbahaya bagi organisme akuatik)',
     hazardClass: 'Berbahaya bagi Lingkungan',
     physicalForm: 'Padat',
-    ppe: 'Kacamata EN 166, sarung tangan EN 374, pakaian safety standar.',
+    ppe: 'Kacamata EN 166, sarung tangan EN 374, pakaian keselamatan standar.',
     firstAid:
       'Kulit: Cuci sabun & air banyak. Mata: Siram air mengalir 15 menit. Tertelan: Segera panggil dokter atau Sentra Informasi Keracunan Nasional Badan POM, bilas mulut.',
   },
@@ -1554,7 +1554,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Bahaya bagi lingkungan',
     hazardClass: 'Berbahaya bagi Lingkungan',
     physicalForm: 'Cair',
-    ppe: 'Kacamata EN 166, sarung tangan EN 374, pakaian safety standar.',
+    ppe: 'Kacamata EN 166, sarung tangan EN 374, pakaian keselamatan standar.',
     firstAid:
       'Terhirup: Udara segar. Kulit: Cuci sabun & air banyak. Mata: Siram air mengalir. Tertelan: Jangan diinduksi muntah, berkumur, hubungi dokter segera.',
   },
@@ -1566,7 +1566,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Bahaya bagi lingkungan',
     hazardClass: 'Berbahaya bagi Lingkungan',
     physicalForm: 'Cair',
-    ppe: 'Kacamata EN 166, sarung tangan EN 374, pakaian safety standar.',
+    ppe: 'Kacamata EN 166, sarung tangan EN 374, pakaian keselamatan standar.',
     firstAid:
       'Terhirup: Udara segar. Kulit: Cuci bersih dengan sabun & air. Mata: Siram air mengalir. Tertelan: JANGAN pancing muntah, segera panggil dokter atau Sentra Informasi Keracunan Nasional Badan POM.',
   },
@@ -1612,7 +1612,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Kacamata Goggles dan perisai wajah, sarung tangan EN 374.',
+    ppe: 'Kacamata Pelindungs dan perisai wajah, sarung tangan EN 374.',
     firstAid: P3K_DENTAL_STD,
   },
   soklin_cair: {
@@ -1623,7 +1623,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Cair',
-    ppe: 'Kacamata Goggles dan perisai wajah, sarung tangan EN 374.',
+    ppe: 'Kacamata Pelindungs dan perisai wajah, sarung tangan EN 374.',
     firstAid: P3K_DENTAL_STD,
   },
   caviwipes: {
@@ -1634,7 +1634,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi',
     hazardClass: 'Iritan / Berbahaya (Harmful)',
     physicalForm: 'Padat',
-    ppe: 'Kacamata Goggles dan perisai wajah, sarung tangan EN 374.',
+    ppe: 'Kacamata Pelindungs dan perisai wajah, sarung tangan EN 374.',
     firstAid: P3K_DENTAL_STD,
   },
   glade_spray: {
@@ -1649,7 +1649,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     firstAid: P3K_DENTAL_STD,
   },
   pro_solid_dental: {
-    name: 'PRO SOLID SUPER YELLOW / PRO DENTAL',
+    name: 'PRO PADAT SUPER YELLOW / PRO DENTAL',
     activeIngredient: 'Calcium Sulphate Hemihydrate (CaSO4·1/2H2O)',
     usage: 'Plaster dental (gips cetak gigi)',
     ghs: ['exclamation'],
@@ -1690,7 +1690,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Iritasi, mudah terbakar',
     hazardClass: 'Mudah Menyala (Flammable)',
     physicalForm: 'Cair',
-    ppe: 'Tangan: Sarung tangan. Mata: Safety glass. Kulit: Pakaian pelindung. Pernapasan: Masker gas filter tipe A bila melebihi normal.',
+    ppe: 'Tangan: Sarung tangan. Mata: Keselamatan glass. Kulit: Pakaian pelindung. Pernapasan: Masker gas filter tipe bila melebihi normal.',
     firstAid: P3K_ACS_STD,
   },
   h2o2_50: {
@@ -1701,7 +1701,7 @@ const CHEMICAL_PROFILES: Record<string, B3ChemicalProfile> = {
     hazardProperties: 'Korosif, iritasi, oksidasi',
     hazardClass: 'Oksidator (Oxidizing)',
     physicalForm: 'Cair',
-    ppe: 'Goggle, pakaian tahan air/percikan (karet SBR/PVC), sarung tangan nitril/PVC, alat bantu pernapasan mandiri jika >10 ppm.',
+    ppe: 'Kacamata pelindung, pakaian tahan air/percikan (karet SBR/PVC), sarung tangan nitril/PVC, alat bantu pernapasan mandiri jika >10 ppm.',
     firstAid:
       'Mata: Bilas banyak air minimal 15 menit. Kulit: Lepas pakaian terkontaminasi, bilas 15–20 menit. Terhirup: Pindah ke udara segar. Tertelan: Bilas mulut, jangan muntahkan, beri 2 gelas air jika sadar, segera ke medis.',
   },
@@ -1728,7 +1728,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 1',
     codePrefix: 'JLT1',
     pic: 'Koordinator Housekeeping Lt 1',
-    storageContainer: 'Ruang Janitor Lt 1 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 1 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1738,7 +1738,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 2',
     codePrefix: 'JLT2',
     pic: 'Koordinator Housekeeping Lt 2',
-    storageContainer: 'Ruang Janitor Lt 2 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 2 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1748,7 +1748,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 3',
     codePrefix: 'JLT3',
     pic: 'Koordinator Housekeeping Lt 3',
-    storageContainer: 'Ruang Janitor Lt 3 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 3 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1758,7 +1758,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 5',
     codePrefix: 'JLT5',
     pic: 'Koordinator Housekeeping Lt 5',
-    storageContainer: 'Ruang Janitor Lt 5 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 5 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1770,7 +1770,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 6',
     codePrefix: 'JLT6',
     pic: 'Koordinator Housekeeping Lt 6',
-    storageContainer: 'Ruang Janitor Lt 6 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 6 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1780,7 +1780,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 7',
     codePrefix: 'JLT7',
     pic: 'Koordinator Housekeeping Lt 7',
-    storageContainer: 'Ruang Janitor Lt 7 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 7 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1792,7 +1792,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 8',
     codePrefix: 'JLT8',
     pic: 'Koordinator Housekeeping Lt 8',
-    storageContainer: 'Ruang Janitor Lt 8 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 8 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1804,7 +1804,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Janitor Lantai 9',
     codePrefix: 'JLT9',
     pic: 'Koordinator Housekeeping Lt 9',
-    storageContainer: 'Ruang Janitor Lt 9 · Rak B3 Terkunci + Secondary Containment',
+    storageContainer: 'Ruang Janitor Lt 9 · Rak B3 Terkunci + Wadah Sekunder',
     items: [
       { profile: 'power_lime', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'hoffman_handsoap', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1814,7 +1814,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'CSSD',
     codePrefix: 'CSSD',
     pic: 'Kepala Unit CSSD',
-    storageContainer: 'Lemari B3 CSSD Tahan Korosi + Secondary Containment + Exhaust',
+    storageContainer: 'Lemari B3 CSSD Tahan Korosi + Wadah Sekunder + Exhaust',
     items: [
       { profile: 'ci_dezyme', qty: 5, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'rinse_aid', qty: 8, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1889,8 +1889,8 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
   {
     unit: 'SJS (Cleaning / SC)',
     codePrefix: 'SJS-SC',
-    pic: 'Supervisor SJS (Cleaning)',
-    storageContainer: 'Gudang Kimia SJS (Cleaning) + Secondary Containment & Ventilasi',
+    pic: 'Supervisor SJS (Kebersihan)',
+    storageContainer: 'Gudang Kimia SJS (Kebersihan) + Wadah Sekunder & Ventilasi',
     items: [
       { profile: 'action_150', qty: 9, satuan: 'Deligen', expiry: 'Jan 2027' },
       { profile: 'power_lime', qty: 3, satuan: 'Deligen', expiry: 'Jan 2027' },
@@ -1905,7 +1905,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
   {
     unit: 'SJS (Morgan Troli 1)',
     codePrefix: 'SJS-MT1',
-    pic: 'Supervisor SJS (Cleaning)',
+    pic: 'Supervisor SJS (Kebersihan)',
     storageContainer: 'Morgan Troli 1 SJS · Wadah Tertutup & Berlabel GHS',
     items: [
       { profile: 'power_lime', qty: 1, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1918,7 +1918,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
   {
     unit: 'SJS (Morgan Troli 2)',
     codePrefix: 'SJS-MT2',
-    pic: 'Supervisor SJS (Cleaning)',
+    pic: 'Supervisor SJS (Kebersihan)',
     storageContainer: 'Morgan Troli 2 SJS · Wadah Tertutup & Berlabel GHS',
     items: [
       { profile: 'power_lime', qty: 2, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1949,7 +1949,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Gudang ACS Basement',
     codePrefix: 'ACS-BSM',
     pic: 'PIC Gudang Aerofood ACS',
-    storageContainer: 'Gudang Kimia ACS Basement · Palet Secondary Containment',
+    storageContainer: 'Gudang Kimia ACS Basement · Palet Wadah Sekunder',
     items: [
       { profile: 'drain_cleaner_oxford', qty: 4, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'oxfruits_veggies', qty: 5, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -1967,7 +1967,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'OT Dalam',
     codePrefix: 'OT-DLM',
     pic: 'Koordinator Kamar Operasi (OT)',
-    storageContainer: 'Lemari B3 OT Dalam Berventilasi + Secondary Containment',
+    storageContainer: 'Lemari B3 OT Dalam Berventilasi + Wadah Sekunder',
     items: [
       { profile: 'alkohol_70', qty: 2, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'alkohol_96', qty: 1, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2029,7 +2029,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'IPD 7',
     codePrefix: 'IPD7',
     pic: 'Kepala Ruang Rawat Inap IPD 7',
-    storageContainer: 'Lemari B3 Utility Room IPD 7 + Binder MSDS',
+    storageContainer: 'Lemari B3 Utility Ruangan IPD 7 + Binder MSDS',
     items: [
       { profile: 'sos_handrub', qty: 10, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'dermanios', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2071,7 +2071,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'IPD 5',
     codePrefix: 'IPD5',
     pic: 'Kepala Ruang Rawat Inap IPD 5',
-    storageContainer: 'Lemari B3 Utility Room IPD 5 + Binder MSDS',
+    storageContainer: 'Lemari B3 Utility Ruangan IPD 5 + Binder MSDS',
     items: [
       { profile: 'sos_handrub', qty: 10, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'dermanios', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2098,7 +2098,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'IPD 8',
     codePrefix: 'IPD8',
     pic: 'Kepala Ruang Rawat Inap IPD 8',
-    storageContainer: 'Lemari B3 Utility Room IPD 8 + Binder MSDS',
+    storageContainer: 'Lemari B3 Utility Ruangan IPD 8 + Binder MSDS',
     items: [
       { profile: 'sos_handrub', qty: 10, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'dermanios', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2114,7 +2114,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Laboratorium',
     codePrefix: 'LAB',
     pic: 'Kepala Unit Laboratorium',
-    storageContainer: 'Flammable & Corrosive Safety Cabinet Laboratorium + Eye Wash',
+    storageContainer: 'Lemari Keselamatan Bahan Mudah Terbakar & Korosif Laboratorium + Pencuci Mata',
     items: [
       { profile: 'sos_handrub', qty: 8, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'spirtus', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2153,7 +2153,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Ruang Lantai 10',
     codePrefix: 'RLT10',
     pic: 'PIC Utilitas & WTP Lantai 10',
-    storageContainer: 'Ruang Utilitas Lantai 10 · Rak B3 + Secondary Containment',
+    storageContainer: 'Ruang Utilitas Lantai 10 · Rak B3 + Wadah Sekunder',
     items: [
       { profile: 'aquaproof', qty: 10, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'birlasulf_sm', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2175,7 +2175,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Kemo & HD',
     codePrefix: 'KEMO',
     pic: 'Kepala Unit Kemoterapi & Hemodialisa',
-    storageContainer: 'Lemari B3 Unit Kemo & HD + Spill Kit Sitotoksik',
+    storageContainer: 'Lemari B3 Unit Kemo & HD + Kit Penanganan Tumpahan Sitotoksik',
     items: [
       { profile: 'sos_handrub', qty: 7, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'dermanios', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2210,7 +2210,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Ruang Netralisir',
     codePrefix: 'NETR',
     pic: 'PIC IPAL & Lingkungan',
-    storageContainer: 'Ruang Netralisir IPAL · Bundwall Tahan Asam/Basa + Eye Wash',
+    storageContainer: 'Ruang Netralisir IPAL · Bundwall Tahan Asam/Basa + Pencuci Mata',
     items: [
       { profile: 'hcl_32', qty: 7, satuan: 'Deligen', expiry: 'Feb 2027' },
       { profile: 'caustic_soda_48', qty: 10, satuan: 'Deligen', expiry: 'Feb 2027' },
@@ -2219,7 +2219,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
   {
     unit: 'Pest Control',
     codePrefix: 'PEST',
-    pic: 'PIC Pest Control / Lingkungan',
+    pic: 'PIC Pengendalian Hama / Lingkungan',
     storageContainer: 'Lemari Besi Khusus Pestisida Terkunci + Ventilasi + MSDS',
     items: [
       { profile: 'nuvet_plus', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2281,7 +2281,7 @@ const OFFICIAL_B3_SECTIONS: UnitSectionSpec[] = [
     unit: 'Farmasi Lantai 3',
     codePrefix: 'FAR3',
     pic: 'Koordinator Farmasi Lantai 3',
-    storageContainer: 'Lemari B3 Farmasi Lantai 3 + Secondary Containment',
+    storageContainer: 'Lemari B3 Farmasi Lantai 3 + Wadah Sekunder',
     items: [
       { profile: 'alcohol_96_vol', qty: 5, satuan: 'Botol', expiry: 'Feb 2027' },
       { profile: 'h2o2_50', qty: 2, satuan: 'Botol', expiry: 'Feb 2027' },
@@ -2334,7 +2334,7 @@ export function createOfficialB3InventorySeed(): HseRecord[] {
         numericUnit: entry.satuan,
         notes: isExpired
           ? `Masa berlaku (${entry.expiry}) telah jatuh tempo. Segera evaluasi stok & pembaruan/penarikan bahan B3 (Lingkungan ext. 6308).`
-          : `${B3_OFFICIAL_UPDATE_NOTE} · Kategori B3: KIMIA (CHEMICAL).`,
+          : `${B3_OFFICIAL_UPDATE_NOTE} · Kategori B3: KIMIA (Kimia).`,
         createdBy: 'Unit Lingkungan',
         createdAt: '2026-02-28T08:00:00.000Z',
         inventoryData: {

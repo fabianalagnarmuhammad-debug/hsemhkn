@@ -5,13 +5,13 @@ import type {
 } from '../types/hse';
 
 export const FIRE_DRILL_SCENARIOS: readonly FireDrillScenario[] = [
-  'Laporan Fire Drill',
-  'Simulasi Code Red',
-  'Simulasi Code Purple',
+  'Laporan Latihan Penanggulangan Kebakaran',
+  'Simulasi Kode Merah',
+  'Simulasi Kode Ungu',
   'Simulasi Evakuasi Kebakaran',
   'Praktik Penggunaan APAR',
-  'Uji Hydrant Indoor & Tim Damkar Internal',
-  'Uji Hydrant Outdoor & Tim Damkar Internal',
+  'Uji Hidran Dalam Ruangan & Tim Damkar Internal',
+  'Uji Hidran Luar Ruangan & Tim Damkar Internal',
   'Simulasi Gabungan (Joint Drill Damkar)',
 ];
 

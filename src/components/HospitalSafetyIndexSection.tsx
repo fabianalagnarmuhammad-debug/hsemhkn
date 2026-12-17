@@ -269,7 +269,7 @@ export const HospitalSafetyIndexSection = forwardRef<
       {
         moduleId: 'overall' as HsiModuleId | 'overall',
         name: 'Overall HSI',
-        fullName: 'Overall Hospital Safety Index (MHKN)',
+        fullName: 'Indeks Keselamatan Keseluruhan Rumah Sakit (MHKN)',
         safetyIndex: Number(summary.overallSafetyIndex.toFixed(3)),
         vulnerabilityIndex: Number(summary.overallVulnerabilityIndex.toFixed(3)),
         crudeIndex: Number(summary.overallSafetyIndex.toFixed(3)),
@@ -394,7 +394,7 @@ export const HospitalSafetyIndexSection = forwardRef<
       items: wb.items.filter((it) => it.id !== itemId),
     }));
     setConfirmDeleteId(null);
-    setToastMessage('Item penilaian dihapus dari checklist HSI.');
+    setToastMessage('Item penilaian dihapus dari daftar periksa HSI.');
   };
 
   const handleJumpToModule = (modId: HsiModuleId, subId = 'ALL') => {
@@ -917,7 +917,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               },
               {
                 id: 'checklist',
-                label: `Checklist Penilaian (1–${summary.totalItems})`,
+                label: `Daftar Periksa Penilaian (1–${summary.totalItems})`,
                 icon: ClipboardCheck,
               },
               {
@@ -1074,7 +1074,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Bar
                       dataKey="safetyIndex"
-                      name="Safety Index"
+                      name="Indeks Keselamatan"
                       fill="#0054A6"
                       radius={[5, 5, 0, 0]}
                       maxBarSize={42}
@@ -1291,7 +1291,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     <th className="px-3 py-3 text-center font-bold">Sedang</th>
                     <th className="px-3 py-3 text-center font-bold">Tinggi</th>
                     <th className="px-3 py-3 text-center font-bold">Crude Index</th>
-                    <th className="px-3 py-3 text-center font-bold">Safety Index</th>
+                    <th className="px-3 py-3 text-center font-bold">Indeks Keselamatan</th>
                     <th className="px-3 py-3 text-center font-bold">Vulnerability</th>
                     <th className="px-3 py-3 text-center font-bold">Kategori</th>
                     <th className="px-3 py-3 text-center font-bold">Bobot</th>
@@ -2080,8 +2080,8 @@ export const HospitalSafetyIndexSection = forwardRef<
                                   type="button"
                                   onClick={() => handleStartEditItem(it)}
                                   className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-200/70 hover:text-[#0054A6] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400"
-                                  title="Edit item & bobot"
-                                  aria-label={`Edit item ${it.number}`}
+                                  title="Ubah item & bobot"
+                                  aria-label={`Ubah item ${it.number}`}
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
@@ -2150,7 +2150,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   [
                     {
                       key: 'low',
-                      label: 'Unlikely to function (Low / Rendah)',
+                      label: 'Kemungkinan berfungsi rendah (Rendah)',
                       example: '0.25',
                     },
                     {
@@ -2160,7 +2160,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     },
                     {
                       key: 'high',
-                      label: 'Highly likely to function (High / Tinggi)',
+                      label: 'Sangat mungkin berfungsi (Tinggi)',
                       example: '1.00',
                     },
                   ] as const
@@ -2266,7 +2266,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                       }
                     >
                       <th className="py-2 text-left font-bold">Modul</th>
-                      <th className="py-2 text-center font-bold">Safety Index</th>
+                      <th className="py-2 text-center font-bold">Indeks Keselamatan</th>
                       <th className="py-2 text-center font-bold">Bobot Vertikal (%)</th>
                       <th className="py-2 text-right font-bold">Kontribusi Overall</th>
                     </tr>
@@ -2423,7 +2423,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   type="text"
                   value={weightSearch}
                   onChange={(e) => setWeightSearch(e.target.value)}
-                  placeholder="Cari item atau hazard..."
+                  placeholder="Cari item atau bahaya..."
                   className={`h-8 w-full rounded-lg border pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
                     isDark
                       ? 'border-slate-700 bg-slate-950 text-slate-100'
@@ -2948,7 +2948,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold">Kode Hazard</label>
+                  <label className="mb-1 block text-xs font-semibold">Kode Bahaya</label>
                   <input
                     type="text"
                     value={itemDraft.hazard}

@@ -103,10 +103,10 @@ export interface TenantAuditTemplateItem {
 }
 
 export const TENANT_AUDIT_WEEKS: Array<{ key: TenantAuditWeekKey; label: string; shortLabel: string }> = [
-  { key: 'w1', label: 'WEEK 1', shortLabel: 'W1' },
-  { key: 'w2', label: 'WEEK 2', shortLabel: 'W2' },
-  { key: 'w3', label: 'WEEK 3', shortLabel: 'W3' },
-  { key: 'w4', label: 'WEEK 4', shortLabel: 'W4' },
+  { key: 'w1', label: 'MINGGU 1', shortLabel: 'W1' },
+  { key: 'w2', label: 'MINGGU 2', shortLabel: 'W2' },
+  { key: 'w3', label: 'MINGGU 3', shortLabel: 'W3' },
+  { key: 'w4', label: 'MINGGU 4', shortLabel: 'W4' },
 ];
 
 export const TENANT_AUDIT_SECTIONS: TenantAuditSectionMeta[] = [
@@ -237,7 +237,7 @@ export const TENANT_AUDIT_TEMPLATE_ITEMS: TenantAuditTemplateItem[] = [
     id: 'ta-fg-11',
     section: 'fasilitas_gedung',
     no: 11,
-    item: 'Towel Tissue',
+    item: 'Towel Jaringan',
     criterion: 'Tidak kosong, tissue selalu terpasang',
   },
   {
@@ -495,7 +495,7 @@ export const TENANT_AUDIT_TEMPLATE_ITEMS: TenantAuditTemplateItem[] = [
     id: 'ta-ut-11',
     section: 'utilitas',
     no: 11,
-    item: 'Tanda Bahaya / Warning Keselamatan',
+    item: 'Tanda Bahaya / Peringatan Keselamatan',
     criterion: 'Terdapat tanda/Rambu Keselamatan di area tenant',
   },
   {
@@ -516,7 +516,7 @@ export const TENANT_AUDIT_TEMPLATE_ITEMS: TenantAuditTemplateItem[] = [
     section: 'proteksi_kebakaran',
     no: 1,
     item: 'Tersedia APAR',
-    criterion: 'Tenant memiliki APAR minimal kelas C dan tidak expired',
+    criterion: 'Tenant memiliki APAR minimal kelas C dan tidak kedaluwarsa',
   },
   {
     id: 'ta-pk-02',
@@ -536,8 +536,8 @@ export const TENANT_AUDIT_TEMPLATE_ITEMS: TenantAuditTemplateItem[] = [
     id: 'ta-pk-04',
     section: 'proteksi_kebakaran',
     no: 4,
-    item: 'Kitchen Fire Suppression',
-    criterion: 'Terdapat fasilitas alat Fire Suppression',
+    item: 'Sistem Pemadam Kebakaran Dapur',
+    criterion: 'Terdapat fasilitas sistem pemadam kebakaran dapur',
   },
   {
     id: 'ta-pk-05',
@@ -550,7 +550,7 @@ export const TENANT_AUDIT_TEMPLATE_ITEMS: TenantAuditTemplateItem[] = [
     id: 'ta-pk-06',
     section: 'proteksi_kebakaran',
     no: 6,
-    item: 'Smoke Detector',
+    item: 'Detektor Asap',
     criterion: 'Terdapat smoke detektor dan dalam keadaan bersih',
   },
   {
@@ -639,7 +639,7 @@ export const TENANT_AUDIT_TEMPLATE_ITEMS: TenantAuditTemplateItem[] = [
     section: 'keamanan',
     no: 4,
     item: 'Barang keluar dan masuk tenant terlapor kepada security',
-    criterion: 'Proses barang keluar dan masuk tenant terlapor kepada security melalui loading dock',
+    criterion: 'Proses barang keluar dan masuk tenant terlapor kepada keamanan melalui area bongkar muat',
   },
   {
     id: 'ta-km-05',
@@ -724,7 +724,7 @@ export const TENANT_AUDIT_TEMPLATE_ITEMS: TenantAuditTemplateItem[] = [
     id: 'ta-b3-09',
     section: 'pengelolaan_b3',
     no: 9,
-    item: 'Melampirkan MSDS (Material Safety Data Sheet)',
+    item: 'Melampirkan MSDS (Material Keselamatan Data Lembar)',
     criterion: 'Tenant wajib melampirkan MSDS dari bahan B3 yang disimpan di area tenant',
   },
   {
@@ -1197,6 +1197,6 @@ export function createSeedTenantAuditCafeteriaFindings(): TenantAuditFormData {
   data.parafGa = { w1: 'Uli P.', w2: 'Uli P.', w3: '', w4: '' };
   data.parafK3l = { w1: 'Dedi H.', w2: 'Dedi H.', w3: '', w4: '' };
   data.catatanTambahan =
-    '2 temuan Week 1 (exhaust hood & kartu monitoring pembersihan) telah ditindaklanjuti dan terverifikasi Sesuai pada Week 2. Sisa 2 temuan (grease trap & indikator tekanan APAR) dalam monitoring batas waktu perbaikan maksimal 2 minggu.';
+    '2 temuan Minggu 1 (pembuang hood & kartu monitoring pembersihan) telah ditindaklanjuti dan terverifikasi Sesuai pada Minggu 2. Sisa 2 temuan (grease trap & indikator tekanan APAR) dalam monitoring batas waktu perbaikan maksimal 2 minggu.';
   return data;
 }
