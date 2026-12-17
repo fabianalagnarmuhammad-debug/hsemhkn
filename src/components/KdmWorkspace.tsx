@@ -305,7 +305,7 @@ export function KdmWorkspace({
                 activeTab === 'checklist' ? 'text-[#00A651]' : 'text-slate-400'
               }`}
             />
-            <span className="text-sm font-bold">Checklist</span>
+            <span className="text-sm font-bold">Daftar Periksa</span>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Formulir &amp; tabel Checklist Kawasan Dilarang Merokok per lokasi/lantai, pencatatan status kepatuhan, serta dokumentasi tindak lanjut pemeriksaan.

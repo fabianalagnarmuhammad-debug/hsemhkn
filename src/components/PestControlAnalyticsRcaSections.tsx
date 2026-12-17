@@ -1091,7 +1091,7 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
         .map((w, i) => {
           const t = w.trim();
           if (!t) return '';
-          return /^why\s*\d+/i.test(t) ? t : `Why ${i + 1}: ${t}`;
+          return /^why\s*\d+/i.test(t) ? t : `Mengapa ${i + 1}: ${t}`;
         })
         .filter(Boolean);
 
@@ -1101,7 +1101,7 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
           moduleId: 'ling_pest_control',
           subCategory: PEST_RCA_SUBCATEGORY,
           title: `Analisis RCA ${dominantPest} — ${targetUnit}`,
-          reportTitle: `Laporan Analisis RCA Pest Control — ${targetUnit}`,
+          reportTitle: `Laporan Analisis RCA Pengendalian Hama — ${targetUnit}`,
           location: targetUnit,
           date: rcaDate,
           status: rcaStatus,
@@ -1141,7 +1141,7 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
         await onVerifyRecord(
           inspectRecord.id,
           newStatus,
-          verifyNote.trim() || `Verifikasi RCA Pest Control (${newStatus})`
+          verifyNote.trim() || `Verifikasi RCA Pengendalian Hama (${newStatus})`
         );
         setVerifyNote('');
         setInspectRecord(null);

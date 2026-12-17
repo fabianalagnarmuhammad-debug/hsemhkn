@@ -198,7 +198,7 @@ export function LimbahB3Workspace({
                   <Plus className="w-4 h-4" />
                   {activeTab === 'monitoring'
                     ? 'Catat Timbulan / Pengangkutan'
-                    : 'Isi Checklist Limbah B3'}
+                    : 'Isi Daftar Periksa Limbah B3'}
                 </button>
               </>
             )}
@@ -303,7 +303,7 @@ export function LimbahB3Workspace({
                   : 'text-slate-400'
               }`}
             />
-            <span className="text-sm font-bold">Logbook Neraca B3</span>
+            <span className="text-sm font-bold">Buku Catatan Neraca B3</span>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Pencatatan harian tanpa kertas ({logbookSummary.rowCount} baris ·{' '}
@@ -402,7 +402,7 @@ export function LimbahB3Workspace({
                 activeTab === 'checklist' ? 'text-[#00A651]' : 'text-slate-400'
               }`}
             />
-            <span className="text-sm font-bold">Checklist</span>
+            <span className="text-sm font-bold">Daftar Periksa</span>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Checklist Pengelolaan Limbah B3 meliputi pemilahan, pelabelan simbol B3, kondisi ruang TPS, dan kelengkapan manifes.

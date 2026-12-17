@@ -102,7 +102,7 @@ function readWorkEnvAttachment(
       uploadedAt: new Date().toISOString(),
     });
   };
-  reader.onerror = () => onError('Gagal membaca file laporan hasil uji.');
+  reader.onerror = () => onError('Gagal membaca berkas laporan hasil uji.');
   reader.readAsDataURL(file);
 }
 
@@ -2394,7 +2394,7 @@ export const WorkEnvRealizationSection = forwardRef<
                     <span className="text-[11px] font-medium truncate max-w-full">
                       {attachment
                         ? attachment.fileName
-                        : 'Pilih file laporan hasil uji (maks. 5 MB)'}
+                        : 'Pilih berkas laporan hasil uji (maks. 5 MB)'}
                     </span>
                     <input
                       type="file"

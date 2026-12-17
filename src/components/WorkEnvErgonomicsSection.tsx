@@ -88,7 +88,7 @@ function readAttachment(
       uploadedAt: new Date().toISOString(),
     });
   };
-  reader.onerror = () => onError('Gagal membaca file lampiran.');
+  reader.onerror = () => onError('Gagal membaca berkas lampiran.');
   reader.readAsDataURL(file);
 }
 
@@ -189,7 +189,7 @@ export const WorkEnvErgonomicsSection = forwardRef<
     WORK_ENV_PARAMETERS_BY_FACTOR.Ergonomi[0],
     WORK_ENV_PARAMETERS_BY_FACTOR.Ergonomi[1],
   ]);
-  const [selectedMsd, setSelectedMsd] = useState<string[]>(['Punggung Bawah (Low Back)']);
+  const [selectedMsd, setSelectedMsd] = useState<string[]>(['Punggung Bawah']);
   const [postureFindings, setPostureFindings] = useState('');
   const [controlRecommendations, setControlRecommendations] = useState('');
   const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
@@ -746,7 +746,7 @@ export const WorkEnvErgonomicsSection = forwardRef<
                           onClick={() =>
                             onOpenPrintReport(buildSingleWorkEnvErgonomicsReport(rec, user.name))
                           }
-                          title="Export Lembar Evaluasi Ergonomi"
+                          title="Ekspor Lembar Evaluasi Ergonomi"
                           className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border cursor-pointer ${
                             isDark
                               ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
@@ -1024,7 +1024,7 @@ export const WorkEnvErgonomicsSection = forwardRef<
                     rows={3}
                     value={controlRecommendations}
                     onChange={(e) => setControlRecommendations(e.target.value)}
-                    placeholder="Mis. monitor riser, slide sheet transfer pasien, troli hidrolik, micro-break..."
+                    placeholder="Mis. monitor riser, slide lembar pemindahan pasien, troli hidrolik, micro-break..."
                     className={`w-full p-2.5 rounded-xl border text-xs resize-none ${inputSurface}`}
                   />
                 </div>
