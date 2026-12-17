@@ -1,5 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildCountRecapSheet,
+  buildRecordSheets,
+  downloadExportWorkbook,
+  objectsToSheet,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  extractYear,
+  filterByYear,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   ArrowRight,
   Biohazard,
   ClipboardCheck,
@@ -62,8 +78,8 @@ export function LimbahB3Workspace({
   user,
   theme,
   customLogoUrl,
-  records,
-  b3WasteEntries,
+  records: allRecords,
+  b3WasteEntries: allB3WasteEntries,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateB3Waste,
@@ -76,6 +92,55 @@ export function LimbahB3Workspace({
   onVerifyRecord,
   onOpenPrintReport,
 }: LimbahB3WorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'ling_limbah_b3'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions([...moduleAllRecords.map((r) => recordYear(r)), ...allB3WasteEntries.map((e) => extractYear(e.tanggalMasuk))]),
+    [moduleAllRecords, allB3WasteEntries]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const b3WasteEntries = useMemo(
+    () => filterByYear(allB3WasteEntries, yearFilter, (e) => extractYear(e.tanggalMasuk)),
+    [allB3WasteEntries, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Pengelolaan Limbah B3',
+      slug: 'limbah-b3',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        objectsToSheet('Logbook Limbah B3', b3WasteEntries.map((e) => ({
+          ...e,
+          statusTps: e.tanggalKeluar ? 'Sudah Keluar (Diangkut)' : 'Masih di TPS',
+        })) as unknown as Record<string, unknown>[]),
+        buildCountRecapSheet('Rekap Logbook B3', b3WasteEntries, [
+          { label: 'Per Jenis Limbah', keyFn: (e) => e.jenisLimbah },
+          { label: 'Per Status TPS', keyFn: (e) => (e.tanggalKeluar ? 'Sudah Keluar (Diangkut)' : 'Masih di TPS') },
+          { label: 'Per Sumber Limbah', keyFn: (e) => e.sumberLimbah },
+          { label: 'Per Periode', keyFn: (e) => e.periodLabel },
+          { label: 'Per Tujuan Penyerahan', keyFn: (e) => e.tujuanPenyerahan ?? '(belum diangkut)' },
+        ], [
+          ['Total masuk (kg)', Math.round(b3WasteEntries.reduce((s, e) => s + (e.jumlahKg ?? 0), 0) * 100) / 100],
+          ['Total masuk (ton)', Math.round(b3WasteEntries.reduce((s, e) => s + (e.jumlahTon ?? 0), 0) * 1000) / 1000],
+          ['Sisa di TPS (kg)', Math.round(b3WasteEntries.reduce((s, e) => s + (e.sisaTpsKg ?? 0), 0) * 100) / 100],
+        ]),
+        ...buildRecordSheets(yearScopedModuleRecords, { dataSheetName: 'Data Monitoring & Checklist' }),
+      ],
+    });
+  };
+
   const isDark = theme === 'dark';
   const [activeTab, setActiveTab] = useState<LimbahB3Tab>('logbook');
   const [pendingChecklistArea, setPendingChecklistArea] = useState<
@@ -178,6 +243,8 @@ export function LimbahB3Workspace({
           <div className="flex flex-wrap items-center gap-2">
             {activeTab === 'logbook' ? null : (
               <>
+                <YearSelect id="limbah-b3-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+                <ExportAllButton onExport={handleExportAllData} />
                 <button
                   type="button"
                   onClick={handleHeaderExport}

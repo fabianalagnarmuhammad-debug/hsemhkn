@@ -58,10 +58,20 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import {
+  buildRecapSheet,
+  downloadExportWorkbook,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import { buildYearOptions } from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
 
 export interface FsraAssessmentHandle {
   openCreateModal: () => void;
   openExportReport: () => void;
+  /** Sheet Excel seluruh data FSRA tahun aktif (untuk Export Semua Data). */
+  getExportSheets: () => ExportSheetData[];
+  getActiveYear: () => number;
 }
 
 interface FsraAssessmentSectionProps {
@@ -172,10 +182,17 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
       saveFsraWorkbooks(workbooks);
     }, [workbooks]);
 
-    const availableYears = useMemo(
+    const workbookYears = useMemo(
       () => Object.keys(workbooks).map(Number).sort((a, b) => b - a),
       [workbooks]
     );
+    // Dropdown tahun memakai rentang bersama (s.d. tahun berjalan + 10);
+    // tahun tanpa workbook tampil sebagai keadaan kosong, bukan data karangan.
+    const availableYears = useMemo(
+      () => buildYearOptions(workbookYears),
+      [workbookYears]
+    );
+    const hasWorkbook = Boolean(workbooks[activeYear]);
 
     const activeWorkbook = useMemo(
       () => workbooks[activeYear] ?? workbooks[2026] ?? createOfficialFsra2026Workbook(),
@@ -185,8 +202,75 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
     const summary = useMemo(() => computeFsraSummary(activeWorkbook), [activeWorkbook]);
 
     useEffect(() => {
-      onCountChange?.(summary.total);
-    }, [summary.total, onCountChange]);
+      onCountChange?.(hasWorkbook ? summary.total : 0);
+    }, [summary.total, hasWorkbook, onCountChange]);
+
+    const buildFsraExportSheets = (): ExportSheetData[] => {
+      const itemHeaders = ['No', 'Kategori', 'Nama Kategori', 'PIC', 'Item Penilaian', 'Penilaian', 'Catatan Pendukung'];
+      const ratingId = (r: string) =>
+        r === 'baik' ? 'Baik' : r === 'kurang_baik' ? 'Kurang Baik' : r === 'na' ? 'N/A' : 'Belum Diisi';
+      const itemRow = (it: FsraChecklistItem) => [
+        it.no, it.category, FSRA_CATEGORY_MAP[it.category]?.name ?? '', it.pic,
+        it.question, ratingId(it.rating), it.supportingNote,
+      ];
+      if (!hasWorkbook) {
+        return [
+          { name: 'Data FSRA', headers: itemHeaders, rows: [], note: `Belum ada data instrumen FSRA untuk Tahun ${activeYear}. Buat workbook tahun ini melalui tombol Tahun Baru untuk mulai mengisi.` },
+          buildRecapSheet('Rekapitulasi FSRA', [['Total item', 0]], []),
+        ];
+      }
+      const items = [...activeWorkbook.items].sort((a, b) => a.no - b.no);
+      return [
+        { name: 'Data FSRA', headers: itemHeaders, rows: items.map(itemRow), note: `Instrumen FSRA Tahun ${activeWorkbook.year}. Penilai: ${activeWorkbook.metadata.assessorTeam}; tanggal penilaian ${activeWorkbook.metadata.assessmentDate}.` },
+        ...FSRA_CATEGORIES.map((cat) => ({
+          name: `Kategori ${cat.code}`,
+          headers: itemHeaders,
+          rows: items.filter((it) => it.category === cat.code).map(itemRow),
+        })),
+        {
+          name: 'Temuan FSRA',
+          headers: ['No', 'Rincian Temuan', 'Kontrol Sudah Ada', 'Kontrol Tambahan', 'Dilakukan Oleh', 'Direview Oleh', 'Deadline', 'Status', 'Item Terkait'],
+          rows: activeWorkbook.findings.map((f, i) => [
+            i + 1, f.rincianTemuan, f.kontrolSudahAda, f.kontrolTambahan,
+            f.dilakukanOleh, f.direviewOleh, f.deadline, f.status, f.linkedItemNo ?? '',
+          ]),
+        },
+        {
+          name: 'Rekap per Kategori FSRA',
+          headers: ['Kode', 'Kategori', 'PIC', 'Total', 'Baik', 'Kurang Baik', 'N/A', 'Belum Diisi', 'Baik (%)', 'Baik Efektif (%)'],
+          rows: summary.categories.map((c) => [
+            c.code, c.name, c.picLabel, c.total, c.baik, c.kurangBaik, c.na, c.kosong,
+            Math.round(c.baikPct * 10) / 10, Math.round(c.effectiveBaikPct * 10) / 10,
+          ]),
+        },
+        buildRecapSheet(
+          'Rekapitulasi FSRA',
+          [
+            ['Total item', summary.total],
+            ['Baik', `${summary.baik} (${Math.round(summary.baikPct * 10) / 10}%)`],
+            ['Kurang Baik', `${summary.kurangBaik} (${Math.round(summary.kurangBaikPct * 10) / 10}%)`],
+            ['N/A', summary.na],
+            ['Belum diisi', summary.kosong],
+            ['Total temuan', summary.findingsTotal],
+            ['Temuan dalam proses', summary.findingsOpen],
+            ['Temuan selesai', summary.findingsDone],
+          ],
+          [
+            { label: 'Item Kurang Baik', entries: summary.kurangBaikItems.map((it) => [`No ${it.no} - ${it.question}`, 1] as [string, number]) },
+          ]
+        ),
+      ];
+    };
+
+    const handleExportAllData = async () => {
+      await downloadExportWorkbook({
+        title: `Export Semua Data - Fire Safety Risk Assessment (FSRA) ${activeYear}`,
+        slug: 'fsra',
+        yearLabel: String(activeYear),
+        preparedBy: user.name,
+        sheets: buildFsraExportSheets(),
+      });
+    };
 
     const updateActiveWorkbook = (updater: (prev: FsraYearWorkbook) => FsraYearWorkbook) => {
       setWorkbooks((prev) => {
@@ -453,6 +537,8 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
         }
       },
       openExportReport: () => handleExportCurrent(),
+      getExportSheets: () => buildFsraExportSheets(),
+      getActiveYear: () => activeYear,
     }));
 
     const filteredItems = useMemo(() => {
@@ -544,7 +630,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                 </span>
               </div>
               <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-                Fire Safety Risk Assessment (FSRA) MHKN {activeWorkbook.year}
+                Fire Safety Risk Assessment (FSRA) MHKN {hasWorkbook ? activeWorkbook.year : activeYear}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Penilai: <strong className="text-slate-700 dark:text-slate-200">{activeWorkbook.metadata.assessorTeam}</strong>
@@ -572,6 +658,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                 {availableYears.map((yr) => (
                   <option key={yr} value={yr}>
                     Tahun {yr}
+                    {workbooks[yr] ? '' : ' (belum ada data)'}
                   </option>
                 ))}
               </select>
@@ -579,7 +666,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
               <button
                 type="button"
                 onClick={() => {
-                  const maxYr = Math.max(...availableYears, new Date().getFullYear());
+                  const maxYr = Math.max(...workbookYears, new Date().getFullYear());
                   setNewYearInput(String(maxYr + 1));
                   setNewYearMode('blank');
                   setNewYearModalOpen(true);
@@ -602,6 +689,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                 </button>
               )}
 
+              <ExportAllButton onExport={handleExportAllData} />
               <button
                 type="button"
                 onClick={() => handleExportCurrent()}
@@ -613,6 +701,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
             </div>
           </div>
 
+          {hasWorkbook && (<>
           {/* 4 KPI Summary Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5">
@@ -737,8 +826,35 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
               );
             })}
           </div>
+          </>)}
         </div>
 
+        {!hasWorkbook && (
+          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111C2E] p-8 text-center">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              Belum ada data instrumen FSRA untuk Tahun {activeYear}
+            </p>
+            <p className="mx-auto mt-1 max-w-xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Penilaian FSRA tahun ini belum dibuat. Data tahun lain tidak ditampilkan
+              sebagai data {activeYear}. Buat workbook tahun ini untuk mulai mengisi
+              checklist kategori A-L.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setNewYearInput(String(activeYear));
+                setNewYearMode('blank');
+                setNewYearModalOpen(true);
+              }}
+              className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Buat Workbook Tahun {activeYear}
+            </button>
+          </div>
+        )}
+
+        {hasWorkbook && (<>
         {/* TAB 1: DASHBOARD RINGKASAN & DIAGRAM BATANG */}
         {activeTab === 'dashboard' && (
           <div className="space-y-5">
@@ -1701,6 +1817,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
           </div>
         )}
 
+        </>)}
         {/* MODAL: ADD / EDIT CHECKLIST ITEM */}
         {itemModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">

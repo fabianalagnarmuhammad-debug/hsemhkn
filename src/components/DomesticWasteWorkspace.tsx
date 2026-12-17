@@ -1,4 +1,18 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  buildCountRecapSheet,
+  downloadExportWorkbook,
+  objectsToSheet,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  extractYear,
+  filterByYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
 import {
   AlertTriangle,
   BarChart3,
@@ -412,6 +426,7 @@ export function DomesticWasteWorkspace({
   const [activeTab, setActiveTab] = useState<WasteTab>('logbook');
   const [entryInputMode, setEntryInputMode] = useState<EntryInputMode>('sheet');
   const [selectedPeriod, setSelectedPeriod] = useState<string>('LATEST');
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
   const [selectedSource, setSelectedSource] = useState<string>('ALL');
   const [selectedOfficer, setSelectedOfficer] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -475,13 +490,28 @@ export function DomesticWasteWorkspace({
     customLogoUrl ||
     (isDark ? OFFICIAL_MAYAPADA_DARK_LOGO_URL : OFFICIAL_MAYAPADA_LOGO_URL);
 
+  // Ganti tahun -> kembali ke periode terbaru pada tahun tersebut.
+  useEffect(() => {
+    setSelectedPeriod('LATEST');
+  }, [yearFilter]);
+
+  const availableYears = useMemo(
+    () => buildYearOptions(entries.map((e) => extractYear(e.date) ?? extractYear(e.periodLabel))),
+    [entries]
+  );
+
+  const yearScopedEntries = useMemo(
+    () => filterByYear(entries, yearFilter, (e) => extractYear(e.date) ?? extractYear(e.periodLabel)),
+    [entries, yearFilter]
+  );
+
   const availablePeriods = useMemo(() => {
     const set = new Set<string>();
-    for (const e of entries) {
+    for (const e of yearScopedEntries) {
       if (e.periodLabel) set.add(e.periodLabel);
     }
     return sortPeriodLabelsChronologically(Array.from(set));
-  }, [entries]);
+  }, [yearScopedEntries]);
 
   const effectivePeriod =
     selectedPeriod === 'LATEST'
@@ -513,6 +543,75 @@ export function DomesticWasteWorkspace({
     return Array.from(set);
   }, [entries, defaultOfficer, customOfficers]);
 
+  const handleExportAllData = async () => {
+    const scoped = [...yearScopedEntries].sort((a, b) => a.date.localeCompare(b.date) || a.no - b.no);
+    const entryRow = (e: DomesticWasteEntry) => ({
+      no: e.no,
+      periode: e.periodLabel,
+      tanggal: e.date,
+      tanggalLabel: e.dateLabel,
+      sumberSampah: e.sumberSampah,
+      kardusKg: e.kardusKg,
+      botolKg: e.botolKg,
+      kertasKg: e.kertasKg,
+      daurUlangLainnyaKg: e.daurUlangLainnyaKg,
+      totalDaurUlangKg: roundKg(computeRowDaurUlangTotal(e)),
+      residuKg: e.residuKg,
+      mudahTeruraiKg: e.mudahTeruraiKg,
+      totalMasukKg: roundKg(computeRowMasukTotal(e)),
+      olahDaurUlangKg: e.olahDaurUlangKg,
+      olahResiduKg: e.olahResiduKg,
+      olahMudahTeruraiKg: e.olahMudahTeruraiKg,
+      totalOlahKg: roundKg(computeRowOlahTotal(e)),
+      petugas: e.petugas,
+      namaPerusahaan: e.namaPerusahaan ?? '',
+      penanggungJawabTps: e.penanggungJawabTps ?? '',
+      id: e.id,
+    });
+    const periods = sortPeriodLabelsChronologically(Array.from(new Set(scoped.map((e) => e.periodLabel))));
+    const sumBy = (list: DomesticWasteEntry[], fn: (e: DomesticWasteEntry) => number) =>
+      roundKg(list.reduce((s, e) => s + fn(e), 0));
+    const sheets: ExportSheetData[] = [
+      objectsToSheet('Data Sampah Domestik', scoped.map(entryRow) as unknown as Record<string, unknown>[]),
+      ...periods.map((period) =>
+        objectsToSheet(period, scoped.filter((e) => e.periodLabel === period).map(entryRow) as unknown as Record<string, unknown>[])
+      ),
+      {
+        name: 'Rekap Bulanan',
+        headers: ['Periode', 'Jumlah Baris', 'Kardus (kg)', 'Botol (kg)', 'Kertas (kg)', 'Daur Ulang Lainnya (kg)', 'Total Daur Ulang (kg)', 'Residu (kg)', 'Mudah Terurai (kg)', 'Total Masuk (kg)', 'Olah Daur Ulang (kg)', 'Olah Residu (kg)', 'Olah Mudah Terurai (kg)', 'Total Olah (kg)'],
+        rows: periods.map((period) => {
+          const list = scoped.filter((e) => e.periodLabel === period);
+          return [
+            period, list.length,
+            sumBy(list, (e) => e.kardusKg ?? 0), sumBy(list, (e) => e.botolKg ?? 0),
+            sumBy(list, (e) => e.kertasKg ?? 0), sumBy(list, (e) => e.daurUlangLainnyaKg ?? 0),
+            sumBy(list, (e) => computeRowDaurUlangTotal(e)), sumBy(list, (e) => e.residuKg ?? 0),
+            sumBy(list, (e) => e.mudahTeruraiKg ?? 0), sumBy(list, (e) => computeRowMasukTotal(e)),
+            sumBy(list, (e) => e.olahDaurUlangKg ?? 0), sumBy(list, (e) => e.olahResiduKg ?? 0),
+            sumBy(list, (e) => e.olahMudahTeruraiKg ?? 0), sumBy(list, (e) => computeRowOlahTotal(e)),
+          ];
+        }),
+      },
+      buildCountRecapSheet('Rekapitulasi', scoped, [
+        { label: 'Per Sumber Sampah', keyFn: (e) => e.sumberSampah },
+        { label: 'Per Periode', keyFn: (e) => e.periodLabel },
+        { label: 'Per Petugas', keyFn: (e) => e.petugas },
+      ], [
+        ['Total masuk (kg)', sumBy(scoped, (e) => computeRowMasukTotal(e))],
+        ['Total daur ulang (kg)', sumBy(scoped, (e) => computeRowDaurUlangTotal(e))],
+        ['Total pengolahan (kg)', sumBy(scoped, (e) => computeRowOlahTotal(e))],
+        ['Persentase daur ulang', (() => { const tm = sumBy(scoped, (e) => computeRowMasukTotal(e)); return tm > 0 ? `${Math.round((sumBy(scoped, (e) => computeRowDaurUlangTotal(e)) / tm) * 100)}%` : '0%'; })()],
+      ]),
+    ];
+    await downloadExportWorkbook({
+      title: 'Export Semua Data - Sampah Domestik (Log Book TPS)',
+      slug: 'sampah-domestik',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets,
+    });
+  };
+
   const handleAddQuickOfficer = (target: 'sheet' | 'single') => {
     const { customOfficers: nextList, addedName } = addCustomTpsOfficer(newOfficerDraft);
     if (!addedName) return;
@@ -532,7 +631,7 @@ export function DomesticWasteWorkspace({
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return [...entries]
+    return [...yearScopedEntries]
       .filter((e) => {
         if (effectivePeriod !== 'ALL' && e.periodLabel !== effectivePeriod) return false;
         if (selectedSource !== 'ALL' && e.sumberSampah !== selectedSource) return false;
@@ -548,7 +647,7 @@ export function DomesticWasteWorkspace({
         if (a.date !== b.date) return a.date.localeCompare(b.date);
         return a.no - b.no;
       });
-  }, [entries, effectivePeriod, selectedSource, selectedOfficer, searchQuery]);
+  }, [yearScopedEntries, effectivePeriod, selectedSource, selectedOfficer, searchQuery]);
 
   // Entries already recorded for the selected daily sheet date
   const entriesForSheetDate = useMemo(() => {
@@ -1133,6 +1232,8 @@ export function DomesticWasteWorkspace({
             <span>{importing ? 'Mengimpor...' : 'Impor Excel (.XLSX)'}</span>
           </button>
 
+          <YearSelect id="sampah-domestik-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+          <ExportAllButton onExport={handleExportAllData} />
           <button
             type="button"
             onClick={() => setExportModalOpen(true)}

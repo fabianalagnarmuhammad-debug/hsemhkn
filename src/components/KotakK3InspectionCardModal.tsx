@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
   Package,
@@ -35,6 +36,20 @@ import {
   getDynamicChecklistYears,
   replaceIsoDateYear,
 } from '../utils/checklistPeriod';
+import {
+  MONTHLY_NOT_FILLED_LABEL,
+  aparMonthKeyToIndex,
+  getMonthlyLockMessage,
+  getMonthlyPeriodLockState,
+  isMonthlyEntryFilled,
+} from '../utils/monthlyChecklistLock';
+import {
+  getMonthlyCorrections,
+  monthlyCorrectionKey,
+  readMonthlyCorrectionsMap,
+  recordMonthlyCorrection,
+} from '../utils/monthlyCorrections';
+import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
 
 export interface KotakK3InspectionSavePayload {
   month: AparMonthKey;
@@ -193,11 +208,59 @@ export function KotakK3InspectionCardModal({
     setWizardStep(1);
   }, [unit, selectedMonth, user.name]);
 
+  // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
+  // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan) dalam
+  // sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak koreksi.
+  const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
+  const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
+  const monthlyFilled = isMonthlyEntryFilled(unit?.inspections?.[selectedMonth]);
+  const monthlyPeriodKey = monthlyCorrectionKey('kotak-k3', selectedYear, monthlyMonthIndex);
+  const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
+    readMonthlyCorrectionsMap()
+  );
+  const [correctionSession, setCorrectionSession] = useState<{
+    key: string;
+    reason: string;
+  } | null>(null);
+  useEffect(() => {
+    setMonthlyCorrectionsMap(readMonthlyCorrectionsMap());
+  }, [monthlyPeriodKey]);
+  const correctionActive =
+    monthlyLock.locked &&
+    monthlyLock.reason !== 'future' &&
+    correctionSession?.key === monthlyPeriodKey &&
+    Boolean(correctionSession?.reason.trim());
+  const monthlyLocked = monthlyLock.locked && !correctionActive;
+  const monthlyEmptyLocked = monthlyLocked && !monthlyFilled;
+  const monthlyCorrectionEntries = getMonthlyCorrections(
+    monthlyCorrectionsMap,
+    'kotak-k3',
+    selectedYear,
+    monthlyMonthIndex
+  );
+  const handleStartCorrection = (reason: string) => {
+    setCorrectionSession({ key: monthlyPeriodKey, reason });
+    setError(null);
+  };
+  const handleCancelCorrection = () => setCorrectionSession(null);
+  const recordCorrectionIfActive = async (): Promise<boolean> => {
+    if (!correctionActive || !correctionSession) return false;
+    const result = await recordMonthlyCorrection(
+      'kotak-k3',
+      selectedYear,
+      monthlyMonthIndex,
+      correctionSession.reason
+    );
+    setMonthlyCorrectionsMap(result.monthlyChecklistCorrections);
+    return true;
+  };
+
   if (!unit) return null;
 
   const barcodeValue = getKotakK3BarcodeValue(unit);
 
   const handleCycleMark = (key: string) => {
+    if (monthlyLocked) return;
     setItemChecks((prev) => {
       const curr = prev[key] || '';
       const next = MARK_CYCLE[(MARK_CYCLE.indexOf(curr) + 1) % MARK_CYCLE.length];
@@ -206,6 +269,7 @@ export function KotakK3InspectionCardModal({
   };
 
   const handleSetMark = (key: string, mark: KotakK3CheckMark) => {
+    if (monthlyLocked) return;
     setItemChecks((prev) => ({
       ...prev,
       [key]: prev[key] === mark ? '' : mark,
@@ -213,6 +277,7 @@ export function KotakK3InspectionCardModal({
   };
 
   const handleMarkAllBaik = () => {
+    if (monthlyLocked) return;
     const allB: Record<string, KotakK3CheckMark> = {};
     for (const item of KOTAK_K3_STANDARD_EQUIPMENT_LIST) {
       allB[item.key] = 'B';
@@ -221,6 +286,10 @@ export function KotakK3InspectionCardModal({
   };
 
   const handleSave = async () => {
+    if (monthlyLocked) {
+      setError(getMonthlyLockMessage(monthlyLock, monthlyFilled));
+      return;
+    }
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -235,7 +304,19 @@ export function KotakK3InspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
-      setNotice(`Kartu pemeriksaan Kotak Emergency ${unit.nomor} (${selectedMonth}) berhasil tersimpan.`);
+      let correctionRecorded = false;
+      if (correctionActive) {
+        try {
+          correctionRecorded = await recordCorrectionIfActive();
+        } catch {
+          setError(
+            'Data koreksi tersimpan, tetapi jejak koreksi gagal dicatat. Simpan kembali untuk mencatat jejak koreksi.'
+          );
+        }
+      }
+      setNotice(
+        `Kartu pemeriksaan Kotak Emergency ${unit.nomor} (${selectedMonth}) berhasil tersimpan.${correctionRecorded ? ' Tercatat sebagai koreksi Admin HSE.' : ''}`
+      );
       setSavedFlash(true);
       pushAppToast({
         tone: 'success',
@@ -509,9 +590,11 @@ export function KotakK3InspectionCardModal({
                                     setSelectedMonth(m);
                                   }
                                 }}
-                                className={`py-1.5 px-1 text-center cursor-pointer border-r border-slate-100/70 dark:border-slate-800/70 ${
-                                  m === selectedMonth ? 'bg-sky-50/70 dark:bg-sky-950/30' : ''
-                                }`}
+                                className={`py-1.5 px-1 text-center border-r border-slate-100/70 dark:border-slate-800/70 ${
+                                  monthlyLocked && m === selectedMonth
+                                    ? 'cursor-default'
+                                    : 'cursor-pointer'
+                                } ${m === selectedMonth ? 'bg-sky-50/70 dark:bg-sky-950/30' : ''}`}
                               >
                                 <span
                                   className={`inline-flex items-center justify-center min-w-[26px] h-6 rounded border font-mono text-[11px] font-bold ${markBadgeClass(mark)}`}
@@ -623,7 +706,8 @@ export function KotakK3InspectionCardModal({
                       <button
                         type="button"
                         onClick={handleMarkAllBaik}
-                        className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        disabled={monthlyLocked}
+                        className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Tandai Semua Baik (B)</span>
@@ -638,6 +722,37 @@ export function KotakK3InspectionCardModal({
                   stepLabels={['Item Ceklis', 'Tanggal & Catatan', 'Paraf & Simpan']}
                 />
 
+                {monthlyLocked && (
+                  <div
+                    className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-[#003B73] dark:text-sky-200 flex items-start gap-2"
+                    role="status"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-[#0054A6] dark:text-sky-300 shrink-0 mt-0.5" />
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span>{getMonthlyLockMessage(monthlyLock, monthlyFilled)}</span>
+                      {!monthlyFilled && (
+                        <span className="px-2 py-0.5 rounded bg-[#003B73] text-white text-[10px] font-bold uppercase tracking-wide">
+                                {MONTHLY_NOT_FILLED_LABEL}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                <MonthlyCorrectionPanel
+                  formId="kotak-k3"
+                  year={selectedYear}
+                  monthIndex={monthlyMonthIndex}
+                  lock={monthlyLock}
+                  filled={monthlyFilled}
+                  entries={monthlyCorrectionEntries}
+                  correctionActive={correctionActive}
+                  activeReason={correctionSession?.reason}
+                  onStartCorrection={handleStartCorrection}
+                  onCancelCorrection={handleCancelCorrection}
+                />
+
+
                 {wizardStep === 1 && (
                   <div className="space-y-3">
                     {/* Quick Month Selector */}
@@ -646,6 +761,12 @@ export function KotakK3InspectionCardModal({
                         <button
                           key={m}
                           type="button"
+                          title={
+                            getMonthlyPeriodLockState(selectedYear, aparMonthKeyToIndex(m)).locked &&
+                            !isMonthlyEntryFilled(unit.inspections?.[m])
+                              ? `${m} ${selectedYear}: ${MONTHLY_NOT_FILLED_LABEL}`
+                              : undefined
+                          }
                           onClick={() => setSelectedMonth(m)}
                           className={`h-7 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
                             selectedMonth === m
@@ -690,6 +811,7 @@ export function KotakK3InspectionCardModal({
                                   <button
                                     key={option}
                                     type="button"
+                                    disabled={monthlyLocked}
                                     onClick={() => handleSetMark(item.key, option)}
                                     className={`h-7 min-w-[30px] px-1.5 rounded-md border text-[11px] font-mono font-bold transition-colors cursor-pointer ${
                                       selected
@@ -718,7 +840,8 @@ export function KotakK3InspectionCardModal({
                         </label>
                         <input
                           type="date"
-                          value={tanggalInspeksi}
+                          disabled={monthlyLocked}
+                          value={monthlyEmptyLocked ? '' : tanggalInspeksi}
                           onChange={(e) => setTanggalInspeksi(e.target.value)}
                           className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-900 dark:text-slate-100"
                         />
@@ -729,6 +852,7 @@ export function KotakK3InspectionCardModal({
                         </label>
                         <input
                           type="text"
+                          disabled={monthlyLocked}
                           value={catatan}
                           onChange={(e) => setCatatan(e.target.value)}
                           placeholder="Catatan kondisi item atau temuan..."
@@ -759,7 +883,8 @@ export function KotakK3InspectionCardModal({
                       </label>
                       <input
                         type="text"
-                        value={paraf}
+                        disabled={monthlyLocked}
+                        value={monthlyEmptyLocked ? '' : paraf}
                         onChange={(e) => setParaf(e.target.value)}
                         className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                       />
@@ -769,7 +894,10 @@ export function KotakK3InspectionCardModal({
                       label={`Tanda Tangan / Paraf Digital Pemeriksa (${selectedMonth})`}
                       signerName={paraf || user.name}
                       value={signatureDataUrl}
-                      onChange={setSignatureDataUrl}
+                      onChange={(value) => {
+                        if (!monthlyLocked) setSignatureDataUrl(value);
+                      }}
+                      disabled={monthlyLocked}
                       compact
                     />
                   </div>
@@ -790,6 +918,7 @@ export function KotakK3InspectionCardModal({
                   onNext={() => setWizardStep((prev) => (prev === 1 ? 2 : 3))}
                   onSave={handleSave}
                   saving={saving}
+                  saveDisabled={monthlyLocked}
                   nextStep2Label="Selanjutnya: Tanggal & Catatan"
                   saveLabel={savedFlash ? 'Tersimpan!' : `Simpan Inspeksi ${selectedMonth}`}
                 />

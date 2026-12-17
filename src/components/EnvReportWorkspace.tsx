@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildRecordSheets,
+  downloadExportWorkbook,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   BellRing,
   FileBadge2,
   FileDown,
@@ -43,7 +55,7 @@ interface EnvReportWorkspaceProps {
 export function EnvReportWorkspace({
   user,
   theme,
-  records,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
@@ -51,6 +63,44 @@ export function EnvReportWorkspace({
   onSendReminder,
   onOpenPrintReport,
 }: EnvReportWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'ling_laporan_lingkungan'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions(moduleAllRecords.map((r) => recordYear(r))),
+    [moduleAllRecords]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Laporan Lingkungan (SIMPEL & SKL)',
+      slug: 'laporan-lingkungan',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildRecordSheets(yearScopedModuleRecords),
+        {
+          ...buildRecordSheets(yearScopedModuleRecords.filter((r) => !isEnvReportSklRecord(r)), { perSubflowSheets: false })[0],
+          name: 'SIMPEL',
+        },
+        {
+          ...buildRecordSheets(yearScopedModuleRecords.filter(isEnvReportSklRecord), { perSubflowSheets: false })[0],
+          name: 'SKL',
+        },
+      ],
+    });
+  };
+
   const isDark = theme === 'dark';
   const [activePlatform, setActivePlatform] =
     useState<EnvReportPlatform>('SKL');
@@ -114,6 +164,8 @@ export function EnvReportWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <YearSelect id="laporan-lingkungan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={() => sectionRef.current?.openExportReport()}

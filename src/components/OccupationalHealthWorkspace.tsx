@@ -1,4 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  buildRecordSheets,
+  downloadExportWorkbook,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
 import { Biohazard, Plus, Printer, ShieldAlert, Stethoscope } from 'lucide-react';
 import {
   isInfectionRiskAreaRecord,
@@ -38,13 +50,69 @@ type HealthPillar = 'infection_exposure' | 'staff_mcu' | 'violence_areas';
 export function OccupationalHealthWorkspace({
   user,
   theme,
-  records,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: OccupationalHealthWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'k3_kesehatan_kerja'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions(moduleAllRecords.map((r) => recordYear(r))),
+    [moduleAllRecords]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Kesehatan Kerja',
+      slug: 'kesehatan-kerja',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildRecordSheets(yearScopedModuleRecords),
+        ...([
+          ['Paparan Infeksi Staf', isStaffInfectionExposureRecord],
+          ['Area Risiko Infeksi', isInfectionRiskAreaRecord],
+          ['MCU Staf', isStaffMcuRecord],
+          ['Area Risiko Kekerasan', isViolenceRiskAreaRecord],
+        ] as const)
+          .filter(([, pred]) => yearScopedModuleRecords.some(pred))
+          .map(([label, pred]) => ({
+            ...buildRecordSheets(yearScopedModuleRecords.filter(pred), { perSubflowSheets: false })[0],
+            name: label,
+          })),
+      ],
+    });
+  };
+  const handleExportSubbagian = async () => {
+    const pillarMap = {
+      infection_exposure: ['Paparan Infeksi Staf', isStaffInfectionExposureRecord],
+      staff_mcu: ['MCU Staf', isStaffMcuRecord],
+      violence_areas: ['Area Risiko Kekerasan', isViolenceRiskAreaRecord],
+    } as const;
+    const [label, pred] = pillarMap[activePillar];
+    await downloadExportWorkbook({
+      title: `Export Subbagian — ${label}`,
+      slug: `kesehatan-kerja-${activePillar}`,
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(yearScopedModuleRecords.filter(pred)),
+    });
+  };
+
   const [activePillar, setActivePillar] = useState<HealthPillar>('infection_exposure');
   const infectionRef = useRef<StaffInfectionExposureHandle | null>(null);
   const mcuRef = useRef<StaffHealthMonitoringHandle | null>(null);
@@ -132,6 +200,9 @@ export function OccupationalHealthWorkspace({
         </div>
 
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          <YearSelect id="kesehatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+          <ExportAllButton onExport={handleExportAllData} />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
           <button
             type="button"
             onClick={handleExportCurrent}

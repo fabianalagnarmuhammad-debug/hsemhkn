@@ -1,4 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  buildCountRecapSheet,
+  buildRecordSheets,
+  downloadExportWorkbook,
+  objectsToSheet,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  currentYear,
+  extractYear,
+  filterByYear,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
 import { runViewEntranceAnimations } from '../utils/viewAnimations';
 import {
   Activity,
@@ -80,6 +97,7 @@ import {
   resolveAccidentSeverityCode,
   resolveWorkerName,
 } from '../utils/workAccidentStats';
+import { readWorkAccidentWorkers } from '../utils/workAccidentWorkers';
 import type { ThemeMode } from '../utils/theme';
 
 interface AnalyticsDashboardProps {
@@ -220,8 +238,8 @@ function CircularGauge({
 export function AnalyticsDashboard({
   user,
   theme,
-  records,
-  incidents,
+  records: allRecords,
+  incidents: allIncidents,
   aparUnits = [],
   hydrantUnits = [],
   kotakK3Units = [],
@@ -232,6 +250,64 @@ export function AnalyticsDashboard({
   onOpenPrintReport,
   onQuickReportIncident,
 }: AnalyticsDashboardProps) {
+  // Filter tahun bersama untuk data periodik dashboard (record & insiden).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const availableYears = useMemo(
+    () =>
+      buildYearOptions([
+        ...allRecords.map((r) => recordYear(r)),
+        ...allIncidents.map((i) => extractYear(i.occurredAt || i.createdAt)),
+        ...domesticWaste.map((e) => extractYear(e.date) ?? extractYear(e.periodLabel)),
+      ]),
+    [allRecords, allIncidents, domesticWaste]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const incidents = useMemo(
+    () => filterByYear(allIncidents, yearFilter, (i) => extractYear(i.occurredAt || i.createdAt)),
+    [allIncidents, yearFilter]
+  );
+  const activeYearNum = yearFilter === 'SEMUA' ? currentYear() : Number(yearFilter);
+
+  const handleExportAllData = async () => {
+    const stats = computeWorkAccident2026Stats(incidents, undefined, activeYearNum);
+    await downloadExportWorkbook({
+      title: 'Export Semua Data - Dashboard HSE',
+      slug: 'dashboard-hse',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildRecordSheets(records, { dataSheetName: 'Data Record HSE' }),
+        objectsToSheet('Data Insiden', incidents.map((inc) => ({
+          kode: inc.code, kategori: inc.category, keparahan: inc.severity,
+          judul: inc.reportTitle || inc.title, lokasi: inc.location,
+          unitPelapor: inc.unitPelapor, pelapor: inc.reporterName,
+          waktuKejadian: inc.occurredAt, status: inc.overallStatus,
+          tindakanSegera: inc.immediateAction, id: inc.id,
+        })) as unknown as Record<string, unknown>[]),
+        {
+          name: 'Statistik P2K3 Bulanan',
+          headers: ['Bulan', 'Jumlah Pekerja', 'Luka Ringan (LR)', 'Luka Berat (LB)', 'Meninggal (M)', 'Total Korban', 'Total (%)'],
+          rows: stats.monthlyRows.map((r) => [r.monthUpper, (r as { workers?: number }).workers ?? stats.totalWorkers, r.lr, r.lb, r.m, r.total, r.totalPctLabel]),
+          note: `Statistik kecelakaan kerja P2K3 Tahun ${stats.year}.`,
+        },
+        buildCountRecapSheet('Rekap Peralatan', aparUnits, [
+          { label: 'APAR per Lantai', keyFn: (u) => u.lantai },
+          { label: 'APAR per Media', keyFn: (u) => u.jenis },
+        ], [
+          ['Total APAR', aparUnits.length],
+          ['Total hydrant', hydrantUnits.length],
+          ['Total kotak K3', kotakK3Units.length],
+          ['Total kotak P3K', kotakP3kUnits.length],
+          ['Total eye wash', eyeWashUnits.length],
+          ['Total entri sampah domestik', domesticWaste.length],
+        ]),
+      ],
+    });
+  };
+
   const [now, setNow] = useState(() => new Date());
   const [sectionTab, setSectionTab] = useState<DashboardSectionTab>('all');
   const [checklistFilter, setChecklistFilter] = useState<ChecklistFilterTab>('ALL');
@@ -420,7 +496,13 @@ export function AnalyticsDashboard({
   }, [records]);
   const incidentDist = useMemo(() => computeIncidentCategoryDistribution(incidents), [incidents]);
   const workAccidentSummary = useMemo(() => {
-    const raw = computeWorkAccident2026Stats(incidents);
+    // Basis pekerja per bulan dari store lokal agar konsisten dengan
+    // tabel statistik P2K3 untuk tahun terpilih.
+    const raw = computeWorkAccident2026Stats(
+      incidents,
+      readWorkAccidentWorkers(activeYearNum),
+      activeYearNum
+    );
     const safeWorkersCount = Math.max(0, raw.totalWorkers - raw.totalVictims);
     const safeWorkersPct = raw.totalWorkers > 0 ? (safeWorkersCount / raw.totalWorkers) * 100 : 100;
     const zeroAccidentMonths = raw.monthlyRows.filter((row) => row.total === 0).length;
@@ -431,7 +513,7 @@ export function AnalyticsDashboard({
       safeWorkersPctLabel: formatPercentId(safeWorkersPct),
       zeroAccidentMonths,
     };
-  }, [incidents]);
+  }, [incidents, activeYearNum]);
   const pestTrend = useMemo(() => computePestControlTrend(records), [records]);
   const waterTrend = useMemo(() => computeWaterLimbahTrend(records), [records]);
   const scheduleComp = useMemo(() => computeScheduleComparison(records), [records]);
@@ -543,6 +625,8 @@ export function AnalyticsDashboard({
                 <Printer className="w-4 h-4" />
                 <span>Pratinjau &amp; Export Laporan</span>
               </button>
+              <YearSelect id="dashboard-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+              <ExportAllButton onExport={handleExportAllData} />
               <button
                 type="button"
                 onClick={() => onNavigate({ kind: 'documents' })}

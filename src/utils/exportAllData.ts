@@ -1,0 +1,607 @@
+/**
+ * "Export Semua Data" — membangun workbook Excel (.xlsx) multi-sheet dari
+ * dataset sebuah bagian/subbagian hsemhkn, lalu mengunduhnya.
+ *
+ * Pola mengikuti exportHelpers.ts (PR #3): exceljs dimuat dengan dynamic
+ * import agar muat awal aplikasi tetap ringan. Jangan ubah menjadi import
+ * statis.
+ *
+ * Nama berkas: hsemhkn-<slug-bagian>-<tahun|semua>-<YYYY-MM-DD>.xlsx
+ */
+import type { HseRecord } from '../types/hse';
+import { extractYear, recordYear } from './yearOptions';
+
+export type ExportCellValue = string | number | null | undefined;
+
+export interface ExportSheetData {
+  /** Nama sheet (maks 31 karakter, disanitasi otomatis). */
+  name: string;
+  headers: string[];
+  rows: ExportCellValue[][];
+  /** Keterangan singkat di bawah judul sheet (opsional). */
+  note?: string;
+  /** Lebar kolom eksplisit per indeks (opsional; bawaan dihitung otomatis). */
+  columnWidths?: number[];
+}
+
+export interface ExportWorkbookOptions {
+  /** Judul workbook, mis. "Export Semua Data — Proteksi Kebakaran". */
+  title: string;
+  /** Slug bagian untuk nama berkas, mis. "proteksi-kebakaran". */
+  slug: string;
+  /** Label tahun terpilih: "2026" atau "semua". */
+  yearLabel: string;
+  preparedBy?: string;
+  sheets: ExportSheetData[];
+}
+
+const MONTH_NAMES_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+export function slugify(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'data'
+  );
+}
+
+export function buildExportFileName(slug: string, yearLabel: string): string {
+  const date = new Date().toISOString().slice(0, 10);
+  return `hsemhkn-${slugify(slug)}-${slugify(yearLabel)}-${date}.xlsx`;
+}
+
+function sanitizeSheetName(name: string, used: Set<string>): string {
+  const base =
+    name
+      .replace(/[\\/?*[\]:]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 31) || 'Data';
+  let candidate = base;
+  let n = 2;
+  while (used.has(candidate.toLowerCase())) {
+    const suffix = ` (${n})`;
+    candidate = `${base.slice(0, 31 - suffix.length)}${suffix}`;
+    n += 1;
+  }
+  used.add(candidate.toLowerCase());
+  return candidate;
+}
+
+/** Netralkan potensi formula injection pada sel teks (pola exportHelpers). */
+function sanitizeCell(value: ExportCellValue): string | number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : '';
+  const text = String(value ?? '');
+  if (/^[\s]*[=+\-@\t\r]/.test(text)) return `'${text}`;
+  return text;
+}
+
+function triggerDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Unduh workbook Excel dari daftar sheet. Setiap sheet berisi kop singkat
+ * (nama RS, judul, tanggal ekspor, tahun), baris header berfilter, dan
+ * baris data. Sheet kosong tetap dibuat dengan keterangan "tidak ada data".
+ */
+export async function downloadExportWorkbook(
+  options: ExportWorkbookOptions
+): Promise<void> {
+  const { default: ExcelJS } = await import('exceljs');
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Portal HSE Mayapada Hospital Kuningan (MHKN)';
+  workbook.created = new Date();
+
+  const generatedAt = new Date().toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  });
+  const yearDisplay =
+    options.yearLabel === 'semua' ? 'Semua Tahun' : `Tahun ${options.yearLabel}`;
+
+  const usedNames = new Set<string>();
+  const sheets =
+    options.sheets.length > 0
+      ? options.sheets
+      : [{ name: 'Data', headers: ['Keterangan'], rows: [] }];
+
+  for (const sheetData of sheets) {
+    const colCount = Math.max(sheetData.headers.length, 1);
+    const sheet = workbook.addWorksheet(sanitizeSheetName(sheetData.name, usedNames), {
+      views: [{ showGridLines: false, state: 'frozen', ySplit: 5 }],
+      pageSetup: {
+        paperSize: 9,
+        orientation: colCount > 7 ? 'landscape' : 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+      },
+    });
+
+    const widths = Array.from({ length: colCount }, (_, i) => {
+      const explicit = sheetData.columnWidths?.[i];
+      if (explicit) return explicit;
+      const headerLen = String(sheetData.headers[i] ?? '').length;
+      const maxCellLen = sheetData.rows.reduce((max, row) => {
+        const longest = String(row[i] ?? '')
+          .split('\n')
+          .reduce((m, s) => Math.max(m, s.length), 0);
+        return Math.max(max, Math.min(longest, 42));
+      }, 0);
+      return Math.max(12, Math.min(46, Math.max(headerLen + 4, maxCellLen + 3)));
+    });
+    sheet.columns = widths.map((w) => ({ width: w }));
+
+    // Kop singkat
+    sheet.mergeCells(1, 1, 1, colCount);
+    const brand = sheet.getCell(1, 1);
+    brand.value = 'MAYAPADA HOSPITAL KUNINGAN (MHKN) — Unit Health Safety Environment (HSE)';
+    brand.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0054A6' } };
+    brand.alignment = { vertical: 'middle', horizontal: 'left' };
+    sheet.getRow(1).height = 16;
+
+    sheet.mergeCells(2, 1, 2, colCount);
+    const titleCell = sheet.getCell(2, 1);
+    titleCell.value = sanitizeCell(`${options.title} — ${sheetData.name}`);
+    titleCell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+    sheet.getRow(2).height = 20;
+
+    sheet.mergeCells(3, 1, 3, colCount);
+    const metaCell = sheet.getCell(3, 1);
+    metaCell.value = sanitizeCell(
+      `Periode: ${yearDisplay} · Diekspor: ${generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''} · Jumlah baris: ${sheetData.rows.length}`
+    );
+    metaCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF475569' } };
+    metaCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+    sheet.getRow(3).height = 14;
+
+    sheet.mergeCells(4, 1, 4, colCount);
+    const noteCell = sheet.getCell(4, 1);
+    noteCell.value = sanitizeCell(
+      sheetData.note ??
+        'Data diekspor apa adanya dari Portal HSE MHKN. Lampiran foto/tanda tangan digital tidak disertakan sebagai berkas di dalam Excel.'
+    );
+    noteCell.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: 'FF64748B' } };
+    noteCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+    sheet.getRow(4).height = 14;
+
+    // Header tabel (baris 5)
+    const headerRow = sheet.getRow(5);
+    headerRow.height = 22;
+    sheetData.headers.forEach((header, i) => {
+      const cell = headerRow.getCell(i + 1);
+      cell.value = sanitizeCell(header);
+      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0054A6' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF0054A6' } },
+        left: { style: 'thin', color: { argb: 'FF0054A6' } },
+        bottom: { style: 'thin', color: { argb: 'FF0054A6' } },
+        right: { style: 'thin', color: { argb: 'FF0054A6' } },
+      };
+    });
+    if (sheetData.rows.length > 0 && colCount > 0) {
+      sheet.autoFilter = {
+        from: { row: 5, column: 1 },
+        to: { row: 5 + sheetData.rows.length, column: colCount },
+      };
+    }
+
+    if (sheetData.rows.length === 0) {
+      sheet.mergeCells(6, 1, 6, colCount);
+      const empty = sheet.getCell(6, 1);
+      empty.value = 'Tidak ada data pada periode ini.';
+      empty.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
+      empty.alignment = { vertical: 'middle', horizontal: 'left' };
+      sheet.getRow(6).height = 18;
+    } else {
+      sheetData.rows.forEach((row, rowIdx) => {
+        const excelRow = sheet.getRow(6 + rowIdx);
+        const isAlt = rowIdx % 2 === 1;
+        for (let c = 0; c < colCount; c += 1) {
+          const cell = excelRow.getCell(c + 1);
+          cell.value = sanitizeCell(row[c]);
+          cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF1E293B' } };
+          cell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+          if (isAlt) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F8FC' } };
+          }
+          cell.border = {
+            bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+          };
+        }
+        const longest = row.reduce<number>(
+          (m, v) => Math.max(m, String(v ?? '').length),
+          0
+        );
+        excelRow.height = longest > 90 ? 30 : 17;
+      });
+    }
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  triggerDownload(
+    new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+    buildExportFileName(options.slug, options.yearLabel)
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Pembantu membangun sheet dari dataset                               */
+/* ------------------------------------------------------------------ */
+
+const EXCLUDED_KEY_PATTERN =
+  /dataurl|signature|photo|paraf|foto|ttd|base64/i;
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function summarizeScalar(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') {
+    if (v.startsWith('data:')) return '[berkas digital]';
+    return v;
+  }
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (Array.isArray(v)) {
+    if (v.length === 0) return '';
+    if (v.every((x) => typeof x === 'string' || typeof x === 'number')) {
+      return v.join(', ');
+    }
+    return `${v.length} item`;
+  }
+  if (isPlainObject(v)) {
+    const parts: string[] = [];
+    for (const [k, val] of Object.entries(v)) {
+      if (EXCLUDED_KEY_PATTERN.test(k)) continue;
+      if (val === null || val === undefined || val === '') continue;
+      if (typeof val === 'string' && val.startsWith('data:')) continue;
+      if (isPlainObject(val)) continue;
+      parts.push(`${k}: ${summarizeScalar(val)}`);
+      if (parts.length >= 12) break;
+    }
+    return parts.join(' | ');
+  }
+  return String(v);
+}
+
+function humanizeKey(key: string): string {
+  const spaced = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export interface ObjectSheetColumn<T> {
+  header: string;
+  value: (item: T) => ExportCellValue;
+  width?: number;
+}
+
+/**
+ * Bangun sheet dari daftar objek. Bila `columns` tidak diberikan, kolom
+ * diambil dari gabungan field skalar seluruh objek (field berkas digital
+ * seperti dataUrl/tanda tangan/paraf dilewati).
+ */
+export function objectsToSheet<T extends Record<string, unknown>>(
+  name: string,
+  items: T[],
+  columns?: ObjectSheetColumn<T>[],
+  note?: string
+): ExportSheetData {
+  if (columns && columns.length > 0) {
+    return {
+      name,
+      headers: columns.map((c) => c.header),
+      rows: items.map((item) => columns.map((c) => c.value(item))),
+      columnWidths: columns.map((c) => c.width ?? 18),
+      note,
+    };
+  }
+  const keys: string[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    for (const key of Object.keys(item)) {
+      if (EXCLUDED_KEY_PATTERN.test(key) || seen.has(key)) continue;
+      const v = item[key];
+      if (typeof v === 'string' && v.startsWith('data:')) continue;
+      seen.add(key);
+      keys.push(key);
+    }
+  }
+  if (keys.length === 0) keys.push('id');
+  return {
+    name,
+    headers: keys.map(humanizeKey),
+    rows: items.map((item) =>
+      keys.map((k) => {
+        const v = item[k];
+        return typeof v === 'number' ? v : summarizeScalar(v);
+      })
+    ),
+    note,
+  };
+}
+
+function countBy<T>(items: T[], keyFn: (item: T) => string): [string, number][] {
+  const map = new Map<string, number>();
+  for (const item of items) {
+    const key = keyFn(item) || '(kosong)';
+    map.set(key, (map.get(key) ?? 0) + 1);
+  }
+  return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+}
+
+function monthLabelFromDate(dateText: string | undefined): string {
+  if (!dateText) return '(tanpa tanggal)';
+  const m = dateText.match(/\b(20\d{2})-(\d{2})-\d{2}/);
+  if (m) {
+    const monthIdx = Number(m[2]) - 1;
+    return `${MONTH_NAMES_ID[monthIdx] ?? m[2]} ${m[1]}`;
+  }
+  const year = extractYear(dateText);
+  return year ? `Tahun ${year}` : '(tanpa tanggal)';
+}
+
+export interface RecapGroup {
+  label: string;
+  entries: [string, number | string][];
+}
+
+/** Sheet rekapitulasi generik: metrik ringkas + hitungan per kelompok. */
+export function buildRecapSheet(
+  name: string,
+  metrics: [string, string | number][],
+  groups: RecapGroup[],
+  note?: string
+): ExportSheetData {
+  const rows: ExportCellValue[][] = [];
+  for (const [label, value] of metrics) rows.push(['Ringkasan', label, value, '']);
+  for (const group of groups) {
+    const total = group.entries.reduce(
+      (sum, [, v]) => sum + (typeof v === 'number' ? v : 0),
+      0
+    );
+    for (const [key, value] of group.entries) {
+      const pct =
+        typeof value === 'number' && total > 0
+          ? `${Math.round((value / total) * 100)}%`
+          : '';
+      rows.push([group.label, key, value, pct]);
+    }
+  }
+  return {
+    name,
+    headers: ['Kelompok', 'Uraian', 'Jumlah', 'Persentase'],
+    rows,
+    columnWidths: [26, 44, 14, 14],
+    note,
+  };
+}
+
+const RECORD_HEADERS = [
+  'Kode',
+  'Modul',
+  'Subbagian / Sub-Alur',
+  'Judul Laporan',
+  'Judul Kegiatan',
+  'Lokasi / Unit',
+  'Tanggal',
+  'Tahun',
+  'Batas Waktu',
+  'Status',
+  'Tingkat Risiko',
+  'Nilai / Pengukuran',
+  'Target',
+  'Nilai Kedua',
+  'PIC',
+  'Unit Verifikator',
+  'Diverifikasi Oleh',
+  'Tanggal Verifikasi',
+  'Catatan Verifikasi',
+  'No. Dokumen',
+  'Lampiran',
+  'Ringkasan RCA',
+  'Checklist',
+  'Rincian Formulir',
+  'Catatan',
+  'Dibuat Oleh',
+  'Dibuat Pada',
+  'ID',
+];
+
+function recordRow(rec: HseRecord): ExportCellValue[] {
+  const payloads = [
+    rec.facilityTourData,
+    rec.tenantAuditData,
+    rec.pcraData,
+    rec.inventoryData,
+    rec.pestData,
+    rec.waterData,
+    rec.workEnvData,
+    rec.kdmData,
+    rec.b3WasteData,
+    rec.envReportData,
+  ]
+    .filter((p) => p !== undefined && p !== null)
+    .map((p) => summarizeScalar(p))
+    .filter(Boolean)
+    .join(' || ');
+  const checklist = rec.checklist?.length
+    ? `${rec.checklist.filter((c) => c.checked).length}/${rec.checklist.length} tercentang: ${rec.checklist
+        .map((c) => `${c.checked ? '[v]' : '[ ]'} ${c.label}`)
+        .join('; ')}`
+    : '';
+  return [
+    rec.code,
+    rec.moduleId,
+    rec.subCategory,
+    rec.reportTitle ?? '',
+    rec.title,
+    rec.location,
+    rec.date,
+    recordYear(rec) ?? '',
+    rec.dueDate ?? '',
+    rec.status,
+    rec.riskLevel ?? '',
+    rec.numericValue !== undefined
+      ? `${rec.numericValue} ${rec.numericUnit ?? ''}`.trim()
+      : '',
+    rec.numericTarget !== undefined
+      ? `${rec.numericTarget} ${rec.numericUnit ?? ''}`.trim()
+      : '',
+    rec.secondaryValue !== undefined
+      ? `${rec.secondaryLabel ?? 'Nilai kedua'}: ${rec.secondaryValue}`
+      : '',
+    rec.pic,
+    rec.assigneeUnit ?? '',
+    rec.verifiedBy ?? '',
+    rec.verifiedAt ?? '',
+    rec.verificationNote ?? '',
+    rec.documentRef ?? '',
+    rec.attachment ? `${rec.attachment.fileName} (${rec.attachment.sizeBytes} byte)` : '',
+    rec.rcaSummary ?? '',
+    checklist,
+    payloads,
+    rec.notes ?? '',
+    rec.createdBy,
+    rec.createdAt,
+    rec.id,
+  ];
+}
+
+export interface RecordSheetsOptions {
+  /** Label subbagian per id subCategory (untuk nama sheet & rekap). */
+  subflowLabels?: Record<string, string>;
+  /** Sertakan sheet per subbagian (bawaan: ya, bila ada >1 subbagian). */
+  perSubflowSheets?: boolean;
+  /** Nama sheet data utama (bawaan "Data"). */
+  dataSheetName?: string;
+}
+
+/**
+ * Sheet standar untuk dataset record HSE: Data lengkap, satu sheet per
+ * subbagian, dan Rekapitulasi (total, per status, per subbagian, per bulan,
+ * per tahun, % kepatuhan).
+ */
+export function buildRecordSheets(
+  records: HseRecord[],
+  options: RecordSheetsOptions = {}
+): ExportSheetData[] {
+  const labelOf = (sub: string) => options.subflowLabels?.[sub] ?? sub;
+  const sheets: ExportSheetData[] = [
+    {
+      name: options.dataSheetName ?? 'Data',
+      headers: RECORD_HEADERS,
+      rows: records.map(recordRow),
+    },
+  ];
+
+  const distinctSubs = Array.from(new Set(records.map((r) => r.subCategory))).filter(
+    Boolean
+  );
+  if ((options.perSubflowSheets ?? true) && distinctSubs.length > 1) {
+    for (const sub of distinctSubs) {
+      const subRecords = records.filter((r) => r.subCategory === sub);
+      sheets.push({
+        name: labelOf(sub),
+        headers: RECORD_HEADERS,
+        rows: subRecords.map(recordRow),
+        note: `Subbagian: ${labelOf(sub)} (${subRecords.length} data).`,
+      });
+    }
+  }
+
+  const compliant = records.filter(
+    (r) => r.status === 'Sesuai' || r.status === 'Selesai'
+  ).length;
+  const compliancePct =
+    records.length > 0 ? Math.round((compliant / records.length) * 100) : 0;
+  const byMonth = countBy(records, (r) => monthLabelFromDate(r.date)).sort((a, b) =>
+    a[0].localeCompare(b[0])
+  );
+  sheets.push(
+    buildRecapSheet(
+      'Rekapitulasi',
+      [
+        ['Total data', records.length],
+        ['Status Sesuai / Selesai', compliant],
+        ['Tingkat kepatuhan', `${compliancePct}%`],
+        [
+          'Perlu tindak lanjut / verifikasi',
+          records.filter(
+            (r) =>
+              r.status === 'Menunggu Verifikasi' ||
+              r.status === 'Perlu Tindak Lanjut' ||
+              r.status === 'Terlambat'
+          ).length,
+        ],
+      ],
+      [
+        { label: 'Per Status', entries: countBy(records, (r) => r.status) },
+        {
+          label: 'Per Subbagian',
+          entries: countBy(records, (r) => labelOf(r.subCategory)),
+        },
+        { label: 'Per Bulan', entries: byMonth },
+        {
+          label: 'Per Tahun',
+          entries: countBy(records, (r) => {
+            const y = recordYear(r);
+            return y ? String(y) : '(tanpa tahun)';
+          }).sort((a, b) => a[0].localeCompare(b[0])),
+        },
+        { label: 'Per Lokasi / Unit', entries: countBy(records, (r) => r.location) },
+      ]
+    )
+  );
+  return sheets;
+}
+
+/** Sheet rekap hitungan untuk dataset non-record (unit, entri logbook, dll.). */
+export function buildCountRecapSheet<T>(
+  name: string,
+  items: T[],
+  groupings: { label: string; keyFn: (item: T) => string }[],
+  extraMetrics: [string, string | number][] = []
+): ExportSheetData {
+  return buildRecapSheet(
+    name,
+    [['Total data', items.length], ...extraMetrics],
+    groupings.map((g) => ({ label: g.label, entries: countBy(items, g.keyFn) }))
+  );
+}
+
+export { MONTH_NAMES_ID, monthLabelFromDate };

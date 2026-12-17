@@ -1,5 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildCountRecapSheet,
+  buildRecordSheets,
+  downloadExportWorkbook,
+  objectsToSheet,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterByYear,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   Activity,
   ArrowRight,
   Barcode,
@@ -77,8 +92,8 @@ type InventoryPillar = 'b3' | 'spill_kit' | 'eye_wash' | 'checklist' | 'monitori
 export function InventoryDataWorkspace({
   user,
   theme,
-  records,
-  eyeWashUnits,
+  records: allRecords,
+  eyeWashUnits: allEyeWashUnits,
   initialInspectRecordId,
   onClearInitialInspect,
   initialCardSpillKitId,
@@ -94,6 +109,99 @@ export function InventoryDataWorkspace({
   onVerifyRecord,
   onOpenPrintReport,
 }: InventoryDataWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'ling_inventaris'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions([...moduleAllRecords.map((r) => recordYear(r)), ...allEyeWashUnits.map((u) => u.year)]),
+    [moduleAllRecords, allEyeWashUnits]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const eyeWashUnits = useMemo(
+    () => filterByYear(allEyeWashUnits, yearFilter, (u) => u.year),
+    [allEyeWashUnits, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Inventaris Lingkungan (B3, Spill Kit, Eye Wash)',
+      slug: 'inventaris-lingkungan',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildRecordSheets(yearScopedModuleRecords),
+        ...([
+          ['Inventaris B3', isB3InventoryRecord],
+          ['Spill Kit', isSpillKitInventoryRecord],
+          ['Checklist Inventaris', isInventoryChecklistRecord],
+        ] as const)
+          .filter(([, pred]) => yearScopedModuleRecords.some(pred))
+          .map(([label, pred]) => ({
+            ...buildRecordSheets(yearScopedModuleRecords.filter(pred), { perSubflowSheets: false })[0],
+            name: label,
+          })),
+        objectsToSheet(
+          'Eye Wash',
+          eyeWashUnits.map((u) => ({ ...u, inspections: undefined })) as unknown as Record<string, unknown>[]
+        ),
+        {
+          name: 'Inspeksi Eye Wash',
+          headers: ['Nomor', 'Jenis', 'Lantai', 'Unit/Area', 'Tahun', 'Bulan', 'Minggu', 'Tanggal', 'Pemeriksa', 'Hasil Item'],
+          rows: eyeWashUnits.flatMap((u) =>
+            Object.entries(u.inspections ?? {}).flatMap(([bulan, insp]) =>
+              Object.entries(insp?.weeks ?? {}).map(([minggu, wk]) => [
+                u.nomor, u.equipmentType, u.lantai, u.unitArea, u.year, bulan, minggu,
+                wk?.tanggal ?? '', wk?.inspectorName ?? '',
+                Object.entries(wk?.checks ?? {}).map(([k, v]) => `${k}: ${v || '-'}`).join('; '),
+              ])
+            )
+          ),
+        },
+      ],
+    });
+  };
+  const handleExportSubbagian = async () => {
+    const recordPredicates = {
+      b3: ['Inventaris B3', isB3InventoryRecord],
+      spill_kit: ['Spill Kit', isSpillKitInventoryRecord],
+      checklist: ['Checklist Inventaris', isInventoryChecklistRecord],
+      monitoring: ['Monitoring Inventaris', isInventoryChecklistRecord],
+    } as const;
+    if (activePillar === 'eye_wash') {
+      await downloadExportWorkbook({
+        title: 'Export Subbagian — Eye Wash',
+        slug: 'inventaris-eye-wash',
+        yearLabel: yearFilterLabel(yearFilter),
+        preparedBy: user.name,
+        sheets: [
+          objectsToSheet('Eye Wash', eyeWashUnits.map((u) => ({ ...u, inspections: undefined })) as unknown as Record<string, unknown>[]),
+          buildCountRecapSheet('Rekapitulasi', eyeWashUnits, [
+            { label: 'Per Jenis', keyFn: (u) => u.equipmentType },
+            { label: 'Per Lantai', keyFn: (u) => u.lantai },
+          ]),
+        ],
+      });
+      return;
+    }
+    const [label, pred] = recordPredicates[activePillar];
+    await downloadExportWorkbook({
+      title: `Export Subbagian — ${label}`,
+      slug: `inventaris-${activePillar}`,
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(yearScopedModuleRecords.filter(pred)),
+    });
+  };
+
   const isDark = theme === 'dark';
   const [activePillar, setActivePillar] = useState<InventoryPillar>('b3');
   const [b3ViewMode, setB3ViewMode] = useState<'table' | 'explorer'>('table');
@@ -389,6 +497,9 @@ export function InventoryDataWorkspace({
           )}
           {activePillar !== 'eye_wash' && (
             <>
+              <YearSelect id="inventaris-lingkungan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+              <ExportAllButton onExport={handleExportAllData} />
+              <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
               <button
                 type="button"
                 onClick={handleQuickExport}

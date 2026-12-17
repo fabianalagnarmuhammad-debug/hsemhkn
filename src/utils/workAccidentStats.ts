@@ -4,11 +4,17 @@ import {
   WORK_ACCIDENT_2026_YEAR,
 } from '../data/workAccident2026Seed';
 import { resolveIncidentType } from './incidentWorkflow';
+import {
+  averageWorkers,
+  normalizeWorkersByMonth,
+} from './workAccidentWorkers';
 
 export interface MonthlyAccidentStatRow {
   monthIndex: number; // 0..11
   monthUpper: string; // 'JANUARI'..'DESEMBER'
   monthShort: string; // 'Jan'..'Des'
+  /** Jumlah pekerja pada bulan ini (basis persentase bulanan). */
+  workers: number;
   targetPctLabel: string; // '0%'
   lr: number;
   lb: number;
@@ -32,7 +38,10 @@ export interface AccidentBreakdownItem {
 
 export interface WorkAccident2026Stats {
   year: number;
+  /** Basis tahunan: rata-rata jumlah pekerja 12 bulan (dibulatkan). */
   totalWorkers: number;
+  /** Jumlah pekerja per bulan (Jan–Des) yang dipakai perhitungan. */
+  workersByMonth: number[];
   totalVictims: number;
   lrCount: number;
   lbCount: number;
@@ -235,12 +244,31 @@ function getJakartaYearAndMonth(iso: string): { year: number; monthIndex: number
   return { year, monthIndex: month - 1 };
 }
 
+/**
+ * Hitung statistik kecelakaan kerja satu tahun.
+ *
+ * Parameter kedua menerima:
+ * - `number[]`: jumlah pekerja per bulan (Jan–Des); persentase tiap bulan
+ *   memakai pekerja bulan tersebut, basis tahunan = rata-rata 12 bulan.
+ * - `number` (kompatibilitas lama): satu basis pekerja untuk semua bulan.
+ * - `undefined`: nilai bawaan 504 pekerja per bulan.
+ */
 export function computeWorkAccident2026Stats(
   incidents: IncidentReport[],
-  totalWorkers = WORK_ACCIDENT_2026_TOTAL_WORKERS,
+  workersOrTotal?: number | number[],
   year = WORK_ACCIDENT_2026_YEAR
 ): WorkAccident2026Stats {
-  const safeWorkers = Math.max(1, totalWorkers);
+  const workersByMonth = Array.isArray(workersOrTotal)
+    ? normalizeWorkersByMonth(workersOrTotal)
+    : normalizeWorkersByMonth(
+        undefined,
+        typeof workersOrTotal === 'number' &&
+          Number.isFinite(workersOrTotal) &&
+          workersOrTotal >= 1
+          ? Math.round(workersOrTotal)
+          : WORK_ACCIDENT_2026_TOTAL_WORKERS
+      );
+  const safeWorkers = averageWorkers(workersByMonth);
 
   const yearIncidents = incidents.filter((inc) => {
     const ym = getJakartaYearAndMonth(inc.occurredAt);
@@ -293,15 +321,17 @@ export function computeWorkAccident2026Stats(
     lbCount += b.lb;
     mCount += b.m;
     const total = b.lr + b.lb + b.m;
-    const lrPct = (b.lr / safeWorkers) * 100;
-    const lbPct = (b.lb / safeWorkers) * 100;
-    const mPct = (b.m / safeWorkers) * 100;
-    const totalPct = (total / safeWorkers) * 100;
+    const monthWorkers = workersByMonth[b.monthIndex] ?? safeWorkers;
+    const lrPct = (b.lr / monthWorkers) * 100;
+    const lbPct = (b.lb / monthWorkers) * 100;
+    const mPct = (b.m / monthWorkers) * 100;
+    const totalPct = (total / monthWorkers) * 100;
 
     return {
       monthIndex: b.monthIndex,
       monthUpper: b.monthUpper,
       monthShort: b.monthShort,
+      workers: monthWorkers,
       targetPctLabel: '0%',
       lr: b.lr,
       lb: b.lb,
@@ -336,6 +366,7 @@ export function computeWorkAccident2026Stats(
   return {
     year,
     totalWorkers: safeWorkers,
+    workersByMonth,
     totalVictims,
     lrCount,
     lbCount,

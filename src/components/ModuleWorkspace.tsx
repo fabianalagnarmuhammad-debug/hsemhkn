@@ -27,6 +27,14 @@ import {
 import { MODULE_MAP } from '../data/flowchartCatalog';
 import type { HseRecord, ModuleId, RecordStatus, SessionUser } from '../types/hse';
 import { buildRecordsReport, type PrintableReportData } from '../utils/exportHelpers';
+import { buildRecordSheets, downloadExportWorkbook } from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
 import {
   computeP2K3ReminderStatus,
   computePestControlTrend,
@@ -103,7 +111,6 @@ export function ModuleWorkspace({
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
 
-  const isKomiteK3 = moduleId === 'k3_laporan_p2k3';
 
   useEffect(() => {
     setSelectedSubFlow('SEMUA');
@@ -126,29 +133,19 @@ export function ModuleWorkspace({
     [records, moduleId]
   );
 
-  const extractRecordYear = (rec: HseRecord): string => {
-    const dateMatch = (rec.date || '').match(/\b(20\d{2})\b/);
-    if (dateMatch) return dateMatch[1];
-    const titleMatch = `${rec.reportTitle || ''} ${rec.title || ''} ${rec.subCategory || ''}`.match(/\b(20\d{2})\b/);
-    if (titleMatch) return titleMatch[1];
-    return String(new Date().getFullYear());
-  };
+  const extractRecordYear = (rec: HseRecord): string =>
+    String(recordYear(rec) ?? new Date().getFullYear());
 
-  const availableYears = useMemo(() => {
-    const years = new Set<number>([2026, new Date().getFullYear()]);
-    for (const r of allModuleRecords) {
-      const y = Number(extractRecordYear(r));
-      if (Number.isFinite(y) && y >= 2020 && y <= 2100) {
-        years.add(y);
-      }
-    }
-    return Array.from(years).sort((a, b) => b - a);
-  }, [allModuleRecords]);
+  // Rentang tahun bersama: tahun data tertua (atau 2026) s.d. tahun berjalan + 10.
+  const availableYears = useMemo(
+    () => buildYearOptions(allModuleRecords.map((r) => recordYear(r))),
+    [allModuleRecords]
+  );
 
   const moduleRecords = useMemo(() => {
-    if (!isKomiteK3 || yearFilter === 'SEMUA') return allModuleRecords;
+    if (yearFilter === 'SEMUA') return allModuleRecords;
     return allModuleRecords.filter((r) => extractRecordYear(r) === yearFilter);
-  }, [allModuleRecords, isKomiteK3, yearFilter]);
+  }, [allModuleRecords, yearFilter]);
 
   const filteredRecords = useMemo(() => {
     const base = filterRecords(records, {
@@ -157,9 +154,9 @@ export function ModuleWorkspace({
       status: statusFilter,
       query: searchQuery,
     });
-    if (!isKomiteK3 || yearFilter === 'SEMUA') return base;
+    if (yearFilter === 'SEMUA') return base;
     return base.filter((r) => extractRecordYear(r) === yearFilter);
-  }, [records, moduleId, selectedSubFlow, statusFilter, searchQuery, isKomiteK3, yearFilter]);
+  }, [records, moduleId, selectedSubFlow, statusFilter, searchQuery, yearFilter]);
 
   const compliantCount = moduleRecords.filter((r) => r.status === 'Sesuai' || r.status === 'Selesai').length;
   const compliancePct = moduleRecords.length > 0 ? Math.round((compliantCount / moduleRecords.length) * 100) : 100;
@@ -168,30 +165,41 @@ export function ModuleWorkspace({
   ).length;
 
   const pestTrend = useMemo(
-    () => (moduleId === 'ling_pest_control' ? computePestControlTrend(records) : []),
-    [moduleId, records]
+    () => (moduleId === 'ling_pest_control' ? computePestControlTrend(moduleRecords) : []),
+    [moduleId, moduleRecords]
   );
   const waterTrend = useMemo(
-    () => (moduleId === 'ling_air_limbah' ? computeWaterLimbahTrend(records) : []),
-    [moduleId, records]
+    () => (moduleId === 'ling_air_limbah' ? computeWaterLimbahTrend(moduleRecords) : []),
+    [moduleId, moduleRecords]
   );
   const scheduleComp = useMemo(
-    () => (moduleId === 'ling_pengukuran_kerja' ? computeScheduleComparison(records) : []),
-    [moduleId, records]
+    () => (moduleId === 'ling_pengukuran_kerja' ? computeScheduleComparison(moduleRecords) : []),
+    [moduleId, moduleRecords]
   );
   const p2k3Reminders = useMemo(
-    () => (moduleId === 'k3_laporan_p2k3' ? computeP2K3ReminderStatus(records) : []),
-    [moduleId, records]
+    () => (moduleId === 'k3_laporan_p2k3' ? computeP2K3ReminderStatus(moduleRecords) : []),
+    [moduleId, moduleRecords]
   );
 
   const buildCurrentReport = () =>
     buildRecordsReport(
       `Laporan ${mod.title} — Mayapada Hospital Kuningan (MHKN)`,
-      `${mod.flowchartChain.join(' → ')} · Filter: ${selectedSubFlow === 'SEMUA' ? 'Seluruh Sub-Alur' : selectedSubFlow}${isKomiteK3 ? ` · Tahun: ${yearFilter === 'SEMUA' ? 'Semua Tahun' : yearFilter}` : ''}`,
+      `${mod.flowchartChain.join(' → ')} · Filter: ${selectedSubFlow === 'SEMUA' ? 'Seluruh Sub-Alur' : selectedSubFlow} · Tahun: ${yearFilter === 'SEMUA' ? 'Semua Tahun' : yearFilter}`,
       filteredRecords,
       user.name,
-      `laporan-${moduleId}${isKomiteK3 && yearFilter !== 'SEMUA' ? `-${yearFilter}` : ''}-${new Date().toISOString().slice(0, 10)}`
+      `laporan-${moduleId}${yearFilter !== 'SEMUA' ? `-${yearFilter}` : ''}-${new Date().toISOString().slice(0, 10)}`
     );
+
+  const handleExportAllData = async () => {
+    const subflowLabels = Object.fromEntries(mod.subFlows.map((sf) => [sf.id, sf.label]));
+    await downloadExportWorkbook({
+      title: `Export Semua Data — ${mod.title}`,
+      slug: moduleId,
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(moduleRecords, { subflowLabels }),
+    });
+  };
 
   const buildSingleRecordReport = (rec: HseRecord) =>
     buildRecordsReport(
@@ -255,6 +263,7 @@ export function ModuleWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={() => onOpenPrintReport(buildCurrentReport())}
@@ -460,29 +469,12 @@ export function ModuleWorkspace({
             />
           </div>
 
-          {isKomiteK3 && (
-            <div className="flex items-center gap-2 shrink-0">
-              <label
-                htmlFor="module-year-filter"
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
-              >
-                Tahun:
-              </label>
-              <select
-                id="module-year-filter"
-                value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer"
-              >
-                <option value="SEMUA">Semua Tahun</option>
-                {availableYears.map((yr) => (
-                  <option key={yr} value={String(yr)}>
-                    Tahun {yr}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <YearSelect
+            id="module-year-filter"
+            value={yearFilter}
+            onChange={setYearFilter}
+            years={availableYears}
+          />
 
           <div className="flex items-center gap-2 shrink-0">
             <label htmlFor="module-status-filter" className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -508,7 +500,9 @@ export function ModuleWorkspace({
           <div className="py-12 text-center border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Belum ada data pada filter ini</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Tambahkan pencatatan atau unggah laporan baru untuk sub-alur ini.
+              {yearFilter === 'SEMUA'
+                ? 'Tambahkan pencatatan atau unggah laporan baru untuk sub-alur ini.'
+                : `Tidak ada data pada Tahun ${yearFilter}. Pilih tahun lain atau tambahkan pencatatan baru.`}
             </p>
             <button
               type="button"

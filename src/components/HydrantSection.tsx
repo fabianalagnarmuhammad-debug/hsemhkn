@@ -78,6 +78,20 @@ import {
   getDynamicChecklistYears,
   replaceShortDateYear,
 } from '../utils/checklistPeriod';
+import {
+  MONTHLY_NOT_FILLED_LABEL,
+  aparMonthKeyToIndex,
+  getMonthlyLockMessage,
+  getMonthlyPeriodLockState,
+  isMonthlyEntryFilled,
+} from '../utils/monthlyChecklistLock';
+import {
+  getMonthlyCorrections,
+  monthlyCorrectionKey,
+  readMonthlyCorrectionsMap,
+  recordMonthlyCorrection,
+} from '../utils/monthlyCorrections';
+import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
 
 export interface HydrantSectionHandle {
   openCreateModal: () => void;
@@ -501,6 +515,54 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       }
     }, [activeCardUnit, selectedMonth, user.name]);
 
+    // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
+    // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan)
+    // dalam sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak.
+    const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
+    const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
+    const monthlyFilled = isMonthlyEntryFilled(activeCardUnit?.inspections?.[selectedMonth]);
+    const monthlyPeriodKey = monthlyCorrectionKey('hydrant', selectedYear, monthlyMonthIndex);
+    const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
+      readMonthlyCorrectionsMap()
+    );
+    const [correctionSession, setCorrectionSession] = useState<{
+      key: string;
+      reason: string;
+    } | null>(null);
+    useEffect(() => {
+      setMonthlyCorrectionsMap(readMonthlyCorrectionsMap());
+    }, [monthlyPeriodKey]);
+    const correctionActive =
+      monthlyLock.locked &&
+      monthlyLock.reason !== 'future' &&
+      correctionSession?.key === monthlyPeriodKey &&
+      Boolean(correctionSession?.reason.trim());
+    const monthlyLocked = monthlyLock.locked && !correctionActive;
+    const monthlyEmptyLocked = monthlyLocked && !monthlyFilled;
+    const monthlyCorrectionEntries = getMonthlyCorrections(
+      monthlyCorrectionsMap,
+      'hydrant',
+      selectedYear,
+      monthlyMonthIndex
+    );
+    const handleStartCorrection = (reason: string) => {
+      setCorrectionSession({ key: monthlyPeriodKey, reason });
+      setInspectionError(null);
+    };
+    const handleCancelCorrection = () => setCorrectionSession(null);
+    const recordCorrectionIfActive = async (): Promise<boolean> => {
+      if (!correctionActive || !correctionSession) return false;
+      const result = await recordMonthlyCorrection(
+        'hydrant',
+        selectedYear,
+        monthlyMonthIndex,
+        correctionSession.reason
+      );
+      setMonthlyCorrectionsMap(result.monthlyChecklistCorrections);
+      return true;
+    };
+
+
     const hydrantStats = useMemo(() => {
       const total = sortedUnits.length;
       const indoor = sortedUnits.filter((u) => u.tipeBox === 'HYDRANT INDOOR').length;
@@ -666,6 +728,11 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
     };
 
     const handleEvidencePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (monthlyLocked) {
+        e.target.value = '';
+        setInspectionError(getMonthlyLockMessage(monthlyLock, monthlyFilled));
+        return;
+      }
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file) return;
@@ -698,6 +765,10 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
     const handleSaveMonthlyInspection = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!activeCardUnit || !monthForm) return;
+      if (monthlyLocked) {
+        setInspectionError(getMonthlyLockMessage(monthlyLock, monthlyFilled));
+        return;
+      }
       setInspectionError(null);
       setInspectionToast(null);
 
@@ -731,9 +802,19 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
           inspectorName: fullName,
           paraf: fullName,
         });
+        let correctionRecorded = false;
+        if (correctionActive) {
+          try {
+            correctionRecorded = await recordCorrectionIfActive();
+          } catch {
+            setInspectionError(
+              'Data koreksi tersimpan, tetapi jejak koreksi gagal dicatat. Simpan kembali untuk mencatat jejak koreksi.'
+            );
+          }
+        }
         setHydrantWizardStep(1);
         setInspectionToast(
-          `Checklist ${selectedMonth} ${activeCardUnit.year} oleh ${fullName} untuk Hydrant ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.`
+          `Checklist ${selectedMonth} ${activeCardUnit.year} oleh ${fullName} untuk Hydrant ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.${correctionRecorded ? ' Tercatat sebagai koreksi Admin HSE.' : ''}`
         );
         window.setTimeout(() => setInspectionToast(null), 5000);
       } catch (err) {
@@ -744,7 +825,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
     };
 
     const handleSetAllGood = () => {
-      if (!activeCardUnit || !monthForm) return;
+      if (!activeCardUnit || !monthForm || monthlyLocked) return;
       const fullName = (monthForm.inspectorName || monthForm.paraf || '').trim() || user.name;
       setMonthForm({
         ...monthForm,
@@ -1787,6 +1868,11 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       {/* Dokumentasi & Validasi Pemeriksaan Bulan Terpilih */}
                       {(() => {
                         const savedMonth = activeCardUnit.inspections?.[selectedMonth];
+                        const panelNotFilledLocked =
+                          getMonthlyPeriodLockState(
+                            activeCardUnit.year,
+                            aparMonthKeyToIndex(selectedMonth)
+                          ).locked && !isMonthlyEntryFilled(savedMonth);
                         const inspectorDisplay =
                           savedMonth?.inspectorName?.trim() || savedMonth?.paraf?.trim() || '';
                         return (
@@ -1805,7 +1891,14 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                       </span>
                                     </>
                                   ) : (
-                                    'Belum ada pemeriksaan bulan ini.'
+                                    <>
+                                      Belum ada pemeriksaan bulan ini.{' '}
+                                      {panelNotFilledLocked && (
+                                        <span className="px-2 py-0.5 rounded bg-[#003B73] text-white text-[10px] font-bold uppercase tracking-wide">
+                                          {MONTHLY_NOT_FILLED_LABEL}
+                                        </span>
+                                      )}
+                                    </>
                                   )}
                                 </p>
                               </div>
@@ -1924,7 +2017,8 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         <button
                           type="button"
                           onClick={handleSetAllGood}
-                          className="min-h-[34px] px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                          disabled={monthlyLocked}
+                          className="min-h-[34px] px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Set Semua Baik (✓)
                         </button>
@@ -1937,6 +2031,36 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         setInspectionError(null);
                         setHydrantWizardStep(nextStep);
                       }}
+                    />
+
+                    {monthlyLocked && (
+                      <div
+                        className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-[#003B73] dark:text-sky-200 flex items-start gap-2"
+                        role="status"
+                      >
+                        <AlertTriangle className="w-4 h-4 text-[#0054A6] dark:text-sky-300 shrink-0 mt-0.5" />
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span>{getMonthlyLockMessage(monthlyLock, monthlyFilled)}</span>
+                          {!monthlyFilled && (
+                            <span className="px-2 py-0.5 rounded bg-[#003B73] text-white text-[10px] font-bold uppercase tracking-wide">
+                              {MONTHLY_NOT_FILLED_LABEL}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+
+                    <MonthlyCorrectionPanel
+                      formId="hydrant"
+                      year={selectedYear}
+                      monthIndex={monthlyMonthIndex}
+                      lock={monthlyLock}
+                      filled={monthlyFilled}
+                      entries={monthlyCorrectionEntries}
+                      correctionActive={correctionActive}
+                      activeReason={correctionSession?.reason}
+                      onStartCorrection={handleStartCorrection}
+                      onCancelCorrection={handleCancelCorrection}
                     />
 
                     <input
@@ -2009,10 +2133,18 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           {APAR_MONTHS.map((m) => {
                             const active = selectedMonth === m;
                             const filled = Boolean(activeCardUnit.inspections?.[m]);
+                            const monthNotFilledLocked =
+                              getMonthlyPeriodLockState(selectedYear, aparMonthKeyToIndex(m)).locked &&
+                              !isMonthlyEntryFilled(activeCardUnit.inspections?.[m]);
                             return (
                               <button
                                 key={m}
                                 type="button"
+                                title={
+                                  monthNotFilledLocked
+                                    ? `${m} ${selectedYear}: ${MONTHLY_NOT_FILLED_LABEL}`
+                                    : undefined
+                                }
                                 onClick={() => {
                                   setSelectedMonth(m);
                                   setHydrantWizardStep(1);
@@ -2037,7 +2169,8 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           </label>
                           <input
                             type="text"
-                            value={monthForm.tanggalInspeksi}
+                            disabled={monthlyLocked}
+                            value={monthlyEmptyLocked ? '' : monthForm.tanggalInspeksi}
                             onChange={(e) => setMonthForm({ ...monthForm, tanggalInspeksi: e.target.value })}
                             placeholder="DD/MM/YY (contoh: 03/12/26)"
                             className="w-full h-10 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-mono tabular-nums tracking-wide text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
@@ -2047,7 +2180,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         {/* 8 Hydrant Check Items with Standard Criterion & 3-State Toggle (✓ / X / T/A) */}
                         <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                           {HYDRANT_CHECK_ITEMS.map((item) => {
-                            const currentVal = monthForm[item.key];
+                            const currentVal = monthlyEmptyLocked ? '' : monthForm[item.key];
                             return (
                               <div
                                 key={item.key}
@@ -2074,6 +2207,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                       <button
                                         key={opt}
                                         type="button"
+                                        disabled={monthlyLocked}
                                         title={
                                           opt === 'B'
                                             ? 'Kondisi Baik (✓)'
@@ -2112,6 +2246,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                             {monthForm.evidencePhotoUrl && (
                               <button
                                 type="button"
+                                disabled={monthlyLocked}
                                 onClick={() =>
                                   setMonthForm({
                                     ...monthForm,
@@ -2154,9 +2289,9 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                 </span>
                                 <button
                                   type="button"
-                                  disabled={uploadingPhoto}
+                                  disabled={uploadingPhoto || monthlyLocked}
                                   onClick={() => galleryInputRef.current?.click()}
-                                  className="font-semibold text-[#0054A6] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
+                                  className="font-semibold text-[#0054A6] dark:text-sky-400 hover:underline shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   Ganti Foto
                                 </button>
@@ -2166,7 +2301,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
-                                disabled={uploadingPhoto}
+                                disabled={uploadingPhoto || monthlyLocked}
                                 onClick={() => cameraInputRef.current?.click()}
                                 className="h-11 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                               >
@@ -2175,7 +2310,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                               </button>
                               <button
                                 type="button"
-                                disabled={uploadingPhoto}
+                                disabled={uploadingPhoto || monthlyLocked}
                                 onClick={() => galleryInputRef.current?.click()}
                                 className="h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                               >
@@ -2195,7 +2330,8 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           </label>
                           <input
                             type="text"
-                            value={monthForm.catatan ?? ''}
+                            disabled={monthlyLocked}
+                            value={monthlyEmptyLocked ? '' : monthForm.catatan ?? ''}
                             onChange={(e) => setMonthForm({ ...monthForm, catatan: e.target.value })}
                             placeholder="Contoh: Baik, seluruh komponen siap operasional"
                             className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
@@ -2214,7 +2350,8 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           <input
                             type="text"
                             required
-                            value={monthForm.inspectorName ?? monthForm.paraf ?? ''}
+                            disabled={monthlyLocked}
+                            value={monthlyEmptyLocked ? '' : monthForm.inspectorName ?? monthForm.paraf ?? ''}
                             onChange={(e) => {
                               setInspectionError(null);
                               setMonthForm({
@@ -2236,11 +2373,13 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           <SignaturePad
                             value={monthForm.signatureDataUrl}
                             onChange={(dataUrl) => {
+                              if (monthlyLocked) return;
                               setInspectionError(null);
                               setMonthForm((prev) =>
                                 prev ? { ...prev, signatureDataUrl: dataUrl } : prev
                               );
                             }}
+                            disabled={monthlyLocked}
                           />
                         </div>
                       </div>
@@ -2257,7 +2396,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         setHydrantWizardStep((prev) => (prev === 1 ? 2 : 3));
                       }}
                       saving={savingInspection}
-                      saveDisabled={uploadingPhoto}
+                      saveDisabled={uploadingPhoto || monthlyLocked}
                       saveLabel={`Simpan Checklist ${selectedMonth} ${activeCardUnit.year}`}
                     />
                   </form>

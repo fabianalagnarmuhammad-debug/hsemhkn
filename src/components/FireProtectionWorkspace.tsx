@@ -1,5 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildCountRecapSheet,
+  buildRecordSheets,
+  downloadExportWorkbook,
+  objectsToSheet,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  extractYear,
+  filterByYear,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   AlertTriangle,
   Award,
   BarChart3,
@@ -118,9 +135,30 @@ import {
   type FsraAssessmentHandle,
 } from './FsraAssessmentSection';
 import {
+  FSRA_CATEGORY_MAP,
+  computeFsraSummary,
+  loadFsraWorkbooks,
+} from '../data/fsraOfficial2026Data';
+import {
   getDynamicChecklistYears,
   replaceShortDateYear,
 } from '../utils/checklistPeriod';
+import {
+  MONTHLY_NOT_FILLED_LABEL,
+  aparMonthKeyToIndex,
+  getMonthlyLockMessage,
+  getMonthlyPeriodLockState,
+  isMonthlyEntryFilled,
+} from '../utils/monthlyChecklistLock';
+import {
+  buildMonthlyCorrectionSheet,
+  getMonthlyCorrections,
+  monthlyCorrectionKey,
+  monthlyCorrectionMarkerForMonthKey,
+  readMonthlyCorrectionsMap,
+  recordMonthlyCorrection,
+} from '../utils/monthlyCorrections';
+import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
 import {
   FireDrillSection,
   type FireDrillSectionHandle,
@@ -534,8 +572,8 @@ export function FireProtectionWorkspace({
   sumatoUnits,
   kotakK3Units,
   apdInventory,
-  fireDrillReports,
-  records,
+  fireDrillReports: allFireDrillReports,
+  records: allRecords,
   initialEditAparId,
   onClearInitialEditApar,
   initialCardAparId,
@@ -576,6 +614,259 @@ export function FireProtectionWorkspace({
   onVerifyRecord,
   onOpenPrintReport,
 }: FireProtectionWorkspaceProps) {
+  // Filter tahun data periodik (drill, FSRA/checklist, inspeksi): rentang tahun
+  // data tertua (atau 2026) s.d. tahun berjalan + 10. Inventaris master tetap utuh.
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'k3_proteksi_kebakaran'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () =>
+      buildYearOptions([
+        ...moduleAllRecords.map((r) => recordYear(r)),
+        ...allFireDrillReports.map((d) => extractYear(d.tanggal)),
+        ...aparUnits.map((u) => u.year),
+        ...hydrantUnits.map((u) => u.year),
+        ...kotakK3Units.map((u) => u.year),
+      ]),
+    [moduleAllRecords, allFireDrillReports, aparUnits, hydrantUnits, kotakK3Units]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const fireDrillReports = useMemo(
+    () => filterByYear(allFireDrillReports, yearFilter, (d) => extractYear(d.tanggal)),
+    [allFireDrillReports, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+
+  const buildAparSheets = (): ExportSheetData[] => {
+    const correctionsMap = readMonthlyCorrectionsMap();
+    return [
+    objectsToSheet(
+      'APAR',
+      aparUnits.map((u) => ({
+        ...u,
+        inspections: `${Object.keys(u.inspections ?? {}).length} bulan terinspeksi`,
+      })) as unknown as Record<string, unknown>[],
+      undefined,
+      'Inventaris master APAR (seluruh unit). Rincian inspeksi bulanan ada pada sheet Inspeksi APAR.'
+    ),
+    {
+      name: 'Inspeksi APAR',
+      headers: ['Nomor APAR', 'Lantai', 'Posisi', 'Media', 'Kapasitas (kg)', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Pin Pengaman', 'Valve', 'Handle', 'Pressure', 'Tabung', 'Hose', 'Nozzle', 'Roda', 'Pemeriksa', 'Catatan', 'Koreksi Admin'],
+      rows: aparUnits
+        .filter((u) => yearFilter === 'SEMUA' || u.year === Number(yearFilter))
+        .flatMap((u) =>
+          Object.entries(u.inspections ?? {}).map(([bulan, insp]) => [
+            u.nomor, u.lantai, u.posisi, u.jenis, u.kapasitasKg, u.year, bulan,
+            insp?.tanggalInspeksi ?? '', insp?.pinPengaman ?? '', insp?.valve ?? '',
+            insp?.handle ?? '', insp?.pressure ?? '', insp?.tabung ?? '', insp?.hose ?? '',
+            insp?.nozzle ?? '', insp?.roda ?? '', insp?.inspectorName ?? insp?.paraf ?? '',
+            insp?.catatan ?? '',
+            monthlyCorrectionMarkerForMonthKey(correctionsMap, 'apar', u.year, bulan),
+          ])
+        ),
+    },
+    objectsToSheet('APAR Cadangan', aparSpareUnits as unknown as Record<string, unknown>[]),
+    ];
+  };
+
+  const buildHydrantSheets = (): ExportSheetData[] => {
+    const correctionsMap = readMonthlyCorrectionsMap();
+    return [
+    objectsToSheet(
+      'Hydrant',
+      hydrantUnits.map((u) => ({
+        ...u,
+        inspections: `${Object.keys(u.inspections ?? {}).length} bulan terinspeksi`,
+      })) as unknown as Record<string, unknown>[],
+      undefined,
+      'Inventaris master hydrant (seluruh unit). Rincian inspeksi bulanan ada pada sheet Inspeksi Hydrant.'
+    ),
+    {
+      name: 'Inspeksi Hydrant',
+      headers: ['Nomor Hydrant', 'Lantai', 'Lokasi', 'Tipe Box', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Item Normal', 'Lampu Indikator', 'Pull/Push Button', 'Phone Jack', 'Horn/Sirene', 'Hose/Selang', 'Nozzle', 'Valve', 'Pemeriksa', 'Catatan', 'Koreksi Admin'],
+      rows: hydrantUnits
+        .filter((u) => yearFilter === 'SEMUA' || u.year === Number(yearFilter))
+        .flatMap((u) =>
+          Object.entries(u.inspections ?? {}).map(([bulan, insp]) => [
+            u.nomor, u.lantai, u.lokasi, u.tipeBox, u.year, bulan,
+            insp?.tanggalInspeksi ?? '', insp?.itemNormal ?? '', insp?.lampuIndikator ?? '',
+            insp?.pullPushButton ?? '', insp?.phoneJack ?? '', insp?.hornSirene ?? '',
+            insp?.hoseSelang ?? '', insp?.nozzle ?? '', insp?.valve ?? '',
+            insp?.inspectorName ?? insp?.paraf ?? '', insp?.catatan ?? '',
+            monthlyCorrectionMarkerForMonthKey(correctionsMap, 'hydrant', u.year, bulan),
+          ])
+        ),
+    },
+    ];
+  };
+
+  const buildKotakK3Sheets = (): ExportSheetData[] => {
+    const correctionsMap = readMonthlyCorrectionsMap();
+    return [
+    objectsToSheet(
+      'Kotak K3',
+      kotakK3Units.map((u) => ({
+        ...u,
+        items: (u.items ?? []).map((it) => `${it.jenisAlat}: ${it.jumlah} (${it.keterangan})`).join('; '),
+        inspections: `${Object.keys(u.inspections ?? {}).length} bulan terinspeksi`,
+      })) as unknown as Record<string, unknown>[]
+    ),
+    {
+      name: 'Inspeksi Kotak K3',
+      headers: ['Nomor Kotak', 'Lantai', 'Posisi', 'Jenis Box', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Pemeriksa', 'Hasil Item', 'Catatan', 'Koreksi Admin'],
+      rows: kotakK3Units
+        .filter((u) => yearFilter === 'SEMUA' || u.year === Number(yearFilter))
+        .flatMap((u) =>
+          Object.entries(u.inspections ?? {}).map(([bulan, insp]) => [
+            u.nomor, u.lantai, u.posisi, u.jenisBox, u.year ?? '', bulan,
+            insp?.tanggalInspeksi ?? '', insp?.inspectorName ?? insp?.paraf ?? '',
+            Object.entries(insp?.itemChecks ?? {}).map(([k, v]) => `${k}: ${v || '-'}`).join('; '),
+            insp?.catatan ?? '',
+            monthlyCorrectionMarkerForMonthKey(correctionsMap, 'kotak-k3', u.year ?? 0, bulan),
+          ])
+        ),
+    },
+    ];
+  };
+
+  const buildDrillSheets = (): ExportSheetData[] => [
+    objectsToSheet('Fire Drill & Simulasi', fireDrillReports as unknown as Record<string, unknown>[]),
+    buildCountRecapSheet('Rekap Drill', fireDrillReports, [
+      { label: 'Per Skenario', keyFn: (d) => d.skenario },
+      { label: 'Per Status', keyFn: (d) => d.status },
+      { label: 'Per Lokasi', keyFn: (d) => d.lokasi },
+    ], [['Total peserta', fireDrillReports.reduce((s, d) => s + (d.jumlahPeserta ?? 0), 0)]]),
+  ];
+
+  const buildFireRecapSheet = (): ExportSheetData =>
+    buildCountRecapSheet('Rekap Proteksi Kebakaran', aparUnits, [
+      { label: 'APAR per Lantai', keyFn: (u) => u.lantai },
+      { label: 'APAR per Media', keyFn: (u) => u.jenis },
+      { label: 'APAR per Tahun Kedaluwarsa', keyFn: (u) => String(extractYear(u.expDate) ?? '(tanpa tanggal)') },
+      { label: 'APAR per Tahun Inspeksi', keyFn: (u) => String(u.year) },
+    ], [
+      ['Total APAR', aparUnits.length],
+      ['Total APAR cadangan', aparSpareUnits.length],
+      ['Total hydrant', hydrantUnits.length],
+      ['Total sumato', sumatoUnits.length],
+      ['Total kotak K3', kotakK3Units.length],
+      ['Total item APD', apdInventory.length],
+      ['Total fire drill (periode terpilih)', fireDrillReports.length],
+      ['Total catatan FSRA/checklist (periode terpilih)', yearScopedModuleRecords.length],
+    ]);
+
+  const buildFsraSheetsForExport = (): ExportSheetData[] => {
+    const fromSection = fsraRef.current?.getExportSheets();
+    if (fromSection && fromSection.length > 0) return fromSection;
+    const workbooks = loadFsraWorkbooks();
+    const years = Object.keys(workbooks).map(Number).filter(Number.isFinite).sort((a, b) => b - a);
+    const year = yearFilter !== 'SEMUA' ? Number(yearFilter) : years[0] ?? 2026;
+    const wb = workbooks[year];
+    const headers = ['No', 'Kategori', 'Nama Kategori', 'PIC', 'Item Penilaian', 'Penilaian', 'Catatan Pendukung'];
+    if (!wb) {
+      return [{ name: 'Data FSRA', headers, rows: [], note: `Belum ada data instrumen FSRA untuk Tahun ${year}.` }];
+    }
+    const summary = computeFsraSummary(wb);
+    const ratingId = (r: string) => (r === 'baik' ? 'Baik' : r === 'kurang_baik' ? 'Kurang Baik' : r === 'na' ? 'N/A' : 'Belum Diisi');
+    return [
+      {
+        name: 'Data FSRA',
+        headers,
+        rows: [...wb.items].sort((a, b) => a.no - b.no).map((it) => [
+          it.no, it.category, FSRA_CATEGORY_MAP[it.category]?.name ?? '', it.pic, it.question, ratingId(it.rating), it.supportingNote,
+        ]),
+        note: `Instrumen FSRA Tahun ${year}.`,
+      },
+      {
+        name: 'Temuan FSRA',
+        headers: ['No', 'Rincian Temuan', 'Kontrol Sudah Ada', 'Kontrol Tambahan', 'Dilakukan Oleh', 'Direview Oleh', 'Deadline', 'Status', 'Item Terkait'],
+        rows: wb.findings.map((f, i) => [i + 1, f.rincianTemuan, f.kontrolSudahAda, f.kontrolTambahan, f.dilakukanOleh, f.direviewOleh, f.deadline, f.status, f.linkedItemNo ?? '']),
+      },
+      {
+        name: 'Rekap per Kategori FSRA',
+        headers: ['Kode', 'Kategori', 'PIC', 'Total', 'Baik', 'Kurang Baik', 'N/A', 'Belum Diisi', 'Baik (%)'],
+        rows: summary.categories.map((c) => [c.code, c.name, c.picLabel, c.total, c.baik, c.kurangBaik, c.na, c.kosong, Math.round(c.baikPct * 10) / 10]),
+      },
+    ];
+  };
+
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data - Proteksi Kebakaran',
+      slug: 'proteksi-kebakaran',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildAparSheets(),
+        ...buildHydrantSheets(),
+        objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[]),
+        ...buildKotakK3Sheets(),
+        objectsToSheet('APD', apdInventory as unknown as Record<string, unknown>[]),
+        ...buildDrillSheets(),
+        ...buildFsraSheetsForExport(),
+        ...buildRecordSheets(yearScopedModuleRecords, { dataSheetName: 'Data FSRA & Checklist' }),
+        buildFireRecapSheet(),
+        buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter),
+      ],
+    });
+  };
+
+  const handleExportSubbagian = async () => {
+    const base = { yearLabel: yearFilterLabel(yearFilter), preparedBy: user.name };
+    if (pillar === 'fsra') {
+      await downloadExportWorkbook({
+        ...base,
+        title: 'Export Subbagian - Fire Safety Risk Assessment (FSRA)',
+        slug: 'proteksi-kebakaran-fsra',
+        yearLabel: String(fsraRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
+        sheets: buildFsraSheetsForExport(),
+      });
+      return;
+    }
+    if (pillar === 'simulasi') {
+      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Simulasi Kebakaran & Evakuasi', slug: 'proteksi-kebakaran-simulasi', sheets: buildDrillSheets() });
+      return;
+    }
+    if (pillar === 'kotak_emergency') {
+      await downloadExportWorkbook({ ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter)] });
+      return;
+    }
+    if (pillar === 'aktif') {
+      const sheets =
+        aktifTab === 'hydrant' ? [...buildHydrantSheets(), buildMonthlyCorrectionSheet(['hydrant'], yearFilter)]
+        : aktifTab === 'sumato' ? [objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[])]
+        : aktifTab === 'mcfa' ? buildRecordSheets(yearScopedModuleRecords.filter((r) => /mcfa/i.test(`${r.subCategory} ${r.title}`)))
+        : [...buildAparSheets(), buildMonthlyCorrectionSheet(['apar'], yearFilter)];
+      await downloadExportWorkbook({ ...base, title: `Export Subbagian - Proteksi Aktif (${aktifTab})`, slug: `proteksi-kebakaran-aktif-${aktifTab}`, sheets });
+      return;
+    }
+    if (pillar === 'uji_pemeliharaan') {
+      await downloadExportWorkbook({
+        ...base,
+        title: 'Export Subbagian - Uji Coba & Pemeliharaan',
+        slug: 'proteksi-kebakaran-uji-pemeliharaan',
+        sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter)],
+      });
+      return;
+    }
+    const keyword = pillar === 'pelatihan' ? /pelatihan|training/i : pillar === 'mkkg' ? /mkkg|sertifikat/i : /evakuasi|tangga|titik kumpul|pasif/i;
+    const label = pillar === 'pelatihan' ? 'Pelatihan Penanggulangan Kebakaran' : pillar === 'mkkg' ? 'Sertifikat Keselamatan Kebakaran (MKKG)' : 'Proteksi Kebakaran Pasif';
+    await downloadExportWorkbook({
+      ...base,
+      title: `Export Subbagian - ${label}`,
+      slug: `proteksi-kebakaran-${pillar}`,
+      sheets: buildRecordSheets(yearScopedModuleRecords.filter((r) => keyword.test(`${r.subCategory} ${r.title} ${r.reportTitle ?? ''}`))),
+    });
+  };
+
   const [pillar, setPillar] = useState<FirePillar>('fsra');
   const [aktifTab, setAktifTab] = useState<AktifSubTab>('apar');
   const [pasifTab, setPasifTab] = useState<PasifSubTab>('jalur_evakuasi');
@@ -671,6 +962,54 @@ export function FireProtectionWorkspace({
       setAparWizardStep(1);
     }
   }, [activeCardUnit, selectedMonth, user.name]);
+
+  // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
+  // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan) dalam
+  // sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak koreksi.
+  const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
+  const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
+  const monthlyFilled = isMonthlyEntryFilled(activeCardUnit?.inspections?.[selectedMonth]);
+  const monthlyPeriodKey = monthlyCorrectionKey('apar', selectedYear, monthlyMonthIndex);
+  const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
+    readMonthlyCorrectionsMap()
+  );
+  const [correctionSession, setCorrectionSession] = useState<{
+    key: string;
+    reason: string;
+  } | null>(null);
+  useEffect(() => {
+    setMonthlyCorrectionsMap(readMonthlyCorrectionsMap());
+  }, [monthlyPeriodKey]);
+  const correctionActive =
+    monthlyLock.locked &&
+    monthlyLock.reason !== 'future' &&
+    correctionSession?.key === monthlyPeriodKey &&
+    Boolean(correctionSession?.reason.trim());
+  const monthlyLocked = monthlyLock.locked && !correctionActive;
+  const monthlyEmptyLocked = monthlyLocked && !monthlyFilled;
+  const monthlyCorrectionEntries = getMonthlyCorrections(
+    monthlyCorrectionsMap,
+    'apar',
+    selectedYear,
+    monthlyMonthIndex
+  );
+  const handleStartCorrection = (reason: string) => {
+    setCorrectionSession({ key: monthlyPeriodKey, reason });
+    setInspectionError(null);
+  };
+  const handleCancelCorrection = () => setCorrectionSession(null);
+  const recordCorrectionIfActive = async (): Promise<boolean> => {
+    if (!correctionActive || !correctionSession) return false;
+    const result = await recordMonthlyCorrection(
+      'apar',
+      selectedYear,
+      monthlyMonthIndex,
+      correctionSession.reason
+    );
+    setMonthlyCorrectionsMap(result.monthlyChecklistCorrections);
+    return true;
+  };
+
 
   const currentMonthKey = getCurrentMonthKey();
 
@@ -1009,6 +1348,11 @@ export function FireProtectionWorkspace({
   };
 
   const handleEvidencePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (monthlyLocked) {
+      e.target.value = '';
+      setInspectionError(getMonthlyLockMessage(monthlyLock, monthlyFilled));
+      return;
+    }
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -1041,6 +1385,10 @@ export function FireProtectionWorkspace({
   const handleSaveMonthlyInspection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCardUnit || !monthForm) return;
+    if (monthlyLocked) {
+      setInspectionError(getMonthlyLockMessage(monthlyLock, monthlyFilled));
+      return;
+    }
     setInspectionError(null);
     setInspectionToast(null);
 
@@ -1068,9 +1416,19 @@ export function FireProtectionWorkspace({
         inspectorName: fullName,
         paraf: fullName,
       });
+      let correctionRecorded = false;
+      if (correctionActive) {
+        try {
+          correctionRecorded = await recordCorrectionIfActive();
+        } catch {
+          setInspectionError(
+            'Data koreksi tersimpan, tetapi jejak koreksi gagal dicatat. Simpan kembali untuk mencatat jejak koreksi.'
+          );
+        }
+      }
       setAparWizardStep(1);
       setInspectionToast(
-        `Inspeksi ${selectedMonth} ${selectedYear} oleh ${fullName} untuk ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.`
+        `Inspeksi ${selectedMonth} ${selectedYear} oleh ${fullName} untuk ${activeCardUnit.nomor} tersimpan lengkap dengan bukti foto & TTD digital.${correctionRecorded ? ' Tercatat sebagai koreksi Admin HSE.' : ''}`
       );
       window.setTimeout(() => setInspectionToast(null), 5000);
     } catch (err) {
@@ -1081,7 +1439,7 @@ export function FireProtectionWorkspace({
   };
 
   const handleSetAllGood = () => {
-    if (!activeCardUnit || !monthForm) return;
+    if (!activeCardUnit || !monthForm || monthlyLocked) return;
     const fullName = (monthForm.inspectorName || monthForm.paraf || '').trim() || user.name;
     setMonthForm({
       ...monthForm,
@@ -1419,6 +1777,9 @@ export function FireProtectionWorkspace({
             </button>
           )}
 
+          <YearSelect id="proteksi-kebakaran-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} label="Tahun Data:" />
+          <ExportAllButton onExport={handleExportAllData} />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
           <button
             type="button"
             onClick={handleExportCurrent}
@@ -2858,6 +3219,11 @@ export function FireProtectionWorkspace({
                     {/* Bukti Pemeriksaan & Tanda Tangan Digital Bulan Terpilih */}
                     {(() => {
                       const savedMonth = activeCardUnit.inspections?.[selectedMonth];
+                      const panelNotFilledLocked =
+                        getMonthlyPeriodLockState(
+                          activeCardUnit.year,
+                          aparMonthKeyToIndex(selectedMonth)
+                        ).locked && !isMonthlyEntryFilled(savedMonth);
                       const inspectorDisplay =
                         savedMonth?.inspectorName?.trim() || savedMonth?.paraf?.trim() || '';
                       return (
@@ -2876,7 +3242,14 @@ export function FireProtectionWorkspace({
                                     </span>
                                   </>
                                 ) : (
-                                  'Belum ada pemeriksaan bulan ini.'
+                                  <>
+                                    Belum ada pemeriksaan bulan ini.{' '}
+                                    {panelNotFilledLocked && (
+                                      <span className="px-2 py-0.5 rounded bg-[#003B73] text-white text-[10px] font-bold uppercase tracking-wide">
+                                        {MONTHLY_NOT_FILLED_LABEL}
+                                      </span>
+                                    )}
+                                  </>
                                 )}
                               </p>
                             </div>
@@ -2994,7 +3367,8 @@ export function FireProtectionWorkspace({
                       <button
                         type="button"
                         onClick={handleSetAllGood}
-                        className="min-h-[34px] px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                        disabled={monthlyLocked}
+                        className="min-h-[34px] px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Set Semua Baik (B)
                       </button>
@@ -3007,6 +3381,36 @@ export function FireProtectionWorkspace({
                       setInspectionError(null);
                       setAparWizardStep(nextStep);
                     }}
+                  />
+
+                  {monthlyLocked && (
+                    <div
+                      className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-[#003B73] dark:text-sky-200 flex items-start gap-2"
+                      role="status"
+                    >
+                      <AlertTriangle className="w-4 h-4 text-[#0054A6] dark:text-sky-300 shrink-0 mt-0.5" />
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span>{getMonthlyLockMessage(monthlyLock, monthlyFilled)}</span>
+                        {!monthlyFilled && (
+                          <span className="px-2 py-0.5 rounded bg-[#003B73] text-white text-[10px] font-bold uppercase tracking-wide">
+                            {MONTHLY_NOT_FILLED_LABEL}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  )}
+
+                  <MonthlyCorrectionPanel
+                    formId="apar"
+                    year={selectedYear}
+                    monthIndex={monthlyMonthIndex}
+                    lock={monthlyLock}
+                    filled={monthlyFilled}
+                    entries={monthlyCorrectionEntries}
+                    correctionActive={correctionActive}
+                    activeReason={correctionSession?.reason}
+                    onStartCorrection={handleStartCorrection}
+                    onCancelCorrection={handleCancelCorrection}
                   />
 
                   <input
@@ -3079,10 +3483,18 @@ export function FireProtectionWorkspace({
                         {APAR_MONTHS.map((m) => {
                           const active = selectedMonth === m;
                           const filled = Boolean(activeCardUnit.inspections?.[m]);
+                          const monthNotFilledLocked =
+                            getMonthlyPeriodLockState(selectedYear, aparMonthKeyToIndex(m)).locked &&
+                            !isMonthlyEntryFilled(activeCardUnit.inspections?.[m]);
                           return (
                             <button
                               key={m}
                               type="button"
+                              title={
+                                monthNotFilledLocked
+                                  ? `${m} ${selectedYear}: ${MONTHLY_NOT_FILLED_LABEL}`
+                                  : undefined
+                              }
                               onClick={() => {
                                 setSelectedMonth(m);
                                 setAparWizardStep(1);
@@ -3107,7 +3519,8 @@ export function FireProtectionWorkspace({
                         </label>
                         <input
                           type="text"
-                          value={monthForm.tanggalInspeksi}
+                          disabled={monthlyLocked}
+                          value={monthlyEmptyLocked ? '' : monthForm.tanggalInspeksi}
                           onChange={(e) => setMonthForm({ ...monthForm, tanggalInspeksi: e.target.value })}
                           placeholder="DD/MM/YY (contoh: 02/12/26)"
                           className="w-full h-10 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-mono tabular-nums tracking-wide text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
@@ -3117,7 +3530,7 @@ export function FireProtectionWorkspace({
                       {/* 8 Check Items with 3-State Toggle Buttons (B / R / T/A) */}
                       <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                         {APAR_CHECK_ITEMS.map((item) => {
-                          const currentVal = monthForm[item.key];
+                          const currentVal = monthlyEmptyLocked ? '' : monthForm[item.key];
                           return (
                             <div
                               key={item.key}
@@ -3137,6 +3550,7 @@ export function FireProtectionWorkspace({
                                     <button
                                       key={opt}
                                       type="button"
+                                      disabled={monthlyLocked}
                                       onClick={() => setMonthForm({ ...monthForm, [item.key]: opt })}
                                       className={`h-7 min-w-[36px] px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
                                         selected
@@ -3167,6 +3581,7 @@ export function FireProtectionWorkspace({
                           {monthForm.evidencePhotoUrl && (
                             <button
                               type="button"
+                              disabled={monthlyLocked}
                               onClick={() =>
                                 setMonthForm({
                                   ...monthForm,
@@ -3209,9 +3624,9 @@ export function FireProtectionWorkspace({
                               </span>
                               <button
                                 type="button"
-                                disabled={uploadingPhoto}
+                                disabled={uploadingPhoto || monthlyLocked}
                                 onClick={() => galleryInputRef.current?.click()}
-                                className="font-semibold text-[#0054A6] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
+                                className="font-semibold text-[#0054A6] dark:text-sky-400 hover:underline shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 Ganti Foto
                               </button>
@@ -3221,7 +3636,7 @@ export function FireProtectionWorkspace({
                           <div className="grid grid-cols-2 gap-2">
                             <button
                               type="button"
-                              disabled={uploadingPhoto}
+                              disabled={uploadingPhoto || monthlyLocked}
                               onClick={() => cameraInputRef.current?.click()}
                               className="h-11 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
@@ -3230,7 +3645,7 @@ export function FireProtectionWorkspace({
                             </button>
                             <button
                               type="button"
-                              disabled={uploadingPhoto}
+                              disabled={uploadingPhoto || monthlyLocked}
                               onClick={() => galleryInputRef.current?.click()}
                               className="h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                             >
@@ -3250,7 +3665,8 @@ export function FireProtectionWorkspace({
                         </label>
                         <input
                           type="text"
-                          value={monthForm.catatan ?? ''}
+                          disabled={monthlyLocked}
+                          value={monthlyEmptyLocked ? '' : monthForm.catatan ?? ''}
                           onChange={(e) => setMonthForm({ ...monthForm, catatan: e.target.value })}
                           placeholder="Contoh: Segel utuh, tekanan di zona hijau, akses bebas hambatan"
                           className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
@@ -3269,7 +3685,8 @@ export function FireProtectionWorkspace({
                         <input
                           type="text"
                           required
-                          value={monthForm.inspectorName ?? monthForm.paraf ?? ''}
+                          disabled={monthlyLocked}
+                          value={monthlyEmptyLocked ? '' : monthForm.inspectorName ?? monthForm.paraf ?? ''}
                           onChange={(e) => {
                             setInspectionError(null);
                             setMonthForm({
@@ -3291,10 +3708,11 @@ export function FireProtectionWorkspace({
                         <SignaturePad
                           value={monthForm.signatureDataUrl}
                           onChange={(dataUrl) => {
+                            if (monthlyLocked) return;
                             setInspectionError(null);
                             setMonthForm((prev) => (prev ? { ...prev, signatureDataUrl: dataUrl } : prev));
                           }}
-                          disabled={savingInspection}
+                          disabled={savingInspection || monthlyLocked}
                         />
                       </div>
                     </div>
@@ -3311,7 +3729,7 @@ export function FireProtectionWorkspace({
                       setAparWizardStep((prev) => (prev === 1 ? 2 : 3));
                     }}
                     saving={savingInspection}
-                    saveDisabled={uploadingPhoto}
+                    saveDisabled={uploadingPhoto || monthlyLocked}
                     saveLabel={`Simpan Pemeriksaan ${selectedMonth} ${activeCardUnit.year}`}
                   />
                 </form>

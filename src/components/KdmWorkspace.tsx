@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildRecordSheets,
+  downloadExportWorkbook,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   ArrowRight,
   CigaretteOff,
   ClipboardCheck,
@@ -39,13 +51,41 @@ interface KdmWorkspaceProps {
 export function KdmWorkspace({
   user,
   theme,
-  records,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: KdmWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'ling_kdm'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions(moduleAllRecords.map((r) => recordYear(r))),
+    [moduleAllRecords]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Kawasan Dilarang Merokok (KDM)',
+      slug: 'kawasan-dilarang-merokok',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(yearScopedModuleRecords),
+    });
+  };
+
   const isDark = theme === 'dark';
   const [activeTab, setActiveTab] = useState<KdmTab>('monitoring');
   const [pendingChecklistPrefill, setPendingChecklistPrefill] =
@@ -150,6 +190,8 @@ export function KdmWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <YearSelect id="kawasan-dilarang-merokok-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={handleHeaderExport}

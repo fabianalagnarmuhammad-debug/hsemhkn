@@ -1,5 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildCountRecapSheet,
+  buildRecordSheets,
+  downloadExportWorkbook,
+  objectsToSheet,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterByYear,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import {
+  buildMonthlyCorrectionSheet,
+  monthlyCorrectionMarkerForMonthKey,
+  readMonthlyCorrectionsMap,
+} from '../utils/monthlyCorrections';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   BriefcaseMedical,
   ClipboardCheck,
   FileText,
@@ -84,8 +105,8 @@ export function WorkSafetyWorkspace({
   user,
   theme,
   tenants,
-  kotakP3kUnits,
-  records,
+  kotakP3kUnits: allKotakP3kUnits,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   initialPillar,
@@ -103,6 +124,96 @@ export function WorkSafetyWorkspace({
   onVerifyRecord,
   onOpenPrintReport,
 }: WorkSafetyWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'k3_keselamatan_kerja'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions([...moduleAllRecords.map((r) => recordYear(r)), ...allKotakP3kUnits.map((u) => u.year)]),
+    [moduleAllRecords, allKotakP3kUnits]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const kotakP3kUnits = useMemo(
+    () => filterByYear(allKotakP3kUnits, yearFilter, (u) => u.year),
+    [allKotakP3kUnits, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    const correctionsMap = readMonthlyCorrectionsMap();
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Keselamatan Kerja',
+      slug: 'keselamatan-kerja',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildRecordSheets(yearScopedModuleRecords),
+        objectsToSheet('Tenant', tenants as unknown as Record<string, unknown>[]),
+        objectsToSheet(
+          'Kotak P3K',
+          kotakP3kUnits.map((u) => ({
+            ...u,
+            inspections: Object.entries(u.inspections ?? {})
+              .map(([bulan, insp]) => `${bulan}: ${insp?.tanggalDiperiksa ?? ''} oleh ${insp?.pemeriksaName ?? ''}`)
+              .join(' | '),
+          })) as unknown as Record<string, unknown>[]
+        ),
+        {
+          name: 'Inspeksi Kotak P3K',
+          headers: ['Nomor Kotak', 'Lokasi', 'Unit/Ruangan', 'Tahun', 'Bulan', 'Tanggal Diperiksa', 'Pemeriksa', 'Kotak Tertutup', 'Hasil Item', 'Catatan', 'Koreksi Admin'],
+          rows: kotakP3kUnits.flatMap((u) =>
+            Object.entries(u.inspections ?? {}).map(([bulan, insp]) => [
+              u.nomor, u.lokasi, u.unitRuangan, u.year, bulan,
+              insp?.tanggalDiperiksa ?? '', insp?.pemeriksaName ?? '', insp?.kotakTertutup ?? '',
+              Object.entries(insp?.itemChecks ?? {}).map(([k, v]) => `${k}: ${v || '-'}`).join('; '),
+              insp?.catatan ?? '',
+              monthlyCorrectionMarkerForMonthKey(correctionsMap, 'kotak-p3k', u.year, bulan),
+            ])
+          ),
+        },
+        buildMonthlyCorrectionSheet(['kotak-p3k'], yearFilter),
+        buildCountRecapSheet('Rekap Tenant & P3K', tenants, [
+          { label: 'Tenant per Status', keyFn: (t) => t.status },
+          { label: 'Tenant per Kategori', keyFn: (t) => t.category },
+        ], [['Total kotak P3K', kotakP3kUnits.length]]),
+      ],
+    });
+  };
+  const handleExportSubbagian = async () => {
+    const pillarMap = {
+      work_permit: ['Izin Kerja (Work Permit)', isWorkPermitRecord],
+      ronde_fasilitas: ['Ronde Fasilitas', isRondeFasilitasRecord],
+      inspeksi_tenant: ['Inspeksi Tenant', isInspeksiTenantRecord],
+      area_berpotensi: ['Area Berpotensi Bahaya', isRiskAreaRecord],
+      kotak_p3k: ['Kotak P3K', isKotakP3kRecord],
+    } as const;
+    const [label, pred] = pillarMap[activePillar];
+    const sheets: ExportSheetData[] = buildRecordSheets(yearScopedModuleRecords.filter(pred));
+    if (activePillar === 'inspeksi_tenant') {
+      sheets.push(objectsToSheet('Tenant', tenants as unknown as Record<string, unknown>[]));
+    }
+    if (activePillar === 'kotak_p3k') {
+      sheets.push(
+        objectsToSheet('Kotak P3K', kotakP3kUnits.map((u) => ({ ...u, inspections: undefined })) as unknown as Record<string, unknown>[])
+      );
+      sheets.push(buildMonthlyCorrectionSheet(['kotak-p3k'], yearFilter));
+    }
+    await downloadExportWorkbook({
+      title: `Export Subbagian — ${label}`,
+      slug: `keselamatan-kerja-${activePillar}`,
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets,
+    });
+  };
+
   const [activePillar, setActivePillar] = useState<WorkSafetyPillar>('work_permit');
   const [p3kScanPriority, setP3kScanPriority] = useState(false);
   const workPermitRef = useRef<WorkPermitJsaHandle | null>(null);
@@ -241,6 +352,9 @@ export function WorkSafetyWorkspace({
             )
           ) : (
             <>
+              <YearSelect id="keselamatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+              <ExportAllButton onExport={handleExportAllData} />
+              <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
               <button
                 type="button"
                 onClick={handleExportCurrent}

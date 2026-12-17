@@ -1,4 +1,5 @@
 import type { AparMonthKey } from '../types/hse';
+import { buildYearOptions } from './yearOptions';
 
 export const CHECKLIST_MONTH_NAMES_ID: string[] = [
   'Januari',
@@ -31,22 +32,12 @@ export const APAR_MONTH_FULL_LABEL: Record<AparMonthKey, string> = {
 };
 
 /**
- * Generates dynamic checklist year options (auto-expanding as new calendar years arrive).
+ * Generates dynamic checklist year options using the shared hsemhkn year
+ * range (oldest data year or 2026, through current year + 10). See
+ * src/utils/yearOptions.ts.
  */
 export function getDynamicChecklistYears(extraYears: number[] = []): number[] {
-  const currentYear = new Date().getFullYear();
-  const minYear = 2025;
-  const maxYear = Math.max(currentYear + 1, 2027);
-  const yearSet = new Set<number>();
-  for (let y = minYear; y <= maxYear; y += 1) {
-    yearSet.add(y);
-  }
-  for (const extra of extraYears) {
-    if (Number.isFinite(extra) && extra >= 2020 && extra <= 2100) {
-      yearSet.add(extra);
-    }
-  }
-  return Array.from(yearSet).sort((a, b) => b - a);
+  return buildYearOptions(extraYears);
 }
 
 /**

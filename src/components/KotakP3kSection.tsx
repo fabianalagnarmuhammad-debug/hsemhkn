@@ -49,6 +49,20 @@ import {
   getDynamicChecklistYears,
   replaceIsoDateYear,
 } from '../utils/checklistPeriod';
+import {
+  MONTHLY_NOT_FILLED_LABEL,
+  aparMonthKeyToIndex,
+  getMonthlyLockMessage,
+  getMonthlyPeriodLockState,
+  isMonthlyEntryFilled,
+} from '../utils/monthlyChecklistLock';
+import {
+  getMonthlyCorrections,
+  monthlyCorrectionKey,
+  readMonthlyCorrectionsMap,
+  recordMonthlyCorrection,
+} from '../utils/monthlyCorrections';
+import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
 
 export interface KotakP3kInspectionSavePayload {
   month: AparMonthKey;
@@ -184,9 +198,57 @@ export function KotakP3kInspectionCardModal({
     setWizardStep(1);
   }, [unit, selectedMonth, user.name]);
 
+  // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
+  // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan) dalam
+  // sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak koreksi.
+  const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
+  const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
+  const monthlyFilled = isMonthlyEntryFilled(unit?.inspections?.[selectedMonth]);
+  const monthlyPeriodKey = monthlyCorrectionKey('kotak-p3k', selectedYear, monthlyMonthIndex);
+  const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
+    readMonthlyCorrectionsMap()
+  );
+  const [correctionSession, setCorrectionSession] = useState<{
+    key: string;
+    reason: string;
+  } | null>(null);
+  useEffect(() => {
+    setMonthlyCorrectionsMap(readMonthlyCorrectionsMap());
+  }, [monthlyPeriodKey]);
+  const correctionActive =
+    monthlyLock.locked &&
+    monthlyLock.reason !== 'future' &&
+    correctionSession?.key === monthlyPeriodKey &&
+    Boolean(correctionSession?.reason.trim());
+  const monthlyLocked = monthlyLock.locked && !correctionActive;
+  const monthlyEmptyLocked = monthlyLocked && !monthlyFilled;
+  const monthlyCorrectionEntries = getMonthlyCorrections(
+    monthlyCorrectionsMap,
+    'kotak-p3k',
+    selectedYear,
+    monthlyMonthIndex
+  );
+  const handleStartCorrection = (reason: string) => {
+    setCorrectionSession({ key: monthlyPeriodKey, reason });
+    setError(null);
+  };
+  const handleCancelCorrection = () => setCorrectionSession(null);
+  const recordCorrectionIfActive = async (): Promise<boolean> => {
+    if (!correctionActive || !correctionSession) return false;
+    const result = await recordMonthlyCorrection(
+      'kotak-p3k',
+      selectedYear,
+      monthlyMonthIndex,
+      correctionSession.reason
+    );
+    setMonthlyCorrectionsMap(result.monthlyChecklistCorrections);
+    return true;
+  };
+
   if (!unit) return null;
 
   const toggleItem = (key: string) => {
+    if (monthlyLocked) return;
     setItemChecks((prev) => {
       const curr = prev[key] || '';
       const next = P3K_MARK_CYCLE[(P3K_MARK_CYCLE.indexOf(curr) + 1) % P3K_MARK_CYCLE.length];
@@ -195,6 +257,7 @@ export function KotakP3kInspectionCardModal({
   };
 
   const markAllSesuai = () => {
+    if (monthlyLocked) return;
     const allOk: Record<string, KotakP3kCheckMark> = {};
     for (const item of KOTAK_P3K_TYPE_A_ITEMS) {
       allOk[item.key] = 'V';
@@ -204,6 +267,10 @@ export function KotakP3kInspectionCardModal({
   };
 
   const handleSave = async () => {
+    if (monthlyLocked) {
+      setError(getMonthlyLockMessage(monthlyLock, monthlyFilled));
+      return;
+    }
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -219,7 +286,19 @@ export function KotakP3kInspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
-      setNotice(`Ceklis Kotak P3K bulan ${selectedMonth} ${selectedYear} tersimpan.`);
+      let correctionRecorded = false;
+      if (correctionActive) {
+        try {
+          correctionRecorded = await recordCorrectionIfActive();
+        } catch {
+          setError(
+            'Data koreksi tersimpan, tetapi jejak koreksi gagal dicatat. Simpan kembali untuk mencatat jejak koreksi.'
+          );
+        }
+      }
+      setNotice(
+        `Ceklis Kotak P3K bulan ${selectedMonth} ${selectedYear} tersimpan.${correctionRecorded ? ' Tercatat sebagai koreksi Admin HSE.' : ''}`
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan ceklis Kotak P3K.');
     } finally {
@@ -301,6 +380,37 @@ export function KotakP3kInspectionCardModal({
             stepLabels={['Item Ceklis', 'Tanggal & Catatan', 'Paraf & Simpan']}
           />
 
+          {monthlyLocked && (
+            <div
+              className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-[#003B73] dark:text-sky-200 flex items-start gap-2"
+              role="status"
+            >
+              <AlertTriangle className="w-4 h-4 text-[#0054A6] dark:text-sky-300 shrink-0 mt-0.5" />
+              <span className="flex flex-wrap items-center gap-2">
+                <span>{getMonthlyLockMessage(monthlyLock, monthlyFilled)}</span>
+                {!monthlyFilled && (
+                  <span className="px-2 py-0.5 rounded bg-[#003B73] text-white text-[10px] font-bold uppercase tracking-wide">
+                    {MONTHLY_NOT_FILLED_LABEL}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+
+          <MonthlyCorrectionPanel
+            formId="kotak-p3k"
+            year={selectedYear}
+            monthIndex={monthlyMonthIndex}
+            lock={monthlyLock}
+            filled={monthlyFilled}
+            entries={monthlyCorrectionEntries}
+            correctionActive={correctionActive}
+            activeReason={correctionSession?.reason}
+            onStartCorrection={handleStartCorrection}
+            onCancelCorrection={handleCancelCorrection}
+          />
+
+
           {wizardStep === 1 && (
             <div className="space-y-4">
               {/* Quick Header + Year Dropdown + Tandai Semua Sesuai */}
@@ -341,7 +451,8 @@ export function KotakP3kInspectionCardModal({
                   <button
                     type="button"
                     onClick={markAllSesuai}
-                    className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    disabled={monthlyLocked}
+                    className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Tandai Semua Sesuai (✓)</span>
@@ -360,6 +471,12 @@ export function KotakP3kInspectionCardModal({
                       {KOTAK_P3K_MONTHS.map((m) => (
                         <th
                           key={m}
+                          title={
+                            getMonthlyPeriodLockState(selectedYear, aparMonthKeyToIndex(m)).locked &&
+                            !isMonthlyEntryFilled(unit.inspections?.[m])
+                              ? `${m} ${selectedYear}: ${MONTHLY_NOT_FILLED_LABEL}`
+                              : undefined
+                          }
                           onClick={() => setSelectedMonth(m)}
                           className={`py-2 px-1.5 text-center font-mono cursor-pointer transition-colors ${
                             selectedMonth === m ? 'bg-[#0054A6] text-white' : 'hover:bg-[#00A651]'
@@ -396,9 +513,11 @@ export function KotakP3kInspectionCardModal({
                                   setSelectedMonth(m);
                                 }
                               }}
-                              className={`py-1 px-1 text-center cursor-pointer ${
-                                m === selectedMonth ? 'bg-sky-50/70 dark:bg-sky-950/30' : ''
-                              }`}
+                              className={`py-1 px-1 text-center ${
+                                monthlyLocked && m === selectedMonth
+                                  ? 'cursor-default'
+                                  : 'cursor-pointer'
+                              } ${m === selectedMonth ? 'bg-sky-50/70 dark:bg-sky-950/30' : ''}`}
                             >
                               <span
                                 className={`inline-flex items-center justify-center w-6 h-6 rounded border font-bold text-[11px] ${p3kMarkClass(mark)}`}
@@ -411,6 +530,7 @@ export function KotakP3kInspectionCardModal({
                         <td className="py-1 px-2">
                           <input
                             type="text"
+                            disabled={monthlyLocked}
                             value={itemNotes[item.key] || ''}
                             onChange={(e) =>
                               setItemNotes((prev) => ({ ...prev, [item.key]: e.target.value }))
@@ -454,7 +574,8 @@ export function KotakP3kInspectionCardModal({
                     </label>
                     <input
                       type="date"
-                      value={tanggalDiperiksa}
+                      disabled={monthlyLocked}
+                      value={monthlyEmptyLocked ? '' : tanggalDiperiksa}
                       onChange={(e) => setTanggalDiperiksa(e.target.value)}
                       className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-900 dark:text-slate-100"
                     />
@@ -464,10 +585,12 @@ export function KotakP3kInspectionCardModal({
                       Kotak Tertutup (Ya / Tidak)
                     </label>
                     <select
-                      value={kotakTertutup}
+                      disabled={monthlyLocked}
+                      value={monthlyEmptyLocked ? '' : kotakTertutup}
                       onChange={(e) => setKotakTertutup(e.target.value as 'Ya' | 'Tidak' | '')}
                       className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                     >
+                      {monthlyEmptyLocked && <option value="">{MONTHLY_NOT_FILLED_LABEL}</option>}
                       <option value="Ya">Ya (Tertutup Rapat)</option>
                       <option value="Tidak">Tidak</option>
                     </select>
@@ -478,6 +601,7 @@ export function KotakP3kInspectionCardModal({
                     </label>
                     <input
                       type="text"
+                      disabled={monthlyLocked}
                       value={catatan}
                       onChange={(e) => setCatatan(e.target.value)}
                       placeholder="Catatan isi ulang atau kedaluwarsa..."
@@ -506,7 +630,8 @@ export function KotakP3kInspectionCardModal({
                 </label>
                 <input
                   type="text"
-                  value={pemeriksaName}
+                  disabled={monthlyLocked}
+                  value={monthlyEmptyLocked ? '' : pemeriksaName}
                   onChange={(e) => setPemeriksaName(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                 />
@@ -516,7 +641,10 @@ export function KotakP3kInspectionCardModal({
                 label={`Tanda Tangan Digital Pemeriksa (${selectedMonth})`}
                 signerName={pemeriksaName || user.name}
                 value={signatureDataUrl}
-                onChange={setSignatureDataUrl}
+                onChange={(value) => {
+                  if (!monthlyLocked) setSignatureDataUrl(value);
+                }}
+                disabled={monthlyLocked}
                 compact
               />
 
@@ -538,8 +666,19 @@ export function KotakP3kInspectionCardModal({
                       <td className="py-1.5 px-2.5 font-medium text-slate-600 dark:text-slate-400">TTD</td>
                       {KOTAK_P3K_MONTHS.map((m) => {
                         const entry = unit.inspections?.[m];
+                        const monthNotFilledLocked =
+                          getMonthlyPeriodLockState(selectedYear, aparMonthKeyToIndex(m)).locked &&
+                          !isMonthlyEntryFilled(entry);
                         return (
-                          <td key={m} className="py-1.5 px-1 text-center">
+                          <td
+                            key={m}
+                            title={
+                              monthNotFilledLocked
+                                ? `${m} ${selectedYear}: ${MONTHLY_NOT_FILLED_LABEL}`
+                                : undefined
+                            }
+                            className="py-1.5 px-1 text-center"
+                          >
                             {entry?.signatureDataUrl ? (
                               <SignatureImageOrText
                                 value={entry.signatureDataUrl}
@@ -570,6 +709,7 @@ export function KotakP3kInspectionCardModal({
             onNext={() => setWizardStep((prev) => (prev === 1 ? 2 : 3))}
             onSave={handleSave}
             saving={saving}
+            saveDisabled={monthlyLocked}
             nextStep2Label="Selanjutnya: Tanggal & Catatan"
             saveLabel={`Simpan Ceklis ${selectedMonth}`}
           />

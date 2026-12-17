@@ -189,6 +189,7 @@ import {
   resolveWorkerName,
   resolveWorkerRoleLabel,
 } from './workAccidentStats';
+import { readWorkAccidentWorkers } from './workAccidentWorkers';
 // Pembungkus malas: pustaka docx hanya dimuat saat ekspor Word diminta.
 export async function downloadB3SpillWordDocx(
   ...args: Parameters<typeof import('./wordExportHelpers').downloadB3SpillWordDocx>
@@ -2508,10 +2509,17 @@ export function buildWorkAccidentStats2026Report(
   preparedBy: string,
   year?: number
 ): PrintableReportData {
-  const stats = computeWorkAccident2026Stats(incidents, undefined, year);
+  // Jumlah pekerja per bulan dibaca sinkron dari store lokal agar ekspor
+  // konsisten dengan tabel statistik di layar.
+  const stats = computeWorkAccident2026Stats(
+    incidents,
+    readWorkAccidentWorkers(year),
+    year
+  );
 
   const rows: string[][] = stats.monthlyRows.map((row) => [
     row.monthUpper,
+    String(row.workers),
     row.targetPctLabel,
     String(row.lr),
     String(row.lb),
@@ -2525,6 +2533,7 @@ export function buildWorkAccidentStats2026Report(
 
   rows.push([
     'TOTAL',
+    String(stats.totalWorkers),
     '0%',
     String(stats.lrCount),
     String(stats.lbCount),
@@ -2542,7 +2551,7 @@ export function buildWorkAccidentStats2026Report(
     metaLines: [
       'Dokumen : Lampiran Form P2K3 (Korban Kecelakaan Kerja)',
       `Periode : Januari – Desember ${stats.year}`,
-      `Jumlah Pekerja : ${stats.totalWorkers} orang · Target : 0% (Zero Accident)`,
+      `Jumlah Pekerja : rata-rata ${stats.totalWorkers} orang per bulan (basis tahunan; rincian per bulan pada kolom JUMLAH PEKERJA) · Target : 0% (Zero Accident)`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -2557,6 +2566,7 @@ export function buildWorkAccidentStats2026Report(
     ],
     headers: [
       'BULAN',
+      'JUMLAH PEKERJA',
       'TARGET (%)',
       'LR',
       'LB',
@@ -2579,7 +2589,10 @@ export function buildWorkAccidentVictimListReport(
   incidents: IncidentReport[],
   preparedBy: string
 ): PrintableReportData {
-  const stats = computeWorkAccident2026Stats(incidents);
+  const stats = computeWorkAccident2026Stats(
+    incidents,
+    readWorkAccidentWorkers()
+  );
 
   const rows: string[][] = stats.chronologicalCases.map((inc, idx) => [
     String(idx + 1),

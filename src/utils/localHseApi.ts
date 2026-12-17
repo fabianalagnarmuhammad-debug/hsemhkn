@@ -73,8 +73,25 @@ import type {
   UserRole,
   VerifikatorUnit,
 } from '../types/hse';
+import {
+  WORK_ACCIDENT_2026_TOTAL_WORKERS,
+  WORK_ACCIDENT_2026_YEAR,
+} from '../data/workAccident2026Seed';
 import { syncAparExpiryNotificationList } from './aparExpiry';
+import {
+  averageWorkers,
+  isValidWorkAccidentYear,
+  isValidWorkersCount,
+  normalizeWorkersByMonth,
+  normalizeWorkersByYear,
+} from './workAccidentWorkers';
 import { allocateNextDocumentCode } from './docSequence';
+import { getMonthlyPeriodLockState } from './monthlyChecklistLock';
+import {
+  isMonthlyCorrectionFormId,
+  monthlyCorrectionKey,
+  normalizeMonthlyCorrections,
+} from './monthlyCorrections';
 import {
   createDefaultBloodCheckData,
   normalizeBloodCheckRounds,
@@ -195,6 +212,13 @@ function createFreshStore(): PersistedHseStore {
     archiveFolderAssignments: {},
     docSequenceCounters: {},
     customLogoUrl: null,
+    workAccidentWorkersByYear: {
+      [String(WORK_ACCIDENT_2026_YEAR)]: Array.from(
+        { length: 12 },
+        () => WORK_ACCIDENT_2026_TOTAL_WORKERS
+      ),
+    },
+    monthlyChecklistCorrections: {},
   };
 }
 
@@ -267,6 +291,15 @@ function loadStore(): PersistedHseStore {
               ? parsed.docSequenceCounters
               : {},
           customLogoUrl: parsed.customLogoUrl ?? null,
+          // Data lama tanpa field ini tetap terbaca: tahun yang belum
+          // diatur memakai nilai bawaan saat dibaca (normalize di helper).
+          workAccidentWorkersByYear: normalizeWorkersByYear(
+            parsed.workAccidentWorkersByYear
+          ),
+          // Data lama tanpa field ini tetap terbaca sebagai peta kosong.
+          monthlyChecklistCorrections: normalizeMonthlyCorrections(
+            parsed.monthlyChecklistCorrections
+          ),
         };
         const cssdPcraSeed = fresh.records.find((r) => r.id === 'rec-pcra-cssd-2025');
         if (cssdPcraSeed && !hydrated.records.some((r) => r.id === 'rec-pcra-cssd-2025')) {
@@ -563,6 +596,12 @@ export function getLocalStoreSnapshot(): BootstrapPayload {
     archiveDocuments: store.archiveDocuments,
     archiveFolderAssignments: store.archiveFolderAssignments,
     customLogoUrl: store.customLogoUrl ?? null,
+    workAccidentWorkersByYear: normalizeWorkersByYear(
+      store.workAccidentWorkersByYear
+    ),
+    monthlyChecklistCorrections: normalizeMonthlyCorrections(
+      store.monthlyChecklistCorrections
+    ),
   };
 }
 
@@ -723,6 +762,140 @@ export async function handleLocalApiRequest(
     store.customLogoUrl = nextLogo;
     persistStore(store);
     return jsonResponse({ customLogoUrl: store.customLogoUrl });
+  }
+
+  // 4b. WORK ACCIDENT WORKERS PER MONTH (basis statistik kecelakaan kerja)
+  if (pathname === '/api/work-accident/workers' && method === 'GET') {
+    const workersByYear = normalizeWorkersByYear(store.workAccidentWorkersByYear);
+    const yearParam = Number(urlObj.searchParams.get('year'));
+    if (isValidWorkAccidentYear(yearParam)) {
+      const workersByMonth = normalizeWorkersByMonth(workersByYear[String(yearParam)]);
+      return jsonResponse({
+        year: yearParam,
+        workersByMonth,
+        totalWorkers: averageWorkers(workersByMonth),
+        workersByYear,
+      });
+    }
+    return jsonResponse({ workersByYear });
+  }
+  if (
+    pathname === '/api/work-accident/workers/month' &&
+    (method === 'PUT' || method === 'POST')
+  ) {
+    const year = Number(body.year);
+    const monthIndex = Number(body.monthIndex);
+    const workers = Number(body.workers);
+    if (!isValidWorkAccidentYear(year)) {
+      return jsonResponse({ error: 'Tahun tidak valid.' }, 400);
+    }
+    if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+      return jsonResponse({ error: 'Bulan harus bilangan bulat 0 sampai 11.' }, 400);
+    }
+    if (!isValidWorkersCount(workers)) {
+      return jsonResponse(
+        { error: 'Jumlah pekerja harus bilangan bulat minimal 1.' },
+        400
+      );
+    }
+    const workersByYear = normalizeWorkersByYear(store.workAccidentWorkersByYear);
+    const workersByMonth = normalizeWorkersByMonth(workersByYear[String(year)]);
+    workersByMonth[monthIndex] = workers;
+    workersByYear[String(year)] = workersByMonth;
+    store.workAccidentWorkersByYear = workersByYear;
+    persistStore(store);
+    return jsonResponse({
+      year,
+      monthIndex,
+      workers,
+      workersByMonth,
+      totalWorkers: averageWorkers(workersByMonth),
+      workersByYear,
+    });
+  }
+  if (
+    pathname === '/api/work-accident/workers' &&
+    (method === 'PUT' || method === 'POST')
+  ) {
+    const year = Number(body.year);
+    if (!isValidWorkAccidentYear(year)) {
+      return jsonResponse({ error: 'Tahun tidak valid.' }, 400);
+    }
+    if (!Array.isArray(body.workersByMonth) || body.workersByMonth.length !== 12) {
+      return jsonResponse(
+        { error: 'Jumlah pekerja harus berisi 12 angka (Januari–Desember).' },
+        400
+      );
+    }
+    const rawMonths = body.workersByMonth as unknown[];
+    if (!rawMonths.every((n) => isValidWorkersCount(Number(n)))) {
+      return jsonResponse(
+        { error: 'Jumlah pekerja harus bilangan bulat minimal 1.' },
+        400
+      );
+    }
+    const workersByYear = normalizeWorkersByYear(store.workAccidentWorkersByYear);
+    const workersByMonth = normalizeWorkersByMonth(rawMonths.map((n) => Number(n)));
+    workersByYear[String(year)] = workersByMonth;
+    store.workAccidentWorkersByYear = workersByYear;
+    persistStore(store);
+    return jsonResponse({
+      year,
+      workersByMonth,
+      totalWorkers: averageWorkers(workersByMonth),
+      workersByYear,
+    });
+  }
+
+  // 4c. MONTHLY CHECKLIST ADMIN CORRECTIONS (jejak koreksi ceklis terkunci)
+  if (pathname === '/api/monthly-corrections' && method === 'GET') {
+    return jsonResponse({
+      monthlyChecklistCorrections: normalizeMonthlyCorrections(
+        store.monthlyChecklistCorrections
+      ),
+    });
+  }
+  if (pathname === '/api/monthly-corrections' && method === 'POST') {
+    const formId = body.formId;
+    const year = Number(body.year);
+    const monthIndex = Number(body.monthIndex);
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (!isMonthlyCorrectionFormId(formId)) {
+      return jsonResponse({ error: 'Formulir ceklis tidak dikenal.' }, 400);
+    }
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      return jsonResponse({ error: 'Tahun periode tidak valid.' }, 400);
+    }
+    if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+      return jsonResponse({ error: 'Bulan periode harus bilangan bulat 0 sampai 11.' }, 400);
+    }
+    if (!reason) {
+      return jsonResponse({ error: 'Alasan koreksi wajib diisi.' }, 400);
+    }
+    const lock = getMonthlyPeriodLockState(year, monthIndex);
+    if (lock.reason === 'future') {
+      return jsonResponse(
+        { error: 'Periode masa depan belum terjadi dan tidak dapat dikoreksi.' },
+        400
+      );
+    }
+    if (!lock.locked) {
+      return jsonResponse(
+        { error: 'Periode ini tidak terkunci; koreksi Admin HSE tidak diperlukan.' },
+        400
+      );
+    }
+    const corrections = normalizeMonthlyCorrections(store.monthlyChecklistCorrections);
+    const key = monthlyCorrectionKey(formId, year, monthIndex);
+    const entry = { reason: reason.slice(0, 1000), correctedAt: now, correctedBy: actor.name };
+    const entries = [...(corrections[key] ?? []), entry];
+    corrections[key] = entries;
+    store.monthlyChecklistCorrections = corrections;
+    persistStore(store);
+    return jsonResponse(
+      { entry, entries, monthlyChecklistCorrections: corrections },
+      201
+    );
   }
 
   // 5. ADMIN USERS CRUD
