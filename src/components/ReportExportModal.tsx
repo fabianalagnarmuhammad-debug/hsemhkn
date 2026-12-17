@@ -1,15 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileDown, FileSpreadsheet, FileText, Loader2, PenTool, X } from 'lucide-react';
-import {
-  DEFAULT_REPORT_SIGNATORIES,
-  REPORT_VERIFICATION_NOTE_BODY,
-  REPORT_VERIFICATION_NOTE_TITLE,
-  downloadExcelReport,
-  downloadPdfFromPreviewElement,
-  downloadWordReport,
-  resolvePngLogoDataUrl,
-  type PrintableReportData,
-  type ReportTemplateStyle,
+import type {
+  PrintableReportData,
+  ReportSignatory,
+  ReportTemplateStyle,
 } from '../utils/exportHelpers';
 import { DigitalSignatureModal, SignatureImageOrText } from './DigitalSignaturePad';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
@@ -30,6 +24,11 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
   const [exportError, setExportError] = useState<string | null>(null);
   const [sigOverrides, setSigOverrides] = useState<Record<number, string>>({});
   const [activeSignIdx, setActiveSignIdx] = useState<number | null>(null);
+  const [reportAssets, setReportAssets] = useState<{
+    signatories: ReportSignatory[];
+    noteTitle: string;
+    noteBody: string;
+  } | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -45,9 +44,18 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
   useEffect(() => {
     let active = true;
     const src = customLogoUrl || OFFICIAL_MAYAPADA_LOGO_URL;
-    resolvePngLogoDataUrl(src).then((pngDataUrl) => {
-      if (active) setResolvedLogoUrl(pngDataUrl);
-    });
+    import('../utils/exportHelpers')
+      .then(async (m) => {
+        if (!active) return;
+        setReportAssets({
+          signatories: m.DEFAULT_REPORT_SIGNATORIES,
+          noteTitle: m.REPORT_VERIFICATION_NOTE_TITLE,
+          noteBody: m.REPORT_VERIFICATION_NOTE_BODY,
+        });
+        const pngDataUrl = await m.resolvePngLogoDataUrl(src);
+        if (active) setResolvedLogoUrl(pngDataUrl);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -60,7 +68,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
   const baseSignatories =
     report.signatories && report.signatories.length > 0
       ? report.signatories
-      : DEFAULT_REPORT_SIGNATORIES;
+      : reportAssets?.signatories ?? [];
 
   const signatories = baseSignatories.map((sig, idx) => ({
     ...sig,
@@ -78,6 +86,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     setExportingFormat('excel');
     setExportError(null);
     try {
+      const { downloadExcelReport } = await import('../utils/exportHelpers');
       await downloadExcelReport(finalReport, {
         customTitle: finalReport.title,
         customLogoUrl: resolvedLogoUrl,
@@ -97,6 +106,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     setExportingFormat('word');
     setExportError(null);
     try {
+      const { downloadWordReport } = await import('../utils/exportHelpers');
       await downloadWordReport(finalReport, resolvedLogoUrl, finalReport.title, {
         templateStyle,
         totalRowCount: report.rows.length,
@@ -115,6 +125,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     setExportingFormat('pdf');
     setExportError(null);
     try {
+      const { downloadPdfFromPreviewElement } = await import('../utils/exportHelpers');
       await downloadPdfFromPreviewElement(
         sheetRef.current,
         finalReport.filenameBase,
@@ -353,8 +364,8 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
                 data-pdf-block="verification"
                 className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700 space-y-1"
               >
-                <p className="font-semibold text-[#0054A6]">{REPORT_VERIFICATION_NOTE_TITLE}</p>
-                <p>{REPORT_VERIFICATION_NOTE_BODY}</p>
+                <p className="font-semibold text-[#0054A6]">{reportAssets?.noteTitle ?? ''}</p>
+                <p>{reportAssets?.noteBody ?? ''}</p>
               </div>
             )}
 

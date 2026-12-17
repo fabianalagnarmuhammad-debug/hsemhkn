@@ -28,7 +28,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import * as XLSX from 'xlsx';
 import {
   B3_DAILY_QUICK_PRESETS,
   B3_WASTE_SOURCES,
@@ -568,6 +567,7 @@ export function B3WasteLogbookSection({
     setBanner(null);
     setImporting(true);
     try {
+      const XLSX = await import('xlsx');
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(buffer, { type: 'array', cellDates: true });
       const parsedEntries: Partial<B3WasteLogbookEntry>[] = [];

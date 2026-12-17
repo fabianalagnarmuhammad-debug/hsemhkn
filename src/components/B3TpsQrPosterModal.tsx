@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { jsPDF } from 'jspdf';
-import QRCode from 'qrcode';
 import {
   Check,
   Copy,
@@ -50,15 +48,17 @@ export function B3TpsQrPosterModal({
     setRenderingPoster(true);
 
     Promise.all([
-      QRCode.toDataURL(urlToEncode, {
-        width: 560,
-        margin: 2,
-        errorCorrectionLevel: 'H',
-        color: {
-          dark: '#7C2D12',
-          light: '#FFFFFF',
-        },
-      }),
+      import('qrcode').then((m) =>
+        m.default.toDataURL(urlToEncode, {
+          width: 560,
+          margin: 2,
+          errorCorrectionLevel: 'H',
+          color: {
+            dark: '#7C2D12',
+            light: '#FFFFFF',
+          },
+        })
+      ),
       renderTpsPosterImage({
         variant: 'b3',
         targetUrl: urlToEncode,
@@ -107,10 +107,11 @@ export function B3TpsQrPosterModal({
     document.body.removeChild(link);
   };
 
-  const handleDownloadPosterPdf = () => {
+  const handleDownloadPosterPdf = async () => {
     if (!posterImageUrl) return;
     setDownloadingPdf(true);
     try {
+      const { jsPDF } = await import('jspdf');
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',

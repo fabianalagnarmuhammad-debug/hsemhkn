@@ -1,55 +1,25 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { runViewEntranceAnimations } from './utils/viewAnimations';
 import { installTactileInteractions } from './utils/tactileInteractions';
 import { apiFetch, installGlobalToastInterceptors, pushAppToast } from './utils/toastBus';
-import { AdminUserManagement } from './components/AdminUserManagement';
-import { AnalyticsDashboard } from './components/AnalyticsDashboard';
-import { AparBarcodeScannerModal } from './components/AparBarcodeScannerModal';
-import { ConstructionRenovationWorkspace } from './components/ConstructionRenovationWorkspace';
-import {
-  DocumentsArchiveWorkspace,
-  collectAllStoredDocuments,
-  type CreateArchiveFolderPayload,
-  type UpdateArchiveFolderPayload,
-  type UploadArchiveDocumentPayload,
+import type {
+  CreateArchiveFolderPayload,
+  UpdateArchiveFolderPayload,
+  UploadArchiveDocumentPayload,
 } from './components/DocumentsArchiveWorkspace';
-import { DomesticWasteWorkspace } from './components/DomesticWasteWorkspace';
-import { EmergencyDisasterWorkspace } from './components/EmergencyDisasterWorkspace';
-import { EnvReportWorkspace } from './components/EnvReportWorkspace';
 import type { FireDrillSubmitPayload } from './components/FireDrillSection';
-import { FireProtectionWorkspace } from './components/FireProtectionWorkspace';
 import { GlassToastStack } from './components/GlassToastStack';
 import { GlobalExcelTableFilterHost } from './components/GlobalExcelTableFilterHost';
-import { IncidentFormModal } from './components/IncidentFormModal';
-import { IncidentPortal } from './components/IncidentPortal';
-import { InventoryDataWorkspace } from './components/InventoryDataWorkspace';
-import { KdmWorkspace } from './components/KdmWorkspace';
-import { LimbahB3Workspace } from './components/LimbahB3Workspace';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import { MobileFieldOps, type MobileOpsTab } from './components/MobileFieldOps';
-import { ModuleWorkspace } from './components/ModuleWorkspace';
+import type { MobileOpsTab } from './components/MobileFieldOps';
 import { NotificationCenter } from './components/NotificationCenter';
-import { OccupationalHealthWorkspace } from './components/OccupationalHealthWorkspace';
-import { PestControlWorkspace } from './components/PestControlWorkspace';
-import { ProfileModal } from './components/ProfileModal';
-import { PublicTpsB3InputPage } from './components/PublicTpsB3InputPage';
-import { PublicTpsInputPage } from './components/PublicTpsInputPage';
 import type { B3PickupPayload } from './components/B3WasteLogbookSection';
-import { RecordFormModal } from './components/RecordFormModal';
-import { ReportExportModal } from './components/ReportExportModal';
 import { Sidebar } from './components/Sidebar';
 import { DashboardShimmerSkeleton } from './components/SkeletonLoader';
 import { TopBar } from './components/TopBar';
-import { VerifierWorkspace } from './components/VerifierWorkspace';
-import { WaterManagementWorkspace } from './components/WaterManagementWorkspace';
-import { WorkEnvironmentWorkspace } from './components/WorkEnvironmentWorkspace';
-import { WorkSafetyWorkspace, type WorkSafetyPillar } from './components/WorkSafetyWorkspace';
-import { KotakK3BarcodeLabelModal } from './components/KotakK3BarcodeLabelModal';
-import {
-  KotakK3InspectionCardModal,
-  type KotakK3InspectionSavePayload,
-} from './components/KotakK3InspectionCardModal';
+import type { WorkSafetyPillar } from './components/WorkSafetyWorkspace';
+import type { KotakK3InspectionSavePayload } from './components/KotakK3InspectionCardModal';
 import type { KotakP3kInspectionSavePayload } from './components/KotakP3kSection';
 import type { EyeWashInspectionSavePayload } from './components/EyeWashSection';
 import type {
@@ -100,13 +70,42 @@ import { resolveKotakP3kFromBarcode } from './utils/kotakP3kBarcode';
 import { resolveSpillKitFromBarcode } from './utils/spillKitBarcode';
 import { hasEquipmentDeepLinkParam } from './utils/equipmentQrUrl';
 import { enterLocalSession } from './utils/localHseApi';
-import {
-  buildKotakK3InspectionCardReport,
-  type PrintableReportData,
-} from './utils/exportHelpers';
+import type { PrintableReportData } from './utils/exportHelpers';
 import { computeEnvReportAlertCount } from './data/envReportConfig';
 import { computeExecutiveSummary } from './utils/hseAnalytics';
 import { useTheme } from './utils/theme';
+
+// Workspace dan modal dimuat malas (code-splitting) agar JS awal hanya berisi
+// kerangka aplikasi dan layar masuk; chunk workspace diunduh saat dibuka.
+const AdminUserManagement = lazy(() => import('./components/AdminUserManagement').then((m) => ({ default: m.AdminUserManagement })));
+const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard').then((m) => ({ default: m.AnalyticsDashboard })));
+const AparBarcodeScannerModal = lazy(() => import('./components/AparBarcodeScannerModal').then((m) => ({ default: m.AparBarcodeScannerModal })));
+const ConstructionRenovationWorkspace = lazy(() => import('./components/ConstructionRenovationWorkspace').then((m) => ({ default: m.ConstructionRenovationWorkspace })));
+const DocumentsArchiveWorkspace = lazy(() => import('./components/DocumentsArchiveWorkspace').then((m) => ({ default: m.DocumentsArchiveWorkspace })));
+const DomesticWasteWorkspace = lazy(() => import('./components/DomesticWasteWorkspace').then((m) => ({ default: m.DomesticWasteWorkspace })));
+const EmergencyDisasterWorkspace = lazy(() => import('./components/EmergencyDisasterWorkspace').then((m) => ({ default: m.EmergencyDisasterWorkspace })));
+const EnvReportWorkspace = lazy(() => import('./components/EnvReportWorkspace').then((m) => ({ default: m.EnvReportWorkspace })));
+const FireProtectionWorkspace = lazy(() => import('./components/FireProtectionWorkspace').then((m) => ({ default: m.FireProtectionWorkspace })));
+const IncidentFormModal = lazy(() => import('./components/IncidentFormModal').then((m) => ({ default: m.IncidentFormModal })));
+const IncidentPortal = lazy(() => import('./components/IncidentPortal').then((m) => ({ default: m.IncidentPortal })));
+const InventoryDataWorkspace = lazy(() => import('./components/InventoryDataWorkspace').then((m) => ({ default: m.InventoryDataWorkspace })));
+const KdmWorkspace = lazy(() => import('./components/KdmWorkspace').then((m) => ({ default: m.KdmWorkspace })));
+const KotakK3BarcodeLabelModal = lazy(() => import('./components/KotakK3BarcodeLabelModal').then((m) => ({ default: m.KotakK3BarcodeLabelModal })));
+const KotakK3InspectionCardModal = lazy(() => import('./components/KotakK3InspectionCardModal').then((m) => ({ default: m.KotakK3InspectionCardModal })));
+const LimbahB3Workspace = lazy(() => import('./components/LimbahB3Workspace').then((m) => ({ default: m.LimbahB3Workspace })));
+const MobileFieldOps = lazy(() => import('./components/MobileFieldOps').then((m) => ({ default: m.MobileFieldOps })));
+const ModuleWorkspace = lazy(() => import('./components/ModuleWorkspace').then((m) => ({ default: m.ModuleWorkspace })));
+const OccupationalHealthWorkspace = lazy(() => import('./components/OccupationalHealthWorkspace').then((m) => ({ default: m.OccupationalHealthWorkspace })));
+const PestControlWorkspace = lazy(() => import('./components/PestControlWorkspace').then((m) => ({ default: m.PestControlWorkspace })));
+const ProfileModal = lazy(() => import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal })));
+const PublicTpsB3InputPage = lazy(() => import('./components/PublicTpsB3InputPage').then((m) => ({ default: m.PublicTpsB3InputPage })));
+const PublicTpsInputPage = lazy(() => import('./components/PublicTpsInputPage').then((m) => ({ default: m.PublicTpsInputPage })));
+const RecordFormModal = lazy(() => import('./components/RecordFormModal').then((m) => ({ default: m.RecordFormModal })));
+const ReportExportModal = lazy(() => import('./components/ReportExportModal').then((m) => ({ default: m.ReportExportModal })));
+const VerifierWorkspace = lazy(() => import('./components/VerifierWorkspace').then((m) => ({ default: m.VerifierWorkspace })));
+const WaterManagementWorkspace = lazy(() => import('./components/WaterManagementWorkspace').then((m) => ({ default: m.WaterManagementWorkspace })));
+const WorkEnvironmentWorkspace = lazy(() => import('./components/WorkEnvironmentWorkspace').then((m) => ({ default: m.WorkEnvironmentWorkspace })));
+const WorkSafetyWorkspace = lazy(() => import('./components/WorkSafetyWorkspace').then((m) => ({ default: m.WorkSafetyWorkspace })));
 
 function playAlertChime() {
   try {
@@ -2221,27 +2220,44 @@ export default function App() {
       domesticWaste,
     ]
   );
-  const storedDocumentCount = useMemo(
-    () =>
-      collectAllStoredDocuments(
-        records,
-        incidents,
-        fireDrillReports,
-        archiveDocuments,
-        archiveFolderAssignments,
-        portalDataSnapshot,
-        user?.name || 'Unit Head HSE'
-      ).length,
-    [
-      records,
-      incidents,
-      fireDrillReports,
-      archiveDocuments,
-      archiveFolderAssignments,
-      portalDataSnapshot,
-      user?.name,
-    ]
-  );
+  const [storedDocumentCount, setStoredDocumentCount] = useState(0);
+  useEffect(() => {
+    if (!token || !user) {
+      return;
+    }
+    let active = true;
+    const preparedBy = user.name || 'Unit Head HSE';
+    import('./components/DocumentsArchiveWorkspace')
+      .then((m) => {
+        if (!active) {
+          return;
+        }
+        setStoredDocumentCount(
+          m.collectAllStoredDocuments(
+            records,
+            incidents,
+            fireDrillReports,
+            archiveDocuments,
+            archiveFolderAssignments,
+            portalDataSnapshot,
+            preparedBy
+          ).length
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [
+    token,
+    user,
+    records,
+    incidents,
+    fireDrillReports,
+    archiveDocuments,
+    archiveFolderAssignments,
+    portalDataSnapshot,
+  ]);
   const unreadCount = useMemo(
     () => (user ? notifications.filter((n) => !n.readBy.includes(user.id)).length : 0),
     [notifications, user]
@@ -2328,12 +2344,14 @@ export default function App() {
   if (tpsB3ScanMode) {
     return (
       <>
-        <PublicTpsB3InputPage
-          theme={theme}
-          customLogoUrl={customLogoUrl}
-          onExitToPortal={exitB3TpsScanMode}
-          onDataSaved={refreshB3WasteFromLocal}
-        />
+        <Suspense fallback={<DashboardShimmerSkeleton />}>
+          <PublicTpsB3InputPage
+            theme={theme}
+            customLogoUrl={customLogoUrl}
+            onExitToPortal={exitB3TpsScanMode}
+            onDataSaved={refreshB3WasteFromLocal}
+          />
+        </Suspense>
         <GlassToastStack />
       </>
     );
@@ -2342,12 +2360,14 @@ export default function App() {
   if (tpsScanMode) {
     return (
       <>
-        <PublicTpsInputPage
-          theme={theme}
-          customLogoUrl={customLogoUrl}
-          onExitToPortal={exitTpsScanMode}
-          onDataSaved={refreshDomesticWasteFromLocal}
-        />
+        <Suspense fallback={<DashboardShimmerSkeleton />}>
+          <PublicTpsInputPage
+            theme={theme}
+            customLogoUrl={customLogoUrl}
+            onExitToPortal={exitTpsScanMode}
+            onDataSaved={refreshDomesticWasteFromLocal}
+          />
+        </Suspense>
         <GlassToastStack />
       </>
     );
@@ -2448,6 +2468,7 @@ export default function App() {
                 : 'mhkn-view-stage-ready'
             }`}
           >
+          <Suspense fallback={<DashboardShimmerSkeleton />}>
           {loadingData && records.length === 0 ? (
             <DashboardShimmerSkeleton />
           ) : loadError ? (
@@ -2853,6 +2874,7 @@ export default function App() {
               onOpenPrintReport={setPrintReport}
             />
           )}
+          </Suspense>
           </div>
         </main>
       </div>
@@ -2899,7 +2921,9 @@ export default function App() {
       {/* Universal Excel-Style Column Sort & Word Filter Engine for All Data Tables */}
       <GlobalExcelTableFilterHost />
 
-      {/* Modals */}
+      {/* Modals (dimuat malas saat dibuka) */}
+      {incidentModalOpen && (
+        <Suspense fallback={null}>
       <IncidentFormModal
         open={incidentModalOpen}
         user={user}
@@ -2907,7 +2931,11 @@ export default function App() {
         onClose={() => setIncidentModalOpen(false)}
         onSubmit={handleSubmitIncident}
       />
+        </Suspense>
+      )}
 
+      {recordModalState.open && (
+        <Suspense fallback={null}>
       <RecordFormModal
         open={recordModalState.open}
         moduleId={recordModalState.moduleId}
@@ -2919,7 +2947,11 @@ export default function App() {
         onClose={() => setRecordModalState({ open: false, moduleId: null })}
         onSubmit={handleCreateRecord}
       />
+        </Suspense>
+      )}
 
+      {profileModalOpen && (
+        <Suspense fallback={null}>
       <ProfileModal
         open={profileModalOpen}
         token={token}
@@ -2927,13 +2959,21 @@ export default function App() {
         onClose={() => setProfileModalOpen(false)}
         onUpdated={(updatedUser) => setUser(updatedUser)}
       />
+        </Suspense>
+      )}
 
+      {printReport && (
+        <Suspense fallback={null}>
       <ReportExportModal
         report={printReport}
         customLogoUrl={customLogoUrl}
         onClose={() => setPrintReport(null)}
       />
+        </Suspense>
+      )}
 
+      {aparScannerOpen && (
+        <Suspense fallback={null}>
       <AparBarcodeScannerModal
         open={aparScannerOpen}
         aparUnits={aparUnits}
@@ -2974,7 +3014,11 @@ export default function App() {
           setActiveView({ kind: 'module', moduleId: 'ling_inventaris' });
         }}
       />
+        </Suspense>
+      )}
 
+      {scannedKotakK3Unit && (
+        <Suspense fallback={null}>
       <KotakK3InspectionCardModal
         unit={scannedKotakK3Unit}
         user={user}
@@ -2984,14 +3028,24 @@ export default function App() {
           setScannedKotakK3Id(null);
           setScannedKotakK3QrId(u.id);
         }}
-        onExportCard={(u) => setPrintReport(buildKotakK3InspectionCardReport(u, user.name))}
+        onExportCard={async (u) => {
+          const { buildKotakK3InspectionCardReport } = await import('./utils/exportHelpers');
+          setPrintReport(buildKotakK3InspectionCardReport(u, user.name));
+        }}
       />
+        </Suspense>
+      )}
 
+      {scannedKotakK3QrId && (
+        <Suspense fallback={null}>
       <KotakK3BarcodeLabelModal
         unit={scannedKotakK3QrId ? kotakK3Units.find((u) => u.id === scannedKotakK3QrId) ?? null : null}
         onClose={() => setScannedKotakK3QrId(null)}
         onOpenInspectionCard={(u) => setScannedKotakK3Id(u.id)}
       />
+        </Suspense>
+      )}
+
     </div>
   );
 }

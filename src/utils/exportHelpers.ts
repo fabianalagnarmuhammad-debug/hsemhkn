@@ -1,7 +1,4 @@
-import ExcelJS from 'exceljs';
 import { displayStatusLabel } from './displayLabels';
-import { toCanvas } from 'html-to-image';
-import { jsPDF } from 'jspdf';
 import { APAR_CHECK_ITEMS, APAR_FLOORS_ORDER, APAR_MONTHS } from '../data/aparSeed';
 import {
   formatHydrantCheckSymbol,
@@ -193,18 +190,27 @@ import {
   resolveWorkerName,
   resolveWorkerRoleLabel,
 } from './workAccidentStats';
-import {
-  downloadB3SpillWordDocx,
-  downloadGeneralReportDocx,
-  downloadInvestigationWordDocx,
-  downloadWorkAccidentWordDocx,
-} from './wordExportHelpers';
+// Pembungkus malas: pustaka docx hanya dimuat saat ekspor Word diminta.
+export async function downloadB3SpillWordDocx(
+  ...args: Parameters<typeof import('./wordExportHelpers').downloadB3SpillWordDocx>
+): Promise<void> {
+  const m = await import('./wordExportHelpers');
+  return m.downloadB3SpillWordDocx(...args);
+}
 
-export {
-  downloadB3SpillWordDocx,
-  downloadInvestigationWordDocx,
-  downloadWorkAccidentWordDocx,
-};
+export async function downloadInvestigationWordDocx(
+  ...args: Parameters<typeof import('./wordExportHelpers').downloadInvestigationWordDocx>
+): Promise<void> {
+  const m = await import('./wordExportHelpers');
+  return m.downloadInvestigationWordDocx(...args);
+}
+
+export async function downloadWorkAccidentWordDocx(
+  ...args: Parameters<typeof import('./wordExportHelpers').downloadWorkAccidentWordDocx>
+): Promise<void> {
+  const m = await import('./wordExportHelpers');
+  return m.downloadWorkAccidentWordDocx(...args);
+}
 
 export type ReportTemplateStyle = 'lengkap' | 'ringkas' | 'lampiran';
 
@@ -380,6 +386,7 @@ export async function downloadExcelReport(
   report: PrintableReportData,
   customTitleOrOptions?: string | ReportExportOptions
 ): Promise<void> {
+  const { default: ExcelJS } = await import('exceljs');
   const options: ReportExportOptions =
     typeof customTitleOrOptions === 'string'
       ? { customTitle: customTitleOrOptions }
@@ -801,6 +808,10 @@ export async function downloadPdfFromPreviewElement(
   filenameBase: string,
   columnCount: number
 ): Promise<void> {
+  const [{ toCanvas }, { jsPDF }] = await Promise.all([
+    import('html-to-image'),
+    import('jspdf'),
+  ]);
   const scrollables = Array.from(sheetElement.querySelectorAll<HTMLElement>('.overflow-x-auto'));
   const savedScrollStyles = scrollables.map((el) => ({
     el,
@@ -1204,6 +1215,7 @@ export async function downloadWordReport(
   }
 ): Promise<void> {
   const pngLogo = await resolvePngLogoDataUrl(customLogoUrl);
+  const { downloadGeneralReportDocx } = await import('./wordExportHelpers');
   await downloadGeneralReportDocx(report, pngLogo, {
     customTitle,
     templateStyle: options?.templateStyle,

@@ -40,7 +40,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import * as XLSX from 'xlsx';
 import { APAR_MONTHS } from '../data/aparSeed';
 import {
   formatHydrantCheckSymbol,
@@ -772,6 +771,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       setImporting(true);
       setImportFeedback(null);
       try {
+        const XLSX = await import('xlsx');
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
         const fallbackFloor: HydrantFloorGroup = selectedFloor === 'ALL' ? 'BASEMENT' : selectedFloor;

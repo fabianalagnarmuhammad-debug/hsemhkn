@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import {
   computeRowDaurUlangTotal,
   computeRowMasukTotal,
@@ -846,6 +846,7 @@ export async function exportDomesticWasteOfficialExcel(
   allEntries: DomesticWasteEntry[],
   options: DomesticWasteExcelExportOptions
 ): Promise<{ filename: string; sheetCount: number; rowCount: number }> {
+  const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Portal HSE Mayapada Hospital Kuningan (MHKN)';
   workbook.created = new Date();

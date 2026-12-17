@@ -32,7 +32,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import * as XLSX from 'xlsx';
 import {
   computeRowDaurUlangTotal,
   computeRowMasukTotal,
@@ -1062,6 +1061,7 @@ export function DomesticWasteWorkspace({
     setImporting(true);
     setBannerFeedback(null);
     try {
+      const XLSX = await import('xlsx');
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: 'array' });
       const allParsed: Partial<DomesticWasteEntry>[] = [];

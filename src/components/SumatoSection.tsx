@@ -28,7 +28,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import * as XLSX from 'xlsx';
 import {
   SUMATO_DEFAULT_CAPACITY_KG,
   SUMATO_DEFAULT_EXP_DATE,
@@ -430,6 +429,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
       setImporting(true);
       setFeedback(null);
       try {
+        const XLSX = await import('xlsx');
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
         const fallbackFloor: SumatoFloorGroup = selectedFloor === 'ALL' ? 'BASEMENT' : selectedFloor;
