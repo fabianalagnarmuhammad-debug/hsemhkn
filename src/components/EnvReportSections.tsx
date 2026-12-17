@@ -6,6 +6,9 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react';
+import { buildYearOptions } from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { buildRecordSheets, downloadExportWorkbook } from '../utils/exportAllData';
 import {
   AlertTriangle,
   Bell,
@@ -176,13 +179,15 @@ export const EnvReportPlatformSection = forwardRef<
     [records, platform]
   );
 
-  const availableYears = useMemo(() => {
-    const years = new Set<number>();
-    for (const r of platformRecords) {
-      years.add(resolveEnvReportData(r).reportingYear);
-    }
-    return Array.from(years).sort((a, b) => b - a);
-  }, [platformRecords]);
+  // Rentang tahun bersama: tahun pelaporan tertua (atau 2026) s.d. tahun berjalan + 10.
+  const availableYears = useMemo(
+    () =>
+      buildYearOptions(
+        platformRecords.map((r) => resolveEnvReportData(r).reportingYear)
+      ),
+    [platformRecords]
+  );
+
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -223,6 +228,16 @@ export const EnvReportPlatformSection = forwardRef<
     filterDocType,
     filterReminder,
   ]);
+
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: `Export Semua Data — Laporan Lingkungan ${platform}`,
+      slug: `laporan-lingkungan-${platform.toLowerCase()}`,
+      yearLabel: filterYear === 'ALL' ? 'semua' : filterYear,
+      preparedBy: user.name,
+      sheets: buildRecordSheets(filteredRecords),
+    });
+  };
 
   const resetCreateForm = () => {
     setTitle('');
@@ -684,6 +699,7 @@ export const EnvReportPlatformSection = forwardRef<
             {isSimpel ? 'SIMPEL (KLHK)' : 'SKL'}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={openExportReport}

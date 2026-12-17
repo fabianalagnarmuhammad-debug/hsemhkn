@@ -1585,4 +1585,24 @@ export interface BootstrapPayload {
   archiveDocuments?: ArchiveDocument[];
   archiveFolderAssignments?: Record<string, string | null>;
   customLogoUrl?: string | null;
+  /** Jumlah pekerja per bulan untuk statistik kecelakaan kerja: kunci tahun -> 12 nilai (Jan..Des). */
+  workAccidentWorkersByYear?: Record<string, number[]>;
+  /**
+   * Jejak koreksi Admin HSE untuk ceklis bulanan terkunci.
+   * Kunci: `${formId}:${year}-${month}` (month 1-12), nilai: daftar entri koreksi.
+   */
+  monthlyChecklistCorrections?: Record<string, MonthlyCorrectionEntry[]>;
+}
+
+/** Formulir ceklis bulanan yang memiliki jalur koreksi Admin HSE. */
+export type MonthlyCorrectionFormId = 'apar' | 'hydrant' | 'kotak-p3k' | 'kotak-k3';
+
+/** Satu entri jejak koreksi Admin HSE pada periode ceklis bulanan terkunci. */
+export interface MonthlyCorrectionEntry {
+  /** Alasan koreksi tertulis (wajib, tidak kosong). */
+  reason: string;
+  /** Waktu koreksi disimpan, format ISO 8601. */
+  correctedAt: string;
+  /** Nama Admin HSE yang melakukan koreksi (bila diketahui). */
+  correctedBy?: string;
 }

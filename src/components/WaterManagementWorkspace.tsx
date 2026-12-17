@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildRecordSheets,
+  downloadExportWorkbook,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   ArrowRight,
   BarChart3,
   ClipboardList,
@@ -52,13 +64,41 @@ interface WaterManagementWorkspaceProps {
 export function WaterManagementWorkspace({
   user,
   theme,
-  records,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: WaterManagementWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'ling_air_limbah'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions(moduleAllRecords.map((r) => recordYear(r))),
+    [moduleAllRecords]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Pengelolaan Air & Air Limbah',
+      slug: 'air-limbah',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(yearScopedModuleRecords),
+    });
+  };
+
   const isDark = theme === 'dark';
   const [activeStage, setActiveStage] = useState<WaterStage>('source');
   const [sourceSubTab, setSourceSubTab] =
@@ -239,6 +279,8 @@ export function WaterManagementWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <YearSelect id="air-limbah-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={handleHeaderExport}

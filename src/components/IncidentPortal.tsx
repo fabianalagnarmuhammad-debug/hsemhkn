@@ -75,6 +75,7 @@ import {
   resolveWorkerName,
   resolveWorkerRoleLabel,
 } from '../utils/workAccidentStats';
+import { readWorkAccidentWorkers } from '../utils/workAccidentWorkers';
 import type { ThemeMode } from '../utils/theme';
 import { DigitalSignatureField } from './DigitalSignaturePad';
 import { IncidentFormPreviewModal } from './IncidentFormPreviewModal';
@@ -82,6 +83,15 @@ import { IncidentReportingFlowchart } from './IncidentReportingFlowchart';
 import { InvestigationReportPreviewModal } from './InvestigationReportPreviewModal';
 import { MayapadaLogo } from './MayapadaLogo';
 import { WorkAccidentStatsSection } from './WorkAccidentStatsSection';
+import {
+  buildCountRecapSheet,
+  buildRecapSheet,
+  downloadExportWorkbook,
+  objectsToSheet,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import { buildYearOptions } from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
 
 interface IncidentPortalProps {
   user: SessionUser;
@@ -588,15 +598,8 @@ export function IncidentPortal({
     return Number.isNaN(dt.getTime()) ? 2026 : dt.getFullYear();
   };
 
-  const availableYears = (() => {
-    const maxDataYear = incidents.reduce((max, inc) => Math.max(max, getIncidentYear(inc)), 2026);
-    const topYear = Math.max(2026, currentCalendarYear, maxDataYear);
-    const list: number[] = [];
-    for (let y = topYear; y >= 2026; y -= 1) {
-      list.push(y);
-    }
-    return list;
-  })();
+  // Rentang tahun bersama: tahun data tertua (atau 2026) s.d. tahun berjalan + 10.
+  const availableYears = buildYearOptions(incidents.map((inc) => getIncidentYear(inc)));
 
   const countsByYear = incidents.reduce<Record<number, number>>((acc, inc) => {
     const yr = getIncidentYear(inc);
@@ -606,11 +609,16 @@ export function IncidentPortal({
 
   const isAllYears = selectedYear === 'ALL';
   const activeYearNum =
-    !isAllYears && availableYears.includes(selectedYear) ? selectedYear : availableYears[0];
+    !isAllYears && availableYears.includes(selectedYear)
+      ? selectedYear
+      : currentCalendarYear;
+  const dataYears = Object.keys(countsByYear).map(Number).sort((a, b) => a - b);
   const activePeriodLabel = isAllYears
-    ? availableYears.length > 1
-      ? `${availableYears[availableYears.length - 1]}–${availableYears[0]}`
-      : `${availableYears[0]}`
+    ? dataYears.length > 1
+      ? `${dataYears[0]}–${dataYears[dataYears.length - 1]}`
+      : dataYears.length === 1
+        ? `${dataYears[0]}`
+        : 'Semua Tahun'
     : String(activeYearNum);
 
   const yearScopedIncidents = isAllYears
@@ -651,6 +659,116 @@ export function IncidentPortal({
   const activeMonthLabel =
     selectedMonth === 'SEMUA' ? 'Semua Bulan' : MONTH_LABELS[selectedMonth] ?? 'Semua Bulan';
 
+  const handleExportAllData = async () => {
+    const scoped = yearScopedIncidents;
+    const stats = computeWorkAccident2026Stats(scoped, undefined, activeYearNum);
+    const incidentSheets: ExportSheetData[] = [
+      objectsToSheet(
+        'Data Insiden',
+        scoped.map((inc) => ({
+          kode: inc.code,
+          kategori: inc.category,
+          jenisInsiden: resolveIncidentType(inc),
+          keparahan: inc.severity,
+          kodeKeparahanKorban: inc.accidentSeverityCode ?? '',
+          judul: inc.reportTitle || inc.title,
+          lokasi: inc.location,
+          unitPelapor: inc.unitPelapor,
+          pelapor: `${inc.reporterName} (${inc.reporterRole})`,
+          waktuKejadian: inc.occurredAt,
+          tahun: getIncidentYear(inc),
+          bulan: (() => { const m = getIncidentMonth(inc); return m === null ? '' : MONTH_LABELS[m]; })(),
+          statusKeseluruhan: inc.overallStatus,
+          tahapAlur: resolveWorkflowStage(inc),
+          verifikasiUnit: inc.verifications.map((v) => `${v.unit}: ${v.status}`).join(' | '),
+          pihakTerdampak: inc.affectedPerson ?? '',
+          bagianTubuhCedera: inc.injuredBodyPart ?? '',
+          fasilitasPerawatan: inc.treatmentFacility ?? '',
+          hariHilang: inc.lostTimeLabel ?? '',
+          jamHilang: inc.lostTimeHours ?? '',
+          deskripsi: inc.description,
+          tindakanSegera: inc.immediateAction,
+          saluranSumber: inc.sourceChannel,
+          lampiran: inc.attachment ? inc.attachment.fileName : '',
+          dibuatPada: inc.createdAt,
+          id: inc.id,
+        })) as unknown as Record<string, unknown>[],
+        undefined,
+        `Seluruh insiden ${isAllYears ? 'semua tahun' : `Tahun ${activeYearNum}`}. Filter bulan pada halaman tidak diterapkan pada ekspor semua data.`
+      ),
+      objectsToSheet(
+        'Daftar Korban',
+        scoped.map((inc) => {
+          const f = inc.formData;
+          return {
+            kode: inc.code,
+            namaKorban: resolveWorkerName(inc),
+            umur: resolveWorkerAgeLabel(inc),
+            peran: resolveWorkerRoleLabel(inc),
+            unitKerja: f?.unitKerjaBagian ?? inc.unitPelapor,
+            statusKorban: f ? formatVictimStatusLabel(f) : '',
+            kategoriKejadian: resolveEventCategoryLabel(inc),
+            kodeKeparahan: resolveAccidentSeverityCode(inc) ?? '',
+            tanggalKejadian: formatAccidentDateOnlyId(f?.tanggalKejadian || inc.occurredAt),
+            hariTanggal: formatAccidentDayDateId(f?.tanggalKejadian || inc.occurredAt),
+            jam: formatAccidentTimeId(inc.occurredAt),
+            lokasi: f?.lokasiKejadian ?? inc.location,
+            akibatPetugas: f?.akibatPetugas ?? '',
+            kronologis: f?.kronologis ?? inc.description,
+            pertolonganPertama: f?.pertolonganPertama ?? '',
+            hasilTindakan: f?.hasilTindakan ?? '',
+          };
+        }) as unknown as Record<string, unknown>[]
+      ),
+      {
+        name: 'Statistik P2K3 Bulanan',
+        headers: ['Bulan', 'Jumlah Pekerja', 'Luka Ringan (LR)', 'Luka Berat (LB)', 'Meninggal (M)', 'Total Korban', 'LR (%)', 'LB (%)', 'M (%)', 'Total (%)'],
+        rows: stats.monthlyRows.map((r) => [
+          r.monthUpper, (r as { workers?: number }).workers ?? stats.totalWorkers, r.lr, r.lb, r.m, r.total,
+          r.lrPctLabel, r.lbPctLabel, r.mPctLabel, r.totalPctLabel,
+        ]),
+        note: `Statistik kecelakaan kerja P2K3 Tahun ${stats.year}: ${stats.totalVictims} korban dari rata-rata ${stats.totalWorkers} pekerja; total jam hilang ${stats.totalLostTimeHours} jam.`,
+      },
+      buildCountRecapSheet('Rekapitulasi Insiden', scoped, [
+        { label: 'Per Kategori', keyFn: (i) => i.category },
+        { label: 'Per Jenis Insiden', keyFn: (i) => resolveIncidentType(i) },
+        { label: 'Per Keparahan', keyFn: (i) => i.severity },
+        { label: 'Per Status Keseluruhan', keyFn: (i) => i.overallStatus },
+        { label: 'Per Bulan', keyFn: (i) => { const m = getIncidentMonth(i); return m === null ? '(tanpa tanggal)' : MONTH_LABELS[m]; } },
+        { label: 'Per Tahun', keyFn: (i) => String(getIncidentYear(i)) },
+        { label: 'Per Unit Pelapor', keyFn: (i) => i.unitPelapor },
+        { label: 'Per Lokasi', keyFn: (i) => i.location },
+      ], [
+        ['Terverifikasi lengkap', scoped.filter((i) => i.overallStatus === 'Terverifikasi Lengkap').length],
+        ['Keparahan Tinggi / Kritis', scoped.filter((i) => i.severity === 'Tinggi' || i.severity === 'Kritis').length],
+        ['Total jam hilang', stats.totalLostTimeHours],
+      ]),
+      buildRecapSheet(
+        'Rekap P2K3',
+        [
+          ['Tahun statistik', stats.year],
+          ['Rata-rata jumlah pekerja', stats.totalWorkers],
+          ['Total korban', stats.totalVictims],
+          ['Luka Ringan (LR)', `${stats.lrCount} (${stats.lrPctLabel})`],
+          ['Luka Berat (LB)', `${stats.lbCount} (${stats.lbPctLabel})`],
+          ['Meninggal (M)', `${stats.mCount} (${stats.mPctLabel})`],
+          ['Total jam hilang', stats.totalLostTimeHours],
+        ],
+        [
+          { label: 'Peran Korban', entries: stats.roleSummary.map((r) => [r.label, r.count] as [string, number]) },
+          { label: 'Jenis Kejadian', entries: stats.eventTypeSummary.map((r) => [r.label, r.count] as [string, number]) },
+        ]
+      ),
+    ];
+    await downloadExportWorkbook({
+      title: `Export Semua Data - Pelaporan Insiden ${activePeriodLabel}`,
+      slug: 'pelaporan-insiden',
+      yearLabel: isAllYears ? 'semua' : String(activeYearNum),
+      preparedBy: user.name,
+      sheets: incidentSheets,
+    });
+  };
+
   // Traffic-light KPI counts (scoped to selected year & month)
   const countsByTone = periodScopedIncidents.reduce(
     (acc, inc) => {
@@ -671,7 +789,20 @@ export function IncidentPortal({
     { umum: 0, tertusuk_jarum: 0, tumpahan_b3: 0 }
   );
 
-  const p2k3Stats = computeWorkAccident2026Stats(yearScopedIncidents, undefined, activeYearNum);
+  // Jumlah pekerja per bulan untuk tahun aktif (basis statistik P2K3);
+  // diperbarui saat tahun berubah atau setelah penyuntingan di tabel statistik.
+  const [workersByMonth, setWorkersByMonth] = useState<number[]>(() =>
+    readWorkAccidentWorkers(activeYearNum)
+  );
+  useEffect(() => {
+    setWorkersByMonth(readWorkAccidentWorkers(activeYearNum));
+  }, [activeYearNum]);
+
+  const p2k3Stats = computeWorkAccident2026Stats(
+    yearScopedIncidents,
+    workersByMonth,
+    activeYearNum
+  );
   const filteredVictimCases =
     selectedMonth === 'SEMUA'
       ? p2k3Stats.chronologicalCases
@@ -757,6 +888,7 @@ export function IncidentPortal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={() =>
@@ -1047,6 +1179,8 @@ export function IncidentPortal({
                   theme={theme}
                   mode="dashboard"
                   selectedYear={activeYearNum}
+                  workersByMonth={workersByMonth}
+                  onWorkersChange={(_year, nextWorkers) => setWorkersByMonth(nextWorkers)}
                   availableYears={availableYears}
                   selectedYearFilter={selectedYear}
                   onChangeYearFilter={setSelectedYear}
@@ -1428,6 +1562,8 @@ export function IncidentPortal({
           theme={theme}
           mode="full"
           selectedYear={activeYearNum}
+          workersByMonth={workersByMonth}
+          onWorkersChange={(_year, nextWorkers) => setWorkersByMonth(nextWorkers)}
           availableYears={availableYears}
           selectedYearFilter={selectedYear}
           onChangeYearFilter={setSelectedYear}

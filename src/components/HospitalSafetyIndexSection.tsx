@@ -61,10 +61,20 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import {
+  buildRecapSheet,
+  downloadExportWorkbook,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import { buildYearOptions } from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
 
 export interface HospitalSafetyIndexHandle {
   openCreateModal: () => void;
   openExportReport: () => void;
+  /** Sheet Excel seluruh data HSI tahun aktif (untuk Export Semua Data). */
+  getExportSheets: () => ExportSheetData[];
+  getActiveYear: () => number;
 }
 
 interface HospitalSafetyIndexSectionProps {
@@ -138,7 +148,7 @@ export const HospitalSafetyIndexSection = forwardRef<
     loadHsiWorkbooks()
   );
 
-  const availableYears = useMemo(
+  const workbookYears = useMemo(
     () =>
       Object.keys(workbooks)
         .map(Number)
@@ -146,9 +156,15 @@ export const HospitalSafetyIndexSection = forwardRef<
         .sort((a, b) => b - a),
     [workbooks]
   );
+  // Dropdown tahun memakai rentang bersama (s.d. tahun berjalan + 10);
+  // tahun tanpa workbook tampil sebagai keadaan kosong, bukan data karangan.
+  const availableYears = useMemo(
+    () => buildYearOptions(workbookYears),
+    [workbookYears]
+  );
 
   const [activeYear, setActiveYear] = useState<number>(() =>
-    workbooks[2026] ? 2026 : availableYears[0] ?? 2026
+    workbooks[2026] ? 2026 : workbookYears[0] ?? 2026
   );
   const [activeSubTab, setActiveSubTab] = useState<HsiSubTab>('summary');
   const [selectedModuleId, setSelectedModuleId] = useState<HsiModuleId>('module2');
@@ -210,10 +226,78 @@ export const HospitalSafetyIndexSection = forwardRef<
     () => computeHsiSummary(currentWorkbook),
     [currentWorkbook]
   );
+  const hasWorkbook = Boolean(workbooks[activeYear]);
 
   useEffect(() => {
-    onItemCountChange?.(summary.totalItems);
-  }, [summary.totalItems, onItemCountChange]);
+    onItemCountChange?.(hasWorkbook ? summary.totalItems : 0);
+  }, [summary.totalItems, hasWorkbook, onItemCountChange]);
+
+  const buildHsiExportSheets = (): ExportSheetData[] => {
+    const headers = [
+      'No', 'Modul', 'Subbagian', 'Item Penilaian', 'Hazard', 'Bobot',
+      'Penilaian', 'Kriteria Rendah', 'Kriteria Sedang', 'Kriteria Tinggi', 'Catatan Kosong',
+    ];
+    const rowOf = (it: HsiChecklistItem) => [
+      it.number,
+      HSI_MODULES_META[it.moduleId]?.indonesianTitle ?? it.moduleId,
+      HSI_SUBSECTIONS.find((s) => s.id === it.subSectionId)?.title ?? it.subSectionId,
+      it.title, it.hazard, it.weight, ratingLabelId(it.rating),
+      it.criteriaLow, it.criteriaAverage, it.criteriaHigh, it.blankNote ?? '',
+    ];
+    if (!hasWorkbook) {
+      return [
+        { name: 'Data HSI', headers, rows: [], note: `Belum ada data instrumen HSI untuk Tahun ${activeYear}. Buat workbook tahun ini melalui tombol Tahun Baru untuk mulai mengisi.` },
+        buildRecapSheet('Rekapitulasi HSI', [['Total item', 0]], []),
+      ];
+    }
+    const items = [...currentWorkbook.items].sort((a, b) => a.number - b.number);
+    return [
+      { name: 'Data HSI', headers, rows: items.map(rowOf), note: `Instrumen HSI Tahun ${activeYear} (WHO/PAHO Modul 2, 3, 4).` },
+      ...HSI_MODULE_ORDER.map((modId) => ({
+        name: HSI_MODULES_META[modId].code,
+        headers,
+        rows: items.filter((it) => it.moduleId === modId).map(rowOf),
+      })),
+      {
+        name: 'Ringkasan per Modul HSI',
+        headers: ['Modul', 'Total Item', 'Rendah', 'Sedang', 'Tinggi', 'Tidak Diisi', 'Indeks Keamanan', 'Indeks Kerentanan', 'Kategori'],
+        rows: HSI_MODULE_ORDER.map((modId) => {
+          const st = summary.byModule[modId];
+          return [
+            HSI_MODULES_META[modId].indonesianTitle, st.totalItems, st.countLow,
+            st.countAverage, st.countHigh, st.countBlank,
+            Math.round(st.safetyIndex * 1000) / 1000,
+            Math.round(st.vulnerabilityIndex * 1000) / 1000, st.category,
+          ];
+        }),
+      },
+      buildRecapSheet(
+        'Rekapitulasi HSI',
+        [
+          ['Total item', summary.totalItems],
+          ['Indeks keamanan keseluruhan', Math.round(summary.overallSafetyIndex * 1000) / 1000],
+          ['Indeks kerentanan keseluruhan', Math.round(summary.overallVulnerabilityIndex * 1000) / 1000],
+          ['Kategori keseluruhan', summary.overallCategory],
+          ['Modul terlemah', HSI_MODULES_META[summary.weakestModule.moduleId]?.indonesianTitle ?? '-'],
+        ],
+        [
+          { label: 'Penilaian per Modul (Rendah)', entries: HSI_MODULE_ORDER.map((id) => [HSI_MODULES_META[id].code, summary.byModule[id].countLow] as [string, number]) },
+          { label: 'Penilaian per Modul (Sedang)', entries: HSI_MODULE_ORDER.map((id) => [HSI_MODULES_META[id].code, summary.byModule[id].countAverage] as [string, number]) },
+          { label: 'Penilaian per Modul (Tinggi)', entries: HSI_MODULE_ORDER.map((id) => [HSI_MODULES_META[id].code, summary.byModule[id].countHigh] as [string, number]) },
+        ]
+      ),
+    ];
+  };
+
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: `Export Semua Data - Hospital Safety Index (HSI) ${activeYear}`,
+      slug: 'hsi',
+      yearLabel: String(activeYear),
+      preparedBy: user.name,
+      sheets: buildHsiExportSheets(),
+    });
+  };
 
   const overallGradeStyle = getHsiCategoryStyle(summary.overallCategory);
   const overallRec = HSI_CATEGORY_RECOMMENDATIONS[summary.overallCategory];
@@ -455,7 +539,7 @@ export const HospitalSafetyIndexSection = forwardRef<
   };
 
   const handleOpenAddYearModal = () => {
-    const nextYr = (availableYears[0] ?? 2026) + 1;
+    const nextYr = (workbookYears[0] ?? 2026) + 1;
     setNewYearInput(String(nextYr));
     setNewYearMode('clone');
     setNewYearError(null);
@@ -576,6 +660,8 @@ export const HospitalSafetyIndexSection = forwardRef<
     () => ({
       openCreateModal: () => handleOpenAddItemModal(selectedModuleId),
       openExportReport: () => handleExportReport(),
+      getExportSheets: () => buildHsiExportSheets(),
+      getActiveYear: () => activeYear,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentWorkbook, activeSubTab, selectedModuleId, user.name]
@@ -607,7 +693,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   isDark ? 'text-slate-400' : 'text-slate-500'
                 }`}
               >
-                · Standar WHO/PAHO · Modul 2, 3, dan 4 ({summary.totalItems} Item)
+                {hasWorkbook ? `· Standar WHO/PAHO · Modul 2, 3, dan 4 (${summary.totalItems} Item)` : '· Belum ada data instrumen tahun ini'}
               </span>
             </div>
             <p
@@ -647,6 +733,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 {availableYears.map((yr) => (
                   <option key={yr} value={yr}>
                     {yr}
+                    {workbooks[yr] ? '' : ' (belum ada data)'}
                   </option>
                 ))}
               </select>
@@ -710,6 +797,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               Tambah Item
             </button>
 
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={() => handleExportReport()}
@@ -753,6 +841,7 @@ export const HospitalSafetyIndexSection = forwardRef<
           </div>
         )}
 
+        {hasWorkbook && (<>
         {/* 4 Executive KPI Cards */}
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div
@@ -960,8 +1049,31 @@ export const HospitalSafetyIndexSection = forwardRef<
             );
           })}
         </div>
+        </>)}
       </div>
 
+      {!hasWorkbook && (
+        <div className={`rounded-xl border border-dashed p-8 text-center ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-300 bg-white'}`}>
+          <p className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+            Belum ada data instrumen HSI untuk Tahun {activeYear}
+          </p>
+          <p className={`mx-auto mt-1 max-w-xl text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            Penilaian HSI tahun ini belum dibuat. Data tahun lain tidak ditampilkan
+            sebagai data {activeYear}. Buat workbook tahun ini untuk mulai mengisi
+            checklist Modul 2, 3, dan 4.
+          </p>
+          <button
+            type="button"
+            onClick={handleOpenAddYearModal}
+            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
+          >
+            <CopyPlus className="h-3.5 w-3.5" />
+            Buat Workbook Tahun {activeYear}
+          </button>
+        </div>
+      )}
+
+      {hasWorkbook && (<>
       {/* ===================================================================== */}
       {/* SUB-TAB 1: SUMMARY DASHBOARD & INTEGRATED BAR CHARTS (PAGES 1, 2, 8)  */}
       {/* ===================================================================== */}
@@ -2814,6 +2926,7 @@ export const HospitalSafetyIndexSection = forwardRef<
       )}
 
       {/* ===================================================================== */}
+      </>)}
       {/* MODAL: TAMBAH ITEM PENILAIAN HSI BARU                                 */}
       {/* ===================================================================== */}
       {addItemModalOpen && (

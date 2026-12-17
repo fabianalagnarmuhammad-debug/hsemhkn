@@ -49,13 +49,35 @@ import {
 } from './HospitalSafetyIndexSection';
 import { HvaAnalysisSection, type HvaAnalysisHandle } from './HvaAnalysisSection';
 import {
+  HVA_FMS_META,
+  HVA_FMS_ORDER,
+  computeHvaEventRiskPct,
   computeHvaOverallSummary,
+  getHvaRiskTier,
   loadHvaWorkbooks,
 } from '../data/hvaOfficial2026Data';
 import {
+  HSI_MODULES_META,
+  HSI_MODULE_ORDER,
+  HSI_SUBSECTIONS,
   computeHsiSummary,
   loadHsiWorkbooks,
 } from '../data/hsiOfficial2026Data';
+import {
+  buildCountRecapSheet,
+  buildRecordSheets,
+  downloadExportWorkbook,
+  objectsToSheet,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
 
 interface EmergencyDisasterWorkspaceProps {
   user: SessionUser;
@@ -119,7 +141,7 @@ export function EmergencyDisasterWorkspace({
   user,
   theme,
   items,
-  records,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateItem,
@@ -129,6 +151,168 @@ export function EmergencyDisasterWorkspace({
   onVerifyRecord,
   onOpenPrintReport,
 }: EmergencyDisasterWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'k3_kedaruratan_bencana'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () =>
+      buildYearOptions([
+        ...moduleAllRecords.map((r) => recordYear(r)),
+        ...Object.keys(loadHvaWorkbooks()).map(Number),
+        ...Object.keys(loadHsiWorkbooks()).map(Number),
+      ]),
+    [moduleAllRecords]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+
+  const buildEvacuationSheets = (): ExportSheetData[] => [
+    objectsToSheet(
+      'Inventaris Evakuasi',
+      items as unknown as Record<string, unknown>[],
+      undefined,
+      'Inventaris peralatan evakuasi (data master, tidak terikat tahun).'
+    ),
+    ...EVACUATION_CATEGORIES_ORDER.map((cat) =>
+      objectsToSheet(
+        EVACUATION_CATEGORY_META[cat].shortLabel,
+        items.filter((i) => i.category === cat) as unknown as Record<string, unknown>[]
+      )
+    ),
+    buildCountRecapSheet('Rekap Evakuasi', items, [
+      { label: 'Per Kategori', keyFn: (i) => EVACUATION_CATEGORY_META[i.category].shortLabel },
+      { label: 'Per Kondisi', keyFn: (i) => i.keterangan },
+      { label: 'Per Lantai', keyFn: (i) => i.lantai },
+    ], [['Total unit peralatan', items.reduce((s, i) => s + (i.jumlah ?? 0), 0)]]),
+  ];
+
+  const buildHvaSheetsForExport = (): ExportSheetData[] => {
+    const fromSection = hvaRef.current?.getExportSheets();
+    if (fromSection && fromSection.length > 0) return fromSection;
+    const workbooks = loadHvaWorkbooks();
+    const years = Object.keys(workbooks).map(Number).filter(Number.isFinite).sort((a, b) => b - a);
+    const year = yearFilter !== 'SEMUA' ? Number(yearFilter) : years[0] ?? 2026;
+    const wb = workbooks[year];
+    const headers = ['Kode FMS', 'Kategori FMS', 'Peristiwa (Hazard)', 'Probabilitas', 'Dampak Manusia', 'Dampak Properti', 'Dampak Bisnis', 'Kesiapsiagaan', 'Respons Internal', 'Respons Eksternal', 'Risiko Relatif (%)', 'Tingkat Risiko', 'Catatan'];
+    if (!wb) {
+      return [{ name: 'Data HVA', headers, rows: [], note: `Belum ada data instrumen HVA untuk Tahun ${year}.` }];
+    }
+    const summary = computeHvaOverallSummary(wb);
+    const rows = HVA_FMS_ORDER.flatMap((fmsId) =>
+      (wb.categories[fmsId] ?? []).map((r) => {
+        const pct = computeHvaEventRiskPct(r);
+        return [HVA_FMS_META[fmsId].code, HVA_FMS_META[fmsId].indonesianTitle, r.event, r.probability, r.humanImpact, r.propertyImpact, r.businessImpact, r.preparedness, r.internalResponse, r.externalResponse, Math.round(pct * 100) / 100, getHvaRiskTier(pct).label, r.notes ?? ''];
+      })
+    );
+    return [
+      { name: 'Data HVA', headers, rows, note: `Instrumen HVA Tahun ${year} (JCI FMS 5-12).` },
+      {
+        name: 'Rekapitulasi HVA',
+        headers: ['Kode FMS', 'Kategori FMS', 'Jumlah Peristiwa', 'Risiko Relatif (%)'],
+        rows: HVA_FMS_ORDER.map((id) => [HVA_FMS_META[id].code, HVA_FMS_META[id].indonesianTitle, summary.byCategory[id].eventCount, summary.byCategory[id].relativeRiskPct]),
+      },
+    ];
+  };
+
+  const buildHsiSheetsForExport = (): ExportSheetData[] => {
+    const fromSection = hsiRef.current?.getExportSheets();
+    if (fromSection && fromSection.length > 0) return fromSection;
+    const workbooks = loadHsiWorkbooks();
+    const years = Object.keys(workbooks).map(Number).filter(Number.isFinite).sort((a, b) => b - a);
+    const year = yearFilter !== 'SEMUA' ? Number(yearFilter) : years[0] ?? 2026;
+    const wb = workbooks[year];
+    const headers = ['No', 'Modul', 'Subbagian', 'Item Penilaian', 'Hazard', 'Bobot', 'Penilaian'];
+    if (!wb) {
+      return [{ name: 'Data HSI', headers, rows: [], note: `Belum ada data instrumen HSI untuk Tahun ${year}.` }];
+    }
+    const summary = computeHsiSummary(wb);
+    const ratingId = (r: string) => (r === 'low' ? 'Rendah' : r === 'average' ? 'Sedang' : r === 'high' ? 'Tinggi' : 'Tidak diisi');
+    return [
+      {
+        name: 'Data HSI',
+        headers,
+        rows: [...wb.items].sort((a, b) => a.number - b.number).map((it) => [
+          it.number, HSI_MODULES_META[it.moduleId]?.indonesianTitle ?? it.moduleId,
+          HSI_SUBSECTIONS.find((s) => s.id === it.subSectionId)?.title ?? it.subSectionId,
+          it.title, it.hazard, it.weight, ratingId(it.rating),
+        ]),
+        note: `Instrumen HSI Tahun ${year} (WHO/PAHO Modul 2, 3, 4).`,
+      },
+      {
+        name: 'Ringkasan per Modul HSI',
+        headers: ['Modul', 'Total Item', 'Rendah', 'Sedang', 'Tinggi', 'Tidak Diisi', 'Indeks Keamanan', 'Indeks Kerentanan', 'Kategori'],
+        rows: HSI_MODULE_ORDER.map((modId) => {
+          const st = summary.byModule[modId];
+          return [HSI_MODULES_META[modId].indonesianTitle, st.totalItems, st.countLow, st.countAverage, st.countHigh, st.countBlank, Math.round(st.safetyIndex * 1000) / 1000, Math.round(st.vulnerabilityIndex * 1000) / 1000, st.category];
+        }),
+      },
+    ];
+  };
+
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data - Penanganan Kedaruratan Bencana',
+      slug: 'kedaruratan-bencana',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildRecordSheets(yearScopedModuleRecords, { dataSheetName: 'Data Simulasi & Catatan' }),
+        ...buildEvacuationSheets(),
+        ...buildHvaSheetsForExport(),
+        ...buildHsiSheetsForExport(),
+      ],
+    });
+  };
+
+  const handleExportSubbagian = async () => {
+    if (activePillar === 'hva') {
+      await downloadExportWorkbook({
+        title: 'Export Subbagian - Hazard Vulnerability Assessment (HVA)',
+        slug: 'kedaruratan-hva',
+        yearLabel: String(hvaRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
+        preparedBy: user.name,
+        sheets: buildHvaSheetsForExport(),
+      });
+      return;
+    }
+    if (activePillar === 'hsi') {
+      await downloadExportWorkbook({
+        title: 'Export Subbagian - Hospital Safety Index (HSI)',
+        slug: 'kedaruratan-hsi',
+        yearLabel: String(hsiRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
+        preparedBy: user.name,
+        sheets: buildHsiSheetsForExport(),
+      });
+      return;
+    }
+    if (activePillar === 'evacuation_inventory') {
+      await downloadExportWorkbook({
+        title: 'Export Subbagian - Inventaris Peralatan Evakuasi',
+        slug: 'kedaruratan-evakuasi',
+        yearLabel: 'semua',
+        preparedBy: user.name,
+        sheets: buildEvacuationSheets(),
+      });
+      return;
+    }
+    await downloadExportWorkbook({
+      title: 'Export Subbagian - Simulasi Bencana (Disaster Drill)',
+      slug: 'kedaruratan-drill',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(yearScopedModuleRecords.filter(isDisasterDrillRecord)),
+    });
+  };
+
   const [activePillar, setActivePillar] = useState<DisasterPillar>('hva');
   const hvaRef = useRef<HvaAnalysisHandle | null>(null);
   const drillRef = useRef<DisasterDrillHandle | null>(null);
@@ -406,6 +590,9 @@ export function EmergencyDisasterWorkspace({
         </div>
 
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          <YearSelect id="kedaruratan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+          <ExportAllButton onExport={handleExportAllData} />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
           <button
             type="button"
             onClick={handleExportCurrent}

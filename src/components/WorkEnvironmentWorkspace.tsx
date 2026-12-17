@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildRecordSheets,
+  downloadExportWorkbook,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   Activity,
   ArrowRight,
   CalendarDays,
@@ -46,13 +58,41 @@ interface WorkEnvironmentWorkspaceProps {
 export function WorkEnvironmentWorkspace({
   user,
   theme,
-  records,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: WorkEnvironmentWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'ling_pengukuran_kerja'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions(moduleAllRecords.map((r) => recordYear(r))),
+    [moduleAllRecords]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Pengukuran Lingkungan Kerja',
+      slug: 'pengukuran-lingkungan-kerja',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(yearScopedModuleRecords),
+    });
+  };
+
   const isDark = theme === 'dark';
   const [activeTab, setActiveTab] = useState<WorkEnvTab>('plan');
   const [pendingPlanIdForRealization, setPendingPlanIdForRealization] =
@@ -152,6 +192,8 @@ export function WorkEnvironmentWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <YearSelect id="pengukuran-lingkungan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={handleHeaderExport}

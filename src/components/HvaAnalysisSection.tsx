@@ -60,10 +60,20 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import {
+  buildRecapSheet,
+  downloadExportWorkbook,
+  type ExportSheetData,
+} from '../utils/exportAllData';
+import { buildYearOptions } from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
 
 export interface HvaAnalysisHandle {
   openCreateModal: (defaultScope?: HvaScope) => void;
   openExportReport: () => void;
+  /** Sheet Excel seluruh data HVA tahun aktif (untuk Export Semua Data). */
+  getExportSheets: () => ExportSheetData[];
+  getActiveYear: () => number;
 }
 
 interface HvaAnalysisSectionProps {
@@ -148,7 +158,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     const [workbooks, setWorkbooks] = useState<Record<number, HvaYearWorkbook>>(() =>
       loadHvaWorkbooks()
     );
-    const availableYears = useMemo(
+    const workbookYears = useMemo(
       () =>
         Object.keys(workbooks)
           .map(Number)
@@ -156,9 +166,15 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           .sort((a, b) => b - a),
       [workbooks]
     );
+    // Dropdown tahun memakai rentang bersama (s.d. tahun berjalan + 10);
+    // tahun tanpa workbook tampil sebagai keadaan kosong, bukan data karangan.
+    const availableYears = useMemo(
+      () => buildYearOptions(workbookYears),
+      [workbookYears]
+    );
 
     const [activeYear, setActiveYear] = useState<number>(() =>
-      workbooks[2026] ? 2026 : availableYears[0] ?? 2026
+      workbooks[2026] ? 2026 : workbookYears[0] ?? 2026
     );
     const [activeSubTab, setActiveSubTab] = useState<HvaSubTab>('summary');
     const [selectedFmsId, setSelectedFmsId] = useState<HvaFmsId>('fms5');
@@ -221,10 +237,72 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       () => computeHvaOverallSummary(currentWorkbook),
       [currentWorkbook]
     );
+    const hasWorkbook = Boolean(workbooks[activeYear]);
 
     useEffect(() => {
-      onEventCountChange?.(summary.totalEvents);
-    }, [summary.totalEvents, onEventCountChange]);
+      onEventCountChange?.(hasWorkbook ? summary.totalEvents : 0);
+    }, [summary.totalEvents, hasWorkbook, onEventCountChange]);
+
+    const buildHvaExportSheets = (): ExportSheetData[] => {
+      const headers = [
+        'Kode FMS', 'Kategori FMS', 'Peristiwa (Hazard)', 'Probabilitas',
+        'Dampak Manusia', 'Dampak Properti', 'Dampak Bisnis', 'Kesiapsiagaan',
+        'Respons Internal', 'Respons Eksternal', 'Risiko Relatif (%)', 'Tingkat Risiko', 'Catatan',
+      ];
+      const rowOf = (fmsId: HvaFmsId, r: HvaEventRow) => {
+        const pct = computeHvaEventRiskPct(r);
+        return [
+          HVA_FMS_META[fmsId].code, HVA_FMS_META[fmsId].indonesianTitle, r.event,
+          r.probability, r.humanImpact, r.propertyImpact, r.businessImpact,
+          r.preparedness, r.internalResponse, r.externalResponse,
+          Math.round(pct * 100) / 100, getHvaRiskTier(pct).label, r.notes ?? '',
+        ];
+      };
+      if (!hasWorkbook) {
+        return [
+          { name: 'Data HVA', headers, rows: [], note: `Belum ada data instrumen HVA untuk Tahun ${activeYear}. Buat workbook tahun ini melalui tombol Tahun Baru untuk mulai mengisi.` },
+          buildRecapSheet('Rekapitulasi HVA', [['Total peristiwa', 0]], []),
+        ];
+      }
+      const allRows = HVA_FMS_ORDER.flatMap((fmsId) =>
+        (currentWorkbook.categories[fmsId] ?? []).map((r) => ({ fmsId, r }))
+      );
+      const priority = [...allRows].sort(
+        (a, b) => computeHvaEventRiskPct(b.r) - computeHvaEventRiskPct(a.r)
+      );
+      return [
+        { name: 'Data HVA', headers, rows: allRows.map(({ fmsId, r }) => rowOf(fmsId, r)), note: `Instrumen HVA Tahun ${activeYear} (JCI FMS 5-12).` },
+        ...HVA_FMS_ORDER.map((fmsId) => ({
+          name: `${HVA_FMS_META[fmsId].code} ${HVA_FMS_META[fmsId].shortName}`,
+          headers,
+          rows: (currentWorkbook.categories[fmsId] ?? []).map((r) => rowOf(fmsId, r)),
+        })),
+        { name: 'Prioritas Risiko HVA', headers: ['Peringkat', ...headers], rows: priority.map(({ fmsId, r }, i) => [i + 1, ...rowOf(fmsId, r)]) },
+        buildRecapSheet(
+          'Rekapitulasi HVA',
+          [
+            ['Total peristiwa', summary.totalEvents],
+            ['Total risiko relatif', `${summary.totalRelativeRiskPct}%`],
+            ['Kategori risiko tertinggi', HVA_FMS_META[summary.highestCategory.fmsId]?.code ?? '-'],
+            ['Peristiwa risiko tertinggi', summary.highestEvent ? `${summary.highestEvent.event} (${summary.highestEvent.riskPct}%)` : '-'],
+          ],
+          [
+            { label: 'Risiko Relatif per FMS (%)', entries: HVA_FMS_ORDER.map((id) => [`${HVA_FMS_META[id].code} - ${HVA_FMS_META[id].indonesianTitle}`, summary.byCategory[id].relativeRiskPct] as [string, number]) },
+            { label: 'Jumlah Peristiwa per FMS', entries: HVA_FMS_ORDER.map((id) => [`${HVA_FMS_META[id].code} - ${HVA_FMS_META[id].indonesianTitle}`, summary.byCategory[id].eventCount] as [string, number]) },
+          ]
+        ),
+      ];
+    };
+
+    const handleExportAllData = async () => {
+      await downloadExportWorkbook({
+        title: `Export Semua Data - Hazard Vulnerability Assessment (HVA) ${activeYear}`,
+        slug: 'hva',
+        yearLabel: String(activeYear),
+        preparedBy: user.name,
+        sheets: buildHvaExportSheets(),
+      });
+    };
 
     const activeFmsMeta = HVA_FMS_META[selectedFmsId];
     const activeFmsRows = currentWorkbook.categories[selectedFmsId] ?? [];
@@ -431,7 +509,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     };
 
     const handleOpenAddYearModal = () => {
-      const nextYear = (availableYears[0] ?? 2026) + 1;
+      const nextYear = (workbookYears[0] ?? 2026) + 1;
       setNewYearInput(String(nextYear));
       setNewYearMode('clone');
       setNewYearError(null);
@@ -526,6 +604,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           openAddEventModalFor(defaultFms);
         },
         openExportReport: () => handleExportReport(),
+        getExportSheets: () => buildHvaExportSheets(),
+        getActiveYear: () => activeYear,
       }),
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [currentWorkbook, activeSubTab, selectedFmsId, user.name]
@@ -618,6 +698,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                   {availableYears.map((yr) => (
                     <option key={yr} value={yr}>
                       {yr}
+                      {workbooks[yr] ? '' : ' (belum ada data)'}
                     </option>
                   ))}
                 </select>
@@ -682,6 +763,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                 Tambah Peristiwa
               </button>
 
+              <ExportAllButton onExport={handleExportAllData} />
               <button
                 type="button"
                 onClick={() => handleExportReport()}
@@ -711,6 +793,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
             </div>
           )}
 
+          {hasWorkbook && (<>
           {/* 4 Executive KPI Metrics */}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div
@@ -917,8 +1000,31 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
               );
             })}
           </div>
+          </>)}
         </div>
 
+        {!hasWorkbook && (
+          <div className={`rounded-xl border border-dashed p-8 text-center ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-300 bg-white'}`}>
+            <p className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+              Belum ada data instrumen HVA untuk Tahun {activeYear}
+            </p>
+            <p className={`mx-auto mt-1 max-w-xl text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Penilaian HVA tahun ini belum dibuat. Data tahun lain tidak ditampilkan
+              sebagai data {activeYear}. Buat workbook tahun ini untuk mulai mengisi
+              penilaian FMS 5-12.
+            </p>
+            <button
+              type="button"
+              onClick={handleOpenAddYearModal}
+              className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
+            >
+              <CopyPlus className="h-3.5 w-3.5" />
+              Buat Workbook Tahun {activeYear}
+            </button>
+          </div>
+        )}
+
+        {hasWorkbook && (<>
         {/* ===================================================================== */}
         {/* SUB-TAB 1: SUMMARY MATRIX & INTEGRATED BAR CHARTS (PAGE 11)           */}
         {/* ===================================================================== */}
@@ -2819,6 +2925,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         )}
 
         {/* ===================================================================== */}
+        </>)}
         {/* MODAL: TAMBAH PERISTIWA HVA BARU                                      */}
         {/* ===================================================================== */}
         {addEventModalOpen && (

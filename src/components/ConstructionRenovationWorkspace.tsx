@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildRecordSheets,
+  downloadExportWorkbook,
+} from '../utils/exportAllData';
+import {
+  buildYearOptions,
+  filterRecordsByYear,
+  recordYear,
+  yearFilterLabel,
+} from '../utils/yearOptions';
+import { ExportAllButton } from './ExportAllButton';
+import { YearSelect } from './YearSelect';
+import {
   ClipboardCheck,
   ClipboardList,
   FileDown,
@@ -61,13 +73,72 @@ type ConstructionPillar =
 export function ConstructionRenovationWorkspace({
   user,
   theme,
-  records,
+  records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: ConstructionRenovationWorkspaceProps) {
+  // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
+  const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const moduleAllRecords = useMemo(
+    () => allRecords.filter((r) => r.moduleId === 'k3_konstruksi_renovasi'),
+    [allRecords]
+  );
+  const availableYears = useMemo(
+    () => buildYearOptions(moduleAllRecords.map((r) => recordYear(r))),
+    [moduleAllRecords]
+  );
+  const records = useMemo(
+    () => filterRecordsByYear(allRecords, yearFilter),
+    [allRecords, yearFilter]
+  );
+  const yearScopedModuleRecords = useMemo(
+    () => filterRecordsByYear(moduleAllRecords, yearFilter),
+    [moduleAllRecords, yearFilter]
+  );
+  const handleExportAllData = async () => {
+    await downloadExportWorkbook({
+      title: 'Export Semua Data — Konstruksi & Renovasi (PCRA/ICRA)',
+      slug: 'konstruksi-renovasi',
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: [
+        ...buildRecordSheets(yearScopedModuleRecords),
+        ...([
+          ['PCRA — Penilaian Risiko', isPcraRiskAssessmentRecord],
+          ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
+          ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
+          ['Audit Kontraktor', isContractorAuditRecord],
+          ['Simulasi Konstruksi', isConstructionDisasterDrillRecord],
+        ] as const)
+          .filter(([, pred]) => yearScopedModuleRecords.some(pred))
+          .map(([label, pred]) => ({
+            ...buildRecordSheets(yearScopedModuleRecords.filter(pred), { perSubflowSheets: false })[0],
+            name: label,
+          })),
+      ],
+    });
+  };
+  const handleExportSubbagian = async () => {
+    const pillarMap = {
+      pcra_assessment: ['PCRA — Penilaian Risiko', isPcraRiskAssessmentRecord],
+      pcra_evaluation: ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
+      pcra_followup: ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
+      contractor_audit: ['Audit Kontraktor', isContractorAuditRecord],
+      construction_drill: ['Simulasi Konstruksi', isConstructionDisasterDrillRecord],
+    } as const;
+    const [label, pred] = pillarMap[activePillar];
+    await downloadExportWorkbook({
+      title: `Export Subbagian — ${label}`,
+      slug: `konstruksi-renovasi-${activePillar}`,
+      yearLabel: yearFilterLabel(yearFilter),
+      preparedBy: user.name,
+      sheets: buildRecordSheets(yearScopedModuleRecords.filter(pred)),
+    });
+  };
+
   const isDark = theme === 'dark';
   const [activePillar, setActivePillar] = useState<ConstructionPillar>('pcra_assessment');
 
@@ -178,6 +249,9 @@ export function ConstructionRenovationWorkspace({
           </h1>
         </div>
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          <YearSelect id="konstruksi-renovasi-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+          <ExportAllButton onExport={handleExportAllData} />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
           <button
             type="button"
             onClick={handleQuickExport}
