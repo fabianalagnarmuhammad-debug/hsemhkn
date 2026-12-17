@@ -64,6 +64,7 @@ import type { ThemeMode } from '../utils/theme';
 import {
   buildRecapSheet,
   downloadExportWorkbook,
+  type ExportFormat,
   type ExportSheetData,
 } from '../utils/exportAllData';
 import { buildYearOptions } from '../utils/yearOptions';
@@ -289,14 +290,14 @@ export const HospitalSafetyIndexSection = forwardRef<
     ];
   };
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: `Export Semua Data - Hospital Safety Index (HSI) ${activeYear}`,
       slug: 'hsi',
       yearLabel: String(activeYear),
       preparedBy: user.name,
       sheets: buildHsiExportSheets(),
-    });
+    }, format);
   };
 
   const overallGradeStyle = getHsiCategoryStyle(summary.overallCategory);

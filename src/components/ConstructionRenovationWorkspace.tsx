@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
 } from '../utils/exportAllData';
 import {
   buildYearOptions,
@@ -98,7 +99,7 @@ export function ConstructionRenovationWorkspace({
     () => filterRecordsByYear(moduleAllRecords, yearFilter),
     [moduleAllRecords, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data — Konstruksi & Renovasi (PCRA/ICRA)',
       slug: 'konstruksi-renovasi',
@@ -119,9 +120,9 @@ export function ConstructionRenovationWorkspace({
             name: label,
           })),
       ],
-    });
+    }, format);
   };
-  const handleExportSubbagian = async () => {
+  const handleExportSubbagian = async (format: ExportFormat) => {
     const pillarMap = {
       pcra_assessment: ['PCRA — Penilaian Risiko', isPcraRiskAssessmentRecord],
       pcra_evaluation: ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
@@ -136,7 +137,7 @@ export function ConstructionRenovationWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(yearScopedModuleRecords.filter(pred)),
-    });
+    }, format);
   };
 
   const isDark = theme === 'dark';
@@ -251,7 +252,7 @@ export function ConstructionRenovationWorkspace({
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <YearSelect id="konstruksi-renovasi-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
           <ExportAllButton onExport={handleExportAllData} />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
           <button
             type="button"
             onClick={handleQuickExport}

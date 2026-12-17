@@ -3,6 +3,7 @@ import {
   buildCountRecapSheet,
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
 } from '../utils/exportAllData';
 import {
@@ -271,7 +272,7 @@ export function AnalyticsDashboard({
   );
   const activeYearNum = yearFilter === 'SEMUA' ? currentYear() : Number(yearFilter);
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     const stats = computeWorkAccident2026Stats(
       incidents,
       readWorkAccidentWorkers(activeYearNum),
@@ -309,7 +310,7 @@ export function AnalyticsDashboard({
           ['Total entri sampah domestik', domesticWaste.length],
         ]),
       ],
-    });
+    }, format);
   };
 
   const [now, setNow] = useState(() => new Date());

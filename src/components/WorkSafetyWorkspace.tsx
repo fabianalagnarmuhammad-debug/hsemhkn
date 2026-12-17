@@ -3,6 +3,7 @@ import {
   buildCountRecapSheet,
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
   type ExportSheetData,
 } from '../utils/exportAllData';
@@ -146,7 +147,7 @@ export function WorkSafetyWorkspace({
     () => filterByYear(allKotakP3kUnits, yearFilter, (u) => u.year),
     [allKotakP3kUnits, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     const correctionsMap = readMonthlyCorrectionsMap();
     await downloadExportWorkbook({
       title: 'Export Semua Data — Keselamatan Kerja',
@@ -184,9 +185,9 @@ export function WorkSafetyWorkspace({
           { label: 'Tenant per Kategori', keyFn: (t) => t.category },
         ], [['Total kotak P3K', kotakP3kUnits.length]]),
       ],
-    });
+    }, format);
   };
-  const handleExportSubbagian = async () => {
+  const handleExportSubbagian = async (format: ExportFormat) => {
     const pillarMap = {
       work_permit: ['Izin Kerja (Work Permit)', isWorkPermitRecord],
       ronde_fasilitas: ['Ronde Fasilitas', isRondeFasilitasRecord],
@@ -211,7 +212,7 @@ export function WorkSafetyWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets,
-    });
+    }, format);
   };
 
   const [activePillar, setActivePillar] = useState<WorkSafetyPillar>('work_permit');
@@ -354,7 +355,7 @@ export function WorkSafetyWorkspace({
             <>
               <YearSelect id="keselamatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
               <ExportAllButton onExport={handleExportAllData} />
-              <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel (.xlsx)" />
+              <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
               <button
                 type="button"
                 onClick={handleExportCurrent}

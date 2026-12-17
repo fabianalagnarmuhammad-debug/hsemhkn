@@ -63,6 +63,7 @@ import type { ThemeMode } from '../utils/theme';
 import {
   buildRecapSheet,
   downloadExportWorkbook,
+  type ExportFormat,
   type ExportSheetData,
 } from '../utils/exportAllData';
 import { buildYearOptions } from '../utils/yearOptions';
@@ -294,14 +295,14 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       ];
     };
 
-    const handleExportAllData = async () => {
+    const handleExportAllData = async (format: ExportFormat) => {
       await downloadExportWorkbook({
         title: `Export Semua Data - Hazard Vulnerability Assessment (HVA) ${activeYear}`,
         slug: 'hva',
         yearLabel: String(activeYear),
         preparedBy: user.name,
         sheets: buildHvaExportSheets(),
-      });
+      }, format);
     };
 
     const activeFmsMeta = HVA_FMS_META[selectedFmsId];

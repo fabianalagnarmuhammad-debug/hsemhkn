@@ -3,6 +3,7 @@ import {
   buildCountRecapSheet,
   buildRecordSheets,
   downloadExportWorkbook,
+  type ExportFormat,
   objectsToSheet,
 } from '../utils/exportAllData';
 import {
@@ -114,7 +115,7 @@ export function LimbahB3Workspace({
     () => filterByYear(allB3WasteEntries, yearFilter, (e) => extractYear(e.tanggalMasuk)),
     [allB3WasteEntries, yearFilter]
   );
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: 'Export Semua Data — Pengelolaan Limbah B3',
       slug: 'limbah-b3',
@@ -138,7 +139,7 @@ export function LimbahB3Workspace({
         ]),
         ...buildRecordSheets(yearScopedModuleRecords, { dataSheetName: 'Data Monitoring & Checklist' }),
       ],
-    });
+    }, format);
   };
 
   const isDark = theme === 'dark';

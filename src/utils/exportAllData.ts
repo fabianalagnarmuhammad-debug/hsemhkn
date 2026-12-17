@@ -1,17 +1,27 @@
 /**
- * "Export Semua Data" — membangun workbook Excel (.xlsx) multi-sheet dari
- * dataset sebuah bagian/subbagian hsemhkn, lalu mengunduhnya.
+ * "Export Semua Data" — membangun dokumen ekspor (Excel .xlsx, PDF .pdf,
+ * atau Word .docx) dari dataset sebuah bagian/subbagian hsemhkn, lalu
+ * mengunduhnya. Satu dataset (daftar sheet) dipakai untuk ketiga format.
  *
- * Pola mengikuti exportHelpers.ts (PR #3): exceljs dimuat dengan dynamic
- * import agar muat awal aplikasi tetap ringan. Jangan ubah menjadi import
- * statis.
+ * Pola mengikuti exportHelpers.ts (PR #3): library format (exceljs, jspdf,
+ * docx) dimuat dengan dynamic import agar muat awal aplikasi tetap ringan.
+ * Jangan ubah menjadi import statis.
  *
- * Nama berkas: hsemhkn-<slug-bagian>-<tahun|semua>-<YYYY-MM-DD>.xlsx
+ * Nama berkas: hsemhkn-<slug-bagian>-<tahun|semua>-<YYYY-MM-DD>.<ext>
  */
 import type { HseRecord } from '../types/hse';
 import { extractYear, recordYear } from './yearOptions';
 
 export type ExportCellValue = string | number | null | undefined;
+
+/** Format berkas Export Semua Data. */
+export type ExportFormat = 'xlsx' | 'pdf' | 'docx';
+
+export const EXPORT_FORMAT_LABELS: Record<ExportFormat, string> = {
+  xlsx: 'Excel',
+  pdf: 'PDF',
+  docx: 'Word',
+};
 
 export interface ExportSheetData {
   /** Nama sheet (maks 31 karakter, disanitasi otomatis). */
@@ -61,9 +71,60 @@ export function slugify(text: string): string {
   );
 }
 
-export function buildExportFileName(slug: string, yearLabel: string): string {
+export function buildExportFileName(
+  slug: string,
+  yearLabel: string,
+  format: ExportFormat = 'xlsx'
+): string {
   const date = new Date().toISOString().slice(0, 10);
-  return `hsemhkn-${slugify(slug)}-${slugify(yearLabel)}-${date}.xlsx`;
+  return `hsemhkn-${slugify(slug)}-${slugify(yearLabel)}-${date}.${format}`;
+}
+
+/** Teks sel untuk dokumen PDF/Word (angka diformat id-ID). */
+export function cellToText(value: ExportCellValue): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number') {
+    return Number.isFinite(value)
+      ? value.toLocaleString('id-ID', { maximumFractionDigits: 2 })
+      : '';
+  }
+  return value;
+}
+
+export interface ExportDocumentMeta {
+  generatedAt: string;
+  yearDisplay: string;
+  brandLine: string;
+  defaultNote: string;
+}
+
+/** Metadata kop dokumen yang sama untuk ketiga format. */
+export function exportDocumentMeta(options: ExportWorkbookOptions): ExportDocumentMeta {
+  return {
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    yearDisplay:
+      options.yearLabel === 'semua' ? 'Semua Tahun' : `Tahun ${options.yearLabel}`,
+    brandLine: 'MAYAPADA HOSPITAL KUNINGAN (MHKN) — Unit Health Safety Environment (HSE)',
+    defaultNote:
+      'Data diekspor apa adanya dari Portal HSE MHKN. Lampiran foto/tanda tangan digital tidak disertakan sebagai berkas di dalam dokumen ekspor (hanya nama dan ukuran berkas bila tercatat).',
+  };
+}
+
+/**
+ * Urutan sheet untuk dokumen PDF/Word: Rekapitulasi lebih dulu, lalu sheet
+ * data dan per subbagian (Excel mempertahankan urutan aslinya).
+ */
+export function documentSheets(options: ExportWorkbookOptions): ExportSheetData[] {
+  const sheets =
+    options.sheets.length > 0
+      ? options.sheets
+      : [{ name: 'Data', headers: ['Keterangan'], rows: [] }];
+  const recap = sheets.filter((s) => /^rekapitulasi/i.test(s.name.trim()));
+  const rest = sheets.filter((s) => !/^rekapitulasi/i.test(s.name.trim()));
+  return [...recap, ...rest];
 }
 
 function sanitizeSheetName(name: string, used: Set<string>): string {
@@ -92,7 +153,7 @@ function sanitizeCell(value: ExportCellValue): string | number {
   return text;
 }
 
-function triggerDownload(blob: Blob, filename: string): void {
+export function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -104,25 +165,41 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 /**
+ * Unduh Export Semua Data dalam format terpilih. Excel ditulis di berkas
+ * ini; PDF dan Word ditulis modul terpisah yang dimuat dinamis agar chunk
+ * vendor-pdf/vendor-docx hanya termuat saat format itu dipilih.
+ */
+export async function downloadExportWorkbook(
+  options: ExportWorkbookOptions,
+  format: ExportFormat = 'xlsx'
+): Promise<void> {
+  if (format === 'pdf') {
+    const { downloadExportPdf } = await import('./exportAllPdf');
+    await downloadExportPdf(options);
+    return;
+  }
+  if (format === 'docx') {
+    const { downloadExportWord } = await import('./exportAllWord');
+    await downloadExportWord(options);
+    return;
+  }
+  await downloadExportExcel(options);
+}
+
+/**
  * Unduh workbook Excel dari daftar sheet. Setiap sheet berisi kop singkat
  * (nama RS, judul, tanggal ekspor, tahun), baris header berfilter, dan
  * baris data. Sheet kosong tetap dibuat dengan keterangan "tidak ada data".
  */
-export async function downloadExportWorkbook(
-  options: ExportWorkbookOptions
-): Promise<void> {
+async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void> {
   const { default: ExcelJS } = await import('exceljs');
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Portal HSE Mayapada Hospital Kuningan (MHKN)';
   workbook.created = new Date();
 
-  const generatedAt = new Date().toLocaleString('id-ID', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-  });
-  const yearDisplay =
-    options.yearLabel === 'semua' ? 'Semua Tahun' : `Tahun ${options.yearLabel}`;
+  const { generatedAt, yearDisplay, brandLine, defaultNote } =
+    exportDocumentMeta(options);
 
   const usedNames = new Set<string>();
   const sheets =
@@ -161,7 +238,7 @@ export async function downloadExportWorkbook(
     // Kop singkat
     sheet.mergeCells(1, 1, 1, colCount);
     const brand = sheet.getCell(1, 1);
-    brand.value = 'MAYAPADA HOSPITAL KUNINGAN (MHKN) — Unit Health Safety Environment (HSE)';
+    brand.value = brandLine;
     brand.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0054A6' } };
     brand.alignment = { vertical: 'middle', horizontal: 'left' };
     sheet.getRow(1).height = 16;
@@ -184,10 +261,7 @@ export async function downloadExportWorkbook(
 
     sheet.mergeCells(4, 1, 4, colCount);
     const noteCell = sheet.getCell(4, 1);
-    noteCell.value = sanitizeCell(
-      sheetData.note ??
-        'Data diekspor apa adanya dari Portal HSE MHKN. Lampiran foto/tanda tangan digital tidak disertakan sebagai berkas di dalam Excel.'
-    );
+    noteCell.value = sanitizeCell(sheetData.note ?? defaultNote);
     noteCell.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: 'FF64748B' } };
     noteCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
     sheet.getRow(4).height = 14;

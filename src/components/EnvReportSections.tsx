@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
-import { buildRecordSheets, downloadExportWorkbook } from '../utils/exportAllData';
+import { buildRecordSheets, downloadExportWorkbook, type ExportFormat } from '../utils/exportAllData';
 import {
   AlertTriangle,
   Bell,
@@ -229,14 +229,14 @@ export const EnvReportPlatformSection = forwardRef<
     filterReminder,
   ]);
 
-  const handleExportAllData = async () => {
+  const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       title: `Export Semua Data — Laporan Lingkungan ${platform}`,
       slug: `laporan-lingkungan-${platform.toLowerCase()}`,
       yearLabel: filterYear === 'ALL' ? 'semua' : filterYear,
       preparedBy: user.name,
       sheets: buildRecordSheets(filteredRecords),
-    });
+    }, format);
   };
 
   const resetCreateForm = () => {
