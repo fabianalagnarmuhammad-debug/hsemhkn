@@ -272,7 +272,11 @@ export function AnalyticsDashboard({
   const activeYearNum = yearFilter === 'SEMUA' ? currentYear() : Number(yearFilter);
 
   const handleExportAllData = async () => {
-    const stats = computeWorkAccident2026Stats(incidents, undefined, activeYearNum);
+    const stats = computeWorkAccident2026Stats(
+      incidents,
+      readWorkAccidentWorkers(activeYearNum),
+      activeYearNum
+    );
     await downloadExportWorkbook({
       title: 'Export Semua Data - Dashboard HSE',
       slug: 'dashboard-hse',

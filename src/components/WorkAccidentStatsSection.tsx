@@ -13,6 +13,7 @@ import {
   Printer,
   ShieldAlert,
   Table2,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -180,7 +181,10 @@ export function WorkAccidentStatsSection({
     ).map(String)
   );
   const [workersSaveError, setWorkersSaveError] = useState<string | null>(null);
+  const [workersSavedNotice, setWorkersSavedNotice] = useState<string | null>(null);
   const [savingMonthIdx, setSavingMonthIdx] = useState<number | null>(null);
+  const [uniformWorkersDraft, setUniformWorkersDraft] = useState('');
+  const [savingAllWorkers, setSavingAllWorkers] = useState(false);
   const lastExternalWorkersRef = useRef<string>('');
 
   useEffect(() => {
@@ -193,6 +197,8 @@ export function WorkAccidentStatsSection({
       setWorkersByMonth(external);
       setWorkerDrafts(external.map(String));
       setWorkersSaveError(null);
+      setWorkersSavedNotice(null);
+      setUniformWorkersDraft('');
     }
   }, [effectiveYear, workersByMonthProp]);
 
@@ -202,7 +208,9 @@ export function WorkAccidentStatsSection({
       next[monthIndex] = rawValue;
       return next;
     });
-    // Hitung ulang langsung selama angka yang diketik valid.
+    // Hitung ulang langsung selama angka yang diketik valid. Isian kosong
+    // atau tidak valid tidak mengubah perhitungan (tetap memakai nilai
+    // valid terakhir), sehingga tidak terjadi pembagian nol/NaN.
     const parsed = Number(rawValue.trim());
     if (isValidWorkersCount(parsed)) {
       setWorkersByMonth((prev) => {
@@ -212,21 +220,50 @@ export function WorkAccidentStatsSection({
         return next;
       });
       setWorkersSaveError(null);
+      setWorkersSavedNotice(null);
     }
   };
 
+  const revertWorkerMonthDraft = (monthIndex: number) => {
+    const stored = normalizeWorkersByMonth(
+      readWorkAccidentWorkers(effectiveYear)
+    );
+    setWorkersByMonth((prev) => {
+      const next = [...prev];
+      next[monthIndex] = stored[monthIndex];
+      return next;
+    });
+    setWorkerDrafts((prev) => {
+      const next = [...prev];
+      next[monthIndex] = String(stored[monthIndex]);
+      return next;
+    });
+  };
+
   const commitWorkerMonth = async (monthIndex: number) => {
+    if (savingAllWorkers) return;
     const parsed = Number((workerDrafts[monthIndex] ?? '').trim());
     if (!isValidWorkersCount(parsed)) {
-      setWorkersSaveError('Jumlah pekerja harus bilangan bulat minimal 1.');
-      const reverted = normalizeWorkersByMonth(
-        readWorkAccidentWorkers(effectiveYear)
+      setWorkersSaveError(
+        'Jumlah pekerja harus bilangan bulat minimal 1. Isian dikembalikan ke nilai sebelumnya.'
       );
-      setWorkersByMonth(reverted);
-      setWorkerDrafts(reverted.map(String));
+      setWorkersSavedNotice(null);
+      revertWorkerMonthDraft(monthIndex);
+      return;
+    }
+    const storedMonth = normalizeWorkersByMonth(
+      readWorkAccidentWorkers(effectiveYear)
+    )[monthIndex];
+    if (parsed === storedMonth) {
+      setWorkerDrafts((prev) => {
+        const next = [...prev];
+        next[monthIndex] = String(parsed);
+        return next;
+      });
       return;
     }
     setWorkersSaveError(null);
+    setWorkersSavedNotice(null);
     setSavingMonthIdx(monthIndex);
     try {
       const res = await apiFetch('/api/work-accident/workers/month', {
@@ -245,10 +282,53 @@ export function WorkAccidentStatsSection({
       if (!res.ok) {
         throw new Error(data.error || 'Gagal menyimpan jumlah pekerja.');
       }
-      const saved = normalizeWorkersByMonth(data.workersByMonth ?? workersByMonth);
+      const nextWorkers = [...workersByMonth];
+      nextWorkers[monthIndex] = parsed;
+      const saved = normalizeWorkersByMonth(data.workersByMonth ?? nextWorkers);
       setWorkersByMonth(saved);
       setWorkerDrafts(saved.map(String));
       onWorkersChange?.(effectiveYear, saved);
+      setWorkersSavedNotice('Jumlah pekerja tersimpan dan tabel sudah diperbarui.');
+    } catch (err) {
+      setWorkersSaveError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menyimpan jumlah pekerja. Coba lagi.'
+      );
+      revertWorkerMonthDraft(monthIndex);
+    } finally {
+      setSavingMonthIdx(null);
+    }
+  };
+
+  const saveWorkersYear = async (nextWorkersInput: number[]) => {
+    const nextWorkers = normalizeWorkersByMonth(nextWorkersInput);
+    setWorkersSaveError(null);
+    setWorkersSavedNotice(null);
+    setSavingAllWorkers(true);
+    setWorkersByMonth(nextWorkers);
+    setWorkerDrafts(nextWorkers.map(String));
+    try {
+      const res = await apiFetch('/api/work-accident/workers', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          year: effectiveYear,
+          workersByMonth: nextWorkers,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        workersByMonth?: number[];
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal menyimpan jumlah pekerja.');
+      }
+      const saved = normalizeWorkersByMonth(data.workersByMonth ?? nextWorkers);
+      setWorkersByMonth(saved);
+      setWorkerDrafts(saved.map(String));
+      onWorkersChange?.(effectiveYear, saved);
+      setWorkersSavedNotice('Jumlah pekerja tersimpan dan tabel sudah diperbarui.');
     } catch (err) {
       setWorkersSaveError(
         err instanceof Error
@@ -261,8 +341,20 @@ export function WorkAccidentStatsSection({
       setWorkersByMonth(reverted);
       setWorkerDrafts(reverted.map(String));
     } finally {
-      setSavingMonthIdx(null);
+      setSavingAllWorkers(false);
     }
+  };
+
+  const applyUniformWorkers = () => {
+    const parsed = Number(uniformWorkersDraft.trim());
+    if (!isValidWorkersCount(parsed)) {
+      setWorkersSaveError(
+        'Jumlah pekerja untuk semua bulan harus bilangan bulat minimal 1.'
+      );
+      setWorkersSavedNotice(null);
+      return;
+    }
+    void saveWorkersYear(Array.from({ length: 12 }, () => parsed));
   };
 
   const stats = useMemo(
@@ -405,7 +497,7 @@ export function WorkAccidentStatsSection({
               <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                 {stats.totalWorkers} pekerja
               </span>{' '}
-              MHKN · Jumlah pekerja dapat diatur per bulan pada tabel statistik bulanan. Terhubung langsung dengan pelaporan insiden, investigasi PDCA, dan cek darah tertusuk jarum.
+              MHKN · Jumlah pekerja dapat diatur pada panel Atur Jumlah Pekerja di atas tabel statistik bulanan. Terhubung langsung dengan pelaporan insiden, investigasi PDCA, dan cek darah tertusuk jarum.
             </p>
           </div>
 
@@ -1247,6 +1339,125 @@ export function WorkAccidentStatsSection({
         {/* Official 12-Month P2K3 Table & Lost Time Rules */}
         {showTableMatrix && (
           <div className="space-y-5 pt-1">
+            {/* Panel Atur Jumlah Pekerja — tepat di atas tabel statistik bulanan */}
+            <div className="rounded-xl border border-[#0054A6]/30 dark:border-sky-500/30 bg-[#EFF6FC]/70 dark:bg-sky-950/25 p-4 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white inline-flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+                    Atur Jumlah Pekerja {stats.year}
+                  </h4>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+                    Ubah jumlah pekerja tiap bulan di bawah ini. Tabel, persentase, grafik, dan rata-rata tahunan langsung menyesuaikan dan tersimpan otomatis setelah selesai mengisi (tekan Enter atau pindah kolom).
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-[#0054A6]/20 dark:border-sky-500/25 px-3 py-2 text-right shrink-0">
+                  <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    Rata-rata tahunan
+                  </p>
+                  <p className="font-mono text-base font-bold text-[#0054A6] dark:text-sky-300 tabular-nums">
+                    {stats.totalWorkers} pekerja
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="block">
+                  <span className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Samakan semua bulan
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    step={1}
+                    value={uniformWorkersDraft}
+                    disabled={savingAllWorkers}
+                    onChange={(e) => setUniformWorkersDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyUniformWorkers();
+                      }
+                    }}
+                    placeholder={String(stats.totalWorkers)}
+                    aria-label={`Jumlah pekerja untuk semua bulan tahun ${stats.year}`}
+                    className="w-28 h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40 disabled:opacity-60"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={applyUniformWorkers}
+                  disabled={savingAllWorkers}
+                  className="min-h-[36px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#00448A] text-white text-xs font-semibold inline-flex items-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {savingAllWorkers ? 'Menyimpan…' : 'Terapkan'}
+                </button>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 pb-1.5">
+                  Satu angka untuk Januari–Desember {stats.year}.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+                {stats.monthlyRows.map((row) => (
+                  <label
+                    key={row.monthUpper}
+                    className="block rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 px-2 py-2"
+                  >
+                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      {row.monthShort} {stats.year}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      step={1}
+                      value={workerDrafts[row.monthIndex] ?? String(row.workers)}
+                      disabled={savingAllWorkers || savingMonthIdx === row.monthIndex}
+                      onChange={(e) =>
+                        handleWorkerDraftChange(row.monthIndex, e.target.value)
+                      }
+                      onBlur={() => void commitWorkerMonth(row.monthIndex)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          (e.currentTarget as HTMLInputElement).blur();
+                        }
+                      }}
+                      aria-label={`Atur jumlah pekerja bulan ${row.monthUpper} ${stats.year}`}
+                      className="w-full h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40 disabled:opacity-60"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              {(savingAllWorkers || savingMonthIdx !== null) && (
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Menyimpan jumlah pekerja…
+                </p>
+              )}
+              {workersSavedNotice && !workersSaveError && (
+                <p
+                  role="status"
+                  className="text-[11px] font-semibold text-[#008742] dark:text-emerald-400 inline-flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {workersSavedNotice}
+                </p>
+              )}
+              {workersSaveError && (
+                <p
+                  role="alert"
+                  className="text-[11px] font-semibold text-red-600 dark:text-red-400"
+                >
+                  {workersSaveError}
+                </p>
+              )}
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Isi bilangan bulat minimal 1. Isian kosong atau tidak valid dikembalikan ke nilai sebelumnya dan tidak mengubah perhitungan.
+              </p>
+            </div>
+
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
               <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
                 <div>
@@ -1254,16 +1465,8 @@ export function WorkAccidentStatsSection({
                     Statistik Bulanan Kecelakaan Kerja {stats.year} (Basis Tahunan Rata-rata {stats.totalWorkers} Pekerja)
                   </h4>
                   <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Persentase bulanan = jumlah korban : jumlah pekerja bulan tersebut · Persentase tahunan memakai rata-rata pekerja 12 bulan ({stats.totalWorkers})
-                    {mode === 'full'
-                      ? ' · Jumlah pekerja dapat diubah per bulan pada kolom Jumlah Pekerja, lalu tekan Enter atau pindah kolom untuk menyimpan'
-                      : ''}
+                    Persentase bulanan = jumlah korban : jumlah pekerja bulan tersebut · Persentase tahunan memakai rata-rata pekerja 12 bulan ({stats.totalWorkers}) · Jumlah pekerja dapat diubah pada panel Atur Jumlah Pekerja di atas tabel atau langsung pada kolom Jumlah Pekerja
                   </span>
-                  {workersSaveError && (
-                    <span role="alert" className="block text-[11px] font-semibold text-red-600 dark:text-red-400 mt-1">
-                      {workersSaveError}
-                    </span>
-                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {availableYears && availableYears.length > 0 && onChangeYearFilter && (
@@ -1366,32 +1569,26 @@ export function WorkAccidentStatsSection({
                           {row.monthUpper}
                         </td>
                         <td className="px-2.5 py-1.5 text-center">
-                          {mode === 'full' ? (
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={1}
-                              step={1}
-                              value={workerDrafts[row.monthIndex] ?? String(row.workers)}
-                              disabled={savingMonthIdx === row.monthIndex}
-                              onChange={(e) =>
-                                handleWorkerDraftChange(row.monthIndex, e.target.value)
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            step={1}
+                            value={workerDrafts[row.monthIndex] ?? String(row.workers)}
+                            disabled={savingAllWorkers || savingMonthIdx === row.monthIndex}
+                            onChange={(e) =>
+                              handleWorkerDraftChange(row.monthIndex, e.target.value)
+                            }
+                            onBlur={() => void commitWorkerMonth(row.monthIndex)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                (e.currentTarget as HTMLInputElement).blur();
                               }
-                              onBlur={() => void commitWorkerMonth(row.monthIndex)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  (e.currentTarget as HTMLInputElement).blur();
-                                }
-                              }}
-                              aria-label={`Jumlah pekerja bulan ${row.monthUpper} ${stats.year}`}
-                              className="w-20 h-8 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40 disabled:opacity-60"
-                            />
-                          ) : (
-                            <span className="font-semibold text-slate-800 dark:text-slate-100">
-                              {row.workers}
-                            </span>
-                          )}
+                            }}
+                            aria-label={`Jumlah pekerja bulan ${row.monthUpper} ${stats.year}`}
+                            className="w-20 h-8 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40 disabled:opacity-60"
+                          />
                         </td>
                         <td className="px-3 py-2 text-center text-[#008742] dark:text-emerald-400 font-semibold">
                           0%
