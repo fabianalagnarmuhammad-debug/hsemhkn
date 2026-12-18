@@ -486,7 +486,8 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 7,
     title: 'Laporan Komite K3 (P2K3)',
     shortTitle: 'Laporan Komite K3',
-    description: 'Pengarsipan laporan Komite K3 (P2K3) yang telah selesai disusun per semester.',
+    description:
+      'Alur: HSE membuat laporan Komite K3 (P2K3) per semester, menginputnya ke Disnaker, mengunggahnya pada web app ini, lalu HC melihat dan memverifikasi laporan tersebut.',
     flowchartChain: ['K3', 'Laporan Komite K3'],
     defaultVerifierUnit: 'Human Capital',
     isP2K3Reminder: false,

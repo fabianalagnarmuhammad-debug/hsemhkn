@@ -887,16 +887,55 @@ export interface RecordSheetsOptions {
  * subbagian, dan Rekapitulasi (total, per status, per subbagian, per bulan,
  * per tahun, % kepatuhan).
  */
+/** Penanggung jawab tahap alur Laporan Komite K3 berdasarkan status. */
+function komiteK3ResponsibleLabel(status: string): string {
+  switch (status) {
+    case 'Menunggu Verifikasi':
+      return 'HC — menunggu verifikasi';
+    case 'Sesuai':
+    case 'Selesai':
+      return 'HC — terverifikasi';
+    case 'Perlu Tindak Lanjut':
+      return 'HSE — tindak lanjut';
+    default:
+      return 'HSE — penyusunan & input Disnaker';
+  }
+}
+
 export function buildRecordSheets(
   records: HseRecord[],
   options: RecordSheetsOptions = {}
 ): ExportSheetData[] {
   const labelOf = (sub: string) => options.subflowLabels?.[sub] ?? sub;
+  // Laporan Komite K3: tanpa Tingkat Risiko, Pengukuran/Nilai, Unit
+  // Verifikator, dan Checklist; kolom Status mencantumkan penanggung jawab.
+  const isKomiteK3 =
+    records.length > 0 && records.every((r) => r.moduleId === 'k3_laporan_p2k3');
+  const komiteDropHeaders = new Set([
+    'Tingkat Risiko',
+    'Nilai / Pengukuran',
+    'Target',
+    'Nilai Kedua',
+    'Unit Verifikator',
+    'Checklist',
+  ]);
+  const headers = isKomiteK3
+    ? RECORD_HEADERS.filter((h) => !komiteDropHeaders.has(h))
+    : RECORD_HEADERS;
+  const rows = records.map((rec) => {
+    const row = recordRow(rec);
+    if (!isKomiteK3) return row;
+    const statusIdx = RECORD_HEADERS.indexOf('Status');
+    row[statusIdx] = `${rec.status} — PJ: ${komiteK3ResponsibleLabel(rec.status)}`;
+    return RECORD_HEADERS.map((h, i) => ({ h, v: row[i] }))
+      .filter(({ h }) => !komiteDropHeaders.has(h))
+      .map(({ v }) => v);
+  });
   const sheets: ExportSheetData[] = [
     {
       name: options.dataSheetName ?? 'Data',
-      headers: RECORD_HEADERS,
-      rows: records.map(recordRow),
+      headers,
+      rows,
     },
   ];
 
@@ -908,8 +947,8 @@ export function buildRecordSheets(
       const subRecords = records.filter((r) => r.subCategory === sub);
       sheets.push({
         name: labelOf(sub),
-        headers: RECORD_HEADERS,
-        rows: subRecords.map(recordRow),
+        headers,
+        rows: subRecords.map((rec) => rows[records.indexOf(rec)]),
         note: `Subbagian: ${labelOf(sub)} (${subRecords.length} data).`,
       });
     }

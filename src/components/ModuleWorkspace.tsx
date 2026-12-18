@@ -8,8 +8,10 @@ import {
   Plus,
   Printer,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   Area,
   AreaChart,
@@ -57,7 +59,33 @@ interface ModuleWorkspaceProps {
   onClearInitialInspect?: () => void;
   onAddRecord: (moduleId: ModuleId, defaultSubCategory?: string) => void;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
+}
+
+/** Alur Laporan Komite K3: HSE menyusun → input Disnaker → unggah → HC verifikasi. */
+const KOMITE_K3_FLOW_STEPS = [
+  { title: 'HSE Membuat Laporan', detail: 'Unit HSE menyusun laporan Komite K3 per semester' },
+  { title: 'Input ke Disnaker', detail: 'Laporan diinput/disampaikan ke Disnaker' },
+  { title: 'Unggah ke Web App', detail: 'Berkas laporan selesai diunggah pada portal ini' },
+  { title: 'HC Melihat & Memverifikasi', detail: 'Human Capital memeriksa dan memverifikasi laporan' },
+] as const;
+
+/** Penanggung jawab tahap alur Komite K3 berdasarkan status laporan. */
+function komiteK3Responsible(status: RecordStatus): string {
+  switch (status) {
+    case 'Menunggu Verifikasi':
+      return 'HC — menunggu verifikasi';
+    case 'Sesuai':
+    case 'Selesai':
+      return 'HC — terverifikasi';
+    case 'Perlu Tindak Lanjut':
+      return 'HSE — tindak lanjut';
+    case 'Terlambat':
+      return 'HSE — penyusunan & input Disnaker';
+    default:
+      return 'HSE — penyusunan & input Disnaker';
+  }
 }
 
 const STATUS_FILTERS: ('SEMUA' | RecordStatus)[] = [
@@ -97,9 +125,11 @@ export function ModuleWorkspace({
   onClearInitialInspect,
   onAddRecord,
   onVerifyRecord,
+  onDeleteRecord,
   onOpenPrintReport,
 }: ModuleWorkspaceProps) {
   const mod = MODULE_MAP[moduleId];
+  const isKomiteK3 = moduleId === 'k3_laporan_p2k3';
   const isDark = theme === 'dark';
   const chartGridColor = isDark ? '#1E293B' : '#E2E8F0';
   const chartTickColor = isDark ? '#94A3B8' : '#475569';
@@ -111,6 +141,24 @@ export function ModuleWorkspace({
   const [inspectedRecord, setInspectedRecord] = useState<HseRecord | null>(null);
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectedRecord?.id === deleteTarget.id) setInspectedRecord(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
 
   useEffect(() => {
@@ -307,12 +355,44 @@ export function ModuleWorkspace({
               {pendingCount}
             </p>
           </div>
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Unit Verifikator Utama</p>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-1">{mod.defaultVerifierUnit}</p>
-          </div>
+          {!isKomiteK3 && (
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Unit Verifikator Utama</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-1">{mod.defaultVerifierUnit}</p>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Alur Laporan Komite K3 */}
+      {isKomiteK3 && (
+        <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-1">
+            Alur Laporan Komite K3
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            HSE membuat laporan, menginputnya ke Disnaker, mengunggahnya pada web app ini, lalu HC melihat dan
+            memverifikasi laporan tersebut. Status pada tabel menunjukkan tahap dan penanggung jawabnya.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {KOMITE_K3_FLOW_STEPS.map((step, idx) => (
+              <div
+                key={step.title}
+                className="relative rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5"
+              >
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#0054A6] text-white text-[11px] font-bold">
+                  {idx + 1}
+                </span>
+                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 mt-2">{step.title}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{step.detail}</p>
+                {idx < KOMITE_K3_FLOW_STEPS.length - 1 && (
+                  <ChevronRight className="hidden lg:block w-4 h-4 text-slate-300 dark:text-slate-600 absolute top-1/2 -right-2.5 -translate-y-1/2" />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Specialized Module Analytics Widgets (Matching Flowchart Special Nodes) */}
 
@@ -525,7 +605,7 @@ export function ModuleWorkspace({
                   <th className="py-2.5 pr-4">Kode &amp; Tanggal</th>
                   <th className="py-2.5 px-3">Judul Laporan &amp; Sub-Alur</th>
                   <th className="py-2.5 px-3">Lokasi / Unit</th>
-                  <th className="py-2.5 px-3 text-right">Pengukuran / Nilai</th>
+                  {!isKomiteK3 && <th className="py-2.5 px-3 text-right">Pengukuran / Nilai</th>}
                   <th className="py-2.5 px-3">Status</th>
                   <th className="py-2.5 pl-3 text-right">Aksi</th>
                 </tr>
@@ -560,29 +640,37 @@ export function ModuleWorkspace({
                       <p className="text-xs text-slate-800 dark:text-slate-200">{rec.location}</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">PIC: {rec.pic}</p>
                     </td>
-                    <td className="py-3 px-3 align-top text-right whitespace-nowrap font-mono text-xs tabular-nums text-slate-800 dark:text-slate-200">
-                      {rec.numericValue !== undefined ? (
-                        <div>
-                          <span className="font-semibold">
-                            {rec.numericValue} {rec.numericUnit ?? ''}
-                          </span>
-                          {rec.secondaryValue !== undefined && (
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                              {rec.secondaryLabel ?? 'Realisasi'}: {rec.secondaryValue}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 dark:text-slate-600">—</span>
-                      )}
-                    </td>
+                    {!isKomiteK3 && (
+                      <td className="py-3 px-3 align-top text-right whitespace-nowrap font-mono text-xs tabular-nums text-slate-800 dark:text-slate-200">
+                        {rec.numericValue !== undefined ? (
+                          <div>
+                            <span className="font-semibold">
+                              {rec.numericValue} {rec.numericUnit ?? ''}
+                            </span>
+                            {rec.secondaryValue !== undefined && (
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                {rec.secondaryLabel ?? 'Realisasi'}: {rec.secondaryValue}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-600">—</span>
+                        )}
+                      </td>
+                    )}
                     <td className="py-3 px-3 align-top whitespace-nowrap">
                       <span className={statusPillClass(rec.status)}>
                         <span className="mhkn-status-dot" aria-hidden="true" />
                         <span>{rec.status}</span>
                       </span>
-                      {rec.riskLevel && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Risiko: {rec.riskLevel}</p>
+                      {isKomiteK3 ? (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                          PJ: {komiteK3Responsible(rec.status)}
+                        </p>
+                      ) : (
+                        rec.riskLevel && (
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Risiko: {rec.riskLevel}</p>
+                        )
                       )}
                     </td>
                     <td className="py-3 pl-3 align-top text-right whitespace-nowrap">
@@ -596,6 +684,19 @@ export function ModuleWorkspace({
                       >
                         Detail
                       </button>
+                      {onDeleteRecord && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteTarget(rec);
+                          }}
+                          className="ml-3 text-xs font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Hapus
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -667,12 +768,21 @@ export function ModuleWorkspace({
                   <dt className="text-slate-500 dark:text-slate-400">PIC Pelaksana</dt>
                   <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">{inspectedRecord.pic}</dd>
                 </div>
-                <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Unit Verifikator</dt>
-                  <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
-                    {inspectedRecord.assigneeUnit || '-'}
-                  </dd>
-                </div>
+                {isKomiteK3 ? (
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Penanggung Jawab Tahap</dt>
+                    <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
+                      {komiteK3Responsible(inspectedRecord.status)}
+                    </dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Unit Verifikator</dt>
+                    <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
+                      {inspectedRecord.assigneeUnit || '-'}
+                    </dd>
+                  </div>
+                )}
                 {inspectedRecord.documentRef && (
                   <div className="col-span-2">
                     <dt className="text-slate-500 dark:text-slate-400">Nomor Bukti Dokumen / Sertifikat</dt>
@@ -792,10 +902,41 @@ export function ModuleWorkspace({
                   </div>
                 </div>
               )}
+
+              {onDeleteRecord && (
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteTarget(inspectedRecord);
+                    }}
+                    className="min-h-[38px] px-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Hapus Data Ini
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={deleteTarget ? deleteTarget.code : undefined}
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -175,7 +175,8 @@ export function RecordFormModal({
         date,
         dueDate: isKomiteK3 ? undefined : dueDate || undefined,
         status,
-        riskLevel,
+        // Laporan Komite K3 tidak memakai tingkat risiko & checklist verifikasi lapangan.
+        riskLevel: isKomiteK3 ? undefined : riskLevel,
         pic: user.name,
         numericValue: numericValue !== '' ? Number(numericValue) : undefined,
         numericUnit: activeSubFlow?.metricUnit,
@@ -185,7 +186,7 @@ export function RecordFormModal({
         rcaSummary: rcaSummary.trim() || undefined,
         notes: notes.trim() || undefined,
         attachment: attachment ?? undefined,
-        checklist,
+        checklist: isKomiteK3 ? [] : checklist,
       });
       onClose();
     } catch (err) {
@@ -366,23 +367,37 @@ export function RecordFormModal({
               </select>
             </div>
 
-            <div>
-              <label htmlFor="rec-risk" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                Tingkat Risiko
-              </label>
-              <select
-                id="rec-risk"
-                value={riskLevel}
-                onChange={(e) => setRiskLevel(e.target.value as RiskLevel)}
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
-              >
-                <option value="Rendah">Rendah</option>
-                <option value="Sedang">Sedang</option>
-                <option value="Tinggi">Tinggi</option>
-                <option value="Kritis">Kritis</option>
-              </select>
-            </div>
+            {!isKomiteK3 && (
+              <div>
+                <label htmlFor="rec-risk" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  Tingkat Risiko
+                </label>
+                <select
+                  id="rec-risk"
+                  value={riskLevel}
+                  onChange={(e) => setRiskLevel(e.target.value as RiskLevel)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
+                >
+                  <option value="Rendah">Rendah</option>
+                  <option value="Sedang">Sedang</option>
+                  <option value="Tinggi">Tinggi</option>
+                  <option value="Kritis">Kritis</option>
+                </select>
+              </div>
+            )}
           </div>
+
+          {isKomiteK3 && (
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="font-semibold text-slate-900 dark:text-slate-100">Alur Laporan Komite K3</p>
+              <p className="mt-1">
+                HSE membuat laporan → diinput ke Disnaker → setelah selesai diunggah pada web app ini → HC melihat
+                dan memverifikasi laporan. Pilih status <span className="font-semibold">Menunggu Verifikasi</span>{' '}
+                agar laporan masuk tahap verifikasi HC, atau <span className="font-semibold">Dalam Proses</span>{' '}
+                bila masih tahap penyusunan/input Disnaker oleh HSE.
+              </p>
+            </div>
+          )}
 
           {/* File Attachment Upload */}
           <div className="p-3.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 space-y-2">
@@ -512,7 +527,7 @@ export function RecordFormModal({
             </div>
           )}
 
-          {checklist.length > 0 && (
+          {!isKomiteK3 && checklist.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Checklist Verifikasi Lapangan</p>
               {checklist.map((item) => (

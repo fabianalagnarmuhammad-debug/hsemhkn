@@ -384,7 +384,7 @@ function SidebarRail({
             <MayapadaLogo
               customLogoUrl={customLogoUrl}
               size="sm"
-              hospitalTitle="Mayapada Hospital Kuningan"
+              hospitalTitle="PT Sejahtera Inti Sentosa (Mayapada Hospital Kuningan)"
               subtitle="Health, Safety, and Environment"
             />
           </button>

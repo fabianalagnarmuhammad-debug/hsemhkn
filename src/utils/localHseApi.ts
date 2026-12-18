@@ -1433,6 +1433,29 @@ export async function handleLocalApiRequest(
     return jsonResponse({ record: newRecord, notification }, 201);
   }
 
+  const recordDeleteMatch = pathname.match(/^\/api\/records\/([^/]+)$/);
+  if (recordDeleteMatch && method === 'DELETE') {
+    const recordId = decodeURIComponent(recordDeleteMatch[1]);
+    const idx = store.records.findIndex((r) => r.id === recordId);
+    if (idx === -1) return jsonResponse({ error: 'Catatan HSE tidak ditemukan.' }, 404);
+    const removed = store.records[idx];
+    store.records = store.records.filter((r) => r.id !== recordId);
+    const notification: RealtimeNotification = {
+      id: generateId('notif'),
+      type: 'record:created',
+      title: `Data Dihapus: ${MODULE_MAP[removed.moduleId]?.shortTitle || removed.moduleId}`,
+      message: `${removed.title} (${removed.code}) dihapus oleh ${actor.name}.`,
+      severity: 'Sedang',
+      moduleId: removed.moduleId,
+      recipients: ['ADMIN'],
+      createdAt: now,
+      readBy: [actor.id],
+    };
+    store.notifications = [notification, ...store.notifications];
+    persistStore(store);
+    return jsonResponse({ ok: true, notification });
+  }
+
   const recordVerifyMatch = pathname.match(/^\/api\/records\/([^/]+)\/verify$/);
   if (recordVerifyMatch && method === 'PATCH') {
     const recordId = decodeURIComponent(recordVerifyMatch[1]);

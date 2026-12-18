@@ -980,6 +980,22 @@ export default function App() {
     }
   };
 
+  const handleDeleteRecord = async (recordId: string) => {
+    if (!token) return;
+    const res = await apiFetch(`/api/records/${encodeURIComponent(recordId)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal menghapus data.');
+    }
+    setRecords((prev) => prev.filter((r) => r.id !== recordId));
+    if (data.notification) showToast(data.notification);
+  };
+
   const handleMarkAllRead = async () => {
     if (!token || !user) return;
     setNotifications((prev) =>
@@ -2871,6 +2887,7 @@ export default function App() {
                 setRecordModalState({ open: true, moduleId, defaultSubCategory })
               }
               onVerifyRecord={handleVerifyRecord}
+              onDeleteRecord={handleDeleteRecord}
               onOpenPrintReport={setPrintReport}
             />
           )}
