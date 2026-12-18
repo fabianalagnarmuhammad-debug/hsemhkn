@@ -404,8 +404,9 @@ export async function buildExportPdfBlob(
     doc.line(MARGIN, y, w - MARGIN, y);
     y += 26;
 
-    const colGap = 18;
-    const colW = (available - colGap * 2) / 3;
+    // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
+    const colGap = 12;
+    const colW = (available - colGap * 3) / 4;
     const drawSignatory = (
       sig: (typeof meta.signatories)[number],
       x: number,
@@ -436,8 +437,8 @@ export async function buildExportPdfBlob(
     const [s0, s1, s2, s3] = meta.signatories;
     drawSignatory(s0, MARGIN, y);
     drawSignatory(s1, MARGIN + colW + colGap, y);
-    const endY = drawSignatory(s2, MARGIN + (colW + colGap) * 2, y);
-    drawSignatory(s3, MARGIN, endY + 22);
+    drawSignatory(s2, MARGIN + (colW + colGap) * 2, y);
+    drawSignatory(s3, MARGIN + (colW + colGap) * 3, y);
     void h;
     drawFooter();
   };

@@ -373,7 +373,11 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             <div
               data-pdf-block="signatories"
               className={`pt-5 grid gap-6 text-[11px] text-center ${
-                signatories.length === 2 ? 'grid-cols-2 max-w-xl mx-auto' : 'grid-cols-3'
+                signatories.length === 2
+                  ? 'grid-cols-2 max-w-xl mx-auto'
+                  : signatories.length >= 4
+                    ? 'grid-cols-4'
+                    : 'grid-cols-3'
               }`}
             >
               {signatories.map((sig, idx) => (

@@ -34,6 +34,12 @@ export interface ChartSpec {
   series: ChartSeries[];
   /** Catatan di bawah judul grafik (opsional). */
   note?: string;
+  /**
+   * Label nilai eksplisit per batang (opsional), mis. "9 (1,79%)" pada
+   * statistik kecelakaan kerja agar nilai persen tetap tampil di diagram.
+   * Bila kosong, renderer memakai total nilai batang.
+   */
+  valueLabels?: string[];
 }
 
 export interface ExportImage {
@@ -164,12 +170,30 @@ function chartFromMonthlyStats(sheet: ExportSheetData): ChartSpec | null {
     series.push({ label: 'Meninggal (M)', values: sheet.rows.map((r) => numericValue(r[mIdx]) ?? 0), color: '#7F1D1D' });
   }
   if (series.every((s) => s.values.every((v) => v === 0))) return null;
+  // Nilai persen bulanan (mis. 1,79%) adalah angka terpenting pada statistik
+  // ini, jadi label batang menampilkan total korban beserta persennya.
+  const totalPctIdx = headers.findIndex((h) => /total/i.test(h) && /%|persen/i.test(h));
+  const pctIdx = totalPctIdx >= 0 ? totalPctIdx : headers.findIndex((h) => /persen|%/i.test(h));
+  const valueLabels = labels.map((_, i) => {
+    const total = series.reduce((sum, s) => sum + (s.values[i] ?? 0), 0);
+    if (total <= 0) return '';
+    const pct = pctIdx >= 0 ? numericValue(sheet.rows[i]?.[pctIdx]) : null;
+    if (pct === null || pct === undefined || Number.isNaN(pct)) {
+      return formatNum(total);
+    }
+    const pctText = pct.toLocaleString('id-ID', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${formatNum(total)} (${pctText}%)`;
+  });
   return {
     title: 'Korban Kecelakaan Kerja per Bulan (LR/LB/M)',
     kind: 'bar',
     labels,
     series,
-    note: 'Batang bertumpuk: Luka Ringan, Luka Berat, dan Meninggal per bulan.',
+    valueLabels,
+    note: 'Batang bertumpuk: Luka Ringan, Luka Berat, dan Meninggal per bulan. Angka di atas batang: total korban beserta persentase korban bulanan.',
   };
 }
 
@@ -341,11 +365,13 @@ function renderBarChart(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: n
     spec.series.reduce((s, sr) => s + (sr.values[i] ?? 0), 0)
   );
   const maxVal = Math.max(...totals, 1);
-  // Skala sumbu Y dengan langkah "cantik" agar label grid tepat.
-  const rawStep = maxVal / 4;
+  // Skala sumbu Y dengan langkah "cantik" agar label grid tepat. Ruang
+  // kepala 15% disisakan agar label nilai di atas batang tertinggi
+  // (termasuk label persen) tidak terpotong tepi atas plot.
+  const rawStep = (maxVal * 1.15) / 4;
   const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= rawStep) ?? 10 * mag;
-  const yMax = step * Math.ceil(maxVal / step);
+  const yMax = step * Math.ceil((maxVal * 1.15) / step);
 
   // Grid + sumbu Y
   ctx.font = `18px ${FONT}`;
@@ -383,12 +409,20 @@ function renderBarChart(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: n
       stackBase -= h;
     });
     const total = totals[i];
-    if (total > 0) {
+    const valueLabel = spec.valueLabels?.[i]?.trim() || (total > 0 ? formatNum(total) : '');
+    if (valueLabel) {
       ctx.fillStyle = INK;
       ctx.font = `bold 18px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(formatNum(total), x + barW / 2, stackBase - 4);
+      // Label selalu di luar/di atas batang agar nilai kecil (mis. persen
+      // 1,79%) tetap terbaca; font diperkecil bila label melebihi slot.
+      let labelText = valueLabel;
+      if (ctx.measureText(labelText).width > slot - 4) {
+        ctx.font = `bold 15px ${FONT}`;
+        labelText = truncate(ctx, labelText, slot - 2);
+      }
+      ctx.fillText(labelText, x + barW / 2, Math.max(stackBase - 4, plotTop + 20));
     }
     // Label kategori: nama bulan dipersingkat; label panjang dimiringkan.
     ctx.fillStyle = INK;
