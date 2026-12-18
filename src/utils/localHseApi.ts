@@ -322,7 +322,7 @@ function loadStore(): PersistedHseStore {
               (r) => !(r.id.startsWith('rec-') && (r.date || '').slice(0, 4) >= '2027')
             );
             hydrated.incidents = hydrated.incidents.filter(
-              (i) => !(i.id.startsWith('inc-') && (i.date || '').slice(0, 4) >= '2027')
+              (i) => !(i.id.startsWith('inc-') && (i.occurredAt || '').slice(0, 4) >= '2027')
             );
             const workers = { ...(hydrated.workAccidentWorkersByYear ?? {}) };
             for (const key of Object.keys(workers)) {
