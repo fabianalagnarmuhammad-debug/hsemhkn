@@ -318,8 +318,9 @@ export function WorkSafetyWorkspace({
       tenantAuditRef.current?.openExportReport();
       return;
     }
-  | 'kotak_p3k'
-  | 'data_inventaris_apd';
+    if (activePillar === 'data_inventaris_apd') {
+      apdInventoryRef.current?.openExportReport();
+    }
   };
 
   const primaryActionLabel = useMemo(() => {
@@ -330,8 +331,8 @@ export function WorkSafetyWorkspace({
         return 'Input Ronde Fasilitas';
       case 'inspeksi_tenant':
         return 'Input Inspeksi Tenant';
-  | 'kotak_p3k'
-  | 'data_inventaris_apd';
+      case 'data_inventaris_apd':
+        return 'Tambah Data APD';
       default:
         return 'Input Data';
     }
@@ -350,8 +351,9 @@ export function WorkSafetyWorkspace({
       tenantAuditRef.current?.openCreateModal();
       return;
     }
-  | 'kotak_p3k'
-  | 'data_inventaris_apd';
+    if (activePillar === 'data_inventaris_apd') {
+      apdInventoryRef.current?.openCreateModal();
+    }
   };
 
   const hasSelfManagedToolbar = activePillar === 'kotak_p3k';
