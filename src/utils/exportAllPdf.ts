@@ -14,6 +14,7 @@ import {
   cellToText,
   documentSheets,
   exportDocumentMeta,
+  loadMayapadaLogoPng,
   triggerDownload,
   type ExportSheetData,
   type ExportWorkbookOptions,
@@ -26,6 +27,8 @@ const FOOTER_H = 22;
 
 const BLUE: [number, number, number] = [0, 84, 166];
 const BLUE_DARK: [number, number, number] = [0, 59, 115];
+const BLUE_LIGHT: [number, number, number] = [220, 233, 245];
+const GREEN: [number, number, number] = [0, 166, 81];
 const TEXT: [number, number, number] = [30, 41, 59];
 const MUTED: [number, number, number] = [71, 85, 105];
 const SUBTLE: [number, number, number] = [100, 116, 139];
@@ -84,6 +87,7 @@ export async function buildExportPdfBlob(
   const { jsPDF } = await import('jspdf');
   const meta = exportDocumentMeta(options);
   const sheets = documentSheets(options);
+  const logo = await loadMayapadaLogoPng();
 
   const orientationOf = (sheet: ExportSheetData) =>
     sheet.headers.length > 7 ? 'landscape' : 'portrait';
@@ -117,6 +121,56 @@ export async function buildExportPdfBlob(
     });
   };
 
+  /** Kop surat format Pratinjau & Export: logo + nama RS + unit + alamat + garis aksen. Mengembalikan y berikutnya. */
+  const drawLetterhead = (startY: number): number => {
+    const { w } = pageDims();
+    const available = w - MARGIN * 2;
+    let textX = MARGIN;
+    const kopH = 40;
+    if (logo) {
+      const logoW = 118;
+      const logoH = (logoW * 191) / 640;
+      doc.addImage(logo.bytes, 'PNG', MARGIN, startY, logoW, logoH);
+      textX = MARGIN + logoW + 14;
+      doc.setDrawColor(...GRID);
+      doc.setLineWidth(0.6);
+      doc.line(textX - 7, startY + 2, textX - 7, startY + kopH - 2);
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(...BLUE);
+    doc.text(pdfText(meta.hospitalName), textX, startY + 12, { maxWidth: available });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...TEXT);
+    doc.text(pdfText(meta.unitLine), textX, startY + 25);
+    doc.setFontSize(7.5);
+    doc.setTextColor(...SUBTLE);
+    doc.text(pdfText(meta.addressLine), textX, startY + 36);
+    let y = startY + kopH + 6;
+    // Garis aksen: segmen hijau pendek + garis biru selebar halaman
+    doc.setFillColor(...GREEN);
+    doc.rect(MARGIN, y, 64, 2.4, 'F');
+    doc.setDrawColor(...BLUE);
+    doc.setLineWidth(1.1);
+    doc.line(MARGIN, y + 5, w - MARGIN, y + 5);
+    y += 16;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14.5);
+    doc.setTextColor(15, 23, 42);
+    const titleLines = doc.splitTextToSize(pdfText(options.title), available) as string[];
+    doc.text(titleLines, MARGIN, y);
+    y += titleLines.length * 17 + 3;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...MUTED);
+    const metaLine = `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`;
+    const metaLines = doc.splitTextToSize(pdfText(metaLine), available) as string[];
+    doc.text(metaLines, MARGIN, y);
+    y += metaLines.length * 11 + 8;
+    return y;
+  };
+
   let firstPage = true;
   const newSheetPage = (sheet: ExportSheetData) => {
     if (!firstPage) {
@@ -133,27 +187,7 @@ export async function buildExportPdfBlob(
     let y = MARGIN;
 
     if (withDocHeader) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(...BLUE);
-      doc.text(pdfText(meta.brandLine), MARGIN, y, { maxWidth: available });
-      y += 16;
-      doc.setFontSize(14);
-      doc.setTextColor(...BLUE_DARK);
-      const titleLines = doc.splitTextToSize(pdfText(options.title), available) as string[];
-      doc.text(titleLines, MARGIN, y);
-      y += titleLines.length * 16 + 2;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(...MUTED);
-      const metaLine = `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`;
-      const metaLines = doc.splitTextToSize(pdfText(metaLine), available) as string[];
-      doc.text(metaLines, MARGIN, y);
-      y += metaLines.length * 11 + 4;
-      doc.setDrawColor(...BLUE);
-      doc.setLineWidth(1.2);
-      doc.line(MARGIN, y, w - MARGIN, y);
-      y += 14;
+      y = drawLetterhead(y);
     }
 
     // Judul bagian (sheet)
@@ -200,11 +234,11 @@ export async function buildExportPdfBlob(
       const headerLines = sheet.headers.map((header, i) => wrapCell(header, i));
       const lines = Math.max(...headerLines.map((l) => l.length), 1);
       const height = lines * lineH + padY * 2;
-      doc.setFillColor(...BLUE);
+      doc.setFillColor(...BLUE_LIGHT);
       doc.rect(MARGIN, top, available, height, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(fontSize);
-      doc.setTextColor(255, 255, 255);
+      doc.setTextColor(...BLUE_DARK);
       let x = MARGIN;
       headerLines.forEach((linesForCol, i) => {
         doc.text(linesForCol, x + widths[i] / 2, top + padY + fontSize, {
@@ -215,6 +249,9 @@ export async function buildExportPdfBlob(
       doc.setDrawColor(...GRID);
       doc.setLineWidth(0.4);
       doc.rect(MARGIN, top, available, height, 'S');
+      doc.setDrawColor(...BLUE);
+      doc.setLineWidth(1.1);
+      doc.line(MARGIN, top + height, MARGIN + available, top + height);
       return height;
     };
 
@@ -309,27 +346,7 @@ export async function buildExportPdfBlob(
     const bottomLimit = h - MARGIN - FOOTER_H;
     let y = MARGIN;
     if (isFirstContent) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(...BLUE);
-      doc.text(pdfText(meta.brandLine), MARGIN, y, { maxWidth: available });
-      y += 16;
-      doc.setFontSize(14);
-      doc.setTextColor(...BLUE_DARK);
-      const titleLines = doc.splitTextToSize(pdfText(options.title), available) as string[];
-      doc.text(titleLines, MARGIN, y);
-      y += titleLines.length * 16 + 2;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(...MUTED);
-      const metaLine = `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`;
-      const metaLines = doc.splitTextToSize(pdfText(metaLine), available) as string[];
-      doc.text(metaLines, MARGIN, y);
-      y += metaLines.length * 11 + 4;
-      doc.setDrawColor(...BLUE);
-      doc.setLineWidth(1.2);
-      doc.line(MARGIN, y, w - MARGIN, y);
-      y += 14;
+      y = drawLetterhead(y);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11.5);
       doc.setTextColor(...BLUE_DARK);
@@ -370,6 +387,61 @@ export async function buildExportPdfBlob(
     renderSheet(buildFlowStepsSheet(options.flows ?? []), false);
   }
   otherSheets.forEach((sheet) => renderSheet(sheet, false));
+
+  // Blok tanda tangan (format Pratinjau & Export) di akhir dokumen
+  const renderSignatures = () => {
+    doc.addPage('a4', 'portrait');
+    const { w, h } = pageDims();
+    const available = w - MARGIN * 2;
+    let y = MARGIN + 6;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11.5);
+    doc.setTextColor(...BLUE_DARK);
+    doc.text('Pengesahan Dokumen', MARGIN, y);
+    y += 10;
+    doc.setDrawColor(...BLUE);
+    doc.setLineWidth(1.1);
+    doc.line(MARGIN, y, w - MARGIN, y);
+    y += 26;
+
+    const colGap = 18;
+    const colW = (available - colGap * 2) / 3;
+    const drawSignatory = (
+      sig: (typeof meta.signatories)[number],
+      x: number,
+      top: number
+    ) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(...MUTED);
+      doc.text(pdfText(`${sig.role}:`), x + colW / 2, top, { align: 'center' });
+      const lineY = top + 58;
+      doc.setDrawColor(148, 163, 184);
+      doc.setLineWidth(0.7);
+      doc.line(x + 6, lineY, x + colW - 6, lineY);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(15, 23, 42);
+      const nameLines = doc.splitTextToSize(pdfText(sig.name), colW - 8) as string[];
+      doc.text(nameLines, x + colW / 2, lineY + 13, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...SUBTLE);
+      doc.text(pdfText(sig.title), x + colW / 2, lineY + 13 + nameLines.length * 10 + 2, {
+        align: 'center',
+      });
+      return lineY + 13 + nameLines.length * 10 + 14;
+    };
+
+    const [s0, s1, s2, s3] = meta.signatories;
+    drawSignatory(s0, MARGIN, y);
+    drawSignatory(s1, MARGIN + colW + colGap, y);
+    const endY = drawSignatory(s2, MARGIN + (colW + colGap) * 2, y);
+    drawSignatory(s3, MARGIN, endY + 22);
+    void h;
+    drawFooter();
+  };
+  renderSignatures();
 
   doc.putTotalPages('{total_pages}');
   return doc.output('blob');
