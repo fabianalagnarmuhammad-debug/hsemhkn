@@ -87,6 +87,7 @@ import {
 } from './workAccidentWorkers';
 import { allocateNextDocumentCode } from './docSequence';
 import { getMonthlyPeriodLockState } from './monthlyChecklistLock';
+import { isKomiteK3Stage, komiteK3StageFromStatus } from './komiteK3Stage';
 import {
   isMonthlyCorrectionFormId,
   monthlyCorrectionKey,
@@ -1611,15 +1612,31 @@ export async function handleLocalApiRequest(
     const recordId = decodeURIComponent(recordVerifyMatch[1]);
     const idx = store.records.findIndex((r) => r.id === recordId);
     if (idx === -1) return jsonResponse({ error: 'Catatan HSE tidak ditemukan.' }, 404);
+    // Tanpa field tahap (mis. verifikasi dari antrean Verifikator), tahap
+    // Komite K3 diturunkan dari status baru agar tidak tertinggal.
+    const nextStatus = (body.status as RecordStatus) || store.records[idx].status;
+    const komiteK3Stage = isKomiteK3Stage(body.komiteK3Stage)
+      ? body.komiteK3Stage
+      : store.records[idx].moduleId === 'k3_laporan_p2k3'
+        ? komiteK3StageFromStatus(nextStatus)
+        : store.records[idx].komiteK3Stage;
+    // Tahap HSE (penyusunan/Disnaker/unggah) bukan tindakan verifikasi HC,
+    // sehingga penanda verifiedBy hanya diisi pada tahap verifikasi/perbaikan
+    // (dan pada verifikasi generik modul lain seperti sebelumnya).
+    const isVerificationAction =
+      !isKomiteK3Stage(body.komiteK3Stage) ||
+      body.komiteK3Stage === 'terverifikasi' ||
+      body.komiteK3Stage === 'perbaikan';
     const updated: HseRecord = {
       ...store.records[idx],
-      status: (body.status as RecordStatus) || store.records[idx].status,
+      status: nextStatus,
+      komiteK3Stage,
       verificationNote:
         typeof body.verificationNote === 'string'
           ? body.verificationNote
           : store.records[idx].verificationNote,
-      verifiedBy: actor.name,
-      verifiedAt: now,
+      verifiedBy: isVerificationAction ? actor.name : store.records[idx].verifiedBy,
+      verifiedAt: isVerificationAction ? now : store.records[idx].verifiedAt,
     };
     store.records[idx] = updated;
     persistStore(store);

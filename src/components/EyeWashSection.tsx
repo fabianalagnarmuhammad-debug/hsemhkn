@@ -55,6 +55,11 @@ import {
   getDynamicChecklistYears,
   replaceIsoDateYear,
 } from '../utils/checklistPeriod';
+import {
+  DEFAULT_KEPALA_UNIT_RUANGAN_TITLE,
+  DEFAULT_UNIT_HEAD_HSE_TITLE,
+  signerTitleOrDefault,
+} from '../utils/signerTitles';
 
 export interface EyeWashInspectionSavePayload {
   month: AparMonthKey;
@@ -62,8 +67,10 @@ export interface EyeWashInspectionSavePayload {
   weeks: Partial<Record<EyeWashWeekKey, EyeWashWeekEntry>>;
   saranRekomendasi?: string;
   kepalaUnitRuanganName?: string;
+  kepalaUnitRuanganTitle?: string;
   kepalaUnitRuanganSignatureDataUrl?: string;
   unitHeadHseName?: string;
+  unitHeadHseTitle?: string;
   unitHeadHseSignatureDataUrl?: string;
 }
 
@@ -166,8 +173,10 @@ export function EyeWashInspectionCardModal({
   });
   const [saranRekomendasi, setSaranRekomendasi] = useState('');
   const [kepalaUnitName, setKepalaUnitName] = useState('');
+  const [kepalaUnitTitle, setKepalaUnitTitle] = useState(DEFAULT_KEPALA_UNIT_RUANGAN_TITLE);
   const [kepalaUnitSig, setKepalaUnitSig] = useState('');
   const [unitHeadHseName, setUnitHeadHseName] = useState('Dedi Handoko');
+  const [unitHeadHseTitle, setUnitHeadHseTitle] = useState(DEFAULT_UNIT_HEAD_HSE_TITLE);
   const [unitHeadHseSig, setUnitHeadHseSig] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -198,8 +207,14 @@ export function EyeWashInspectionCardModal({
     setWeeks(nextWeeks);
     setSaranRekomendasi(mData?.saranRekomendasi || '');
     setKepalaUnitName(mData?.kepalaUnitRuanganName || '');
+    setKepalaUnitTitle(
+      signerTitleOrDefault(mData?.kepalaUnitRuanganTitle, DEFAULT_KEPALA_UNIT_RUANGAN_TITLE)
+    );
     setKepalaUnitSig(mData?.kepalaUnitRuanganSignatureDataUrl || '');
     setUnitHeadHseName(mData?.unitHeadHseName || 'Dedi Handoko');
+    setUnitHeadHseTitle(
+      signerTitleOrDefault(mData?.unitHeadHseTitle, DEFAULT_UNIT_HEAD_HSE_TITLE)
+    );
     setUnitHeadHseSig(mData?.unitHeadHseSignatureDataUrl || '');
     setNotice(null);
     setError(null);
@@ -249,8 +264,13 @@ export function EyeWashInspectionCardModal({
         weeks,
         saranRekomendasi: saranRekomendasi.trim() || undefined,
         kepalaUnitRuanganName: kepalaUnitName.trim() || undefined,
+        kepalaUnitRuanganTitle: signerTitleOrDefault(
+          kepalaUnitTitle,
+          DEFAULT_KEPALA_UNIT_RUANGAN_TITLE
+        ),
         kepalaUnitRuanganSignatureDataUrl: kepalaUnitSig || undefined,
         unitHeadHseName: unitHeadHseName.trim() || 'Dedi Handoko',
+        unitHeadHseTitle: signerTitleOrDefault(unitHeadHseTitle, DEFAULT_UNIT_HEAD_HSE_TITLE),
         unitHeadHseSignatureDataUrl: unitHeadHseSig || undefined,
       });
       setNotice(`Inspeksi ${unit.equipmentType} bulan ${APAR_MONTH_FULL_LABEL[selectedMonth]} ${selectedYear} tersimpan.`);
@@ -555,6 +575,14 @@ export function EyeWashInspectionCardModal({
                   placeholder="Nama Kepala Unit Ruangan"
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                 />
+                <input
+                  type="text"
+                  value={kepalaUnitTitle}
+                  onChange={(e) => setKepalaUnitTitle(e.target.value)}
+                  placeholder="Jabatan (mis. Kepala Unit Ruangan)"
+                  aria-label="Jabatan Kepala Unit Ruangan"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
                 <DigitalSignatureField
                   label="TTD Digital Kepala Unit Ruangan"
                   signerName={kepalaUnitName || 'Kepala Unit Ruangan'}
@@ -571,6 +599,14 @@ export function EyeWashInspectionCardModal({
                   value={unitHeadHseName}
                   onChange={(e) => setUnitHeadHseName(e.target.value)}
                   placeholder="Dedi Handoko"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  value={unitHeadHseTitle}
+                  onChange={(e) => setUnitHeadHseTitle(e.target.value)}
+                  placeholder="Jabatan (mis. Unit Head HSE)"
+                  aria-label="Jabatan Unit Head HSE"
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                 />
                 <DigitalSignatureField

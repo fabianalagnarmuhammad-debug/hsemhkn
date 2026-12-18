@@ -1004,6 +1004,34 @@ export const InventoryChecklistSection = forwardRef<
                             </td>
                           ))}
                         </tr>
+                        <tr>
+                          <td
+                            colSpan={3}
+                            className="border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-semibold"
+                          >
+                            Jabatan pemeriksa
+                          </td>
+                          {(
+                            [
+                              inspectRecord.inventoryData.spillKitCard.weekInspectorTitles
+                                ?.week1,
+                              inspectRecord.inventoryData.spillKitCard.weekInspectorTitles
+                                ?.week2,
+                              inspectRecord.inventoryData.spillKitCard.weekInspectorTitles
+                                ?.week3,
+                              inspectRecord.inventoryData.spillKitCard.weekInspectorTitles
+                                ?.week4,
+                            ] as const
+                          ).map((title, idx) => (
+                            <td
+                              key={`wt-${idx}`}
+                              colSpan={2}
+                              className="border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-center text-[11px]"
+                            >
+                              {title?.trim() || 'Petugas Pemeriksa'}
+                            </td>
+                          ))}
+                        </tr>
                         <tr className="bg-slate-50 dark:bg-slate-900/50">
                           <td
                             colSpan={11}

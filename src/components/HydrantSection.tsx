@@ -62,6 +62,11 @@ import type {
 import { compressEvidencePhoto } from '../utils/aparBarcode';
 import { getHydrantBarcodeValue } from '../utils/hydrantBarcode';
 import {
+  DEFAULT_INSPECTOR_TITLE,
+  signerLabel,
+  signerTitleOrDefault,
+} from '../utils/signerTitles';
+import {
   buildHydrantInspectionCardReport,
   buildHydrantInventoryReport,
   buildHydrantRekapReport,
@@ -237,6 +242,7 @@ function createDefaultHydrantMonthForm(
       valve: existing.valve,
       paraf: fullName,
       inspectorName: fullName,
+      inspectorTitle: signerTitleOrDefault(existing.inspectorTitle),
       signatureDataUrl: existing.signatureDataUrl,
       evidencePhotoUrl: existing.evidencePhotoUrl,
       evidencePhotoName: existing.evidencePhotoName,
@@ -255,6 +261,7 @@ function createDefaultHydrantMonthForm(
     valve: 'B',
     paraf: userName,
     inspectorName: userName,
+    inspectorTitle: DEFAULT_INSPECTOR_TITLE,
     signatureDataUrl: undefined,
     evidencePhotoUrl: undefined,
     evidencePhotoName: undefined,
@@ -818,6 +825,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         await onSaveHydrantInspection(activeCardUnit.id, selectedMonth, {
           ...monthForm,
           inspectorName: fullName,
+          inspectorTitle: signerTitleOrDefault(monthForm.inspectorTitle),
           paraf: fullName,
           year: selectedYear,
         } as typeof monthForm & { year: number });
@@ -1790,7 +1798,11 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                   <td
                                     key={m}
                                     onClick={() => setSelectedMonth(m)}
-                                    title={fullName ? `Pemeriksa: ${fullName}` : undefined}
+                                    title={
+                                      fullName
+                                        ? `Pemeriksa: ${signerLabel(fullName, rec?.inspectorTitle)}`
+                                        : undefined
+                                    }
                                     className={`py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-700 last:border-r-0 cursor-pointer align-middle ${
                                       selectedMonth === m ? 'ring-1 ring-inset ring-[#0054A6]/50' : ''
                                     }`}
@@ -1908,6 +1920,12 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                       <span className="font-semibold text-slate-900 dark:text-white">
                                         {inspectorDisplay || '—'}
                                       </span>
+                                      {inspectorDisplay && (
+                                        <span className="text-slate-500 dark:text-slate-400">
+                                          {' '}
+                                          — {signerTitleOrDefault(savedMonth?.inspectorTitle)}
+                                        </span>
+                                      )}
                                     </>
                                   ) : (
                                     <>
@@ -1954,6 +1972,11 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                   <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                                     {inspectorDisplay || '—'}
                                   </p>
+                                  {inspectorDisplay && (
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                      {signerTitleOrDefault(savedMonth?.inspectorTitle)}
+                                    </p>
+                                  )}
                                 </div>
                               </div>
 
@@ -2387,6 +2410,26 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                               });
                             }}
                             placeholder="Nama lengkap petugas (bukan inisial)"
+                            className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                            Jabatan Petugas Pemeriksa
+                          </label>
+                          <input
+                            type="text"
+                            disabled={monthlyLocked}
+                            value={monthlyEmptyLocked ? '' : monthForm.inspectorTitle ?? ''}
+                            onChange={(e) => {
+                              setInspectionError(null);
+                              setMonthForm({
+                                ...monthForm,
+                                inspectorTitle: e.target.value,
+                              });
+                            }}
+                            placeholder={DEFAULT_INSPECTOR_TITLE}
                             className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
                           />
                         </div>

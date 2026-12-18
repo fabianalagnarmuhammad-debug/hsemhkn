@@ -27,6 +27,11 @@ import {
   type KotakK3StandardEquipmentItem,
 } from '../utils/kotakK3Barcode';
 import { pushAppToast } from '../utils/toastBus';
+import {
+  DEFAULT_KOTAK_K3_INSPECTOR_TITLE,
+  signerLabel,
+  signerTitleOrDefault,
+} from '../utils/signerTitles';
 import { DigitalSignatureField, SignatureImageOrText } from './DigitalSignaturePad';
 import {
   ChecklistWizardFooter,
@@ -59,6 +64,7 @@ export interface KotakK3InspectionSavePayload {
   itemChecks: Record<string, KotakK3CheckMark>;
   paraf: string;
   inspectorName: string;
+  inspectorTitle?: string;
   signatureDataUrl?: string;
   catatan?: string;
 }
@@ -183,6 +189,7 @@ export function KotakK3InspectionCardModal({
   const [tanggalInspeksi, setTanggalInspeksi] = useState(() => new Date().toISOString().slice(0, 10));
   const [itemChecks, setItemChecks] = useState<Record<string, KotakK3CheckMark>>({});
   const [paraf, setParaf] = useState(user.name);
+  const [inspectorTitle, setInspectorTitle] = useState(DEFAULT_KOTAK_K3_INSPECTOR_TITLE);
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [catatan, setCatatan] = useState('');
   const [saving, setSaving] = useState(false);
@@ -204,6 +211,9 @@ export function KotakK3InspectionCardModal({
     setItemChecks(nextChecks);
     setTanggalInspeksi(existing?.tanggalInspeksi || new Date().toISOString().slice(0, 10));
     setParaf(existing?.paraf || user.name);
+    setInspectorTitle(
+      signerTitleOrDefault(existing?.inspectorTitle, DEFAULT_KOTAK_K3_INSPECTOR_TITLE)
+    );
     setSignatureDataUrl(existing?.signatureDataUrl || '');
     setCatatan(existing?.catatan || '');
     setNotice(null);
@@ -308,6 +318,10 @@ export function KotakK3InspectionCardModal({
         itemChecks,
         paraf: paraf.trim() || user.name,
         inspectorName: user.name,
+        inspectorTitle: signerTitleOrDefault(
+          inspectorTitle,
+          DEFAULT_KOTAK_K3_INSPECTOR_TITLE
+        ),
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
@@ -627,6 +641,15 @@ export function KotakK3InspectionCardModal({
                           <td
                             key={m}
                             onClick={() => setSelectedMonth(m)}
+                            title={
+                              entry?.paraf || entry?.inspectorName
+                                ? `Pemeriksa: ${signerLabel(
+                                    entry?.inspectorName || entry?.paraf,
+                                    entry?.inspectorTitle,
+                                    DEFAULT_KOTAK_K3_INSPECTOR_TITLE
+                                  )}`
+                                : undefined
+                            }
                             className="py-1.5 px-1 text-center cursor-pointer border-r border-slate-100/70 dark:border-slate-800/70"
                           >
                             {entry?.signatureDataUrl ? (
@@ -900,6 +923,20 @@ export function KotakK3InspectionCardModal({
                         disabled={monthlyLocked}
                         value={monthlyEmptyLocked ? '' : paraf}
                         onChange={(e) => setParaf(e.target.value)}
+                        className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Jabatan Pemeriksa
+                      </label>
+                      <input
+                        type="text"
+                        disabled={monthlyLocked}
+                        value={monthlyEmptyLocked ? '' : inspectorTitle}
+                        onChange={(e) => setInspectorTitle(e.target.value)}
+                        placeholder={DEFAULT_KOTAK_K3_INSPECTOR_TITLE}
                         className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
                       />
                     </div>

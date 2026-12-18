@@ -164,6 +164,13 @@ import {
   getKotakP3kBarcodeValue,
 } from './kotakP3kBarcode';
 import { getSpillKitBarcodeValue } from './spillKitBarcode';
+import {
+  DEFAULT_INSPECTOR_TITLE,
+  DEFAULT_KEPALA_UNIT_RUANGAN_TITLE,
+  DEFAULT_KOTAK_K3_INSPECTOR_TITLE,
+  DEFAULT_UNIT_HEAD_HSE_TITLE,
+  signerTitleOrDefault,
+} from './signerTitles';
 import { generateCsvContent } from './hseAnalytics';
 import {
   formatIndonesianDateShort,
@@ -1886,7 +1893,8 @@ export function buildAparInspectionCardReport(
       const rec = unit.inspections?.[m];
       if (!rec) return '-';
       const fullName = rec.inspectorName || rec.paraf || '-';
-      return rec.signatureDataUrl ? `${fullName} (TTD Digital)` : fullName;
+      const withTitle = `${fullName} — ${signerTitleOrDefault(rec.inspectorTitle)}`;
+      return rec.signatureDataUrl ? `${withTitle} (TTD Digital)` : withTitle;
     }),
   ];
   const fotoRow = [
@@ -2119,7 +2127,8 @@ export function buildHydrantInspectionCardReport(
       const rec = unit.inspections?.[m];
       if (!rec) return '-';
       const fullName = rec.inspectorName || rec.paraf || '-';
-      return rec.signatureDataUrl ? `${fullName} (TTD Digital)` : fullName;
+      const withTitle = `${fullName} — ${signerTitleOrDefault(rec.inspectorTitle)}`;
+      return rec.signatureDataUrl ? `${withTitle} (TTD Digital)` : withTitle;
     }),
   ];
   const fotoRow = [
@@ -5805,6 +5814,15 @@ export function buildSpillKitWeeklyCardReport(
   ]);
   rows.push([
     '',
+    'Jabatan pemeriksa',
+    '',
+    signerTitleOrDefault(card.weekInspectorTitles?.week1, DEFAULT_INSPECTOR_TITLE),
+    signerTitleOrDefault(card.weekInspectorTitles?.week2, DEFAULT_INSPECTOR_TITLE),
+    signerTitleOrDefault(card.weekInspectorTitles?.week3, DEFAULT_INSPECTOR_TITLE),
+    signerTitleOrDefault(card.weekInspectorTitles?.week4, DEFAULT_INSPECTOR_TITLE),
+  ]);
+  rows.push([
+    '',
     'Saran / Rekomendasi',
     '',
     card.recommendation.trim() || 'Bila ada kekurangan segera hubungi Lingkungan.',
@@ -7774,6 +7792,20 @@ export function buildKotakK3InspectionCardReport(
     ...KOTAK_K3_MONTHS.map((m) => inspections[m]?.paraf || inspections[m]?.inspectorName || '-'),
     latestNote,
   ]);
+  rows.push([
+    '',
+    'Jabatan Pemeriksa',
+    '',
+    ...KOTAK_K3_MONTHS.map((m) =>
+      inspections[m]
+        ? signerTitleOrDefault(
+            inspections[m]?.inspectorTitle,
+            DEFAULT_KOTAK_K3_INSPECTOR_TITLE
+          )
+        : '-'
+    ),
+    '',
+  ]);
 
   const latestSigned = [...KOTAK_K3_MONTHS]
     .reverse()
@@ -7809,7 +7841,10 @@ export function buildKotakK3InspectionCardReport(
       {
         heading: 'Diperiksa Oleh,',
         name: latestSigned?.inspectorName || preparedBy || 'Petugas Inspeksi HSE',
-        role: 'Petugas Pemeriksa Kotak Emergency',
+        role: signerTitleOrDefault(
+          latestSigned?.inspectorTitle,
+          DEFAULT_KOTAK_K3_INSPECTOR_TITLE
+        ),
         signatureDataUrl: latestSigned?.signatureDataUrl,
       },
       {
@@ -7857,7 +7892,14 @@ export function buildKotakP3kInspectionCardReport(
     '',
     'Pemeriksa / Paraf',
     '-',
-    ...KOTAK_P3K_MONTHS.map((m) => inspections[m]?.pemeriksaName || '-'),
+    ...KOTAK_P3K_MONTHS.map((m) => {
+      const entry = inspections[m];
+      if (!entry?.pemeriksaName) return '-';
+      return `${entry.pemeriksaName} — ${signerTitleOrDefault(
+        entry.pemeriksaTitle,
+        `PIC ${unit.unitRuangan}`
+      )}`;
+    }),
   ]);
 
   const latestSigned = [...KOTAK_P3K_MONTHS]
@@ -7894,7 +7936,7 @@ export function buildKotakP3kInspectionCardReport(
       {
         heading: 'Pemeriksa,',
         name: latestSigned?.pemeriksaName || preparedBy || 'Petugas Pemeriksa P3K',
-        role: `PIC ${unit.unitRuangan}`,
+        role: signerTitleOrDefault(latestSigned?.pemeriksaTitle, `PIC ${unit.unitRuangan}`),
         signatureDataUrl: latestSigned?.signatureDataUrl,
       },
       {
@@ -7971,13 +8013,16 @@ export function buildEyeWashInspectionCardReport(
       {
         heading: 'Kepala Unit Ruangan,',
         name: monthly?.kepalaUnitRuanganName || `Kepala Unit ${unit.unitArea}`,
-        role: 'Kepala Unit Ruangan',
+        role: signerTitleOrDefault(
+          monthly?.kepalaUnitRuanganTitle,
+          DEFAULT_KEPALA_UNIT_RUANGAN_TITLE
+        ),
         signatureDataUrl: monthly?.kepalaUnitRuanganSignatureDataUrl,
       },
       {
         heading: 'Mengetahui,',
         name: monthly?.unitHeadHseName || 'Dedi Handoko',
-        role: 'Unit Head HSE',
+        role: signerTitleOrDefault(monthly?.unitHeadHseTitle, DEFAULT_UNIT_HEAD_HSE_TITLE),
         signatureDataUrl: monthly?.unitHeadHseSignatureDataUrl,
       },
     ],
