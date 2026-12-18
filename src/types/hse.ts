@@ -1638,6 +1638,12 @@ export interface BootstrapPayload {
    */
   monthlyChecklistCorrections?: Record<string, MonthlyCorrectionEntry[]>;
   checklistVerifications?: Record<string, ChecklistVerificationEntry>;
+  /**
+   * Verifikasi Unit Head HSE generik per data.
+   * Kunci: `${dataKind}:${dataId}` (mis. "incident:inc-1", "record:rec-1").
+   * Data lama tanpa field ini tetap terbaca sebagai peta kosong.
+   */
+  dataVerifications?: Record<string, DataVerificationEntry>;
 }
 
 /** Formulir ceklis bulanan yang memiliki jalur koreksi Admin HSE. */
@@ -1659,4 +1665,25 @@ export interface MonthlyCorrectionEntry {
   correctedAt: string;
   /** Nama Admin HSE yang melakukan koreksi (bila diketahui). */
   correctedBy?: string;
+}
+
+
+/** Satu stempel verifikasi Unit Head HSE pada satu data portal. */
+export interface DataVerificationEntry {
+  /** Jenis data, mis. "incident", "record", "b3-logbook". */
+  dataKind: string;
+  /** ID data yang diverifikasi. */
+  dataId: string;
+  verifiedBy: string;
+  verifiedAt: string;
+  note?: string;
+}
+
+/** Sheet ekspor sederhana (nama, judul, header, baris). */
+export interface ExportSheet {
+  name: string;
+  title?: string;
+  headers: string[];
+  rows: string[][];
+  note?: string;
 }

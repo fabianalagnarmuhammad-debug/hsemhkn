@@ -1,4 +1,5 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DataVerificationControl } from './DataVerificationControl';
 import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -1366,6 +1367,9 @@ export function B3WasteLogbookSection({
                                 className="h-6 w-12 object-contain rounded border border-slate-200 bg-white px-0.5"
                               />
                             )}
+                          </div>
+                          <div className="mt-1">
+                            <DataVerificationControl dataKind="b3-logbook" dataId={entry.id} user={user} compact />
                           </div>
                         </td>
                         <td className="px-3 py-2">

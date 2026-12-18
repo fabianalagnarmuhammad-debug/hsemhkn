@@ -1,4 +1,5 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
+import { DataVerificationControl } from './DataVerificationControl';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -1048,6 +1049,9 @@ export function KotakP3kSection({
                       ) : (
                         <span className="text-[11px] text-slate-400">Belum diinspeksi</span>
                       )}
+                      <div className="mt-1">
+                        <DataVerificationControl dataKind="kotak-p3k-unit" dataId={u.id} user={user} compact />
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-1.5">

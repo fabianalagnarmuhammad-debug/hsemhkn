@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { DataVerificationControl } from './DataVerificationControl';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -453,6 +454,9 @@ export const KotakEmergencyHubSection = forwardRef<
                               )}
                               <span>{item.keterangan || item.kondisi}</span>
                             </span>
+                            <div className="mt-1">
+                              <DataVerificationControl dataKind="apd-inventory" dataId={item.id} user={user} compact />
+                            </div>
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             <div className="inline-flex items-center justify-end gap-1.5">

@@ -304,6 +304,7 @@ function createFreshStore(): PersistedHseStore {
     },
     monthlyChecklistCorrections: {},
     checklistVerifications: {},
+    dataVerifications: {},
   };
 }
 
@@ -388,6 +389,11 @@ function loadStore(): PersistedHseStore {
           checklistVerifications:
             parsed.checklistVerifications && typeof parsed.checklistVerifications === 'object'
               ? parsed.checklistVerifications
+              : {},
+          // Data lama tanpa field ini tetap terbaca sebagai peta kosong.
+          dataVerifications:
+            parsed.dataVerifications && typeof parsed.dataVerifications === 'object'
+              ? parsed.dataVerifications
               : {},
         };
         // Migrasi satu kali: kosongkan data bawaan (seed) tahun 2027 ke atas.
@@ -720,6 +726,7 @@ export function getLocalStoreSnapshot(): BootstrapPayload {
       store.monthlyChecklistCorrections
     ),
     checklistVerifications: store.checklistVerifications ?? {},
+    dataVerifications: store.dataVerifications ?? {},
   };
 }
 
@@ -1107,6 +1114,48 @@ export async function handleLocalApiRequest(
     store.checklistVerifications = { ...(store.checklistVerifications ?? {}), [key]: verification };
     persistStore(store);
     return jsonResponse({ verification, checklistVerifications: store.checklistVerifications }, 201);
+  }
+
+  // 4d. DATA VERIFICATIONS — verifikasi Unit Head HSE generik per (jenis data, id data).
+  // Sesi Admin HSE lokal diperlakukan sebagai Unit Head HSE (mode lokal, tanpa
+  // autentikasi nyata); verifikator lain (role VERIFIKATOR) juga diizinkan.
+  if (pathname === '/api/data-verifications' && method === 'GET') {
+    return jsonResponse({ dataVerifications: store.dataVerifications ?? {} });
+  }
+  if (pathname === '/api/data-verifications' && (method === 'POST' || method === 'DELETE')) {
+    if (actor.role !== 'ADMIN' && actor.role !== 'VERIFIKATOR') {
+      return jsonResponse(
+        { error: 'Hanya Unit Head HSE (Admin/Verifikator) yang dapat memverifikasi data.' },
+        403
+      );
+    }
+    const dataKind = typeof body.dataKind === 'string' ? body.dataKind.trim() : '';
+    const dataId = typeof body.dataId === 'string' ? body.dataId.trim() : '';
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(dataKind)) {
+      return jsonResponse({ error: 'Jenis data verifikasi tidak valid.' }, 400);
+    }
+    if (!dataId || dataId.length > 200) {
+      return jsonResponse({ error: 'ID data verifikasi tidak valid.' }, 400);
+    }
+    const key = `${dataKind}:${dataId}`;
+    const map = { ...(store.dataVerifications ?? {}) };
+    if (method === 'DELETE') {
+      delete map[key];
+      store.dataVerifications = map;
+      persistStore(store);
+      return jsonResponse({ dataVerifications: map });
+    }
+    const verification = {
+      dataKind,
+      dataId,
+      verifiedBy: actor.name,
+      verifiedAt: now,
+      note: typeof body.note === 'string' && body.note.trim() ? body.note.trim().slice(0, 2000) : undefined,
+    };
+    map[key] = verification;
+    store.dataVerifications = map;
+    persistStore(store);
+    return jsonResponse({ verification, dataVerifications: map }, 201);
   }
 
   // 5. ADMIN USERS CRUD

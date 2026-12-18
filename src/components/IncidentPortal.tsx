@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react';
+import { DataVerificationControl } from './DataVerificationControl';
+import {
+  buildDataVerificationSheet,
+  verificationExportFields,
+} from '../utils/dataVerifications';
 import {
   AlertCircle,
   BarChart3,
@@ -688,6 +693,9 @@ export function IncidentPortal({
       readWorkAccidentWorkers(activeYearNum),
       activeYearNum
     );
+    const incidentVerificationSheet = buildDataVerificationSheet('incident', (id) =>
+      scoped.find((i) => i.id === id)?.code ?? id
+    );
     const incidentSheets: ExportSheetData[] = [
       objectsToSheet(
         'Data Insiden',
@@ -717,6 +725,7 @@ export function IncidentPortal({
           saluranSumber: inc.sourceChannel,
           lampiran: inc.attachment ? inc.attachment.fileName : '',
           dibuatPada: inc.createdAt,
+          ...verificationExportFields('incident', inc.id),
           id: inc.id,
         })) as unknown as Record<string, unknown>[],
         undefined,
@@ -785,6 +794,7 @@ export function IncidentPortal({
           { label: 'Jenis Kejadian', entries: stats.eventTypeSummary.map((r) => [r.label, r.count] as [string, number]) },
         ]
       ),
+      ...(incidentVerificationSheet ? [incidentVerificationSheet] : []),
     ];
     await downloadExportWorkbook({
       flows: [INCIDENT_FLOW],
@@ -1537,6 +1547,9 @@ export function IncidentPortal({
                                 : 'Laporan investigasi belum diterbitkan'}
                             </p>
                           )}
+                          <div className="pt-1">
+                            <DataVerificationControl dataKind="incident" dataId={inc.id} user={user} compact />
+                          </div>
                           {bloodEval && (
                             <p
                               className={`text-[11px] font-medium flex items-center gap-1 ${

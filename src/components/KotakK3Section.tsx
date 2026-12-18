@@ -1,4 +1,5 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DataVerificationControl } from './DataVerificationControl';
 import {
   Fragment,
   forwardRef,
@@ -941,6 +942,9 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                                     ? `${issueItems.length} item kosong/rusak`
                                     : 'Semua item baik'}
                                 </p>
+                                <div className="mt-1">
+                                  <DataVerificationControl dataKind="kotak-k3-unit" dataId={unit.id} user={user} compact />
+                                </div>
                               </td>
 
                               <td className="py-3 px-3">

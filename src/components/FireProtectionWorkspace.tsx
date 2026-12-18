@@ -1,4 +1,9 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
+import { DataVerificationControl } from './DataVerificationControl';
+import {
+  buildDataVerificationSheet,
+  type DataVerificationKind,
+} from '../utils/dataVerifications';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildCountRecapSheet,
@@ -178,6 +183,13 @@ import {
 function verificationSheets(formIds: ChecklistFormId[]) {
   return formIds
     .map((formId) => buildChecklistVerificationSheet(formId))
+    .filter((sheet): sheet is NonNullable<typeof sheet> => sheet !== null);
+}
+
+/** Sheet verifikasi Unit Head HSE per jenis data (kosong bila belum ada). */
+function dataVerificationSheets(kinds: DataVerificationKind[]) {
+  return kinds
+    .map((kind) => buildDataVerificationSheet(kind))
     .filter((sheet): sheet is NonNullable<typeof sheet> => sheet !== null);
 }
 import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
@@ -845,6 +857,14 @@ export function FireProtectionWorkspace({
         buildFireRecapSheet(),
         buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter),
         ...verificationSheets(['apar', 'hydrant', 'kotak-k3']),
+        ...dataVerificationSheets([
+          'apar-unit',
+          'hydrant-unit',
+          'kotak-k3-unit',
+          'sumato-unit',
+          'apd-inventory',
+          'record',
+        ]),
       ],
     }, format);
   };
@@ -869,15 +889,15 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'kotak_emergency') {
       await downloadExportWorkbook({
-      flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter), ...verificationSheets(['kotak-k3'])] }, format);
+      flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter), ...verificationSheets(['kotak-k3']), ...dataVerificationSheets(['kotak-k3-unit', 'apd-inventory'])] }, format);
       return;
     }
     if (pillar === 'aktif') {
       const sheets =
-        aktifTab === 'hydrant' ? [...buildHydrantSheets(), buildMonthlyCorrectionSheet(['hydrant'], yearFilter), ...verificationSheets(['hydrant'])]
-        : aktifTab === 'sumato' ? [objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[])]
+        aktifTab === 'hydrant' ? [...buildHydrantSheets(), buildMonthlyCorrectionSheet(['hydrant'], yearFilter), ...verificationSheets(['hydrant']), ...dataVerificationSheets(['hydrant-unit'])]
+        : aktifTab === 'sumato' ? [objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[]), ...dataVerificationSheets(['sumato-unit'])]
         : aktifTab === 'mcfa' ? buildRecordSheets(yearScopedModuleRecords.filter((r) => /mcfa/i.test(`${r.subCategory} ${r.title}`)))
-        : [...buildAparSheets(), buildMonthlyCorrectionSheet(['apar'], yearFilter), ...verificationSheets(['apar'])];
+        : [...buildAparSheets(), buildMonthlyCorrectionSheet(['apar'], yearFilter), ...verificationSheets(['apar']), ...dataVerificationSheets(['apar-unit'])];
       await downloadExportWorkbook({
       flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: `Export Subbagian - Proteksi Aktif (${aktifTab})`, slug: `proteksi-kebakaran-aktif-${aktifTab}`, sheets }, format);
       return;
@@ -888,7 +908,7 @@ export function FireProtectionWorkspace({
         ...base,
         title: 'Export Subbagian - Uji Coba & Pemeliharaan',
         slug: 'proteksi-kebakaran-uji-pemeliharaan',
-        sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter), ...verificationSheets(['apar', 'hydrant', 'kotak-k3'])],
+        sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter), ...verificationSheets(['apar', 'hydrant', 'kotak-k3']), ...dataVerificationSheets(['apar-unit', 'hydrant-unit', 'kotak-k3-unit', 'record'])],
       }, format);
       return;
     }
@@ -2896,6 +2916,9 @@ export function FireProtectionWorkspace({
                               ) : (
                                 <span className="text-slate-400 dark:text-slate-500">Belum diinspeksi</span>
                               )}
+                              <div className="mt-1">
+                                <DataVerificationControl dataKind="apar-unit" dataId={unit.id} user={user} compact />
+                              </div>
                             </td>
                             <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 truncate max-w-[160px]">
                               {unit.keterangan?.trim() || '—'}
