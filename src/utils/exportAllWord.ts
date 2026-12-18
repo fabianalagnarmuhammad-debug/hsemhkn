@@ -15,6 +15,7 @@ import {
   cellToText,
   documentSheets,
   exportDocumentMeta,
+  loadMayapadaLogoPng,
   triggerDownload,
   type ExportSheetData,
   type ExportWorkbookOptions,
@@ -30,6 +31,8 @@ const COLOR_MUTED = '475569';
 const COLOR_SUBTLE = '64748B';
 const COLOR_GRID = 'CBD5E1';
 const COLOR_ZEBRA = 'F4F8FC';
+const COLOR_HEADER_BG = 'DCE9F5';
+const COLOR_GREEN = '00A651';
 
 // A4 dalam twips (1/1440 inci)
 const A4_W = 11906;
@@ -90,6 +93,7 @@ export async function buildExportWordBlob(
 
   const meta = exportDocumentMeta(options);
   const sheets = documentSheets(options);
+  const logo = await loadMayapadaLogoPng();
 
   const border = { style: BorderStyle.SINGLE, size: 4, color: COLOR_GRID };
   const cellBorders = { top: border, bottom: border, left: border, right: border };
@@ -146,8 +150,11 @@ export async function buildExportWordBlob(
         (header, i) =>
           new TableCell({
             width: { size: widths[i], type: WidthType.DXA },
-            shading: { type: ShadingType.CLEAR, fill: COLOR_BLUE },
-            borders: cellBorders,
+            shading: { type: ShadingType.CLEAR, fill: COLOR_HEADER_BG },
+            borders: {
+              ...cellBorders,
+              bottom: { style: BorderStyle.SINGLE, size: 12, color: COLOR_BLUE },
+            },
             verticalAlign: VerticalAlign.CENTER,
             margins: { top: 40, bottom: 40, left: 70, right: 70 },
             children: [
@@ -159,7 +166,7 @@ export async function buildExportWordBlob(
                     text: header,
                     size,
                     bold: true,
-                    color: 'FFFFFF',
+                    color: COLOR_BLUE_DARK,
                     font: 'Calibri',
                   }),
                 ],
@@ -265,19 +272,88 @@ export async function buildExportWordBlob(
     });
   };
 
+  /** Kop surat format Pratinjau & Export: logo + nama RS + unit + alamat + garis aksen + judul + metadata. */
+  const letterheadChildren = (landscape: boolean): DocChild[] => {
+    const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
+    const totalW = contentWidthTwips(landscape);
+    const logoW = logo ? 2600 : 0;
+    const textW = totalW - logoW;
+    const kopCells = [
+      ...(logo
+        ? [
+            new TableCell({
+              width: { size: logoW, type: WidthType.DXA },
+              borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
+              children: [
+                new Paragraph({
+                  spacing: { after: 0, before: 0 },
+                  children: [
+                    new ImageRun({
+                      type: 'png',
+                      data: logo.bytes,
+                      transformation: { width: 150, height: 45 },
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ]
+        : []),
+      new TableCell({
+        width: { size: textW, type: WidthType.DXA },
+        borders: {
+          ...noBorders,
+          left: logo
+            ? { style: BorderStyle.SINGLE, size: 4, color: COLOR_GRID }
+            : noBorder,
+        },
+        verticalAlign: VerticalAlign.CENTER,
+        margins: { left: 160 },
+        children: [
+          textParagraph(meta.hospitalName, { size: 24, bold: true, color: COLOR_BLUE, spacingAfter: 10 }),
+          textParagraph(meta.unitLine, { size: 18, color: COLOR_TEXT, spacingAfter: 10 }),
+          textParagraph(meta.addressLine, { size: 15, color: COLOR_SUBTLE, spacingAfter: 0 }),
+        ],
+      }),
+    ];
+    return [
+      new Table({
+        width: { size: totalW, type: WidthType.DXA },
+        columnWidths: logo ? [logoW, textW] : [textW],
+        layout: TableLayoutType.FIXED,
+        borders: { ...noBorders, insideHorizontal: noBorder, insideVertical: noBorder },
+        rows: [new TableRow({ children: kopCells })],
+      }),
+      new Paragraph({
+        spacing: { after: 140, before: 60 },
+        border: {
+          bottom: { style: BorderStyle.SINGLE, size: 12, color: COLOR_BLUE, space: 1 },
+        },
+        children: [
+          new TextRun({
+            text: '─'.repeat(10),
+            size: 8,
+            color: COLOR_GREEN,
+            font: 'Calibri',
+          }),
+        ],
+      }),
+      textParagraph(options.title, { size: 30, bold: true, color: '0F172A', spacingAfter: 40 }),
+      textParagraph(
+        `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`,
+        { size: 17, color: COLOR_MUTED, spacingAfter: 160 }
+      ),
+    ];
+  };
+
   const makeSheetSection = (sheet: ExportSheetData, withDocHeader: boolean) => {
     const landscape = sheet.headers.length > 7;
     const children: DocChild[] = [];
 
     if (withDocHeader) {
-      children.push(
-        textParagraph(meta.brandLine, { size: 18, bold: true, color: COLOR_BLUE, spacingAfter: 40 }),
-        textParagraph(options.title, { size: 28, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 40 }),
-        textParagraph(
-          `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`,
-          { size: 17, color: COLOR_MUTED, spacingAfter: 160 }
-        )
-      );
+      children.push(...letterheadChildren(landscape));
     }
 
     children.push(
@@ -321,14 +397,7 @@ export async function buildExportWordBlob(
   const recapSheets = sheets.filter((s) => /rekap/i.test(s.name));
   const otherSheets = sheets.filter((s) => !/rekap/i.test(s.name));
 
-  const docHeaderChildren = (): DocChild[] => [
-    textParagraph(meta.brandLine, { size: 18, bold: true, color: COLOR_BLUE, spacingAfter: 40 }),
-    textParagraph(options.title, { size: 28, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 40 }),
-    textParagraph(
-      `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`,
-      { size: 17, color: COLOR_MUTED, spacingAfter: 160 }
-    ),
-  ];
+  const docHeaderChildren = (): DocChild[] => letterheadChildren(false);
 
   const sections: ReturnType<typeof makeSheetSection>[] = [];
   recapSheets.forEach((sheet, i) => sections.push(makeSheetSection(sheet, i === 0)));
@@ -389,6 +458,96 @@ export async function buildExportWordBlob(
   }
 
   otherSheets.forEach((sheet) => sections.push(makeSheetSection(sheet, false)));
+
+  // Blok tanda tangan (format Pratinjau & Export) di akhir dokumen
+  const signatoryCell = (sig: (typeof meta.signatories)[number], width: number) => {
+    const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    return new TableCell({
+      width: { size: width, type: WidthType.DXA },
+      borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder },
+      margins: { left: 120, right: 120 },
+      children: [
+        textParagraph(`${sig.role}:`, {
+          size: 17,
+          color: COLOR_MUTED,
+          align: AlignmentType.CENTER,
+          spacingAfter: 0,
+        }),
+        textParagraph('', { size: 17, spacingAfter: 0 }),
+        textParagraph('', { size: 17, spacingAfter: 0 }),
+        textParagraph('', { size: 17, spacingAfter: 0 }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 20, before: 0 },
+          border: {
+            top: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8', space: 4 },
+          },
+          children: [
+            new TextRun({ text: sig.name, size: 17, bold: true, color: '0F172A', font: 'Calibri' }),
+          ],
+        }),
+        textParagraph(sig.title, {
+          size: 15,
+          color: COLOR_SUBTLE,
+          align: AlignmentType.CENTER,
+          spacingAfter: 0,
+        }),
+      ],
+    });
+  };
+  const sigColW = Math.floor(contentWidthTwips(false) / 3);
+  const emptySigCell = () => {
+    const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    return new TableCell({
+      width: { size: sigColW, type: WidthType.DXA },
+      borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder },
+      children: [textParagraph('', { size: 17 })],
+    });
+  };
+  sections.push({
+    properties: pageProps(false),
+    footers: { default: footer },
+    children: [
+      textParagraph('Pengesahan Dokumen', {
+        size: 23,
+        bold: true,
+        color: COLOR_BLUE_DARK,
+        spacingAfter: 40,
+      }),
+      new Paragraph({
+        spacing: { after: 240, before: 0 },
+        border: {
+          bottom: { style: BorderStyle.SINGLE, size: 12, color: COLOR_BLUE, space: 1 },
+        },
+        children: [new TextRun({ text: '', size: 8, font: 'Calibri' })],
+      }),
+      new Table({
+        width: { size: contentWidthTwips(false), type: WidthType.DXA },
+        columnWidths: [sigColW, sigColW, sigColW],
+        layout: TableLayoutType.FIXED,
+        borders: {
+          top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+          bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+          left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+          right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+          insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+          insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+        },
+        rows: [
+          new TableRow({
+            children: [
+              signatoryCell(meta.signatories[0], sigColW),
+              signatoryCell(meta.signatories[1], sigColW),
+              signatoryCell(meta.signatories[2], sigColW),
+            ],
+          }),
+          new TableRow({
+            children: [signatoryCell(meta.signatories[3], sigColW), emptySigCell(), emptySigCell()],
+          }),
+        ],
+      }),
+    ],
+  });
 
   const doc = new Document({
     creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',

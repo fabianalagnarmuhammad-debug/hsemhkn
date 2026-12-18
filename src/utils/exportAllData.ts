@@ -136,12 +136,41 @@ export function cellToText(value: ExportCellValue): string {
   return value;
 }
 
+export interface ExportSignatory {
+  role: string;
+  name: string;
+  title: string;
+}
+
 export interface ExportDocumentMeta {
   generatedAt: string;
   yearDisplay: string;
   brandLine: string;
+  hospitalName: string;
+  unitLine: string;
+  addressLine: string;
+  signatories: ExportSignatory[];
   defaultNote: string;
 }
+
+/**
+ * Penandatangan dokumen ekspor, mengikuti format "Pratinjau & Export"
+ * Portal HSE MHKN.
+ */
+export const EXPORT_SIGNATORIES: ExportSignatory[] = [
+  { role: 'Dibuat Oleh', name: 'Dedi Handoko, SKM., M.MK3L., FSM', title: 'Unit Head HSE' },
+  { role: 'Diketahui Oleh', name: 'Suwari, ST', title: 'Kadept FMS-GA' },
+  {
+    role: 'DiReview Oleh',
+    name: 'Ns. Dwi Novrita Maulidia, S.Kep., SKM',
+    title: 'Kadept Manajemen Risiko Mutu',
+  },
+  {
+    role: 'Disetujui Oleh',
+    name: 'dr. Daesy Sugesty Muktiyani, MARS',
+    title: 'Hospital Director',
+  },
+];
 
 /** Metadata kop dokumen yang sama untuk ketiga format. */
 export function exportDocumentMeta(options: ExportWorkbookOptions): ExportDocumentMeta {
@@ -153,9 +182,43 @@ export function exportDocumentMeta(options: ExportWorkbookOptions): ExportDocume
     yearDisplay:
       options.yearLabel === 'semua' ? 'Semua Tahun' : `Tahun ${options.yearLabel}`,
     brandLine: 'MAYAPADA HOSPITAL KUNINGAN (MHKN) — Unit Health Safety Environment (HSE)',
+    hospitalName: 'MAYAPADA HOSPITAL KUNINGAN (MHKN)',
+    unitLine: 'Unit Health Safety Environment (HSE)',
+    addressLine: 'Jl. H.R. Rasuna Said Kav. C-17, Karet Kuningan, Jakarta Selatan',
+    signatories: EXPORT_SIGNATORIES,
     defaultNote:
       'Data diekspor apa adanya dari Portal HSE MHKN. Lampiran foto/tanda tangan digital tidak disertakan sebagai berkas di dalam dokumen ekspor (hanya nama dan ukuran berkas bila tercatat).',
   };
+}
+
+let logoCache: { base64: string; bytes: Uint8Array } | null | undefined;
+
+/**
+ * Logo Mayapada (PNG) untuk kop dokumen ekspor. Berkas sumbernya
+ * public/logo-mayapada.svg (SVG berisi data-URI PNG) agar dapat dikirim
+ * sebagai berkas teks; base64 PNG-nya diekstrak saat runtime.
+ * Mengembalikan null bila logo gagal dimuat (kop tetap tampil tanpa logo).
+ */
+export async function loadMayapadaLogoPng(): Promise<{
+  base64: string;
+  bytes: Uint8Array;
+} | null> {
+  if (logoCache !== undefined) return logoCache;
+  try {
+    const response = await fetch('/logo-mayapada.svg');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const svgText = await response.text();
+    const match = svgText.match(/data:image\/png;base64,([A-Za-z0-9+/=]+)/);
+    if (!match) throw new Error('data-URI PNG tidak ditemukan');
+    const base64 = match[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    logoCache = { base64, bytes };
+  } catch {
+    logoCache = null;
+  }
+  return logoCache;
 }
 
 /**
@@ -243,8 +306,9 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
   workbook.creator = 'Portal HSE Mayapada Hospital Kuningan (MHKN)';
   workbook.created = new Date();
 
-  const { generatedAt, yearDisplay, brandLine, defaultNote } =
-    exportDocumentMeta(options);
+  const meta = exportDocumentMeta(options);
+  const { generatedAt, yearDisplay, brandLine, defaultNote } = meta;
+  const logo = await loadMayapadaLogoPng();
 
   const usedNames = new Set<string>();
   const sheets =
@@ -255,7 +319,7 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
   for (const sheetData of sheets) {
     const colCount = Math.max(sheetData.headers.length, 1);
     const sheet = workbook.addWorksheet(sanitizeSheetName(sheetData.name, usedNames), {
-      views: [{ showGridLines: false, state: 'frozen', ySplit: 5 }],
+      views: [{ showGridLines: false, state: 'frozen', ySplit: 8 }],
       pageSetup: {
         paperSize: 9,
         orientation: colCount > 7 ? 'landscape' : 'portrait',
@@ -280,70 +344,98 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
     });
     sheet.columns = widths.map((w) => ({ width: w }));
 
-    // Kop singkat
-    sheet.mergeCells(1, 1, 1, colCount);
-    const brand = sheet.getCell(1, 1);
-    brand.value = brandLine;
-    brand.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0054A6' } };
+    // Kop surat (format Pratinjau & Export): logo + nama RS + unit + alamat
+    const kopTextCol = logo && colCount > 2 ? 3 : 1;
+    if (logo) {
+      const logoId = workbook.addImage({ base64: logo.base64, extension: 'png' });
+      sheet.addImage(logoId, {
+        tl: { col: 0, row: 0 },
+        ext: { width: 150, height: 45 },
+      });
+    }
+    sheet.mergeCells(1, kopTextCol, 1, colCount);
+    const brand = sheet.getCell(1, kopTextCol);
+    brand.value = meta.hospitalName;
+    brand.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0054A6' } };
     brand.alignment = { vertical: 'middle', horizontal: 'left' };
-    sheet.getRow(1).height = 16;
+    sheet.getRow(1).height = 18;
 
-    sheet.mergeCells(2, 1, 2, colCount);
-    const titleCell = sheet.getCell(2, 1);
+    sheet.mergeCells(2, kopTextCol, 2, colCount);
+    const unitCell = sheet.getCell(2, kopTextCol);
+    unitCell.value = meta.unitLine;
+    unitCell.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+    unitCell.alignment = { vertical: 'middle', horizontal: 'left' };
+    sheet.getRow(2).height = 15;
+
+    sheet.mergeCells(3, kopTextCol, 3, colCount);
+    const addressCell = sheet.getCell(3, kopTextCol);
+    addressCell.value = meta.addressLine;
+    addressCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF64748B' } };
+    addressCell.alignment = { vertical: 'middle', horizontal: 'left' };
+    sheet.getRow(3).height = 13;
+
+    // Garis aksen hijau-biru di bawah kop
+    sheet.mergeCells(4, 1, 4, colCount);
+    const accentCell = sheet.getCell(4, 1);
+    accentCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0054A6' } };
+    sheet.getRow(4).height = 3;
+
+    sheet.mergeCells(5, 1, 5, colCount);
+    const titleCell = sheet.getCell(5, 1);
     titleCell.value = sanitizeCell(`${options.title} — ${sheetData.name}`);
-    titleCell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+    titleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F172A' } };
     titleCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-    sheet.getRow(2).height = 20;
+    sheet.getRow(5).height = 20;
 
-    sheet.mergeCells(3, 1, 3, colCount);
-    const metaCell = sheet.getCell(3, 1);
+    sheet.mergeCells(6, 1, 6, colCount);
+    const metaCell = sheet.getCell(6, 1);
     metaCell.value = sanitizeCell(
       `Periode: ${yearDisplay} · Diekspor: ${generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''} · Jumlah baris: ${sheetData.rows.length}`
     );
     metaCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF475569' } };
     metaCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-    sheet.getRow(3).height = 14;
+    sheet.getRow(6).height = 14;
 
-    sheet.mergeCells(4, 1, 4, colCount);
-    const noteCell = sheet.getCell(4, 1);
+    sheet.mergeCells(7, 1, 7, colCount);
+    const noteCell = sheet.getCell(7, 1);
     noteCell.value = sanitizeCell(sheetData.note ?? defaultNote);
     noteCell.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: 'FF64748B' } };
     noteCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-    sheet.getRow(4).height = 14;
+    sheet.getRow(7).height = 26;
 
-    // Header tabel (baris 5)
-    const headerRow = sheet.getRow(5);
+    // Header tabel (baris 8)
+    const headerRow = sheet.getRow(8);
     headerRow.height = 22;
     sheetData.headers.forEach((header, i) => {
       const cell = headerRow.getCell(i + 1);
       cell.value = sanitizeCell(header);
-      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0054A6' } };
+      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF003B73' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCE9F5' } };
       cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
       cell.border = {
-        top: { style: 'thin', color: { argb: 'FF0054A6' } },
-        left: { style: 'thin', color: { argb: 'FF0054A6' } },
-        bottom: { style: 'thin', color: { argb: 'FF0054A6' } },
-        right: { style: 'thin', color: { argb: 'FF0054A6' } },
+        top: { style: 'thin', color: { argb: 'FFB9CFE8' } },
+        left: { style: 'thin', color: { argb: 'FFB9CFE8' } },
+        bottom: { style: 'medium', color: { argb: 'FF0054A6' } },
+        right: { style: 'thin', color: { argb: 'FFB9CFE8' } },
       };
     });
     if (sheetData.rows.length > 0 && colCount > 0) {
       sheet.autoFilter = {
-        from: { row: 5, column: 1 },
-        to: { row: 5 + sheetData.rows.length, column: colCount },
+        from: { row: 8, column: 1 },
+        to: { row: 8 + sheetData.rows.length, column: colCount },
       };
     }
 
     if (sheetData.rows.length === 0) {
-      sheet.mergeCells(6, 1, 6, colCount);
-      const empty = sheet.getCell(6, 1);
+      sheet.mergeCells(9, 1, 9, colCount);
+      const empty = sheet.getCell(9, 1);
       empty.value = 'Tidak ada data pada periode ini.';
       empty.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
       empty.alignment = { vertical: 'middle', horizontal: 'left' };
-      sheet.getRow(6).height = 18;
+      sheet.getRow(9).height = 18;
     } else {
       sheetData.rows.forEach((row, rowIdx) => {
-        const excelRow = sheet.getRow(6 + rowIdx);
+        const excelRow = sheet.getRow(9 + rowIdx);
         const isAlt = rowIdx % 2 === 1;
         for (let c = 0; c < colCount; c += 1) {
           const cell = excelRow.getCell(c + 1);
@@ -363,6 +455,37 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
         );
         excelRow.height = longest > 90 ? 30 : 17;
       });
+    }
+
+    // Blok tanda tangan di akhir sheet Rekapitulasi (format Pratinjau & Export)
+    if (/^rekapitulasi/i.test(sheetData.name.trim())) {
+      const sigStart = 9 + Math.max(sheetData.rows.length, 1) + 2;
+      const sigCols = Math.max(colCount, 6);
+      const writeSignatory = (sig: ExportSignatory, row: number, colStart: number, colEnd: number) => {
+        sheet.mergeCells(row, colStart, row, colEnd);
+        const roleCell = sheet.getCell(row, colStart);
+        roleCell.value = `${sig.role}:`;
+        roleCell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
+        roleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        // Ruang tanda tangan (3 baris kosong) lalu garis + nama + jabatan
+        const lineRow = row + 4;
+        sheet.mergeCells(lineRow, colStart, lineRow, colEnd);
+        const nameCell = sheet.getCell(lineRow, colStart);
+        nameCell.value = sig.name;
+        nameCell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
+        nameCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        nameCell.border = { top: { style: 'thin', color: { argb: 'FF94A3B8' } } };
+        sheet.mergeCells(lineRow + 1, colStart, lineRow + 1, colEnd);
+        const titleSigCell = sheet.getCell(lineRow + 1, colStart);
+        titleSigCell.value = sig.title;
+        titleSigCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF64748B' } };
+        titleSigCell.alignment = { horizontal: 'center', vertical: 'middle' };
+      };
+      const third = Math.max(2, Math.floor(sigCols / 3));
+      writeSignatory(meta.signatories[0], sigStart, 1, third);
+      writeSignatory(meta.signatories[1], sigStart, third + 1, third * 2);
+      writeSignatory(meta.signatories[2], sigStart, third * 2 + 1, sigCols);
+      writeSignatory(meta.signatories[3], sigStart + 8, 1, third);
     }
   }
 
@@ -469,9 +592,10 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
     stepsSheet.headers.forEach((header, i) => {
       const cell = headerRow.getCell(i + 1);
       cell.value = sanitizeCell(header);
-      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0054A6' } };
+      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF003B73' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCE9F5' } };
       cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = { bottom: { style: 'medium', color: { argb: 'FF0054A6' } } };
     });
     stepsSheet.rows.forEach((stepRow, rowIdx) => {
       const excelRow = flowSheet.getRow(row + 1 + rowIdx);
