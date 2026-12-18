@@ -123,6 +123,12 @@ import {
 } from '../data/fireProtectionConfig';
 import type { ThemeMode } from '../utils/theme';
 import { getHydrantBarcodeValue } from '../utils/hydrantBarcode';
+import {
+  DEFAULT_INSPECTOR_TITLE,
+  DEFAULT_KOTAK_K3_INSPECTOR_TITLE,
+  signerLabel,
+  signerTitleOrDefault,
+} from '../utils/signerTitles';
 import { HYDRANT_DEFAULT_DEPARTMENT, HYDRANT_DOCUMENT_CODE } from '../data/hydrantConfig';
 import { AparBarcodeLabelModal } from './AparBarcodeLabelModal';
 import {
@@ -403,6 +409,7 @@ function createDefaultMonthForm(
       roda: existing.roda,
       paraf: fullName,
       inspectorName: fullName,
+      inspectorTitle: signerTitleOrDefault(existing.inspectorTitle),
       signatureDataUrl: existing.signatureDataUrl,
       evidencePhotoUrl: existing.evidencePhotoUrl,
       evidencePhotoName: existing.evidencePhotoName,
@@ -421,6 +428,7 @@ function createDefaultMonthForm(
     roda: unit.kapasitasKg <= 6 ? 'T/A' : 'B',
     paraf: userName,
     inspectorName: userName,
+    inspectorTitle: DEFAULT_INSPECTOR_TITLE,
     signatureDataUrl: undefined,
     evidencePhotoUrl: undefined,
     evidencePhotoName: undefined,
@@ -673,7 +681,7 @@ export function FireProtectionWorkspace({
     ),
     {
       name: 'Inspeksi APAR',
-      headers: ['Nomor APAR', 'Lantai', 'Posisi', 'Media', 'Kapasitas (kg)', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Pin Pengaman', 'Valve', 'Handle', 'Pressure', 'Tabung', 'Hose', 'Nozzle', 'Roda', 'Pemeriksa', 'Catatan', 'Koreksi Admin'],
+      headers: ['Nomor APAR', 'Lantai', 'Posisi', 'Media', 'Kapasitas (kg)', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Pin Pengaman', 'Valve', 'Handle', 'Pressure', 'Tabung', 'Hose', 'Nozzle', 'Roda', 'Pemeriksa', 'Jabatan Pemeriksa', 'Catatan', 'Koreksi Admin'],
       rows: aparUnits
         .filter((u) => yearFilter === 'SEMUA' || u.year === Number(yearFilter))
         .flatMap((u) =>
@@ -682,7 +690,7 @@ export function FireProtectionWorkspace({
             insp?.tanggalInspeksi ?? '', insp?.pinPengaman ?? '', insp?.valve ?? '',
             insp?.handle ?? '', insp?.pressure ?? '', insp?.tabung ?? '', insp?.hose ?? '',
             insp?.nozzle ?? '', insp?.roda ?? '', insp?.inspectorName ?? insp?.paraf ?? '',
-            insp?.catatan ?? '',
+            insp ? signerTitleOrDefault(insp.inspectorTitle) : '', insp?.catatan ?? '',
             monthlyCorrectionMarkerForMonthKey(correctionsMap, 'apar', u.year, bulan),
           ])
         ),
@@ -705,7 +713,7 @@ export function FireProtectionWorkspace({
     ),
     {
       name: 'Inspeksi Hydrant',
-      headers: ['Nomor Hydrant', 'Lantai', 'Lokasi', 'Tipe Box', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Item Normal', 'Lampu Indikator', 'Pull/Push Button', 'Phone Jack', 'Horn/Sirene', 'Hose/Selang', 'Nozzle', 'Valve', 'Pemeriksa', 'Catatan', 'Koreksi Admin'],
+      headers: ['Nomor Hydrant', 'Lantai', 'Lokasi', 'Tipe Box', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Item Normal', 'Lampu Indikator', 'Pull/Push Button', 'Phone Jack', 'Horn/Sirene', 'Hose/Selang', 'Nozzle', 'Valve', 'Pemeriksa', 'Jabatan Pemeriksa', 'Catatan', 'Koreksi Admin'],
       rows: hydrantUnits
         .filter((u) => yearFilter === 'SEMUA' || u.year === Number(yearFilter))
         .flatMap((u) =>
@@ -714,7 +722,8 @@ export function FireProtectionWorkspace({
             insp?.tanggalInspeksi ?? '', insp?.itemNormal ?? '', insp?.lampuIndikator ?? '',
             insp?.pullPushButton ?? '', insp?.phoneJack ?? '', insp?.hornSirene ?? '',
             insp?.hoseSelang ?? '', insp?.nozzle ?? '', insp?.valve ?? '',
-            insp?.inspectorName ?? insp?.paraf ?? '', insp?.catatan ?? '',
+            insp?.inspectorName ?? insp?.paraf ?? '',
+            insp ? signerTitleOrDefault(insp.inspectorTitle) : '', insp?.catatan ?? '',
             monthlyCorrectionMarkerForMonthKey(correctionsMap, 'hydrant', u.year, bulan),
           ])
         ),
@@ -735,13 +744,16 @@ export function FireProtectionWorkspace({
     ),
     {
       name: 'Inspeksi Kotak K3',
-      headers: ['Nomor Kotak', 'Lantai', 'Posisi', 'Jenis Box', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Pemeriksa', 'Hasil Item', 'Catatan', 'Koreksi Admin'],
+      headers: ['Nomor Kotak', 'Lantai', 'Posisi', 'Jenis Box', 'Tahun', 'Bulan', 'Tanggal Inspeksi', 'Pemeriksa', 'Jabatan Pemeriksa', 'Hasil Item', 'Catatan', 'Koreksi Admin'],
       rows: kotakK3Units
         .filter((u) => yearFilter === 'SEMUA' || u.year === Number(yearFilter))
         .flatMap((u) =>
           Object.entries(u.inspections ?? {}).map(([bulan, insp]) => [
             u.nomor, u.lantai, u.posisi, u.jenisBox, u.year ?? '', bulan,
             insp?.tanggalInspeksi ?? '', insp?.inspectorName ?? insp?.paraf ?? '',
+            insp
+              ? signerTitleOrDefault(insp.inspectorTitle, DEFAULT_KOTAK_K3_INSPECTOR_TITLE)
+              : '',
             Object.entries(insp?.itemChecks ?? {}).map(([k, v]) => `${k}: ${v || '-'}`).join('; '),
             insp?.catatan ?? '',
             monthlyCorrectionMarkerForMonthKey(correctionsMap, 'kotak-k3', u.year ?? 0, bulan),
@@ -1455,6 +1467,7 @@ export function FireProtectionWorkspace({
       await onSaveAparInspection(activeCardUnit.id, selectedMonth, {
         ...monthForm,
         inspectorName: fullName,
+        inspectorTitle: signerTitleOrDefault(monthForm.inspectorTitle),
         paraf: fullName,
         year: selectedYear,
       } as typeof monthForm & { year: number });
@@ -3186,7 +3199,11 @@ export function FireProtectionWorkspace({
                                 <td
                                   key={m}
                                   onClick={() => setSelectedMonth(m)}
-                                  title={fullName ? `Pemeriksa: ${fullName}` : undefined}
+                                  title={
+                                    fullName
+                                      ? `Pemeriksa: ${signerLabel(fullName, rec?.inspectorTitle)}`
+                                      : undefined
+                                  }
                                   className={`py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-700 last:border-r-0 cursor-pointer align-middle ${
                                     selectedMonth === m ? 'ring-1 ring-inset ring-[#0054A6]/50' : ''
                                   }`}
@@ -3282,6 +3299,12 @@ export function FireProtectionWorkspace({
                                     <span className="font-semibold text-slate-900 dark:text-white">
                                       {inspectorDisplay || '—'}
                                     </span>
+                                    {inspectorDisplay && (
+                                      <span className="text-slate-500 dark:text-slate-400">
+                                        {' '}
+                                        — {signerTitleOrDefault(savedMonth?.inspectorTitle)}
+                                      </span>
+                                    )}
                                   </>
                                 ) : (
                                   <>
@@ -3329,6 +3352,11 @@ export function FireProtectionWorkspace({
                                 <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                                   {inspectorDisplay || '—'}
                                 </p>
+                                {inspectorDisplay && (
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    {signerTitleOrDefault(savedMonth?.inspectorTitle)}
+                                  </p>
+                                )}
                               </div>
                             </div>
 
@@ -3746,6 +3774,26 @@ export function FireProtectionWorkspace({
                           }}
                           placeholder="Nama lengkap petugas (bukan inisial)"
                           className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                          Jabatan Petugas Pemeriksa
+                        </label>
+                        <input
+                          type="text"
+                          disabled={monthlyLocked}
+                          value={monthlyEmptyLocked ? '' : monthForm.inspectorTitle ?? ''}
+                          onChange={(e) => {
+                            setInspectionError(null);
+                            setMonthForm({
+                              ...monthForm,
+                              inspectorTitle: e.target.value,
+                            });
+                          }}
+                          placeholder={DEFAULT_INSPECTOR_TITLE}
+                          className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
                         />
                       </div>
 

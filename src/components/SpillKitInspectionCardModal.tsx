@@ -26,6 +26,7 @@ import type {
 import type { PrintableReportData } from '../utils/exportHelpers';
 import { buildSpillKitWeeklyCardReport } from '../utils/exportHelpers';
 import { getSpillKitBarcodeValue } from '../utils/spillKitBarcode';
+import { DEFAULT_INSPECTOR_TITLE } from '../utils/signerTitles';
 import {
   CHECKLIST_MONTH_NAMES_ID,
   getDynamicChecklistYears,
@@ -88,6 +89,12 @@ export function SpillKitInspectionCardModal({
         rows: existingLatestCard.rows.map((r) => ({ ...r })),
         weekDates: { ...existingLatestCard.weekDates },
         weekInspectors: { ...existingLatestCard.weekInspectors },
+        weekInspectorTitles: {
+          week1: existingLatestCard.weekInspectorTitles?.week1 || DEFAULT_INSPECTOR_TITLE,
+          week2: existingLatestCard.weekInspectorTitles?.week2 || DEFAULT_INSPECTOR_TITLE,
+          week3: existingLatestCard.weekInspectorTitles?.week3 || DEFAULT_INSPECTOR_TITLE,
+          week4: existingLatestCard.weekInspectorTitles?.week4 || DEFAULT_INSPECTOR_TITLE,
+        },
       });
     } else {
       setCard(
@@ -602,6 +609,27 @@ export function SpillKitInspectionCardModal({
                         }
                         placeholder="Nama / paraf"
                         className="w-full h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] text-xs text-slate-800 dark:text-slate-200"
+                      />
+                      <input
+                        type="text"
+                        aria-label={`Jabatan pemeriksa ${wk.label}`}
+                        value={
+                          card.weekInspectorTitles?.[wk.key] ?? DEFAULT_INSPECTOR_TITLE
+                        }
+                        onChange={(e) =>
+                          setCard((prev) => ({
+                            ...prev,
+                            weekInspectorTitles: {
+                              week1: prev.weekInspectorTitles?.week1 ?? DEFAULT_INSPECTOR_TITLE,
+                              week2: prev.weekInspectorTitles?.week2 ?? DEFAULT_INSPECTOR_TITLE,
+                              week3: prev.weekInspectorTitles?.week3 ?? DEFAULT_INSPECTOR_TITLE,
+                              week4: prev.weekInspectorTitles?.week4 ?? DEFAULT_INSPECTOR_TITLE,
+                              [wk.key]: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Jabatan pemeriksa"
+                        className="w-full h-10 px-2.5 mt-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] text-xs text-slate-800 dark:text-slate-200"
                       />
                     </div>
                   ))}

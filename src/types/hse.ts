@@ -67,6 +67,18 @@ export type RecordStatus =
   | 'Terlambat'
   | 'Selesai';
 
+/**
+ * Tahap alur Laporan Komite K3: HSE membuat laporan → input ke Disnaker →
+ * unggah ke web app → HC melihat & memverifikasi. Data lama tanpa field
+ * ini dipetakan dari `status` saat dibaca (lihat utils/komiteK3Stage).
+ */
+export type KomiteK3Stage =
+  | 'penyusunan'
+  | 'disnaker'
+  | 'terunggah'
+  | 'perbaikan'
+  | 'terverifikasi';
+
 export type RiskLevel = 'Rendah' | 'Sedang' | 'Tinggi' | 'Kritis';
 
 export type FacilityTourAnswer = 'Ya' | 'Tidak' | 'NA';
@@ -349,6 +361,8 @@ export interface SpillKitWeeklyCardData {
   rows: SpillKitWeeklyCardRow[];
   weekDates: { week1: string; week2: string; week3: string; week4: string };
   weekInspectors: { week1: string; week2: string; week3: string; week4: string };
+  /** Jabatan pemeriksa per minggu; kosong = jabatan bawaan. */
+  weekInspectorTitles?: { week1: string; week2: string; week3: string; week4: string };
   recommendation: string;
 }
 
@@ -710,6 +724,8 @@ export interface HseRecord {
   date: string; // YYYY-MM-DD
   dueDate?: string; // YYYY-MM-DD
   status: RecordStatus;
+  /** Tahap alur Laporan Komite K3 (khusus modul k3_laporan_p2k3). */
+  komiteK3Stage?: KomiteK3Stage;
   riskLevel?: RiskLevel;
   pic: string;
   assigneeUnit?: VerifikatorUnit;
@@ -1113,6 +1129,8 @@ export interface AparMonthlyInspection {
   roda: AparCheckStatus;
   paraf: string;
   inspectorName?: string;
+  /** Jabatan petugas pemeriksa/penandatangan; kosong = jabatan bawaan. */
+  inspectorTitle?: string;
   signatureDataUrl?: string;
   evidencePhotoUrl?: string;
   evidencePhotoName?: string;
@@ -1177,6 +1195,8 @@ export interface HydrantMonthlyInspection {
   valve: AparCheckStatus;
   paraf: string;
   inspectorName?: string;
+  /** Jabatan petugas pemeriksa/penandatangan; kosong = jabatan bawaan. */
+  inspectorTitle?: string;
   signatureDataUrl?: string;
   evidencePhotoUrl?: string;
   evidencePhotoName?: string;
@@ -1310,6 +1330,8 @@ export interface KotakK3MonthlyInspection {
   itemChecks: Record<string, KotakK3CheckMark>; // keyed by item key: helmMerah, helmOrange, etc.
   paraf: string;
   inspectorName?: string;
+  /** Jabatan petugas pemeriksa/penandatangan; kosong = jabatan bawaan. */
+  inspectorTitle?: string;
   signatureDataUrl?: string;
   catatan?: string;
   updatedAt?: string;
@@ -1338,6 +1360,8 @@ export interface KotakP3kMonthlyInspection {
   itemNotes?: Record<string, string>;
   kotakTertutup: 'Ya' | 'Tidak' | '';
   pemeriksaName: string;
+  /** Jabatan pemeriksa/penandatangan; kosong = jabatan bawaan. */
+  pemeriksaTitle?: string;
   signatureDataUrl?: string;
   catatan?: string;
   updatedAt?: string;
@@ -1373,8 +1397,12 @@ export interface EyeWashMonthlyInspection {
   weeks: Partial<Record<EyeWashWeekKey, EyeWashWeekEntry>>;
   saranRekomendasi?: string;
   kepalaUnitRuanganName?: string;
+  /** Jabatan penandatangan Kepala Unit Ruangan; kosong = jabatan bawaan. */
+  kepalaUnitRuanganTitle?: string;
   kepalaUnitRuanganSignatureDataUrl?: string;
   unitHeadHseName?: string;
+  /** Jabatan penandatangan Unit Head HSE; kosong = jabatan bawaan. */
+  unitHeadHseTitle?: string;
   unitHeadHseSignatureDataUrl?: string;
   updatedAt?: string;
 }

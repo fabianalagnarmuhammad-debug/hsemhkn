@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { FileUp, Paperclip, Save, Trash2, X } from 'lucide-react';
 import { HOSPITAL_LOCATIONS, MODULE_MAP } from '../data/flowchartCatalog';
-import type { ModuleId, RecordStatus, ReportAttachment, RiskLevel, SessionUser } from '../types/hse';
+import type {
+  KomiteK3Stage,
+  ModuleId,
+  RecordStatus,
+  ReportAttachment,
+  RiskLevel,
+  SessionUser,
+} from '../types/hse';
+import { komiteK3StatusForStage } from '../utils/komiteK3Stage';
 import { MayapadaLogo } from './MayapadaLogo';
 
 interface RecordFormModalProps {
@@ -46,6 +54,7 @@ export function RecordFormModal({
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [dueDate, setDueDate] = useState('');
   const [status, setStatus] = useState<RecordStatus>('Sesuai');
+  const [komiteK3Stage, setKomiteK3Stage] = useState<KomiteK3Stage>('penyusunan');
   const [riskLevel, setRiskLevel] = useState<RiskLevel>('Rendah');
   const [numericValue, setNumericValue] = useState('');
   const [secondaryValue, setSecondaryValue] = useState('');
@@ -84,7 +93,8 @@ export function RecordFormModal({
       setReportTitle(initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} Tahun ${yr}`);
       setTitle(initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} ${yr}`);
       setLocation('Mayapada Hospital Kuningan');
-      setStatus('Selesai');
+      setKomiteK3Stage('penyusunan');
+      setStatus(komiteK3StatusForStage('penyusunan'));
     } else {
       setReportTitle(initialTitle || `Laporan ${mod.title} — ${sf?.label ?? ''}`.trim());
       setTitle(initialTitle);
@@ -174,7 +184,8 @@ export function RecordFormModal({
         location: isKomiteK3 ? 'Mayapada Hospital Kuningan' : location,
         date,
         dueDate: isKomiteK3 ? undefined : dueDate || undefined,
-        status,
+        status: isKomiteK3 ? komiteK3StatusForStage(komiteK3Stage) : status,
+        komiteK3Stage: isKomiteK3 ? komiteK3Stage : undefined,
         // Laporan Komite K3 tidak memakai tingkat risiko & checklist verifikasi lapangan.
         riskLevel: isKomiteK3 ? undefined : riskLevel,
         pic: user.name,
@@ -350,21 +361,40 @@ export function RecordFormModal({
 
             <div>
               <label htmlFor="rec-status" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                Status Kepatuhan
+                {isKomiteK3 ? 'Tahap Laporan Komite K3' : 'Status Kepatuhan'}
               </label>
-              <select
-                id="rec-status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as RecordStatus)}
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
-              >
-                <option value="Sesuai">Sesuai</option>
-                <option value="Selesai">Selesai / Ter-submit</option>
-                <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
-                <option value="Dalam Proses">Dalam Proses</option>
-                <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
-                <option value="Terlambat">Terlambat</option>
-              </select>
+              {isKomiteK3 ? (
+                <select
+                  id="rec-status"
+                  value={komiteK3Stage}
+                  onChange={(e) => {
+                    const nextStage = e.target.value as KomiteK3Stage;
+                    setKomiteK3Stage(nextStage);
+                    setStatus(komiteK3StatusForStage(nextStage));
+                  }}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
+                >
+                  <option value="penyusunan">Tahap 1 — HSE Membuat Laporan</option>
+                  <option value="disnaker">Tahap 2 — Terinput ke Disnaker</option>
+                  <option value="terunggah">
+                    Tahap 3 — Terunggah ke Web App (menunggu verifikasi HC)
+                  </option>
+                </select>
+              ) : (
+                <select
+                  id="rec-status"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as RecordStatus)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
+                >
+                  <option value="Sesuai">Sesuai</option>
+                  <option value="Selesai">Selesai / Ter-submit</option>
+                  <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                  <option value="Dalam Proses">Dalam Proses</option>
+                  <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
+                  <option value="Terlambat">Terlambat</option>
+                </select>
+              )}
             </div>
 
             {!isKomiteK3 && (
@@ -392,9 +422,10 @@ export function RecordFormModal({
               <p className="font-semibold text-slate-900 dark:text-slate-100">Alur Laporan Komite K3</p>
               <p className="mt-1">
                 HSE membuat laporan → diinput ke Disnaker → setelah selesai diunggah pada web app ini → HC melihat
-                dan memverifikasi laporan. Pilih status <span className="font-semibold">Menunggu Verifikasi</span>{' '}
-                agar laporan masuk tahap verifikasi HC, atau <span className="font-semibold">Dalam Proses</span>{' '}
-                bila masih tahap penyusunan/input Disnaker oleh HSE.
+                dan memverifikasi laporan. Pilih tahap sesuai posisi laporan saat ini; tahap berikutnya
+                dilanjutkan dari tombol tindakan pada detail laporan. Tahap{' '}
+                <span className="font-semibold">Terunggah ke Web App</span> membuat laporan menunggu
+                verifikasi HC.
               </p>
             </div>
           )}

@@ -20,6 +20,7 @@ import {
   createOfficialB3InventorySeed,
 } from './b3OfficialSeed';
 import { createOfficialSpillKitInventorySeed } from './spillKitOfficialSeed';
+import { DEFAULT_INSPECTOR_TITLE } from '../utils/signerTitles';
 
 export {
   B3_OFFICIAL_KESLING_EXT,
@@ -209,6 +210,7 @@ export function createSpillKitWeeklyCardData(params: {
   defaultWeek1?: SpillKitWeekMark;
   defaultAllWeeks?: SpillKitWeekMark;
   inspectorName?: string;
+  inspectorTitle?: string;
   inspectionDate?: string;
   recommendation?: string;
 }): SpillKitWeeklyCardData {
@@ -244,6 +246,12 @@ export function createSpillKitWeeklyCardData(params: {
       week2: wAll ? (params.inspectorName || '') : '',
       week3: wAll ? (params.inspectorName || '') : '',
       week4: wAll ? (params.inspectorName || '') : '',
+    },
+    weekInspectorTitles: {
+      week1: w1 ? params.inspectorTitle || DEFAULT_INSPECTOR_TITLE : '',
+      week2: wAll ? params.inspectorTitle || DEFAULT_INSPECTOR_TITLE : '',
+      week3: wAll ? params.inspectorTitle || DEFAULT_INSPECTOR_TITLE : '',
+      week4: wAll ? params.inspectorTitle || DEFAULT_INSPECTOR_TITLE : '',
     },
     recommendation: params.recommendation || '',
   };

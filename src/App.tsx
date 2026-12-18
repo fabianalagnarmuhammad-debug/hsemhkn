@@ -47,6 +47,7 @@ import type {
   IncidentReportType,
   InvestigationEvidenceAttachment,
   InvestigationUnitName,
+  KomiteK3Stage,
   KotakK3Unit,
   KotakP3kUnit,
   ModuleId,
@@ -961,7 +962,12 @@ export default function App() {
     }
   };
 
-  const handleVerifyRecord = async (recordId: string, status: RecordStatus, verificationNote: string) => {
+  const handleVerifyRecord = async (
+    recordId: string,
+    status: RecordStatus,
+    verificationNote: string,
+    komiteK3Stage?: KomiteK3Stage
+  ) => {
     if (!token) return;
     const res = await apiFetch(`/api/records/${encodeURIComponent(recordId)}/verify`, {
       method: 'PATCH',
@@ -969,7 +975,11 @@ export default function App() {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ status, verificationNote }),
+      body: JSON.stringify({
+        status,
+        verificationNote,
+        ...(komiteK3Stage ? { komiteK3Stage } : {}),
+      }),
     });
     const data = await res.json();
     if (!res.ok) {

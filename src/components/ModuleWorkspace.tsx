@@ -27,7 +27,20 @@ import {
   YAxis,
 } from 'recharts';
 import { MODULE_MAP } from '../data/flowchartCatalog';
-import type { HseRecord, ModuleId, RecordStatus, SessionUser } from '../types/hse';
+import type {
+  HseRecord,
+  KomiteK3Stage,
+  ModuleId,
+  RecordStatus,
+  SessionUser,
+} from '../types/hse';
+import {
+  komiteK3StageLabel,
+  komiteK3StageOf,
+  komiteK3StageResponsible,
+  komiteK3StageStepIndex,
+  komiteK3StatusForStage,
+} from '../utils/komiteK3Stage';
 import { buildRecordsReport, type PrintableReportData } from '../utils/exportHelpers';
 import { buildRecordSheets, downloadExportWorkbook, type ExportFormat } from '../utils/exportAllData';
 import { buildModuleFlow } from '../utils/exportFlows';
@@ -58,7 +71,12 @@ interface ModuleWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onAddRecord: (moduleId: ModuleId, defaultSubCategory?: string) => void;
-  onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
+  onVerifyRecord: (
+    recordId: string,
+    status: RecordStatus,
+    note: string,
+    komiteK3Stage?: KomiteK3Stage
+  ) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -71,20 +89,25 @@ const KOMITE_K3_FLOW_STEPS = [
   { title: 'HC Melihat & Memverifikasi', detail: 'Human Capital memeriksa dan memverifikasi laporan' },
 ] as const;
 
-/** Penanggung jawab tahap alur Komite K3 berdasarkan status laporan. */
-function komiteK3Responsible(status: RecordStatus): string {
+/** Penanggung jawab tahap alur Komite K3 (status lama dipetakan ke tahap). */
+function komiteK3Responsible(record: HseRecord): string {
+  return komiteK3StageResponsible(komiteK3StageOf(record), record.status);
+}
+
+/** Label opsi filter status khusus modul Komite K3 (nilai filter tetap status generik). */
+function komiteK3StatusFilterLabel(status: RecordStatus): string {
   switch (status) {
+    case 'Dalam Proses':
+      return 'HSE Membuat Laporan / Terinput ke Disnaker';
     case 'Menunggu Verifikasi':
-      return 'HC — menunggu verifikasi';
+      return 'Terunggah — Menunggu Verifikasi HC';
+    case 'Perlu Tindak Lanjut':
+      return 'Perlu Perbaikan';
     case 'Sesuai':
     case 'Selesai':
-      return 'HC — terverifikasi';
-    case 'Perlu Tindak Lanjut':
-      return 'HSE — tindak lanjut';
+      return 'Terverifikasi HC';
     case 'Terlambat':
-      return 'HSE — penyusunan & input Disnaker';
-    default:
-      return 'HSE — penyusunan & input Disnaker';
+      return 'Terlambat';
   }
 }
 
@@ -141,6 +164,7 @@ export function ModuleWorkspace({
   const [inspectedRecord, setInspectedRecord] = useState<HseRecord | null>(null);
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [stageActionError, setStageActionError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -260,25 +284,45 @@ export function ModuleWorkspace({
       `dokumen-${rec.code.toLowerCase()}`
     );
 
-  const handleVerifyAction = async (targetStatus: RecordStatus) => {
+  const handleVerifyAction = async (targetStatus: RecordStatus, stage?: KomiteK3Stage) => {
     if (!inspectedRecord) return;
+    setStageActionError(null);
     setVerifying(true);
     try {
-      await onVerifyRecord(inspectedRecord.id, targetStatus, verifyNote);
-      setInspectedRecord((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: targetStatus,
-              verifiedBy: user.unit ? `${user.name} (${user.unit})` : `${user.name} (Admin HSE)`,
-              verificationNote: verifyNote || prev.verificationNote,
-            }
-          : null
-      );
+      await onVerifyRecord(inspectedRecord.id, targetStatus, verifyNote, stage);
+      const actorLabel = user.unit ? `${user.name} (${user.unit})` : `${user.name} (Admin HSE)`;
+      setInspectedRecord((prev) => {
+        if (!prev) return null;
+        // Tahap HSE (penyusunan/Disnaker/unggah) bukan verifikasi: jangan
+        // menandai laporan sebagai "diverifikasi" oleh pelaku tahap tersebut.
+        const isVerificationStage = !stage || stage === 'terverifikasi' || stage === 'perbaikan';
+        return {
+          ...prev,
+          status: targetStatus,
+          komiteK3Stage: stage ?? prev.komiteK3Stage,
+          verifiedBy: isVerificationStage ? actorLabel : prev.verifiedBy,
+          verificationNote: verifyNote || prev.verificationNote,
+        };
+      });
       setVerifyNote('');
+    } catch (err) {
+      setStageActionError(
+        err instanceof Error ? err.message : 'Gagal memperbarui tahap laporan.'
+      );
     } finally {
       setVerifying(false);
     }
+  };
+
+  /** Aksi tahap berikutnya pada alur Laporan Komite K3. */
+  const handleKomiteK3StageAction = async (nextStage: KomiteK3Stage) => {
+    if (nextStage === 'perbaikan' && !verifyNote.trim()) {
+      setStageActionError(
+        'Isi catatan/alasan perbaikan terlebih dahulu agar HSE tahu yang harus diperbaiki.'
+      );
+      return;
+    }
+    await handleVerifyAction(komiteK3StatusForStage(nextStage), nextStage);
   };
 
   return (
@@ -570,7 +614,11 @@ export function ModuleWorkspace({
             >
               {STATUS_FILTERS.map((st) => (
                 <option key={st} value={st}>
-                  {st === 'SEMUA' ? 'Semua Status' : st}
+                  {st === 'SEMUA'
+                    ? 'Semua Status'
+                    : isKomiteK3
+                      ? komiteK3StatusFilterLabel(st)
+                      : st}
                 </option>
               ))}
             </select>
@@ -661,11 +709,13 @@ export function ModuleWorkspace({
                     <td className="py-3 px-3 align-top whitespace-nowrap">
                       <span className={statusPillClass(rec.status)}>
                         <span className="mhkn-status-dot" aria-hidden="true" />
-                        <span>{rec.status}</span>
+                        <span>
+                          {isKomiteK3 ? komiteK3StageLabel(komiteK3StageOf(rec)) : rec.status}
+                        </span>
                       </span>
                       {isKomiteK3 ? (
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                          PJ: {komiteK3Responsible(rec.status)}
+                          PJ: {komiteK3Responsible(rec)}
                         </p>
                       ) : (
                         rec.riskLevel && (
@@ -679,6 +729,7 @@ export function ModuleWorkspace({
                         onClick={() => {
                           setInspectedRecord(rec);
                           setVerifyNote('');
+                          setStageActionError(null);
                         }}
                         className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
                       >
@@ -752,11 +803,17 @@ export function ModuleWorkspace({
 
               <dl className="grid grid-cols-2 gap-4 text-xs">
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Status Saat Ini</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">
+                    {isKomiteK3 ? 'Tahap Laporan' : 'Status Saat Ini'}
+                  </dt>
                   <dd className="mt-1">
                     <span className={statusPillClass(inspectedRecord.status)}>
                       <span className="mhkn-status-dot" aria-hidden="true" />
-                      <span>{inspectedRecord.status}</span>
+                      <span>
+                        {isKomiteK3
+                          ? komiteK3StageLabel(komiteK3StageOf(inspectedRecord))
+                          : inspectedRecord.status}
+                      </span>
                     </span>
                   </dd>
                 </div>
@@ -772,7 +829,7 @@ export function ModuleWorkspace({
                   <div>
                     <dt className="text-slate-500 dark:text-slate-400">Penanggung Jawab Tahap</dt>
                     <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
-                      {komiteK3Responsible(inspectedRecord.status)}
+                      {komiteK3Responsible(inspectedRecord)}
                     </dd>
                   </div>
                 ) : (
@@ -792,6 +849,63 @@ export function ModuleWorkspace({
                   </div>
                 )}
               </dl>
+
+              {/* Tahap Alur Laporan Komite K3 */}
+              {isKomiteK3 &&
+                (() => {
+                  const stage = komiteK3StageOf(inspectedRecord);
+                  const currentStep = komiteK3StageStepIndex(stage);
+                  return (
+                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-2.5">
+                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        Tahap Alur Laporan Komite K3
+                      </p>
+                      <ol className="space-y-2">
+                        {KOMITE_K3_FLOW_STEPS.map((step, idx) => {
+                          const done = idx < currentStep;
+                          const active = idx === currentStep;
+                          const needsRepair = stage === 'perbaikan' && idx === 3;
+                          return (
+                            <li key={step.title} className="flex items-start gap-2.5 text-xs">
+                              <span
+                                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold shrink-0 ${
+                                  done
+                                    ? 'bg-[#00A651] text-white'
+                                    : needsRepair
+                                      ? 'bg-amber-500 text-white'
+                                      : active
+                                        ? 'bg-[#0054A6] text-white'
+                                        : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                                }`}
+                              >
+                                {idx + 1}
+                              </span>
+                              <span>
+                                <span
+                                  className={`font-semibold ${
+                                    done || active
+                                      ? 'text-slate-900 dark:text-slate-100'
+                                      : 'text-slate-500 dark:text-slate-400'
+                                  }`}
+                                >
+                                  {step.title}
+                                  {needsRepair ? ' — perlu perbaikan' : ''}
+                                  {active && stage !== 'perbaikan' ? ' — tahap saat ini' : ''}
+                                </span>
+                                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                                  {step.detail}
+                                </span>
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Penanggung jawab tahap ini: {komiteK3Responsible(inspectedRecord)}
+                      </p>
+                    </div>
+                  );
+                })()}
 
               {/* Uploaded Report Attachment Preview */}
               {inspectedRecord.attachment && (
@@ -837,7 +951,7 @@ export function ModuleWorkspace({
                 </div>
               )}
 
-              {inspectedRecord.checklist && inspectedRecord.checklist.length > 0 && (
+              {!isKomiteK3 && inspectedRecord.checklist && inspectedRecord.checklist.length > 0 && (
                 <div>
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 mb-2">Checklist Kepatuhan</p>
                   <ul className="space-y-2">
@@ -857,51 +971,145 @@ export function ModuleWorkspace({
 
               {inspectedRecord.verifiedBy && (
                 <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200">
-                  <p className="font-semibold">Diverifikasi oleh {inspectedRecord.verifiedBy}</p>
+                  <p className="font-semibold">
+                    {isKomiteK3
+                      ? komiteK3StageOf(inspectedRecord) === 'perbaikan'
+                        ? `Perbaikan diminta oleh ${inspectedRecord.verifiedBy}`
+                        : komiteK3StageOf(inspectedRecord) === 'terverifikasi'
+                          ? `Diverifikasi oleh ${inspectedRecord.verifiedBy}`
+                          : `Tindakan terakhir oleh ${inspectedRecord.verifiedBy}`
+                      : `Diverifikasi oleh ${inspectedRecord.verifiedBy}`}
+                  </p>
                   {inspectedRecord.verificationNote && <p className="mt-1">{inspectedRecord.verificationNote}</p>}
                 </div>
               )}
 
-              {(user.role === 'ADMIN' || user.role === 'VERIFIKATOR') && (
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Tindakan Verifikasi ({user.unit || 'Admin HSE'})
-                  </p>
-                  <textarea
-                    rows={2}
-                    value={verifyNote}
-                    onChange={(e) => setVerifyNote(e.target.value)}
-                    placeholder="Tambahkan catatan verifikasi atau arahan tindak lanjut..."
-                    className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={verifying}
-                      onClick={() => handleVerifyAction('Sesuai')}
-                      className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      Setujui (Sesuai)
-                    </button>
-                    <button
-                      type="button"
-                      disabled={verifying}
-                      onClick={() => handleVerifyAction('Selesai')}
-                      className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      Tandai Selesai / Ter-submit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={verifying}
-                      onClick={() => handleVerifyAction('Perlu Tindak Lanjut')}
-                      className="min-h-[38px] px-3.5 rounded-lg border border-[#8BBCE6] dark:border-sky-700 bg-[#EFF6FC] dark:bg-sky-950/40 hover:bg-[#E0EEF9] dark:hover:bg-sky-900/50 text-[#003B73] dark:text-sky-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      Minta Tindak Lanjut
-                    </button>
+              {(user.role === 'ADMIN' || user.role === 'VERIFIKATOR') &&
+                (isKomiteK3 ? (
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Tindakan Tahap Laporan Komite K3 ({user.unit || 'Admin HSE'})
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Tahap saat ini:{' '}
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">
+                        {komiteK3StageLabel(komiteK3StageOf(inspectedRecord))}
+                      </span>{' '}
+                      · PJ: {komiteK3Responsible(inspectedRecord)}
+                    </p>
+                    <textarea
+                      rows={2}
+                      value={verifyNote}
+                      onChange={(e) => {
+                        setVerifyNote(e.target.value);
+                        setStageActionError(null);
+                      }}
+                      placeholder={
+                        komiteK3StageOf(inspectedRecord) === 'terunggah'
+                          ? 'Catatan verifikasi HC, atau alasan perbaikan yang diminta...'
+                          : 'Catatan tahap (opsional)...'
+                      }
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                    />
+                    {stageActionError && (
+                      <p className="text-xs font-medium text-red-700 dark:text-red-300">
+                        {stageActionError}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {komiteK3StageOf(inspectedRecord) === 'penyusunan' && (
+                        <button
+                          type="button"
+                          disabled={verifying}
+                          onClick={() => handleKomiteK3StageAction('disnaker')}
+                          className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          Tandai Terinput ke Disnaker
+                        </button>
+                      )}
+                      {(komiteK3StageOf(inspectedRecord) === 'disnaker' ||
+                        komiteK3StageOf(inspectedRecord) === 'perbaikan') && (
+                        <button
+                          type="button"
+                          disabled={verifying}
+                          onClick={() => handleKomiteK3StageAction('terunggah')}
+                          className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          Tandai Terunggah ke Web App
+                        </button>
+                      )}
+                      {komiteK3StageOf(inspectedRecord) === 'terunggah' && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={verifying}
+                            onClick={() => handleKomiteK3StageAction('terverifikasi')}
+                            className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            Verifikasi Laporan
+                          </button>
+                          <button
+                            type="button"
+                            disabled={verifying}
+                            onClick={() => handleKomiteK3StageAction('perbaikan')}
+                            className="min-h-[38px] px-3.5 rounded-lg border border-[#8BBCE6] dark:border-sky-700 bg-[#EFF6FC] dark:bg-sky-950/40 hover:bg-[#E0EEF9] dark:hover:bg-sky-900/50 text-[#003B73] dark:text-sky-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            Minta Perbaikan
+                          </button>
+                        </>
+                      )}
+                      {komiteK3StageOf(inspectedRecord) === 'terverifikasi' && (
+                        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                          Laporan sudah terverifikasi HC — seluruh tahap alur selesai.
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                ) : (
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Tindakan Verifikasi ({user.unit || 'Admin HSE'})
+                    </p>
+                    <textarea
+                      rows={2}
+                      value={verifyNote}
+                      onChange={(e) => setVerifyNote(e.target.value)}
+                      placeholder="Tambahkan catatan verifikasi atau arahan tindak lanjut..."
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                    />
+                    {stageActionError && (
+                      <p className="text-xs font-medium text-red-700 dark:text-red-300">
+                        {stageActionError}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={verifying}
+                        onClick={() => handleVerifyAction('Sesuai')}
+                        className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        Setujui (Sesuai)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={verifying}
+                        onClick={() => handleVerifyAction('Selesai')}
+                        className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        Tandai Selesai / Ter-submit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={verifying}
+                        onClick={() => handleVerifyAction('Perlu Tindak Lanjut')}
+                        className="min-h-[38px] px-3.5 rounded-lg border border-[#8BBCE6] dark:border-sky-700 bg-[#EFF6FC] dark:bg-sky-950/40 hover:bg-[#E0EEF9] dark:hover:bg-sky-900/50 text-[#003B73] dark:text-sky-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        Minta Tindak Lanjut
+                      </button>
+                    </div>
+                  </div>
+                ))}
 
               {onDeleteRecord && (
                 <div className="pt-4 border-t border-slate-200 dark:border-slate-800">

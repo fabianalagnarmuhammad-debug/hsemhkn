@@ -65,6 +65,7 @@ import {
   recordMonthlyCorrection,
 } from '../utils/monthlyCorrections';
 import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
+import { signerLabel, signerTitleOrDefault } from '../utils/signerTitles';
 
 export interface KotakP3kInspectionSavePayload {
   month: AparMonthKey;
@@ -74,6 +75,7 @@ export interface KotakP3kInspectionSavePayload {
   itemNotes?: Record<string, string>;
   kotakTertutup: 'Ya' | 'Tidak' | '';
   pemeriksaName: string;
+  pemeriksaTitle?: string;
   signatureDataUrl?: string;
   catatan?: string;
 }
@@ -174,6 +176,7 @@ export function KotakP3kInspectionCardModal({
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [kotakTertutup, setKotakTertutup] = useState<'Ya' | 'Tidak' | ''>('Ya');
   const [pemeriksaName, setPemeriksaName] = useState(user.name);
+  const [pemeriksaTitle, setPemeriksaTitle] = useState('');
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [catatan, setCatatan] = useState('');
   const [saving, setSaving] = useState(false);
@@ -196,6 +199,9 @@ export function KotakP3kInspectionCardModal({
     setTanggalDiperiksa(existing?.tanggalDiperiksa || new Date().toISOString().slice(0, 10));
     setKotakTertutup(existing?.kotakTertutup || 'Ya');
     setPemeriksaName(existing?.pemeriksaName || user.name);
+    setPemeriksaTitle(
+      signerTitleOrDefault(existing?.pemeriksaTitle, `PIC ${unit.unitRuangan}`)
+    );
     setSignatureDataUrl(existing?.signatureDataUrl || '');
     setCatatan(existing?.catatan || '');
     setNotice(null);
@@ -291,6 +297,7 @@ export function KotakP3kInspectionCardModal({
         itemNotes,
         kotakTertutup,
         pemeriksaName: pemeriksaName.trim() || user.name,
+        pemeriksaTitle: signerTitleOrDefault(pemeriksaTitle, `PIC ${unit.unitRuangan}`),
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
@@ -652,6 +659,20 @@ export function KotakP3kInspectionCardModal({
                 />
               </div>
 
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Jabatan Pemeriksa
+                </label>
+                <input
+                  type="text"
+                  disabled={monthlyLocked}
+                  value={monthlyEmptyLocked ? '' : pemeriksaTitle}
+                  onChange={(e) => setPemeriksaTitle(e.target.value)}
+                  placeholder={`PIC ${unit.unitRuangan}`}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+              </div>
+
               <DigitalSignatureField
                 label={`Tanda Tangan Digital Pemeriksa (${selectedMonth})`}
                 signerName={pemeriksaName || user.name}
@@ -690,7 +711,13 @@ export function KotakP3kInspectionCardModal({
                             title={
                               monthNotFilledLocked
                                 ? `${m} ${selectedYear}: ${MONTHLY_NOT_FILLED_LABEL}`
-                                : undefined
+                                : entry?.pemeriksaName
+                                  ? `Pemeriksa: ${signerLabel(
+                                      entry.pemeriksaName,
+                                      entry.pemeriksaTitle,
+                                      `PIC ${unit.unitRuangan}`
+                                    )}`
+                                  : undefined
                             }
                             className="py-1.5 px-1 text-center"
                           >
