@@ -1066,7 +1066,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal memperbarui data unit APAR.');
     }
     if (data.unit) {
-      setAparUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setAparUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
     if (Array.isArray(data.notifications)) {
       setNotifications(data.notifications);
@@ -1092,7 +1092,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal menyimpan hasil inspeksi APAR.');
     }
     if (data.unit) {
-      setAparUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setAparUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1232,7 +1232,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal memperbarui data unit Hydrant.');
     }
     if (data.unit) {
-      setHydrantUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setHydrantUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1255,7 +1255,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal menyimpan hasil checklist Hydrant.');
     }
     if (data.unit) {
-      setHydrantUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setHydrantUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1385,7 +1385,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal memperbarui data Kotak K3.');
     }
     if (data.unit) {
-      setKotakK3Units((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setKotakK3Units((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1422,7 +1422,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal menyimpan hasil ceklis Kotak K3.');
     }
     if (data.unit) {
-      setKotakK3Units((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setKotakK3Units((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1462,7 +1462,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal memperbarui data Kotak P3K.');
     }
     if (data.unit) {
-      setKotakP3kUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setKotakP3kUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1484,7 +1484,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal menyimpan hasil ceklis Kotak P3K.');
     }
     if (data.unit) {
-      setKotakP3kUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setKotakP3kUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1539,7 +1539,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal memperbarui unit Eye Wash / Body Washer.');
     }
     if (data.unit) {
-      setEyeWashUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setEyeWashUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 
@@ -1561,7 +1561,7 @@ export default function App() {
       throw new Error(data.error || 'Gagal menyimpan hasil inspeksi Eye Wash / Body Washer.');
     }
     if (data.unit) {
-      setEyeWashUnits((prev) => prev.map((u) => (u.id === data.unit.id ? data.unit : u)));
+      setEyeWashUnits((prev) => (prev.some((u) => u.id === data.unit.id) ? prev.map((u) => (u.id === data.unit.id ? data.unit : u)) : [...prev, data.unit]));
     }
   };
 

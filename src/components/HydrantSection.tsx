@@ -1,3 +1,4 @@
+import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   forwardRef,
@@ -506,22 +507,35 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       [sortedUnits, selectedUnitId]
     );
 
+    // Unit checklist per tahun: tahun tanpa salinan unit tampil kosong.
+    const yearCardUnit = useMemo(() => {
+      if (!activeCardUnit) return null;
+      if (activeCardUnit.year === selectedYear) return activeCardUnit;
+      return hydrantUnits.find((u) => u.nomor === activeCardUnit.nomor && u.year === selectedYear) ?? null;
+    }, [activeCardUnit, hydrantUnits, selectedYear]);
+
     useEffect(() => {
       if (activeCardUnit) {
-        setMonthForm(createDefaultHydrantMonthForm(activeCardUnit, selectedMonth, user.name));
+        setMonthForm(
+          createDefaultHydrantMonthForm(
+            yearCardUnit ?? { ...activeCardUnit, inspections: {} },
+            selectedMonth,
+            user.name
+          )
+        );
         setInspectionError(null);
         setHydrantWizardStep(1);
       } else {
         setMonthForm(null);
       }
-    }, [activeCardUnit, selectedMonth, user.name]);
+    }, [activeCardUnit, yearCardUnit, selectedMonth, user.name]);
 
     // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
     // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan)
     // dalam sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak.
     const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
     const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
-    const monthlyFilled = isMonthlyEntryFilled(activeCardUnit?.inspections?.[selectedMonth]);
+    const monthlyFilled = isMonthlyEntryFilled(yearCardUnit?.inspections?.[selectedMonth]);
     const monthlyPeriodKey = monthlyCorrectionKey('hydrant', selectedYear, monthlyMonthIndex);
     const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
       readMonthlyCorrectionsMap()
@@ -805,7 +819,8 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
           ...monthForm,
           inspectorName: fullName,
           paraf: fullName,
-        });
+          year: selectedYear,
+        } as typeof monthForm & { year: number });
         let correctionRecorded = false;
         if (correctionActive) {
           try {
@@ -2065,6 +2080,13 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       activeReason={correctionSession?.reason}
                       onStartCorrection={handleStartCorrection}
                       onCancelCorrection={handleCancelCorrection}
+                    />
+
+                    <ChecklistVerificationPanel
+                      formId="hydrant"
+                      year={selectedYear}
+                      monthIndex={monthlyMonthIndex}
+                      user={user}
                     />
 
                     <input

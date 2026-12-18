@@ -219,6 +219,7 @@ function createFreshStore(): PersistedHseStore {
       ),
     },
     monthlyChecklistCorrections: {},
+    checklistVerifications: {},
   };
 }
 
@@ -300,7 +301,39 @@ function loadStore(): PersistedHseStore {
           monthlyChecklistCorrections: normalizeMonthlyCorrections(
             parsed.monthlyChecklistCorrections
           ),
+          checklistVerifications:
+            parsed.checklistVerifications && typeof parsed.checklistVerifications === 'object'
+              ? parsed.checklistVerifications
+              : {},
         };
+        // Migrasi satu kali: kosongkan data bawaan (seed) tahun 2027 ke atas.
+        // Hanya unit seed berpola id bawaan dan record seed bertanggal 2027+
+        // yang dihapus; data yang dimasukkan pengguna tidak disentuh.
+        try {
+          if (!window.localStorage.getItem('mhkn_hse_clear2027_v1')) {
+            const seedUnitId = /^(apar|hyd|p3k|ew)-\d+$/;
+            const dropSeedUnits = <T extends { id: string; year: number }>(list: T[]): T[] =>
+              list.filter((u) => !(u.year >= 2027 && seedUnitId.test(u.id)));
+            hydrated.aparUnits = dropSeedUnits(hydrated.aparUnits);
+            hydrated.hydrantUnits = dropSeedUnits(hydrated.hydrantUnits);
+            hydrated.kotakP3kUnits = dropSeedUnits(hydrated.kotakP3kUnits);
+            hydrated.eyeWashUnits = dropSeedUnits(hydrated.eyeWashUnits);
+            hydrated.records = hydrated.records.filter(
+              (r) => !(r.id.startsWith('rec-') && (r.date || '').slice(0, 4) >= '2027')
+            );
+            hydrated.incidents = hydrated.incidents.filter(
+              (i) => !(i.id.startsWith('inc-') && (i.date || '').slice(0, 4) >= '2027')
+            );
+            const workers = { ...(hydrated.workAccidentWorkersByYear ?? {}) };
+            for (const key of Object.keys(workers)) {
+              if (Number(key) >= 2027) delete workers[key];
+            }
+            hydrated.workAccidentWorkersByYear = workers;
+            window.localStorage.setItem('mhkn_hse_clear2027_v1', '1');
+          }
+        } catch {
+          // Abaikan kegagalan migrasi; data lama tetap terbaca.
+        }
         const cssdPcraSeed = fresh.records.find((r) => r.id === 'rec-pcra-cssd-2025');
         if (cssdPcraSeed && !hydrated.records.some((r) => r.id === 'rec-pcra-cssd-2025')) {
           hydrated.records = [cssdPcraSeed, ...hydrated.records];
@@ -602,7 +635,35 @@ export function getLocalStoreSnapshot(): BootstrapPayload {
     monthlyChecklistCorrections: normalizeMonthlyCorrections(
       store.monthlyChecklistCorrections
     ),
+    checklistVerifications: store.checklistVerifications ?? {},
   };
+}
+
+
+/**
+ * Unit checklist per tahun: bila inspeksi disimpan untuk tahun berbeda dari
+ * tahun unit, cari salinan unit (nomor sama) untuk tahun itu atau buat baru,
+ * agar data tahun 2027+ tidak menimpa/menampilkan data 2026.
+ */
+function resolveYearUnitIndex<T extends { id: string; nomor: string; year: number; inspections?: unknown; updatedAt: string }>(
+  list: T[],
+  idx: number,
+  requestedYear: number,
+  idPrefix: string,
+  now: string
+): { list: T[]; idx: number } {
+  const base = list[idx];
+  if (!requestedYear || requestedYear === base.year) return { list, idx };
+  const existingIdx = list.findIndex((u) => u.nomor === base.nomor && u.year === requestedYear);
+  if (existingIdx >= 0) return { list, idx: existingIdx };
+  const copy: T = {
+    ...base,
+    id: generateId(idPrefix),
+    year: requestedYear,
+    inspections: {},
+    updatedAt: now,
+  };
+  return { list: [...list, copy], idx: list.length };
 }
 
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -896,6 +957,72 @@ export async function handleLocalApiRequest(
       { entry, entries, monthlyChecklistCorrections: corrections },
       201
     );
+  }
+
+  if (pathname === '/api/checklist-verifications' && method === 'GET') {
+    return jsonResponse({ checklistVerifications: store.checklistVerifications ?? {} });
+  }
+  if (pathname === '/api/checklist-verifications' && method === 'POST') {
+    const formId = body.formId;
+    const year = Number(body.year);
+    const monthIndex = Number(body.monthIndex);
+    if (!isMonthlyCorrectionFormId(formId)) {
+      return jsonResponse({ error: 'Formulir ceklis tidak dikenal.' }, 400);
+    }
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      return jsonResponse({ error: 'Tahun periode tidak valid.' }, 400);
+    }
+    if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+      return jsonResponse({ error: 'Bulan periode harus bilangan bulat 0 sampai 11.' }, 400);
+    }
+    if (actor.role !== 'ADMIN' && actor.role !== 'VERIFIKATOR') {
+      return jsonResponse(
+        { error: 'Hanya HSE (Admin/Verifikator) yang dapat memverifikasi periode checklist.' },
+        403
+      );
+    }
+    // Periode harus selesai: seluruh unit (per nomor unik) tahun tersebut terisi.
+    const monthKeys = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const unitsByForm: Record<string, Array<{ nomor: string; year: number; inspections?: Record<string, unknown> }>> = {
+      apar: store.aparUnits ?? [],
+      hydrant: store.hydrantUnits ?? [],
+      'kotak-p3k': store.kotakP3kUnits ?? [],
+      'kotak-k3': store.kotakK3Units ?? [],
+    };
+    const units = unitsByForm[formId] ?? [];
+    const byNomor = new Map<string, typeof units>();
+    for (const u of units) {
+      const list = byNomor.get(u.nomor) ?? [];
+      list.push(u);
+      byNomor.set(u.nomor, list);
+    }
+    let filledCount = 0;
+    for (const siblings of byNomor.values()) {
+      const yearUnit = siblings.find((u) => u.year === year);
+      const entry = yearUnit?.inspections?.[monthKeys[monthIndex]];
+      if (entry && typeof entry === 'object' && Object.keys(entry as object).length > 0) {
+        filledCount += 1;
+      }
+    }
+    if (byNomor.size === 0 || filledCount < byNomor.size) {
+      return jsonResponse(
+        {
+          error: `Periode belum selesai: ${filledCount} dari ${byNomor.size} unit terisi. Verifikasi tersedia setelah seluruh unit periode ini terisi.`,
+        },
+        400
+      );
+    }
+    const key = monthlyCorrectionKey(formId, year, monthIndex);
+    const verification = {
+      verifiedBy: actor.name,
+      verifiedAt: now,
+      note: typeof body.note === 'string' && body.note.trim() ? body.note.trim().slice(0, 2000) : undefined,
+      photoDataUrl: typeof body.photoDataUrl === 'string' ? body.photoDataUrl : undefined,
+      photoName: typeof body.photoName === 'string' ? body.photoName.slice(0, 200) : undefined,
+    };
+    store.checklistVerifications = { ...(store.checklistVerifications ?? {}), [key]: verification };
+    persistStore(store);
+    return jsonResponse({ verification, checklistVerifications: store.checklistVerifications }, 201);
   }
 
   // 5. ADMIN USERS CRUD
@@ -1585,11 +1712,12 @@ export async function handleLocalApiRequest(
   const aparInspMatch = pathname.match(/^\/api\/apar\/([^/]+)\/inspection$/);
   if (aparInspMatch && method === 'PATCH') {
     const id = decodeURIComponent(aparInspMatch[1]);
-    const units = store.aparUnits ?? [];
-    const idx = units.findIndex((u) => u.id === id);
+    let units = store.aparUnits ?? [];
+    let idx = units.findIndex((u) => u.id === id);
     if (idx === -1) return jsonResponse({ error: 'Unit APAR tidak ditemukan.' }, 404);
+    ({ list: units, idx } = resolveYearUnitIndex(units, idx, Number(body.year) || 0, 'apar', now));
     const month = String(body.month || 'Jan') as AparMonthKey;
-    const { month: _m, ...inspectionFields } = body;
+    const { month: _m, year: _y, ...inspectionFields } = body;
     void _m;
     const updated: AparUnit = {
       ...units[idx],
@@ -1720,11 +1848,13 @@ export async function handleLocalApiRequest(
   const hydrantInspMatch = pathname.match(/^\/api\/hydrant\/([^/]+)\/inspection$/);
   if (hydrantInspMatch && method === 'PATCH') {
     const id = decodeURIComponent(hydrantInspMatch[1]);
-    const list = store.hydrantUnits ?? [];
-    const idx = list.findIndex((u) => u.id === id);
+    let list = store.hydrantUnits ?? [];
+    let idx = list.findIndex((u) => u.id === id);
     if (idx === -1) return jsonResponse({ error: 'Unit Hydrant tidak ditemukan.' }, 404);
+    ({ list, idx } = resolveYearUnitIndex(list, idx, Number(body.year) || 0, 'hydrant', now));
     const month = String(body.month || 'Jan') as AparMonthKey;
-    const { month: _m, ...inspectionFields } = body;
+    const { month: _m, year: _y, ...inspectionFields } = body;
+    void _y;
     void _m;
     const updated: HydrantUnit = {
       ...list[idx],
@@ -1853,15 +1983,16 @@ export async function handleLocalApiRequest(
   const kotakK3InspMatch = pathname.match(/^\/api\/kotak-k3\/([^/]+)\/inspection$/);
   if (kotakK3InspMatch && method === 'PATCH') {
     const id = decodeURIComponent(kotakK3InspMatch[1]);
-    const list = store.kotakK3Units ?? [];
-    const idx = list.findIndex((u) => u.id === id);
+    let list = store.kotakK3Units ?? [];
+    let idx = list.findIndex((u) => u.id === id);
     if (idx === -1) return jsonResponse({ error: 'Unit Kotak K3 tidak ditemukan.' }, 404);
+    ({ list, idx } = resolveYearUnitIndex(list, idx, Number(body.year) || 0, 'kotak-k3', now));
     const month = String(body.month || 'Jan') as AparMonthKey;
-    const { month: _m, ...inspectionFields } = body;
+    const { month: _m, year: _y, ...inspectionFields } = body;
+    void _y;
     void _m;
     const updated: KotakK3Unit = {
       ...list[idx],
-      year: Number(body.year) || list[idx].year || 2026,
       inspections: {
         ...(list[idx].inspections || {}),
         [month]: {
@@ -1922,15 +2053,16 @@ export async function handleLocalApiRequest(
   const kotakP3kInspMatch = pathname.match(/^\/api\/kotak-p3k\/([^/]+)\/inspection$/);
   if (kotakP3kInspMatch && method === 'PATCH') {
     const id = decodeURIComponent(kotakP3kInspMatch[1]);
-    const list = store.kotakP3kUnits ?? [];
-    const idx = list.findIndex((u) => u.id === id);
+    let list = store.kotakP3kUnits ?? [];
+    let idx = list.findIndex((u) => u.id === id);
     if (idx === -1) return jsonResponse({ error: 'Unit Kotak P3K tidak ditemukan.' }, 404);
+    ({ list, idx } = resolveYearUnitIndex(list, idx, Number(body.year) || 0, 'kotak-p3k', now));
     const month = String(body.month || 'Jan') as AparMonthKey;
-    const { month: _m, ...inspectionFields } = body;
+    const { month: _m, year: _y, ...inspectionFields } = body;
     void _m;
+    void _y;
     const updated: KotakP3kUnit = {
       ...list[idx],
-      year: Number(body.year) || list[idx].year || 2026,
       inspections: {
         ...(list[idx].inspections || {}),
         [month]: {
@@ -1991,15 +2123,17 @@ export async function handleLocalApiRequest(
   const eyeWashInspMatch = pathname.match(/^\/api\/eye-wash\/([^/]+)\/inspection$/);
   if (eyeWashInspMatch && method === 'PATCH') {
     const id = decodeURIComponent(eyeWashInspMatch[1]);
-    const list = store.eyeWashUnits ?? [];
-    const idx = list.findIndex((u) => u.id === id);
+    let list = store.eyeWashUnits ?? [];
+    let idx = list.findIndex((u) => u.id === id);
     if (idx === -1) return jsonResponse({ error: 'Unit Eye Wash tidak ditemukan.' }, 404);
+    ({ list, idx } = resolveYearUnitIndex(list, idx, Number(body.year) || 0, 'eye-wash', now));
     const month = String(body.month || 'Jan') as AparMonthKey;
-    const { month: _m, ...inspectionFields } = body;
+    const { month: _m, year: _y, ...inspectionFields } = body;
+    void _y;
     void _m;
     const updated: EyeWashUnit = {
       ...list[idx],
-      year: Number(body.year) || list[idx].year || 2026,
+
       inspections: {
         ...(list[idx].inspections || {}),
         [month]: {

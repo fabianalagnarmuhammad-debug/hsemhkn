@@ -1,3 +1,4 @@
+import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -182,7 +183,10 @@ export function KotakP3kInspectionCardModal({
   useEffect(() => {
     if (!unit) return;
     setSelectedYear(unit.year || new Date().getFullYear());
-    const existing = unit.inspections?.[selectedMonth];
+    const existing =
+      selectedYear === (unit.year || new Date().getFullYear())
+        ? unit.inspections?.[selectedMonth]
+        : undefined;
     const nextChecks: Record<string, KotakP3kCheckMark> = {};
     for (const item of KOTAK_P3K_TYPE_A_ITEMS) {
       nextChecks[item.key] = existing?.itemChecks?.[item.key] || '';
@@ -197,14 +201,17 @@ export function KotakP3kInspectionCardModal({
     setNotice(null);
     setError(null);
     setWizardStep(1);
-  }, [unit, selectedMonth, user.name]);
+  }, [unit, selectedMonth, selectedYear, user.name]);
 
   // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
   // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan) dalam
   // sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak koreksi.
   const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
   const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
-  const monthlyFilled = isMonthlyEntryFilled(unit?.inspections?.[selectedMonth]);
+  const monthlyFilled =
+    selectedYear === (unit?.year || selectedYear)
+      ? isMonthlyEntryFilled(unit?.inspections?.[selectedMonth])
+      : false;
   const monthlyPeriodKey = monthlyCorrectionKey('kotak-p3k', selectedYear, monthlyMonthIndex);
   const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
     readMonthlyCorrectionsMap()
@@ -409,6 +416,13 @@ export function KotakP3kInspectionCardModal({
             activeReason={correctionSession?.reason}
             onStartCorrection={handleStartCorrection}
             onCancelCorrection={handleCancelCorrection}
+          />
+
+          <ChecklistVerificationPanel
+            formId="kotak-p3k"
+            year={selectedYear}
+            monthIndex={monthlyMonthIndex}
+            user={user}
           />
 
 
