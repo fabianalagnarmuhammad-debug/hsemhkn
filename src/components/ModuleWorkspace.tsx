@@ -83,10 +83,10 @@ interface ModuleWorkspaceProps {
 
 /** Alur Laporan Komite K3: HSE menyusun → input Disnaker → unggah → HC verifikasi. */
 const KOMITE_K3_FLOW_STEPS = [
-  { title: 'HSE Membuat Laporan', detail: 'Unit HSE menyusun laporan Komite K3 per semester' },
-  { title: 'Input ke Disnaker', detail: 'Laporan diinput/disampaikan ke Disnaker' },
-  { title: 'Unggah ke Web App', detail: 'Berkas laporan selesai diunggah pada portal ini' },
-  { title: 'HC Melihat & Memverifikasi', detail: 'Human Capital memeriksa dan memverifikasi laporan' },
+  { title: 'HSE Membuat Laporan', sub: 'Disusun Unit HSE', detail: 'Unit HSE menyusun laporan Komite K3 per semester' },
+  { title: 'Input ke Disnaker', sub: 'Oleh Unit HSE', detail: 'Laporan diinput/disampaikan ke Disnaker' },
+  { title: 'Unggah ke Web App', sub: 'Berkas diunggah HSE', detail: 'Berkas laporan selesai diunggah pada portal ini' },
+  { title: 'HC Melihat & Memverifikasi', sub: 'Human Capital', detail: 'Human Capital memeriksa dan memverifikasi laporan' },
 ] as const;
 
 /** Penanggung jawab tahap alur Komite K3 (status lama dipetakan ke tahap). */
@@ -408,29 +408,36 @@ export function ModuleWorkspace({
         </div>
       </div>
 
-      {/* Alur Laporan Komite K3 */}
+      {/* Alur Laporan Komite K3 — gaya kartu tahap bernomor seperti alur pelaporan insiden */}
       {isKomiteK3 && (
-        <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-1">
-            Alur Laporan Komite K3
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            HSE membuat laporan, menginputnya ke Disnaker, mengunggahnya pada web app ini, lalu HC melihat dan
-            memverifikasi laporan tersebut. Status pada tabel menunjukkan tahap dan penanggung jawabnya.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-4 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/20 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold flex items-center gap-2 text-sky-800 dark:text-sky-200">
+                <span className="w-3 h-3 rounded-full shrink-0 bg-[#0054A6]" aria-hidden="true" />
+                <span>Alur Laporan Komite K3</span>
+              </p>
+              <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
+                Status pada tabel menunjukkan tahap laporan dan penanggung jawabnya.
+              </p>
+            </div>
+            <span className="font-mono text-[11px] font-bold shrink-0 text-sky-800 dark:text-sky-200">
+              4 Tahap
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
             {KOMITE_K3_FLOW_STEPS.map((step, idx) => (
               <div
                 key={step.title}
-                className="relative rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5"
+                className="relative p-2 rounded-lg border bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
               >
-                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#0054A6] text-white text-[11px] font-bold">
-                  {idx + 1}
-                </span>
-                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 mt-2">{step.title}</p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{step.detail}</p>
+                <p className="font-bold leading-tight">
+                  {idx + 1}. {step.title}
+                </p>
+                <p className="text-[10px] mt-0.5 opacity-85">{step.sub}</p>
+                <p className="text-[10px] mt-1 leading-relaxed text-slate-500 dark:text-slate-400">{step.detail}</p>
                 {idx < KOMITE_K3_FLOW_STEPS.length - 1 && (
-                  <ChevronRight className="hidden lg:block w-4 h-4 text-slate-300 dark:text-slate-600 absolute top-1/2 -right-2.5 -translate-y-1/2" />
+                  <ChevronRight className="hidden sm:block w-4 h-4 text-slate-300 dark:text-slate-600 absolute top-1/2 -right-2.5 -translate-y-1/2" />
                 )}
               </div>
             ))}
@@ -850,59 +857,88 @@ export function ModuleWorkspace({
                 )}
               </dl>
 
-              {/* Tahap Alur Laporan Komite K3 */}
+              {/* Tahap Alur Laporan Komite K3 — gaya kartu tahap seperti alur pelaporan insiden */}
               {isKomiteK3 &&
                 (() => {
                   const stage = komiteK3StageOf(inspectedRecord);
                   const currentStep = komiteK3StageStepIndex(stage);
+                  const verified = stage === 'terverifikasi';
+                  const needsRepair = stage === 'perbaikan';
+                  const stageLabel = verified
+                    ? 'Terverifikasi HC'
+                    : needsRepair
+                      ? 'Perlu Perbaikan'
+                      : KOMITE_K3_FLOW_STEPS[currentStep]?.title ?? '';
                   return (
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-2.5">
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                        Tahap Alur Laporan Komite K3
-                      </p>
-                      <ol className="space-y-2">
+                    <div
+                      className={`p-4 rounded-xl border space-y-3 ${
+                        verified
+                          ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900'
+                          : needsRepair
+                            ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900'
+                            : 'bg-sky-50/60 dark:bg-sky-950/20 border-sky-200 dark:border-sky-900/60'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p
+                            className={`text-xs font-bold flex items-center gap-2 ${
+                              verified
+                                ? 'text-emerald-800 dark:text-emerald-200'
+                                : needsRepair
+                                  ? 'text-amber-800 dark:text-amber-200'
+                                  : 'text-sky-800 dark:text-sky-200'
+                            }`}
+                          >
+                            <span
+                              className={`w-3 h-3 rounded-full shrink-0 ${
+                                verified ? 'bg-[#00A651]' : needsRepair ? 'bg-amber-500' : 'bg-[#0054A6]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span>{stageLabel}</span>
+                          </p>
+                          <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
+                            Penanggung jawab tahap ini: {komiteK3Responsible(inspectedRecord)}
+                          </p>
+                        </div>
+                        <span
+                          className={`font-mono text-[11px] font-bold shrink-0 ${
+                            verified
+                              ? 'text-emerald-800 dark:text-emerald-200'
+                              : needsRepair
+                                ? 'text-amber-800 dark:text-amber-200'
+                                : 'text-sky-800 dark:text-sky-200'
+                          }`}
+                        >
+                          Tahap {Math.min(currentStep + 1, 4)}/4
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                         {KOMITE_K3_FLOW_STEPS.map((step, idx) => {
-                          const done = idx < currentStep;
-                          const active = idx === currentStep;
-                          const needsRepair = stage === 'perbaikan' && idx === 3;
+                          const done = idx < currentStep || verified;
+                          const active = idx === currentStep && !verified;
                           return (
-                            <li key={step.title} className="flex items-start gap-2.5 text-xs">
-                              <span
-                                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold shrink-0 ${
-                                  done
-                                    ? 'bg-[#00A651] text-white'
-                                    : needsRepair
-                                      ? 'bg-amber-500 text-white'
-                                      : active
-                                        ? 'bg-[#0054A6] text-white'
-                                        : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
-                                }`}
-                              >
-                                {idx + 1}
-                              </span>
-                              <span>
-                                <span
-                                  className={`font-semibold ${
-                                    done || active
-                                      ? 'text-slate-900 dark:text-slate-100'
-                                      : 'text-slate-500 dark:text-slate-400'
-                                  }`}
-                                >
-                                  {step.title}
-                                  {needsRepair ? ' — perlu perbaikan' : ''}
-                                  {active && stage !== 'perbaikan' ? ' — tahap saat ini' : ''}
-                                </span>
-                                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                                  {step.detail}
-                                </span>
-                              </span>
-                            </li>
+                            <div
+                              key={step.title}
+                              className={`p-2 rounded-lg border ${
+                                done
+                                  ? 'bg-emerald-100/80 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
+                                  : active
+                                    ? needsRepair
+                                      ? 'bg-amber-100/80 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                                      : 'bg-sky-100/80 dark:bg-sky-950/60 border-sky-400 dark:border-sky-700 text-sky-900 dark:text-sky-200'
+                                    : 'bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              <p className="font-bold leading-tight">
+                                {idx + 1}. {step.title}
+                              </p>
+                              <p className="text-[10px] mt-0.5 opacity-85">{step.sub}</p>
+                            </div>
                           );
                         })}
-                      </ol>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Penanggung jawab tahap ini: {komiteK3Responsible(inspectedRecord)}
-                      </p>
+                      </div>
                     </div>
                   );
                 })()}
