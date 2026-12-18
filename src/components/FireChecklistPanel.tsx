@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DataVerificationControl } from './DataVerificationControl';
 import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   AlertTriangle,
@@ -692,6 +693,9 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                               Verif: {rec.verifiedBy}
                             </div>
                           )}
+                          <div className="mt-1">
+                            <DataVerificationControl dataKind="record" dataId={rec.id} user={user} compact />
+                          </div>
                         </td>
 
                         <td className="px-4 py-3.5 align-top text-right">

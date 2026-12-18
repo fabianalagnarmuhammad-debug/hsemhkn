@@ -1,3 +1,4 @@
+import { DataVerificationControl } from './DataVerificationControl';
 import {
   CHECKLIST_MONTH_NAMES_ID,
   getDynamicChecklistYears,
@@ -813,6 +814,9 @@ export const TenantAuditSection = forwardRef<
                         {tenant.category}
                         {tenant.status === 'Nonaktif' ? ' · Nonaktif' : ''}
                       </p>
+                      <div className="mt-1">
+                        <DataVerificationControl dataKind="tenant" dataId={tenant.id} user={user} compact />
+                      </div>
                     </div>
                     <div className="inline-flex items-center gap-1 shrink-0">
                       <button

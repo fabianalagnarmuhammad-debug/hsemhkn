@@ -8,6 +8,10 @@ import {
 } from '../utils/exportAllData';
 import { B3_FLOW } from '../utils/exportFlows';
 import {
+  buildDataVerificationSheet,
+  verificationExportFields,
+} from '../utils/dataVerifications';
+import {
   buildYearOptions,
   extractYear,
   filterByYear,
@@ -125,6 +129,10 @@ export function LimbahB3Workspace({
     [allB3WasteEntries, yearFilter]
   );
   const handleExportAllData = async (format: ExportFormat) => {
+    const b3VerificationSheet = buildDataVerificationSheet('b3-logbook', (id) => {
+      const found = b3WasteEntries.find((e) => e.id === id);
+      return found ? `${found.jenisLimbah} · ${found.tanggalMasuk}` : id;
+    });
     await downloadExportWorkbook({
       flows: [B3_FLOW],
       title: 'Export Semua Data — Pengelolaan Limbah B3',
@@ -136,7 +144,9 @@ export function LimbahB3Workspace({
           ...e,
           statusTps: e.tanggalKeluar ? 'Sudah Keluar (Diangkut)' : 'Masih di TPS',
           ...hseParafExportValues(e),
+          ...verificationExportFields('b3-logbook', e.id),
         })) as unknown as Record<string, unknown>[]),
+        ...(b3VerificationSheet ? [b3VerificationSheet] : []),
         buildCountRecapSheet('Rekap Logbook B3', b3WasteEntries, [
           { label: 'Per Jenis Limbah', keyFn: (e) => e.jenisLimbah },
           { label: 'Per Status TPS', keyFn: (e) => (e.tanggalKeluar ? 'Sudah Keluar (Diangkut)' : 'Masih di TPS') },

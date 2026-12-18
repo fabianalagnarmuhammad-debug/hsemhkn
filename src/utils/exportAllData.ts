@@ -11,6 +11,10 @@
  */
 import type { HseRecord } from '../types/hse';
 import { extractYear, recordYear } from './yearOptions';
+import {
+  buildDataVerificationSheet,
+  verificationExportFields,
+} from './dataVerifications';
 
 export type ExportCellValue = string | number | null | undefined;
 
@@ -869,6 +873,10 @@ const RECORD_HEADERS = [
   'Diverifikasi Oleh',
   'Tanggal Verifikasi',
   'Catatan Verifikasi',
+  'Verifikasi Unit Head HSE',
+  'Diverifikasi Unit Head Oleh',
+  'Tanggal Verifikasi Unit Head',
+  'Catatan Unit Head HSE',
   'No. Dokumen',
   'Lampiran',
   'Ringkasan RCA',
@@ -928,6 +936,15 @@ function recordRow(rec: HseRecord): ExportCellValue[] {
     rec.verifiedBy ?? '',
     rec.verifiedAt ?? '',
     rec.verificationNote ?? '',
+    ...(() => {
+      const uh = verificationExportFields('record', rec.id);
+      return [
+        uh.verifikasiUnitHeadHse,
+        uh.diverifikasiUnitHeadOleh,
+        uh.tanggalVerifikasiUnitHead,
+        uh.catatanUnitHeadHse,
+      ];
+    })(),
     rec.documentRef ?? '',
     rec.attachment ? `${rec.attachment.fileName} (${rec.attachment.sizeBytes} byte)` : '',
     rec.rcaSummary ?? '',
@@ -985,6 +1002,11 @@ export function buildRecordSheets(
     'Nilai Kedua',
     'Unit Verifikator',
     'Checklist',
+    // Laporan Komite K3 memakai alur verifikasi HC sendiri.
+    'Verifikasi Unit Head HSE',
+    'Diverifikasi Unit Head Oleh',
+    'Tanggal Verifikasi Unit Head',
+    'Catatan Unit Head HSE',
   ]);
   const headers = isKomiteK3
     ? RECORD_HEADERS.filter((h) => !komiteDropHeaders.has(h))
@@ -1029,6 +1051,13 @@ export function buildRecordSheets(
   const byMonth = countBy(records, (r) => monthLabelFromDate(r.date)).sort((a, b) =>
     a[0].localeCompare(b[0])
   );
+  if (!isKomiteK3) {
+    const uhSheet = buildDataVerificationSheet('record', (id) => {
+      const found = records.find((r) => r.id === id);
+      return found ? `${found.code} · ${found.reportTitle || found.title}` : id;
+    });
+    if (uhSheet) sheets.push(uhSheet);
+  }
   sheets.push(
     buildRecapSheet(
       'Rekapitulasi',

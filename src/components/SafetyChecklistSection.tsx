@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DataVerificationControl } from './DataVerificationControl';
 import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   AlertTriangle,
@@ -610,6 +611,9 @@ export const SafetyChecklistSection = forwardRef<
                         >
                           {rec.status}
                         </span>
+                        <div className="mt-1">
+                          <DataVerificationControl dataKind="record" dataId={rec.id} user={user} compact />
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">

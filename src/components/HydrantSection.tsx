@@ -1,4 +1,5 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
+import { DataVerificationControl } from './DataVerificationControl';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   forwardRef,
@@ -1310,6 +1311,9 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                 ) : (
                                   <span className="text-slate-400 dark:text-slate-500">Belum diinspeksi</span>
                                 )}
+                                <div className="mt-1">
+                                  <DataVerificationControl dataKind="hydrant-unit" dataId={unit.id} user={user} compact />
+                                </div>
                               </td>
                               <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 truncate max-w-[160px]">
                                 {unit.keterangan?.trim() || '—'}

@@ -1,4 +1,9 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DataVerificationControl } from './DataVerificationControl';
+import {
+  buildDataVerificationSheet,
+  verificationExportFields,
+} from '../utils/dataVerifications';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildCountRecapSheet,
@@ -586,11 +591,16 @@ export function DomesticWasteWorkspace({
       ...hseParafExportValues(e),
       namaPerusahaan: e.namaPerusahaan ?? '',
       penanggungJawabTps: e.penanggungJawabTps ?? '',
+      ...verificationExportFields('domestic-waste', e.id),
       id: e.id,
     });
     const periods = sortPeriodLabelsChronologically(Array.from(new Set(scoped.map((e) => e.periodLabel))));
     const sumBy = (list: DomesticWasteEntry[], fn: (e: DomesticWasteEntry) => number) =>
       roundKg(list.reduce((s, e) => s + fn(e), 0));
+    const domesticVerificationSheet = buildDataVerificationSheet('domestic-waste', (id) => {
+      const found = scoped.find((e) => e.id === id);
+      return found ? `${found.dateLabel} · ${found.sumberSampah}` : id;
+    });
     const sheets: ExportSheetData[] = [
       objectsToSheet('Data Sampah Domestik', scoped.map(entryRow) as unknown as Record<string, unknown>[]),
       ...periods.map((period) =>
@@ -612,6 +622,7 @@ export function DomesticWasteWorkspace({
           ];
         }),
       },
+      ...(domesticVerificationSheet ? [domesticVerificationSheet] : []),
       buildCountRecapSheet('Rekapitulasi', scoped, [
         { label: 'Per Sumber Sampah', keyFn: (e) => e.sumberSampah },
         { label: 'Per Periode', keyFn: (e) => e.periodLabel },
@@ -1843,6 +1854,7 @@ export function DomesticWasteWorkspace({
                             />
                           )}
                           <HseParafBadge entry={entry} />
+                          <DataVerificationControl dataKind="domestic-waste" dataId={entry.id} user={user} compact />
                         </div>
                       </td>
                       <td className="bg-slate-50/90 dark:bg-slate-950/70 border-r border-slate-200/80 dark:border-slate-800" />

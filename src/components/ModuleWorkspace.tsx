@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { K3Emblem } from './K3Emblem';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DataVerificationControl } from './DataVerificationControl';
 import {
   Area,
   AreaChart,
@@ -875,6 +876,11 @@ export function ModuleWorkspace({
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Risiko: {rec.riskLevel}</p>
                         )
                       )}
+                      {!isKomiteK3 && (
+                        <div className="mt-1.5">
+                          <DataVerificationControl dataKind="record" dataId={rec.id} user={user} compact />
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 pl-3 align-top text-right whitespace-nowrap">
                       <button
@@ -1156,6 +1162,19 @@ export function ModuleWorkspace({
                       : `Diverifikasi oleh ${inspectedRecord.verifiedBy}`}
                   </p>
                   {inspectedRecord.verificationNote && <p className="mt-1">{inspectedRecord.verificationNote}</p>}
+                </div>
+              )}
+
+              {!isKomiteK3 && (
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Verifikasi Unit Head HSE
+                  </p>
+                  <DataVerificationControl
+                    dataKind="record"
+                    dataId={inspectedRecord.id}
+                    user={user}
+                  />
                 </div>
               )}
 

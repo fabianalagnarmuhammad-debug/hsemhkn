@@ -1,3 +1,4 @@
+import { DataVerificationControl } from './DataVerificationControl';
 import {
   forwardRef,
   useImperativeHandle,
@@ -827,6 +828,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
                           units={group.units}
                           expiryMap={expiryMap}
                           onEdit={openEditModal}
+                          user={user}
                         />
                       ))
                     )}
@@ -1167,11 +1169,13 @@ function FragmentGroup({
   units,
   expiryMap,
   onEdit,
+  user,
 }: {
   floor: SumatoFloorGroup;
   units: SumatoUnit[];
   expiryMap: Map<string, SumatoExpiryMeta>;
   onEdit: (unit: SumatoUnit) => void;
+  user: SessionUser;
 }) {
   return (
     <>
@@ -1223,6 +1227,9 @@ function FragmentGroup({
             </td>
             <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
               {unit.keterangan?.trim() || <span className="text-slate-300 dark:text-slate-600">-</span>}
+              <div className="mt-1">
+                <DataVerificationControl dataKind="sumato-unit" dataId={unit.id} user={user} compact />
+              </div>
             </td>
             <td className="py-2.5 px-3 text-right">
               <button

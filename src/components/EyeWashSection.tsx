@@ -1,4 +1,5 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DataVerificationControl } from './DataVerificationControl';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -975,6 +976,9 @@ export function EyeWashSection({
                       ) : (
                         <span className="text-[11px] text-slate-400">Belum diinspeksi</span>
                       )}
+                      <div className="mt-1">
+                        <DataVerificationControl dataKind="eye-wash-unit" dataId={u.id} user={user} compact />
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
