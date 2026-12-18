@@ -26,10 +26,11 @@ export const APD_UNITS: readonly ApdUnitType[] = [
 ];
 
 /**
- * Official DATA INVENTARIS APD — MAYAPADA HOSPITAL KUNINGAN
- * Transcribed verbatim from uploaded MHKN official inventory sheet.
- * 13 lines across 3 positions (No. 1–12; No. 12 has 2 items in RUANG POMPA HYDRANT BASEMEN).
- * Total: 23 units (18 PCS + 5 PCK [ISI 60 PASANG]).
+ * DATA INVENTARIS APD — MAYAPADA HOSPITAL KUNINGAN
+ * Data awal 12 baris (No. 1–12) dari berkas Excel inventaris APD pengguna,
+ * tersebar di 3 posisi. Jumlah disimpan juga sebagai teks (jumlahText) agar
+ * tampil apa adanya, mis. '5 PCK ISI 60 PASANG' dengan keterangan kosong.
+ * Seed ini hanya dipakai bila store APD kosong (lihat localHseApi).
  */
 export function createInitialApdInventorySeed(): ApdInventoryItem[] {
   const updatedAt = '2026-12-03T08:00:00.000Z';
@@ -130,8 +131,9 @@ export function createInitialApdInventorySeed(): ApdInventoryItem[] {
       jenis: 'SARUNG TANGAN BINTIK BIASA',
       jumlah: 5,
       satuan: 'PCK',
+      jumlahText: '5 PCK ISI 60 PASANG',
       kondisi: 'LAYAK PAKAI',
-      keterangan: 'ISI 60 PASANG',
+      keterangan: '',
     },
     {
       id: 'apd-mhkn-10',
@@ -169,7 +171,7 @@ export function createInitialApdInventorySeed(): ApdInventoryItem[] {
     {
       id: 'apd-mhkn-13',
       no: 13,
-      displayNo: '12',
+      displayNo: '',
       posisi: 'RUANG POMPA HYDRANT BASEMEN',
       jenis: 'EAR MUFF',
       jumlah: 1,
@@ -181,9 +183,57 @@ export function createInitialApdInventorySeed(): ApdInventoryItem[] {
 
   return rows.map((row) => ({
     ...row,
+    jumlahText: row.jumlahText ?? `${row.jumlah} ${row.satuan}`,
     pic: 'Dedi Handoko',
     updatedAt,
   }));
+}
+
+const ISI_PASANG_PATTERN = /^ISI\s+\d+\s+PASANG$/i;
+
+/**
+ * Teks jumlah untuk tampilan & ekspor. Memakai jumlahText bila ada agar
+ * tampil apa adanya (mis. '5 PCK ISI 60 PASANG'). Data lama yang menyimpan
+ * 'ISI .. PASANG' di keterangan digabung ke jumlah agar tetap utuh.
+ */
+export function formatApdJumlah(item: ApdInventoryItem): string {
+  const text = item.jumlahText?.trim();
+  if (text) return text;
+  const keterangan = item.keterangan?.trim() ?? '';
+  if (ISI_PASANG_PATTERN.test(keterangan)) {
+    return `${item.jumlah} ${item.satuan} ${keterangan.toUpperCase()}`;
+  }
+  return `${item.jumlah} ${item.satuan}`;
+}
+
+/**
+ * Keterangan untuk tampilan & ekspor. Catatan 'ISI .. PASANG' pada data lama
+ * sudah digabung ke jumlah oleh formatApdJumlah, jadi tidak diulang di sini.
+ */
+export function formatApdKeterangan(item: ApdInventoryItem): string {
+  const keterangan = item.keterangan?.trim() ?? '';
+  if (!item.jumlahText && ISI_PASANG_PATTERN.test(keterangan)) return '';
+  return keterangan;
+}
+
+/**
+ * Mengurai teks jumlah bebas (mis. '5 PCK ISI 60 PASANG') menjadi angka +
+ * satuan untuk rekap, sambil mempertahankan teks aslinya sebagai jumlahText.
+ * Mengembalikan null bila teks tidak diawali angka.
+ */
+export function parseApdJumlahText(
+  raw: string
+): { jumlah: number; satuan: ApdUnitType; jumlahText: string } | null {
+  const jumlahText = raw.trim().replace(/\s+/g, ' ');
+  const match = jumlahText.match(/^(\d+(?:[.,]\d+)?)\s*([A-Za-z]+)?/);
+  if (!match) return null;
+  const jumlah = Number(match[1].replace(',', '.'));
+  if (!Number.isFinite(jumlah) || jumlah <= 0) return null;
+  const unitToken = (match[2] ?? '').toUpperCase();
+  const satuan = (APD_UNITS as readonly string[]).includes(unitToken)
+    ? (unitToken as ApdUnitType)
+    : 'PCS';
+  return { jumlah, satuan, jumlahText };
 }
 
 export interface ApdInventorySummary {

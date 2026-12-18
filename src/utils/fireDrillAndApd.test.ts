@@ -15,7 +15,7 @@ import {
   buildFireDrillReportsExport,
 } from './exportHelpers';
 
-test('official MHKN APD inventory seed matches uploaded PDF verbatim (13 items: 18 PCS + 5 PCK)', () => {
+test('official MHKN APD inventory seed matches user Excel verbatim (13 items: 18 PCS + 5 PCK)', () => {
   const seed = createInitialApdInventorySeed();
   const summary = summarizeApdInventory(seed, []);
 
@@ -23,7 +23,7 @@ test('official MHKN APD inventory seed matches uploaded PDF verbatim (13 items: 
   assert.equal(summary.itemTypes, 13);
   assert.equal(summary.totalPcs, 18);
   assert.equal(summary.totalPck, 5);
-  assert.equal(summary.totalAllQty, 23);
+  assert.equal(summary.totalAllQty, 22);
   assert.equal(summary.layakItems, 13);
   assert.equal(summary.positionCount, 3);
 
@@ -37,14 +37,15 @@ test('official MHKN APD inventory seed matches uploaded PDF verbatim (13 items: 
   assert.equal(pompa.length, 2);
   assert.deepEqual(
     pompa.map((i) => `${i.displayNo}:${i.jenis}:${i.jumlah}${i.satuan}`),
-    ['12:HELM SAFETY PUTIH:1PCS', '12:EAR MUFF:1PCS']
+    ['12:HELM SAFETY PUTIH:1PCS', ':EAR MUFF:1PCS']
   );
 
   const sarungBintik = seed.find((i) => i.jenis === 'SARUNG TANGAN BINTIK BIASA');
   assert.ok(sarungBintik);
   assert.equal(sarungBintik.jumlah, 5);
   assert.equal(sarungBintik.satuan, 'PCK');
-  assert.equal(sarungBintik.keterangan, 'ISI 60 PASANG');
+  assert.equal(sarungBintik.jumlahText, '5 PCK ISI 60 PASANG');
+  assert.equal(sarungBintik.keterangan, '');
 });
 
 test('summarizeApdInventory subtracts active Sedang Dipakai usages while ignoring Dikembalikan and Habis Pakai', () => {

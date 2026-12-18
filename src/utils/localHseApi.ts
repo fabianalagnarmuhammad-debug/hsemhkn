@@ -2511,8 +2511,13 @@ export async function handleLocalApiRequest(
       jenis: String(body.jenis || 'Helm / Sarung Tangan').trim(),
       jumlah: Number(body.jumlah) || 1,
       satuan: (body.satuan as ApdInventoryItem['satuan']) || 'PCS',
+      jumlahText:
+        typeof body.jumlahText === 'string' && body.jumlahText.trim()
+          ? body.jumlahText.trim()
+          : undefined,
       kondisi: (body.kondisi as ApdInventoryItem['kondisi']) || 'LAYAK PAKAI',
-      keterangan: String(body.keterangan || 'LAYAK PAKAI').trim(),
+      keterangan:
+        typeof body.keterangan === 'string' ? body.keterangan.trim() : 'LAYAK PAKAI',
       pic: typeof body.pic === 'string' ? body.pic : actor.name,
       updatedAt: now,
     };
