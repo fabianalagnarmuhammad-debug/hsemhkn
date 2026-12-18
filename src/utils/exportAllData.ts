@@ -158,11 +158,11 @@ export interface ExportDocumentMeta {
  * Portal HSE MHKN.
  */
 export const EXPORT_SIGNATORIES: ExportSignatory[] = [
-  { role: 'Dibuat Oleh', name: 'Dedi Handoko, SKM., M.MK3L., FSM', title: 'Unit Head HSE' },
-  { role: 'Diketahui Oleh', name: 'Suwari, ST', title: 'Kadept FMS-GA' },
+  { role: 'Dibuat Oleh', name: 'Dedi Handoko', title: 'Unit Head HSE' },
+  { role: 'Diketahui Oleh', name: 'Suwari', title: 'Kadept FMS-GA' },
   {
     role: 'DiReview Oleh',
-    name: 'Ns. Dwi Novrita Maulidia, S.Kep., SKM',
+    name: 'Dwi Novrita Maulidia',
     title: 'Kadept Manajemen Risiko Mutu',
   },
   {
@@ -481,11 +481,12 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
         titleSigCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF64748B' } };
         titleSigCell.alignment = { horizontal: 'center', vertical: 'middle' };
       };
-      const third = Math.max(2, Math.floor(sigCols / 3));
-      writeSignatory(meta.signatories[0], sigStart, 1, third);
-      writeSignatory(meta.signatories[1], sigStart, third + 1, third * 2);
-      writeSignatory(meta.signatories[2], sigStart, third * 2 + 1, sigCols);
-      writeSignatory(meta.signatories[3], sigStart + 8, 1, third);
+      // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
+      const quarter = Math.max(1, Math.floor(sigCols / 4));
+      writeSignatory(meta.signatories[0], sigStart, 1, quarter);
+      writeSignatory(meta.signatories[1], sigStart, quarter + 1, quarter * 2);
+      writeSignatory(meta.signatories[2], sigStart, quarter * 2 + 1, quarter * 3);
+      writeSignatory(meta.signatories[3], sigStart, quarter * 3 + 1, sigCols);
     }
   }
 

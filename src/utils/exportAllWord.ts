@@ -495,15 +495,8 @@ export async function buildExportWordBlob(
       ],
     });
   };
-  const sigColW = Math.floor(contentWidthTwips(false) / 3);
-  const emptySigCell = () => {
-    const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
-    return new TableCell({
-      width: { size: sigColW, type: WidthType.DXA },
-      borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder },
-      children: [textParagraph('', { size: 17 })],
-    });
-  };
+  // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
+  const sigColW = Math.floor(contentWidthTwips(false) / 4);
   sections.push({
     properties: pageProps(false),
     footers: { default: footer },
@@ -523,7 +516,7 @@ export async function buildExportWordBlob(
       }),
       new Table({
         width: { size: contentWidthTwips(false), type: WidthType.DXA },
-        columnWidths: [sigColW, sigColW, sigColW],
+        columnWidths: [sigColW, sigColW, sigColW, sigColW],
         layout: TableLayoutType.FIXED,
         borders: {
           top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
@@ -539,10 +532,8 @@ export async function buildExportWordBlob(
               signatoryCell(meta.signatories[0], sigColW),
               signatoryCell(meta.signatories[1], sigColW),
               signatoryCell(meta.signatories[2], sigColW),
+              signatoryCell(meta.signatories[3], sigColW),
             ],
-          }),
-          new TableRow({
-            children: [signatoryCell(meta.signatories[3], sigColW), emptySigCell(), emptySigCell()],
           }),
         ],
       }),
