@@ -38,6 +38,11 @@ import type {
   SessionUser,
 } from '../types/hse';
 import { summarizeB3WasteEntries } from '../utils/b3WasteExcelExport';
+import {
+  hasHseParaf,
+  hseParafExportValues,
+  type HseParafPayload,
+} from '../utils/hseLogbookParaf';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import {
@@ -63,6 +68,8 @@ interface LimbahB3WorkspaceProps {
   onClearInitialInspect?: () => void;
   onCreateB3Waste: (payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
   onUpdateB3Waste: (id: string, payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
+  /** Paraf HSE pada entri logbook B3; payload null berarti paraf dihapus. */
+  onParafB3Waste?: (id: string, payload: HseParafPayload | null) => Promise<void>;
   onDeleteB3Waste: (id: string) => Promise<void>;
   onImportB3Waste: (entries: Partial<B3WasteLogbookEntry>[]) => Promise<number>;
   onPickupB3Waste: (payload: B3PickupPayload) => Promise<void>;
@@ -86,6 +93,7 @@ export function LimbahB3Workspace({
   onClearInitialInspect,
   onCreateB3Waste,
   onUpdateB3Waste,
+  onParafB3Waste,
   onDeleteB3Waste,
   onImportB3Waste,
   onPickupB3Waste,
@@ -127,6 +135,7 @@ export function LimbahB3Workspace({
         objectsToSheet('Logbook Limbah B3', b3WasteEntries.map((e) => ({
           ...e,
           statusTps: e.tanggalKeluar ? 'Sudah Keluar (Diangkut)' : 'Masih di TPS',
+          ...hseParafExportValues(e),
         })) as unknown as Record<string, unknown>[]),
         buildCountRecapSheet('Rekap Logbook B3', b3WasteEntries, [
           { label: 'Per Jenis Limbah', keyFn: (e) => e.jenisLimbah },
@@ -134,10 +143,14 @@ export function LimbahB3Workspace({
           { label: 'Per Sumber Limbah', keyFn: (e) => e.sumberLimbah },
           { label: 'Per Periode', keyFn: (e) => e.periodLabel },
           { label: 'Per Tujuan Penyerahan', keyFn: (e) => e.tujuanPenyerahan ?? '(belum diangkut)' },
+          { label: 'Per Status Paraf HSE', keyFn: (e) => (hasHseParaf(e) ? 'Terparaf HSE' : 'Belum diparaf HSE') },
+          { label: 'Per Penandatangan HSE', keyFn: (e) => e.hseParafName?.trim() || '(belum diparaf)' },
         ], [
           ['Total masuk (kg)', Math.round(b3WasteEntries.reduce((s, e) => s + (e.jumlahKg ?? 0), 0) * 100) / 100],
           ['Total masuk (ton)', Math.round(b3WasteEntries.reduce((s, e) => s + (e.jumlahTon ?? 0), 0) * 1000) / 1000],
           ['Sisa di TPS (kg)', Math.round(b3WasteEntries.reduce((s, e) => s + (e.sisaTpsKg ?? 0), 0) * 100) / 100],
+          ['Baris terparaf HSE', b3WasteEntries.filter((e) => hasHseParaf(e)).length],
+          ['Baris belum diparaf HSE', b3WasteEntries.filter((e) => !hasHseParaf(e)).length],
         ]),
         ...buildRecordSheets(yearScopedModuleRecords, { dataSheetName: 'Data Monitoring & Checklist' }),
       ],
@@ -489,6 +502,7 @@ export function LimbahB3Workspace({
           customLogoUrl={customLogoUrl}
           onCreateEntry={onCreateB3Waste}
           onUpdateEntry={onUpdateB3Waste}
+          onParafEntry={onParafB3Waste}
           onDeleteEntry={onDeleteB3Waste}
           onImportEntries={onImportB3Waste}
           onRecordPickup={onPickupB3Waste}

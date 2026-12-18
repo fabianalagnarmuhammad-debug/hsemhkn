@@ -61,6 +61,7 @@ import type {
   InvestigationUnitName,
   KotakK3Unit,
   KotakP3kUnit,
+  LogbookHseParaf,
   ModuleId,
   NeedlestickBloodCheckData,
   RealtimeNotification,
@@ -98,6 +99,7 @@ import {
   normalizeBloodCheckRounds,
   resolveIncidentType,
 } from './incidentWorkflow';
+import { DEFAULT_HSE_PARAF_TITLE } from './hseLogbookParaf';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -177,6 +179,87 @@ let cachedStore: PersistedHseStore | null = null;
 let cachedUsers: SessionUser[] | null = null;
 const memoryBinaryFiles = new Map<string, StoredBinaryFile>();
 let binaryFilesLoaded = false;
+
+/** Batas ukuran gambar paraf HSE yang diterima (data URL PNG goresan kecil). */
+const MAX_HSE_PARAF_DATA_URL_CHARS = 600_000;
+
+/**
+ * Normalisasi field paraf HSE dari body permintaan.
+ * - `hseParaf` kosong (''/null) berarti paraf dihapus: seluruh field dikosongkan.
+ * - `hseParaf` berisi data URL gambar: nama wajib ada (atau memakai nama
+ *   penandatangan sebelumnya), jabatan kosong memakai jabatan bawaan,
+ *   tanggal kosong memakai waktu sekarang.
+ * - Tanpa kunci `hseParaf`, field paraf sebelumnya dipertahankan
+ *   (mis. saat entri diedit tanpa menyentuh paraf).
+ */
+function normalizeHseParafFields(
+  prev: LogbookHseParaf,
+  body: Record<string, unknown>,
+  now: string
+): LogbookHseParaf {
+  if (!('hseParaf' in body)) {
+    return {
+      hseParaf: prev.hseParaf,
+      hseParafName: prev.hseParafName,
+      hseParafTitle: prev.hseParafTitle,
+      hseParafAt: prev.hseParafAt,
+    };
+  }
+  const signature =
+    typeof body.hseParaf === 'string' ? body.hseParaf.trim() : '';
+  if (!signature) {
+    return {
+      hseParaf: undefined,
+      hseParafName: undefined,
+      hseParafTitle: undefined,
+      hseParafAt: undefined,
+    };
+  }
+  if (!signature.startsWith('data:image/') || signature.length > MAX_HSE_PARAF_DATA_URL_CHARS) {
+    return {
+      hseParaf: prev.hseParaf,
+      hseParafName: prev.hseParafName,
+      hseParafTitle: prev.hseParafTitle,
+      hseParafAt: prev.hseParafAt,
+    };
+  }
+  const name =
+    (typeof body.hseParafName === 'string' ? body.hseParafName.trim() : '') ||
+    prev.hseParafName ||
+    '';
+  const title =
+    (typeof body.hseParafTitle === 'string' ? body.hseParafTitle.trim() : '') ||
+    DEFAULT_HSE_PARAF_TITLE;
+  const rawAt =
+    typeof body.hseParafAt === 'string' ? body.hseParafAt.trim() : '';
+  const at = rawAt && !Number.isNaN(new Date(rawAt).getTime()) ? rawAt : now;
+  return {
+    hseParaf: signature,
+    hseParafName: name.slice(0, 200),
+    hseParafTitle: title.slice(0, 200),
+    hseParafAt: at,
+  };
+}
+
+/** Validasi payload paraf HSE untuk endpoint khusus paraf. */
+function validateHseParafBody(
+  body: Record<string, unknown>
+): { error: string } | null {
+  const signature =
+    typeof body.hseParaf === 'string' ? body.hseParaf.trim() : '';
+  if (!signature.startsWith('data:image/')) {
+    return { error: 'Goreskan paraf HSE pada kotak paraf terlebih dahulu.' };
+  }
+  if (signature.length > MAX_HSE_PARAF_DATA_URL_CHARS) {
+    return { error: 'Gambar paraf HSE terlalu besar untuk disimpan.' };
+  }
+  const name =
+    typeof body.hseParafName === 'string' ? body.hseParafName.trim() : '';
+  if (!name) {
+    return { error: 'Nama penandatangan HSE wajib diisi.' };
+  }
+  return null;
+}
 
 function generateId(prefix: string): string {
   const rand =
@@ -2537,6 +2620,7 @@ export async function handleLocalApiRequest(
         typeof body.namaPerusahaan === 'string' ? body.namaPerusahaan : undefined,
       penanggungJawabTps:
         typeof body.penanggungJawabTps === 'string' ? body.penanggungJawabTps : undefined,
+      ...normalizeHseParafFields({}, body, now),
       updatedAt: now,
     };
     store.domesticWaste = [...list, entry];
@@ -2576,6 +2660,11 @@ export async function handleLocalApiRequest(
           typeof item.namaPerusahaan === 'string' ? item.namaPerusahaan : undefined,
         penanggungJawabTps:
           typeof item.penanggungJawabTps === 'string' ? item.penanggungJawabTps : undefined,
+        ...normalizeHseParafFields(
+          {},
+          item as unknown as Record<string, unknown>,
+          now
+        ),
         updatedAt: now,
       };
     });
@@ -2583,6 +2672,47 @@ export async function handleLocalApiRequest(
     persistStore(store);
     return jsonResponse({ entries: created, importedCount: created.length });
   }
+  const wasteParafMatch = pathname.match(/^\/api\/domestic-waste\/([^/]+)\/hse-paraf$/);
+  if (wasteParafMatch) {
+    const id = decodeURIComponent(wasteParafMatch[1]);
+    const list = store.domesticWaste ?? [];
+    const idx = list.findIndex((w) => w.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Data sampah domestik tidak ditemukan.' }, 404);
+    if (actor.role !== 'ADMIN' && actor.role !== 'VERIFIKATOR') {
+      return jsonResponse(
+        { error: 'Hanya HSE (Admin/Verifikator) yang dapat memaraf entri logbook.' },
+        403
+      );
+    }
+    if (method === 'POST') {
+      const invalid = validateHseParafBody(body);
+      if (invalid) return jsonResponse(invalid, 400);
+      const updated: DomesticWasteEntry = {
+        ...list[idx],
+        ...normalizeHseParafFields(list[idx], body, now),
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.domesticWaste = list;
+      persistStore(store);
+      return jsonResponse({ entry: updated });
+    }
+    if (method === 'DELETE') {
+      const updated: DomesticWasteEntry = {
+        ...list[idx],
+        hseParaf: undefined,
+        hseParafName: undefined,
+        hseParafTitle: undefined,
+        hseParafAt: undefined,
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.domesticWaste = list;
+      persistStore(store);
+      return jsonResponse({ entry: updated });
+    }
+  }
+
   const wasteMatch = pathname.match(/^\/api\/domestic-waste\/([^/]+)$/);
   if (wasteMatch) {
     const id = decodeURIComponent(wasteMatch[1]);
@@ -2594,6 +2724,7 @@ export async function handleLocalApiRequest(
       const updated: DomesticWasteEntry = {
         ...list[idx],
         ...(body as Partial<DomesticWasteEntry>),
+        ...normalizeHseParafFields(list[idx], body, now),
         id,
         date: dateIso,
         dateLabel: String(body.dateLabel || formatIsoToExcelDate(dateIso)),
@@ -2684,6 +2815,7 @@ export async function handleLocalApiRequest(
         typeof body.petugasParaf === 'string' && body.petugasParaf.trim()
           ? body.petugasParaf.trim()
           : undefined,
+      ...normalizeHseParafFields({}, body, now),
       updatedAt: now,
     };
     store.b3WasteLogbook = [...list, entry];
@@ -2762,6 +2894,11 @@ export async function handleLocalApiRequest(
           typeof item.petugasParaf === 'string' && item.petugasParaf.trim()
             ? item.petugasParaf.trim()
             : undefined,
+        ...normalizeHseParafFields(
+          {},
+          item as unknown as Record<string, unknown>,
+          now
+        ),
         updatedAt: now,
       };
     });
@@ -2819,6 +2956,47 @@ export async function handleLocalApiRequest(
       totalKeluarTon,
     });
   }
+  const b3WasteParafMatch = pathname.match(/^\/api\/b3-waste\/([^/]+)\/hse-paraf$/);
+  if (b3WasteParafMatch) {
+    const id = decodeURIComponent(b3WasteParafMatch[1]);
+    const list = store.b3WasteLogbook ?? [];
+    const idx = list.findIndex((w) => w.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Data logbook limbah B3 tidak ditemukan.' }, 404);
+    if (actor.role !== 'ADMIN' && actor.role !== 'VERIFIKATOR') {
+      return jsonResponse(
+        { error: 'Hanya HSE (Admin/Verifikator) yang dapat memaraf entri logbook.' },
+        403
+      );
+    }
+    if (method === 'POST') {
+      const invalid = validateHseParafBody(body);
+      if (invalid) return jsonResponse(invalid, 400);
+      const updated: B3WasteLogbookEntry = {
+        ...list[idx],
+        ...normalizeHseParafFields(list[idx], body, now),
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.b3WasteLogbook = list;
+      persistStore(store);
+      return jsonResponse({ entry: updated });
+    }
+    if (method === 'DELETE') {
+      const updated: B3WasteLogbookEntry = {
+        ...list[idx],
+        hseParaf: undefined,
+        hseParafName: undefined,
+        hseParafTitle: undefined,
+        hseParafAt: undefined,
+        updatedAt: now,
+      };
+      list[idx] = updated;
+      store.b3WasteLogbook = list;
+      persistStore(store);
+      return jsonResponse({ entry: updated });
+    }
+  }
+
   const b3WasteMatch = pathname.match(/^\/api\/b3-waste\/([^/]+)$/);
   if (b3WasteMatch) {
     const id = decodeURIComponent(b3WasteMatch[1]);
@@ -2850,6 +3028,7 @@ export async function handleLocalApiRequest(
       const updated: B3WasteLogbookEntry = {
         ...prev,
         ...(body as Partial<B3WasteLogbookEntry>),
+        ...normalizeHseParafFields(prev, body, now),
         id,
         jenisLimbah,
         tanggalMasuk,

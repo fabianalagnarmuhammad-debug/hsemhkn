@@ -12,6 +12,7 @@ import {
   tonToKg,
 } from '../data/b3WasteLogbookSeed';
 import type { B3WasteLogbookEntry } from '../types/hse';
+import { hasHseParaf, hseParafSignerLabel } from './hseLogbookParaf';
 
 export type B3WasteExportPeriodMode = 'monthly' | 'quarterly' | 'semiannual' | 'yearly';
 
@@ -463,12 +464,14 @@ function applyB3MonthlySheet(
     { width: 19 }, // M: Nomor Manifest
     { width: 15.5 }, // N: Sisa Limbah B3 yang ada di TPS
     { width: 15 }, // O: KETERANGAN
+    { width: 26 }, // P: Paraf HSE (Nama — Jabatan)
+    { width: 16 }, // Q: Tanggal Paraf HSE
   ];
 
   ws.getRow(1).height = 8;
 
   // Row 2: Main Title
-  ws.mergeCells('B2:O2');
+  ws.mergeCells('B2:Q2');
   const titleCell = ws.getCell('B2');
   titleCell.value = 'LOGBOOK NERACA LIMBAH BAHAN BERBAHAYA DAN BERACUN';
   titleCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
@@ -476,7 +479,7 @@ function applyB3MonthlySheet(
   ws.getRow(2).height = 19;
 
   // Row 3: Hospital Name
-  ws.mergeCells('B3:O3');
+  ws.mergeCells('B3:Q3');
   const hospCell = ws.getCell('B3');
   hospCell.value = 'MAYAPADA HOSPITAL KUNINGAN';
   hospCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
@@ -553,6 +556,17 @@ function applyB3MonthlySheet(
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC6E0B4' } };
   }
 
+  ws.mergeCells('P8:Q8');
+  const parafBanner = ws.getCell('P8');
+  parafBanner.value = 'PARAF HSE';
+  parafBanner.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF000000' } };
+  parafBanner.alignment = { horizontal: 'center', vertical: 'middle' };
+  for (let c = 16; c <= 17; c += 1) {
+    const cell = ws.getRow(8).getCell(c);
+    cell.border = ALL_THIN_BORDERS;
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDDEBF7' } };
+  }
+
   // Row 9: Column Sub-Headers
   ws.getRow(9).height = 46;
   const subHeaders: Array<{ col: number; text: string }> = [
@@ -569,6 +583,8 @@ function applyB3MonthlySheet(
     { col: 13, text: 'Nomor Manifest' },
     { col: 14, text: 'Sisa Limbah B3 yang ada di TPS' },
     { col: 15, text: '' },
+    { col: 16, text: 'Paraf HSE (Nama — Jabatan)' },
+    { col: 17, text: 'Tanggal Paraf HSE' },
   ];
 
   for (const h of subHeaders) {
@@ -589,7 +605,7 @@ function applyB3MonthlySheet(
       const rNum = startRow + idx;
       const row = ws.getRow(rNum);
       row.height = 18;
-      for (const c of [2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15]) {
+      for (const c of [2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]) {
         const cell = row.getCell(c);
         cell.border = ALL_THIN_BORDERS;
         if (c === 10) {
@@ -604,7 +620,7 @@ function applyB3MonthlySheet(
       row.height = 17.5;
 
       // Apply borders to all data columns (skipping spacer col 9)
-      for (const c of [2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15]) {
+      for (const c of [2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]) {
         const cell = row.getCell(c);
         cell.border = ALL_THIN_BORDERS;
         cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF000000' } };
@@ -619,6 +635,22 @@ function applyB3MonthlySheet(
       const cellC = row.getCell(3);
       cellC.value = lr.entry.jenisLimbah;
       cellC.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+      // Cols P/Q: Paraf HSE (nama — jabatan penandatangan + tanggal paraf)
+      const cellP = row.getCell(16);
+      cellP.value = hasHseParaf(lr.entry)
+        ? hseParafSignerLabel(lr.entry)
+        : 'Belum diparaf HSE';
+      cellP.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+      const cellQ = row.getCell(17);
+      if (hasHseParaf(lr.entry) && lr.entry.hseParafAt) {
+        cellQ.value = isoToExcelDate(lr.entry.hseParafAt);
+        cellQ.numFmt = 'd-mmm-yy';
+      } else {
+        cellQ.value = '';
+      }
+      cellQ.alignment = { horizontal: 'center', vertical: 'middle' };
 
       // Col E: Sumber Limbah B3
       const cellE = row.getCell(5);

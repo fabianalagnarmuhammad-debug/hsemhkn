@@ -18,6 +18,7 @@ import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
 import {
   AlertTriangle,
+  BadgeCheck,
   BarChart3,
   Calendar,
   CheckCircle2,
@@ -73,6 +74,12 @@ import type { ThemeMode } from '../utils/theme';
 import { DomesticWasteExportModal } from './DomesticWasteExportModal';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { TpsInlineParafPad } from './TpsInlineParafPad';
+import { HseParafBadge, HseParafModal } from './HseParafModal';
+import {
+  hasHseParaf,
+  hseParafExportValues,
+  type HseParafPayload,
+} from '../utils/hseLogbookParaf';
 import { TpsQrPosterModal } from './TpsQrPosterModal';
 
 interface DomesticWasteWorkspaceProps {
@@ -82,6 +89,8 @@ interface DomesticWasteWorkspaceProps {
   entries: DomesticWasteEntry[];
   onCreateEntry: (payload: Partial<DomesticWasteEntry>) => Promise<void>;
   onUpdateEntry: (id: string, payload: Partial<DomesticWasteEntry>) => Promise<void>;
+  /** Paraf HSE pada entri logbook; payload null berarti paraf dihapus. */
+  onParafEntry?: (id: string, payload: HseParafPayload | null) => Promise<void>;
   onDeleteEntry: (id: string) => Promise<void>;
   onImportEntries: (entries: Partial<DomesticWasteEntry>[]) => Promise<number>;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -421,6 +430,7 @@ export function DomesticWasteWorkspace({
   entries,
   onCreateEntry,
   onUpdateEntry,
+  onParafEntry,
   onDeleteEntry,
   onImportEntries,
   onOpenPrintReport,
@@ -434,6 +444,10 @@ export function DomesticWasteWorkspace({
   const [yearFilter, setYearFilter] = useState<string>('SEMUA');
   const [selectedSource, setSelectedSource] = useState<string>('ALL');
   const [selectedOfficer, setSelectedOfficer] = useState<string>('ALL');
+  const [parafFilter, setParafFilter] = useState<'ALL' | 'signed' | 'unsigned'>('ALL');
+  const [parafTarget, setParafTarget] = useState<DomesticWasteEntry | null>(null);
+  const [savingParaf, setSavingParaf] = useState(false);
+  const canParafHse = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
   const [searchQuery, setSearchQuery] = useState('');
   const [penanggungJawabTps, setPenanggungJawabTps] = useState('Unit Lingkungan (HSE)');
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -569,6 +583,7 @@ export function DomesticWasteWorkspace({
       olahMudahTeruraiKg: e.olahMudahTeruraiKg,
       totalOlahKg: roundKg(computeRowOlahTotal(e)),
       petugas: e.petugas,
+      ...hseParafExportValues(e),
       namaPerusahaan: e.namaPerusahaan ?? '',
       penanggungJawabTps: e.penanggungJawabTps ?? '',
       id: e.id,
@@ -601,7 +616,11 @@ export function DomesticWasteWorkspace({
         { label: 'Per Sumber Sampah', keyFn: (e) => e.sumberSampah },
         { label: 'Per Periode', keyFn: (e) => e.periodLabel },
         { label: 'Per Petugas', keyFn: (e) => e.petugas },
+        { label: 'Per Status Paraf HSE', keyFn: (e) => (hasHseParaf(e) ? 'Terparaf HSE' : 'Belum diparaf HSE') },
+        { label: 'Per Penandatangan HSE', keyFn: (e) => e.hseParafName?.trim() || '(belum diparaf)' },
       ], [
+        ['Baris terparaf HSE', scoped.filter((e) => hasHseParaf(e)).length],
+        ['Baris belum diparaf HSE', scoped.filter((e) => !hasHseParaf(e)).length],
         ['Total masuk (kg)', sumBy(scoped, (e) => computeRowMasukTotal(e))],
         ['Total daur ulang (kg)', sumBy(scoped, (e) => computeRowDaurUlangTotal(e))],
         ['Total pengolahan (kg)', sumBy(scoped, (e) => computeRowOlahTotal(e))],
@@ -642,9 +661,11 @@ export function DomesticWasteWorkspace({
         if (effectivePeriod !== 'ALL' && e.periodLabel !== effectivePeriod) return false;
         if (selectedSource !== 'ALL' && e.sumberSampah !== selectedSource) return false;
         if (selectedOfficer !== 'ALL' && e.petugas !== selectedOfficer) return false;
+        if (parafFilter === 'signed' && !hasHseParaf(e)) return false;
+        if (parafFilter === 'unsigned' && hasHseParaf(e)) return false;
         if (q) {
           const hay =
-            `${e.dateLabel} ${e.date} ${e.sumberSampah} ${e.petugas} ${e.periodLabel}`.toLowerCase();
+            `${e.dateLabel} ${e.date} ${e.sumberSampah} ${e.petugas} ${e.periodLabel} ${e.hseParafName ?? ''} ${e.hseParafTitle ?? ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -653,7 +674,17 @@ export function DomesticWasteWorkspace({
         if (a.date !== b.date) return a.date.localeCompare(b.date);
         return a.no - b.no;
       });
-  }, [yearScopedEntries, effectivePeriod, selectedSource, selectedOfficer, searchQuery]);
+  }, [yearScopedEntries, effectivePeriod, selectedSource, selectedOfficer, parafFilter, searchQuery]);
+
+  const parafCounts = useMemo(() => {
+    const scoped = yearScopedEntries.filter(
+      (e) => effectivePeriod === 'ALL' || e.periodLabel === effectivePeriod
+    );
+    return {
+      signed: scoped.filter((e) => hasHseParaf(e)).length,
+      total: scoped.length,
+    };
+  }, [yearScopedEntries, effectivePeriod]);
 
   // Entries already recorded for the selected daily sheet date
   const entriesForSheetDate = useMemo(() => {
@@ -917,6 +948,50 @@ export function DomesticWasteWorkspace({
     }
   };
 
+  // Paraf HSE pada entri logbook (setelah petugas selesai menginput)
+  const handleSaveParaf = async (payload: HseParafPayload) => {
+    if (!parafTarget) return;
+    setSavingParaf(true);
+    try {
+      if (onParafEntry) {
+        await onParafEntry(parafTarget.id, payload);
+      } else {
+        await onUpdateEntry(parafTarget.id, payload);
+      }
+      setBannerFeedback({
+        type: 'ok',
+        text: `Paraf HSE tersimpan untuk ${parafTarget.dateLabel} · ${parafTarget.sumberSampah} oleh ${payload.hseParafName} — ${payload.hseParafTitle}.`,
+      });
+      setParafTarget(null);
+    } finally {
+      setSavingParaf(false);
+    }
+  };
+
+  const handleRemoveParaf = async () => {
+    if (!parafTarget) return;
+    setSavingParaf(true);
+    try {
+      if (onParafEntry) {
+        await onParafEntry(parafTarget.id, null);
+      } else {
+        await onUpdateEntry(parafTarget.id, {
+          hseParaf: '',
+          hseParafName: '',
+          hseParafTitle: '',
+          hseParafAt: '',
+        });
+      }
+      setBannerFeedback({
+        type: 'ok',
+        text: `Paraf HSE dihapus dari ${parafTarget.dateLabel} · ${parafTarget.sumberSampah}. Entri kembali berstatus Belum diparaf HSE.`,
+      });
+      setParafTarget(null);
+    } finally {
+      setSavingParaf(false);
+    }
+  };
+
   const handleDeleteCurrent = async () => {
     if (!editingEntry) return;
     setModalSaving(true);
@@ -1058,7 +1133,7 @@ export function DomesticWasteWorkspace({
       );
       setSheetFeedback({
         type: 'ok',
-        text: `Berhasil menyimpan ${batch.length} baris logbook (${formatKgId(totalSavedKg, false)} kg) untuk tanggal ${dateLabel} oleh ${officerName} (paraf tersimpan). Data otomatis masuk ke sheet DOMESTIK ${periodLabel}.`,
+        text: `Berhasil menyimpan ${batch.length} baris logbook (${formatKgId(totalSavedKg, false)} kg) untuk tanggal ${dateLabel} oleh ${officerName} (paraf petugas tersimpan). Baris baru siap diparaf HSE pada tabel Data Tercatat di bawah / tab Log Book. Data otomatis masuk ke sheet DOMESTIK ${periodLabel}.`,
       });
       setSelectedPeriod(periodLabel);
       setDailyRows(createInitialDailySheetRows());
@@ -1133,7 +1208,7 @@ export function DomesticWasteWorkspace({
       if (payload.periodLabel) setSelectedPeriod(payload.periodLabel);
       setQuickFeedback({
         type: 'ok',
-        text: `Tersimpan: ${payload.dateLabel} · ${payload.sumberSampah} (${officerName} · paraf terverifikasi). Siap input baris berikutnya.`,
+        text: `Tersimpan: ${payload.dateLabel} · ${payload.sumberSampah} (${officerName} · paraf petugas terverifikasi). Entri siap diparaf HSE pada tabel Data Tercatat / tab Log Book. Siap input baris berikutnya.`,
       });
       setQuickForm((prev) => ({
         ...prev,
@@ -1450,7 +1525,7 @@ export function DomesticWasteWorkspace({
 
         {activeTab === 'logbook' && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-            <div className="md:col-span-5 relative">
+            <div className="md:col-span-4 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -1460,7 +1535,7 @@ export function DomesticWasteWorkspace({
                 className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-[#0054A6]"
               />
             </div>
-            <div className="md:col-span-4">
+            <div className="md:col-span-3">
               <select
                 aria-label="Filter sumber sampah"
                 value={selectedSource}
@@ -1490,6 +1565,35 @@ export function DomesticWasteWorkspace({
                 ))}
               </select>
             </div>
+            <div className="md:col-span-2">
+              <select
+                aria-label="Filter status paraf HSE"
+                value={parafFilter}
+                onChange={(e) =>
+                  setParafFilter(e.target.value as 'ALL' | 'signed' | 'unsigned')
+                }
+                className="w-full h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0054A6]"
+              >
+                <option value="ALL">Semua Paraf HSE</option>
+                <option value="signed">Terparaf HSE</option>
+                <option value="unsigned">Belum Diparaf HSE</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'logbook' && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+              <BadgeCheck className="w-3.5 h-3.5" />
+              {parafCounts.signed} dari {parafCounts.total} baris terparaf HSE
+            </span>
+            <span>
+              {parafCounts.total - parafCounts.signed} baris menunggu paraf HSE
+              {canParafHse
+                ? ' — klik tombol Paraf HSE pada baris setelah petugas selesai menginput.'
+                : '.'}
+            </span>
           </div>
         )}
       </div>
@@ -1589,7 +1693,7 @@ export function DomesticWasteWorkspace({
                   >
                     Pengolahan Sampah
                   </th>
-                  <th rowSpan={3} className="py-2.5 px-2 text-center w-14 bg-[#00356B]">
+                  <th rowSpan={3} className="py-2.5 px-2 text-center w-28 bg-[#00356B]">
                     Aksi
                   </th>
                 </tr>
@@ -1728,9 +1832,9 @@ export function DomesticWasteWorkspace({
                       <td className="py-2 px-2 text-center font-mono font-semibold text-[#0054A6] dark:text-sky-300 tabular-nums border-r border-slate-100 dark:border-slate-800">
                         {formatKgId(entry.mudahTeruraiKg)}
                       </td>
-                      <td className="py-2 px-2.5 text-center font-bold text-slate-900 dark:text-white whitespace-nowrap border-r border-slate-100 dark:border-slate-800">
+                      <td className="py-2 px-2.5 text-center font-bold text-slate-900 dark:text-white border-r border-slate-100 dark:border-slate-800">
                         <div className="inline-flex flex-col items-center gap-1">
-                          <span>{entry.petugas}</span>
+                          <span className="whitespace-nowrap">{entry.petugas}</span>
                           {entry.petugasParaf && entry.petugasParaf.startsWith('data:image/') && (
                             <img
                               src={entry.petugasParaf}
@@ -1738,6 +1842,7 @@ export function DomesticWasteWorkspace({
                               className="h-5 w-12 object-contain bg-white rounded border border-slate-200 px-0.5"
                             />
                           )}
+                          <HseParafBadge entry={entry} />
                         </div>
                       </td>
                       <td className="bg-slate-50/90 dark:bg-slate-950/70 border-r border-slate-200/80 dark:border-slate-800" />
@@ -1751,14 +1856,27 @@ export function DomesticWasteWorkspace({
                         {formatKgId(entry.olahMudahTeruraiKg)}
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(entry)}
-                          aria-label={`Edit entri ${entry.dateLabel} ${entry.sumberSampah}`}
-                          className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="inline-flex flex-col items-center gap-1">
+                          {canParafHse && (
+                            <button
+                              type="button"
+                              onClick={() => setParafTarget(entry)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#00582B] hover:bg-[#00451F] text-white text-[10.5px] font-bold transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                              title="Paraf HSE untuk entri ini (setelah petugas selesai menginput)"
+                            >
+                              <BadgeCheck className="w-3 h-3" />
+                              <span>{hasHseParaf(entry) ? 'Ubah Paraf HSE' : 'Paraf HSE'}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(entry)}
+                            aria-label={`Edit entri ${entry.dateLabel} ${entry.sumberSampah}`}
+                            className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -2707,7 +2825,7 @@ export function DomesticWasteWorkspace({
                       <th className="py-2.5 px-2 text-center bg-[#004B91]">Residu</th>
                       <th className="py-2.5 px-2 text-center bg-[#004B91]">Organik</th>
                       <th className="py-2.5 px-3 text-center">Petugas &amp; Paraf</th>
-                      <th className="py-2.5 px-2 text-center w-14">Edit</th>
+                      <th className="py-2.5 px-2 text-center w-28">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2741,26 +2859,42 @@ export function DomesticWasteWorkspace({
                           {formatKgId(entry.mudahTeruraiKg)}
                         </td>
                         <td className="py-2 px-3 text-center font-bold text-slate-900 dark:text-white">
-                          <div className="inline-flex items-center gap-1.5">
-                            <span>{entry.petugas}</span>
-                            {entry.petugasParaf && entry.petugasParaf.startsWith('data:image/') && (
-                              <img
-                                src={entry.petugasParaf}
-                                alt={`Paraf ${entry.petugas}`}
-                                className="h-5 w-10 object-contain bg-white rounded border border-slate-200 px-0.5"
-                              />
-                            )}
+                          <div className="inline-flex flex-col items-center gap-1">
+                            <div className="inline-flex items-center gap-1.5">
+                              <span>{entry.petugas}</span>
+                              {entry.petugasParaf && entry.petugasParaf.startsWith('data:image/') && (
+                                <img
+                                  src={entry.petugasParaf}
+                                  alt={`Paraf ${entry.petugas}`}
+                                  className="h-5 w-10 object-contain bg-white rounded border border-slate-200 px-0.5"
+                                />
+                              )}
+                            </div>
+                            <HseParafBadge entry={entry} />
                           </div>
                         </td>
                         <td className="py-2 px-2 text-center">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(entry)}
-                            aria-label={`Edit ${entry.sumberSampah}`}
-                            className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="inline-flex flex-col items-center gap-1">
+                            {canParafHse && (
+                              <button
+                                type="button"
+                                onClick={() => setParafTarget(entry)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#00582B] hover:bg-[#00451F] text-white text-[10.5px] font-bold transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                                title="Paraf HSE untuk entri ini (setelah petugas selesai menginput)"
+                              >
+                                <BadgeCheck className="w-3 h-3" />
+                                <span>{hasHseParaf(entry) ? 'Ubah Paraf HSE' : 'Paraf HSE'}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(entry)}
+                              aria-label={`Edit ${entry.sumberSampah}`}
+                              className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 hover:border-[#0054A6] text-slate-500 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -3248,6 +3382,28 @@ export function DomesticWasteWorkspace({
           </div>
         </div>
       )}
+
+      {/* PARAF HSE MODAL */}
+      <HseParafModal
+        open={Boolean(parafTarget)}
+        entryKey={parafTarget?.id ?? ''}
+        entryTitle={
+          parafTarget
+            ? `${parafTarget.dateLabel} · ${parafTarget.sumberSampah}`
+            : ''
+        }
+        entrySubtitle={
+          parafTarget
+            ? `Petugas pencatat: ${parafTarget.petugas} · Total masuk ${formatKgId(computeRowMasukTotal(parafTarget), false)} kg · Periode ${parafTarget.periodLabel}`
+            : undefined
+        }
+        defaultSignerName={user.name}
+        existing={parafTarget}
+        saving={savingParaf}
+        onClose={() => setParafTarget(null)}
+        onSave={handleSaveParaf}
+        onRemove={handleRemoveParaf}
+      />
 
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}

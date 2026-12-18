@@ -7,6 +7,7 @@ import {
 } from '../data/domesticWasteSeed';
 import type { DomesticWasteEntry } from '../types/hse';
 import { EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets';
+import { hasHseParaf, hseParafSignerLabel } from './hseLogbookParaf';
 
 export type DomesticWasteExportPeriodMode =
   | 'monthly'
@@ -289,6 +290,8 @@ function buildMonthlyWorksheet(
     { key: 'olahDU', width: 15.5 }, // L: Pengolahan Sampah Daur Ulang (Kg)
     { key: 'olahRes', width: 11.5 }, // M: Pengolahan Residu (Kg)
     { key: 'olahMT', width: 12.5 }, // N: Pengolahan Mudah Terurai (Kg)
+    { key: 'hseParaf', width: 26 }, // O: Paraf HSE (Nama — Jabatan)
+    { key: 'hseParafDate', width: 15 }, // P: Tanggal Paraf HSE
   ];
 
   // Rows 1-2: Mayapada Hospital Logo in top-left (A1:B2)
@@ -302,7 +305,7 @@ function buildMonthlyWorksheet(
   }
 
   // Row 3: Official Centered Title (A3:N3)
-  sheet.mergeCells('A3:N3');
+  sheet.mergeCells('A3:P3');
   sheet.getRow(3).height = 25;
   const titleCell = sheet.getCell('A3');
   titleCell.value = 'Formulir Pencatatan Harian Pengelolaan Sampah di TPS';
@@ -321,7 +324,7 @@ function buildMonthlyWorksheet(
   for (const [r, label, val] of metaRows) {
     sheet.getRow(r).height = 19;
     sheet.mergeCells(r, 1, r, 2); // A:B
-    sheet.mergeCells(r, 3, r, 14); // C:N
+    sheet.mergeCells(r, 3, r, 16); // C:P
     const labelCell = sheet.getCell(r, 1);
     labelCell.value = label;
     labelCell.font = { name: 'Calibri', size: 11, color: { argb: 'FF000000' } };
@@ -354,6 +357,9 @@ function buildMonthlyWorksheet(
   sheet.mergeCells('L10:L11');
   sheet.mergeCells('M10:M11');
   sheet.mergeCells('N10:N11');
+  sheet.mergeCells('O9:P9');
+  sheet.mergeCells('O10:O11');
+  sheet.mergeCells('P10:P11');
 
   const headerCells: Array<{
     ref: string;
@@ -411,6 +417,14 @@ function buildMonthlyWorksheet(
     },
     { ref: 'M10', text: 'Residu (Kg)', size: 11, vertical: 'top' },
     { ref: 'N10', text: 'Mudah\nTerurai (Kg)', size: 11, vertical: 'top' },
+    { ref: 'O9', text: 'Paraf HSE', bold: true, size: 11, vertical: 'middle' },
+    {
+      ref: 'O10',
+      text: 'Nama — Jabatan\nPenandatangan HSE',
+      size: 11,
+      vertical: 'top',
+    },
+    { ref: 'P10', text: 'Tanggal\nParaf HSE', size: 11, vertical: 'top' },
   ];
 
   for (const h of headerCells) {
@@ -445,9 +459,11 @@ function buildMonthlyWorksheet(
     12: '(K)',
     13: '(L)',
     14: '(M)',
+    15: '(N)',
+    16: '(O)',
   };
 
-  for (let c = 1; c <= 14; c++) {
+  for (let c = 1; c <= 16; c++) {
     const cell = sheet.getCell(12, c);
     cell.value = colMarkers[c] ?? '';
     cell.font = { name: 'Calibri', size: 9, color: { argb: 'FF000000' } };
@@ -456,7 +472,7 @@ function buildMonthlyWorksheet(
 
   // Apply crisp thin black borders to Header rows 9..12; Col K (11) has ONLY left & right borders (no top/bottom) matching Screenshot 126
   for (let r = 9; r <= 12; r++) {
-    for (let c = 1; c <= 14; c++) {
+    for (let c = 1; c <= 16; c++) {
       if (c === 11) {
         sheet.getCell(r, c).border = {
           left: THIN_BLACK,
@@ -534,9 +550,17 @@ function buildMonthlyWorksheet(
       if (olahDU !== null) sheet.getCell(rowIdx, 12).value = olahDU;
       if (olahRes !== null) sheet.getCell(rowIdx, 13).value = olahRes;
       if (olahMT !== null) sheet.getCell(rowIdx, 14).value = olahMT;
+      sheet.getCell(rowIdx, 15).value = hasHseParaf(entry)
+        ? hseParafSignerLabel(entry)
+        : 'Belum diparaf HSE';
+      if (hasHseParaf(entry) && entry.hseParafAt) {
+        sheet.getCell(rowIdx, 16).value = formatIsoToScreenshotDate(
+          entry.hseParafAt.slice(0, 10)
+        );
+      }
     }
 
-    for (let c = 1; c <= 14; c++) {
+    for (let c = 1; c <= 16; c++) {
       const cell = sheet.getCell(rowIdx, c);
       if (c === 11) {
         cell.border = { left: THIN_BLACK, right: THIN_BLACK };
@@ -554,6 +578,11 @@ function buildMonthlyWorksheet(
         cell.numFmt = '0.##';
       }
     }
+    sheet.getCell(rowIdx, 15).alignment = {
+      vertical: 'middle',
+      horizontal: 'center',
+      wrapText: true,
+    };
   }
 
   // Total Row (matching Screenshot 125 Row 527: A:C merged "Total Sampah" right-aligned bold)
@@ -591,7 +620,7 @@ function buildMonthlyWorksheet(
     cell.alignment = { vertical: 'middle', horizontal: 'center' };
   }
 
-  for (let c = 1; c <= 14; c++) {
+  for (let c = 1; c <= 16; c++) {
     const cell = sheet.getCell(totalRowIdx, c);
     if (c === 11) {
       cell.border = { left: THIN_BLACK, right: THIN_BLACK };

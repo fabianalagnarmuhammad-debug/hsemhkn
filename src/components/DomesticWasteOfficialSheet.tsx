@@ -6,6 +6,11 @@ import {
   formatScreenshotNumber,
 } from '../utils/domesticWasteExcelExport';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import {
+  formatHseParafDate,
+  hasHseParaf,
+  hseParafSignerLabel,
+} from '../utils/hseLogbookParaf';
 
 interface DomesticWasteOfficialSheetProps {
   entries: DomesticWasteEntry[];
@@ -88,7 +93,7 @@ export const DomesticWasteOfficialSheet = forwardRef<
   return (
     <div
       ref={ref}
-      className="bg-white text-black p-4 sm:p-6 min-w-[1140px] print:min-w-0 font-[Calibri,'Segoe_UI',Arial,sans-serif]"
+      className="bg-white text-black p-4 sm:p-6 min-w-[1320px] print:min-w-0 font-[Calibri,'Segoe_UI',Arial,sans-serif]"
     >
       {/* Rows 1-2: Mayapada Hospital Logo (top-left) */}
       <div data-pdf-block="logo" className="mb-1">
@@ -137,7 +142,7 @@ export const DomesticWasteOfficialSheet = forwardRef<
 
       {/* Rows 9-end: Exact Multi-Tier Black-Bordered Table matching Screenshots (126) & (125) */}
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse min-w-[1100px] print:min-w-0 text-[11.5px] text-black bg-white">
+        <table className="w-full border-collapse min-w-[1280px] print:min-w-0 text-[11.5px] text-black bg-white">
           <colgroup>
             <col className="w-[34px]" />
             <col className="w-[106px]" />
@@ -153,6 +158,8 @@ export const DomesticWasteOfficialSheet = forwardRef<
             <col className="w-[98px]" />
             <col className="w-[74px]" />
             <col className="w-[80px]" />
+            <col className="w-[110px]" />
+            <col className="w-[70px]" />
           </colgroup>
           <thead>
             {/* Row 9 */}
@@ -196,6 +203,12 @@ export const DomesticWasteOfficialSheet = forwardRef<
                 className="border border-black px-2 py-1 font-bold text-center align-middle"
               >
                 Pengolahan Sampah
+              </th>
+              <th
+                colSpan={2}
+                className="border border-black px-2 py-1 font-bold text-center align-middle"
+              >
+                Paraf HSE
               </th>
             </tr>
 
@@ -265,6 +278,22 @@ export const DomesticWasteOfficialSheet = forwardRef<
                 <br />
                 Terurai (Kg)
               </th>
+              <th
+                rowSpan={2}
+                className="border border-black px-1.5 py-1.5 font-normal text-center align-top leading-tight"
+              >
+                Nama — Jabatan
+                <br />
+                Penandatangan HSE
+              </th>
+              <th
+                rowSpan={2}
+                className="border border-black px-1.5 py-1.5 font-normal text-center align-top leading-tight"
+              >
+                Tanggal
+                <br />
+                Paraf HSE
+              </th>
             </tr>
 
             {/* Row 11 */}
@@ -301,6 +330,8 @@ export const DomesticWasteOfficialSheet = forwardRef<
               <th className="border border-black py-0.5 font-normal text-center">(K)</th>
               <th className="border border-black py-0.5 font-normal text-center">(L)</th>
               <th className="border border-black py-0.5 font-normal text-center">(M)</th>
+              <th className="border border-black py-0.5 font-normal text-center">(N)</th>
+              <th className="border border-black py-0.5 font-normal text-center">(O)</th>
             </tr>
           </thead>
 
@@ -347,6 +378,25 @@ export const DomesticWasteOfficialSheet = forwardRef<
                 <td className="border border-black px-1 py-0.5 text-center tabular-nums">
                   {formatScreenshotNumber(entry.olahMudahTeruraiKg)}
                 </td>
+                <td className="border border-black px-1 py-0.5 text-center">
+                  {hasHseParaf(entry) ? (
+                    <span className="inline-flex flex-col items-center gap-0.5">
+                      {entry.hseParaf && entry.hseParaf.startsWith('data:image/') && (
+                        <img
+                          src={entry.hseParaf}
+                          alt={`Paraf HSE ${entry.hseParafName || ''}`.trim()}
+                          className="h-4 w-10 object-contain bg-white"
+                        />
+                      )}
+                      <span>{hseParafSignerLabel(entry)}</span>
+                    </span>
+                  ) : (
+                    'Belum diparaf HSE'
+                  )}
+                </td>
+                <td className="border border-black px-1 py-0.5 text-center">
+                  {formatHseParafDate(entry)}
+                </td>
               </tr>
             ))}
 
@@ -364,6 +414,8 @@ export const DomesticWasteOfficialSheet = forwardRef<
                 <td className="border border-black" />
                 <td className="border border-black" />
                 <td className="border-x border-black border-y-0" />
+                <td className="border border-black" />
+                <td className="border border-black" />
                 <td className="border border-black" />
                 <td className="border border-black" />
                 <td className="border border-black" />
@@ -407,6 +459,8 @@ export const DomesticWasteOfficialSheet = forwardRef<
               <td className="border border-black px-1 py-1 text-center tabular-nums">
                 {formatScreenshotNumber(totals.olahMT, false)}
               </td>
+              <td className="border border-black px-1 py-1" />
+              <td className="border border-black px-1 py-1" />
             </tr>
           </tbody>
         </table>
