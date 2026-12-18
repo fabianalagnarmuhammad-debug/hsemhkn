@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Camera, ClipboardCheck, Loader2, StickyNote } from 'lucide-react';
-import type { ChecklistVerificationEntry, User } from '../types/hse';
+import type { ChecklistVerificationEntry, SessionUser } from '../types/hse';
 import {
   getChecklistPeriodProgress,
   getChecklistVerification,
@@ -14,7 +14,7 @@ interface ChecklistVerificationPanelProps {
   formId: ChecklistFormId;
   year: number;
   monthIndex: number;
-  user: User;
+  user: SessionUser;
   /** Dipanggil setelah verifikasi tersimpan agar induk dapat menyegarkan tampilan. */
   onVerified?: () => void;
 }
