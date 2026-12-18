@@ -1,3 +1,5 @@
+import { normalizeSignatoryTitles } from '../utils/signerTitles';
+
 export type FsraCategoryCode =
   | 'A'
   | 'B'
@@ -868,8 +870,8 @@ export function createOfficialFsra2026Workbook(): FsraYearWorkbook {
         },
         {
           roleLabel: 'Direview oleh,',
-          name: 'Ns. Dwi Novrita Maulidia, S.Kep., SKM',
-          title: 'Quality Risk Management Dept Head',
+          name: 'Dwi Novrita Maulidia',
+          title: 'Kadept PSQRM',
         },
         {
           roleLabel: 'Disetujui Oleh,',
@@ -920,7 +922,18 @@ export function loadFsraWorkbooks(): Record<number, FsraYearWorkbook> {
       for (const [k, v] of Object.entries(parsed)) {
         const y = Number(k);
         if (Number.isFinite(y) && v && Array.isArray(v.items) && v.metadata) {
-          result[y] = v;
+          // Workbook lama dapat menyimpan nama bergelar dan jabatan lama
+          // penandatangan DiReview; petakan ke nama tanpa gelar dan
+          // jabatan resmi "Kadept PSQRM" saat dibaca.
+          result[y] = {
+            ...v,
+            metadata: {
+              ...v.metadata,
+              signatories: normalizeSignatoryTitles(
+                v.metadata.signatories ?? []
+              ) as FsraWorkbookMetadata['signatories'],
+            },
+          };
         }
       }
       if (!result[2026]) {

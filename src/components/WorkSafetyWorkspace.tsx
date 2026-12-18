@@ -29,7 +29,6 @@ import {
   Plus,
   Printer,
   ScanLine,
-  ShieldAlert,
   Store,
 } from 'lucide-react';
 import {
@@ -58,10 +57,6 @@ import {
   type KotakP3kInspectionSavePayload,
 } from './KotakP3kSection';
 import {
-  RiskAreaMappingSection,
-  type RiskAreaMappingHandle,
-} from './RiskAreaMappingSection';
-import {
   TenantAuditSection,
   type TenantAuditSectionHandle,
 } from './TenantAuditSection';
@@ -74,7 +69,6 @@ export type WorkSafetyPillar =
   | 'work_permit'
   | 'ronde_fasilitas'
   | 'inspeksi_tenant'
-  | 'area_berpotensi'
   | 'kotak_p3k';
 
 interface WorkSafetyWorkspaceProps {
@@ -99,6 +93,11 @@ interface WorkSafetyWorkspaceProps {
   onDeleteKotakP3k: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onAddRecord?: (moduleId: ModuleId, defaultSubCategory?: string) => void;
+  /**
+   * Deep-link record Daftar Area Berisiko diteruskan ke Perpustakaan
+   * Dokumen (bagian tersebut tidak lagi tampil di Keselamatan Kerja).
+   */
+  onRedirectRiskAreaRecord?: (recordId: string) => void;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -123,6 +122,7 @@ export function WorkSafetyWorkspace({
   onSaveKotakP3kInspection,
   onDeleteKotakP3k,
   onCreateRecord,
+  onRedirectRiskAreaRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: WorkSafetyWorkspaceProps) {
@@ -194,7 +194,6 @@ export function WorkSafetyWorkspace({
       work_permit: ['Izin Kerja (Work Permit)', isWorkPermitRecord],
       ronde_fasilitas: ['Ronde Fasilitas', isRondeFasilitasRecord],
       inspeksi_tenant: ['Inspeksi Tenant', isInspeksiTenantRecord],
-      area_berpotensi: ['Area Berpotensi Bahaya', isRiskAreaRecord],
       kotak_p3k: ['Kotak P3K', isKotakP3kRecord],
     } as const;
     const [label, pred] = pillarMap[activePillar];
@@ -223,14 +222,12 @@ export function WorkSafetyWorkspace({
   const workPermitRef = useRef<WorkPermitJsaHandle | null>(null);
   const facilityRoundRef = useRef<FacilityRoundSectionHandle | null>(null);
   const tenantAuditRef = useRef<TenantAuditSectionHandle | null>(null);
-  const riskAreaRef = useRef<RiskAreaMappingHandle | null>(null);
 
   const pillarCounts = useMemo(
     () => ({
       work_permit: records.filter(isWorkPermitRecord).length,
       ronde_fasilitas: records.filter(isRondeFasilitasRecord).length,
       inspeksi_tenant: records.filter(isInspeksiTenantRecord).length,
-      area_berpotensi: records.filter(isRiskAreaRecord).length,
       kotak_p3k: kotakP3kUnits.length,
     }),
     [records, kotakP3kUnits.length]
@@ -255,11 +252,13 @@ export function WorkSafetyWorkspace({
       if (isWorkPermitRecord(target)) setActivePillar('work_permit');
       else if (isRondeFasilitasRecord(target)) setActivePillar('ronde_fasilitas');
       else if (isInspeksiTenantRecord(target)) setActivePillar('inspeksi_tenant');
-      else if (isRiskAreaRecord(target)) setActivePillar('area_berpotensi');
-      else if (isKotakP3kRecord(target)) setActivePillar('kotak_p3k');
+      else if (isRiskAreaRecord(target)) {
+        // Daftar Area Berisiko kini tampil di Perpustakaan Dokumen.
+        onRedirectRiskAreaRecord?.(target.id);
+      } else if (isKotakP3kRecord(target)) setActivePillar('kotak_p3k');
       onClearInitialInspect?.();
     }
-  }, [initialInspectRecordId, records, onClearInitialInspect]);
+  }, [initialInspectRecordId, records, onClearInitialInspect, onRedirectRiskAreaRecord]);
 
   const handleExportCurrent = () => {
     if (activePillar === 'work_permit') {
@@ -274,9 +273,6 @@ export function WorkSafetyWorkspace({
       tenantAuditRef.current?.openExportReport();
       return;
     }
-    if (activePillar === 'area_berpotensi') {
-      riskAreaRef.current?.openExportReport();
-    }
   };
 
   const primaryActionLabel = useMemo(() => {
@@ -287,9 +283,8 @@ export function WorkSafetyWorkspace({
         return 'Input Ronde Fasilitas';
       case 'inspeksi_tenant':
         return 'Input Inspeksi Tenant';
-      case 'area_berpotensi':
       default:
-        return 'Tambah Area Berpotensi';
+        return 'Input Data';
     }
   }, [activePillar]);
 
@@ -305,9 +300,6 @@ export function WorkSafetyWorkspace({
     if (activePillar === 'inspeksi_tenant') {
       tenantAuditRef.current?.openCreateModal();
       return;
-    }
-    if (activePillar === 'area_berpotensi') {
-      riskAreaRef.current?.openCreateModal();
     }
   };
 
@@ -381,7 +373,7 @@ export function WorkSafetyWorkspace({
         </div>
       </div>
 
-      {/* 5-Pillar Sub-Navigation */}
+      {/* 4-Pillar Sub-Navigation */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3.5">
         {[
           {
@@ -406,15 +398,8 @@ export function WorkSafetyWorkspace({
             Icon: Store,
           },
           {
-            id: 'area_berpotensi' as const,
-            num: '4',
-            label: 'Daftar Area Berpotensi',
-            count: pillarCounts.area_berpotensi,
-            Icon: ShieldAlert,
-          },
-          {
             id: 'kotak_p3k' as const,
-            num: '5',
+            num: '4',
             label: 'Kotak P3K',
             count: pillarCounts.kotak_p3k,
             Icon: BriefcaseMedical,
@@ -489,16 +474,6 @@ export function WorkSafetyWorkspace({
           onCreateTenant={onCreateTenant}
           onUpdateTenant={onUpdateTenant}
           onDeleteTenant={onDeleteTenant}
-          onCreateRecord={onCreateRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-        />
-      ) : activePillar === 'area_berpotensi' ? (
-        <RiskAreaMappingSection
-          ref={riskAreaRef}
-          user={user}
-          theme={theme}
-          records={records}
           onCreateRecord={onCreateRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}

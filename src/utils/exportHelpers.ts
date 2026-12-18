@@ -4065,22 +4065,22 @@ export function buildRiskAreaMappingReport(
   });
 
   if (rows.length === 0) {
-    rows.push(['-', '-', '-', 'Belum ada pemetaan area berpotensi.', '-', '-', '-', '-', '-', '-']);
+    rows.push(['-', '-', '-', 'Belum ada pemetaan area berisiko.', '-', '-', '-', '-', '-', '-']);
   }
 
   return {
-    title: 'DAFTAR PEMETAAN AREA BERPOTENSI (KESELAMATAN, KEAMANAN & SELF-HARM) — MAYAPADA HOSPITAL KUNINGAN',
+    title: 'DAFTAR AREA BERISIKO (KESELAMATAN, KEAMANAN & SELF-HARM) — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
-      `Total Area Terpetakan : ${sorted.length} Area Berpotensi`,
+      'Unit : Health Safety Environment (HSE) · Perpustakaan Dokumen',
+      `Total Area Terpetakan : ${sorted.length} Area Berisiko`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `daftar-area-berpotensi-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase: `daftar-area-berisiko-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [],
     headers: [
       'NO',

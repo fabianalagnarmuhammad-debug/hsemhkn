@@ -21,7 +21,9 @@ import {
   FIRE_CHECKLIST_CONFIGS,
   computeFireChecklistCompliance,
   createDefaultFireChecklist,
+  matchesAnyFireChecklistCategory,
   matchesFireChecklistCategory,
+  resolveFireChecklistCategoryKey,
   type FireChecklistCategoryKey,
 } from '../data/fireProtectionConfig';
 import type {
@@ -45,6 +47,17 @@ export interface FireChecklistPanelHandle {
 
 interface FireChecklistPanelProps {
   categoryKey: FireChecklistCategoryKey;
+  /**
+   * Kunci kategori gabungan (mis. MCFA & Emergency Lift). Bila diisi lebih
+   * dari satu kunci, daftar menampilkan record dari seluruh kunci tersebut
+   * dan formulir menyediakan pilihan jenis pemeriksaan; data tetap
+   * tersimpan dengan subCategory kategori asalnya.
+   */
+  categoryKeys?: FireChecklistCategoryKey[];
+  /** Judul item gabungan yang tampil di kepala panel & ekspor rekap. */
+  mergedTitle?: string;
+  /** Keterangan singkat item gabungan di bawah judul panel. */
+  mergedSubtitle?: string;
   user: SessionUser;
   theme: ThemeMode;
   records: HseRecord[];
@@ -100,6 +113,9 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
   function FireChecklistPanel(
     {
       categoryKey,
+      categoryKeys,
+      mergedTitle,
+      mergedSubtitle,
       user,
       theme,
       records,
@@ -113,12 +129,30 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
     const isDark = theme === 'dark';
     const canVerify = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
 
+    const effectiveCategoryKeys = useMemo<FireChecklistCategoryKey[]>(
+      () => (categoryKeys && categoryKeys.length > 0 ? categoryKeys : [categoryKey]),
+      [categoryKeys, categoryKey]
+    );
+    const isMerged = effectiveCategoryKeys.length > 1;
+    const displayTitle = mergedTitle ?? config.title;
+    const displayShortTitle = mergedTitle ?? config.shortTitle;
+    const displaySubtitle = mergedSubtitle ?? config.subtitle;
+
+    // Kategori aktif pada formulir isian (panel gabungan dapat memilih
+    // MCFA atau Emergency Lift; panel tunggal selalu kategori utamanya).
+    const [formCategoryKey, setFormCategoryKey] =
+      useState<FireChecklistCategoryKey>(categoryKey);
+    const formConfig = FIRE_CHECKLIST_CONFIGS[formCategoryKey];
+    const [categoryFilter, setCategoryFilter] = useState<'ALL' | FireChecklistCategoryKey>(
+      'ALL'
+    );
+
     const categoryRecords = useMemo(
       () =>
         records
-          .filter((r) => matchesFireChecklistCategory(r, categoryKey))
+          .filter((r) => matchesAnyFireChecklistCategory(r, effectiveCategoryKeys))
           .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
-      [records, categoryKey]
+      [records, effectiveCategoryKeys]
     );
 
     const [statusFilter, setStatusFilter] = useState<'ALL' | RecordStatus>('ALL');
@@ -147,6 +181,12 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
       return categoryRecords.filter((rec) => {
+        if (
+          isMerged &&
+          categoryFilter !== 'ALL' &&
+          !matchesFireChecklistCategory(rec, categoryFilter)
+        )
+          return false;
         if (statusFilter !== 'ALL' && rec.status !== statusFilter) return false;
         if (!q) return true;
         const hay = [
@@ -162,7 +202,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
           .toLowerCase();
         return hay.includes(q);
       });
-    }, [categoryRecords, statusFilter, searchQuery]);
+    }, [categoryRecords, statusFilter, searchQuery, isMerged, categoryFilter]);
 
     const summary = useMemo(() => {
       const total = categoryRecords.length;
@@ -192,6 +232,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
     const formCompliance = useMemo(() => computeFireChecklistCompliance(checklist), [checklist]);
 
     const openCreateModal = () => {
+      setFormCategoryKey(categoryKey);
       setDate(new Date().toISOString().slice(0, 10));
       setLocation(config.defaultLocations[0] ?? '');
       setDocumentRef('');
@@ -203,8 +244,23 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
       setFormOpen(true);
     };
 
+    const handleFormCategoryChange = (next: FireChecklistCategoryKey) => {
+      setFormCategoryKey(next);
+      setLocation(FIRE_CHECKLIST_CONFIGS[next].defaultLocations[0] ?? '');
+      setDocumentRef('');
+      setChecklist(createDefaultFireChecklist(next));
+      setFormError('');
+    };
+
     const openExportReport = () => {
-      onOpenPrintReport(buildFireChecklistReport(config.title, config.shortTitle, filteredRecords, user.name));
+      onOpenPrintReport(
+        buildFireChecklistReport(
+          isMerged ? `Pemeriksaan & Uji Coba ${displayTitle}` : config.title,
+          displayShortTitle,
+          filteredRecords,
+          user.name
+        )
+      );
     };
 
     useImperativeHandle(ref, () => ({
@@ -271,9 +327,9 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
       try {
         await onCreateRecord({
           moduleId: 'k3_proteksi_kebakaran',
-          subCategory: config.subCategory,
-          title: `${config.shortTitle} — ${cleanLocation}`,
-          reportTitle: `${config.title} — ${cleanLocation}`,
+          subCategory: formConfig.subCategory,
+          title: `${formConfig.shortTitle} — ${cleanLocation}`,
+          reportTitle: `${formConfig.title} — ${cleanLocation}`,
           location: cleanLocation,
           date,
           status: computedStatus,
@@ -293,7 +349,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
             notes.trim() ||
             (hasFindings
               ? `Ditemukan ${formCompliance.findings.length} indikator belum sesuai pada ${cleanLocation}.`
-              : `Seluruh ${formCompliance.total} indikator ${config.shortTitle} terpenuhi 100%.`),
+              : `Seluruh ${formCompliance.total} indikator ${formConfig.shortTitle} terpenuhi 100%.`),
           attachment,
         });
         setFormOpen(false);
@@ -333,7 +389,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
       ? 'bg-slate-900/90 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-[#00A651]'
       : 'bg-white border-[#CBDCEB] text-slate-900 placeholder:text-slate-400 focus:border-[#0054A6]';
 
-    const datalistId = `fire-loc-${categoryKey}`;
+    const datalistId = `fire-loc-${formCategoryKey}`;
 
     return (
       <div className="space-y-4">
@@ -346,10 +402,10 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
           }`}
         >
           <div>
-            <h2 className="font-display text-sm sm:text-base font-bold">{config.title}</h2>
-            {config.subtitle && (
+            <h2 className="font-display text-sm sm:text-base font-bold">{displayTitle}</h2>
+            {displaySubtitle && (
               <p className={`text-xs mt-0.5 ${isDark ? 'text-sky-200/80' : 'text-[#0054A6]/90'}`}>
-                {config.subtitle}
+                {displaySubtitle}
               </p>
             )}
           </div>
@@ -372,7 +428,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
               className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Isi {config.shortTitle}</span>
+              <span>Isi {displayShortTitle}</span>
             </button>
           </div>
         </div>
@@ -387,7 +443,9 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold tabular-nums">{summary.total}</span>
               <span className={`text-xs ${subtleText}`}>
-                Lembar · {config.items.length} indikator standar
+                {isMerged
+                  ? 'Lembar · MCFA + Emergency Lift'
+                  : `Lembar · ${config.items.length} indikator standar`}
               </span>
             </div>
           </div>
@@ -458,6 +516,35 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
               })}
             </div>
 
+            {isMerged && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`text-[11px] font-semibold ${subtleText}`}>Kategori:</span>
+                {(['ALL', ...effectiveCategoryKeys] as Array<'ALL' | FireChecklistCategoryKey>).map(
+                  (key) => {
+                    const active = categoryFilter === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setCategoryFilter(key)}
+                        className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#00A651] text-white font-semibold'
+                            : isDark
+                              ? 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                              : 'bg-[#F1F6FB] text-slate-600 hover:text-[#003B73]'
+                        }`}
+                      >
+                        {key === 'ALL'
+                          ? 'Semua Kategori'
+                          : FIRE_CHECKLIST_CONFIGS[key].shortTitle}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            )}
+
             <div className="relative w-full lg:w-72">
               <Search className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${subtleText}`} />
               <input
@@ -491,9 +578,9 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                 {filteredRecords.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-10 text-center">
-                      <p className="text-sm font-medium">Belum ada data {config.shortTitle}</p>
+                      <p className="text-sm font-medium">Belum ada data {displayShortTitle}</p>
                       <p className={`mt-1 text-xs ${subtleText}`}>
-                        Klik tombol &ldquo;Isi {config.shortTitle}&rdquo; untuk mulai mencatat pemeriksaan.
+                        Klik tombol &ldquo;Isi {displayShortTitle}&rdquo; untuk mulai mencatat pemeriksaan.
                       </p>
                     </td>
                   </tr>
@@ -522,6 +609,24 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                           <div className={`mt-0.5 tabular-nums ${subtleText}`}>
                             {formatDateId(rec.date)}
                           </div>
+                          {isMerged && (
+                            <div className="mt-1">
+                              <span
+                                className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  isDark
+                                    ? 'bg-sky-950 text-sky-300'
+                                    : 'bg-[#EFF6FC] text-[#0054A6]'
+                                }`}
+                              >
+                                {
+                                  FIRE_CHECKLIST_CONFIGS[
+                                    resolveFireChecklistCategoryKey(rec, effectiveCategoryKeys) ??
+                                      categoryKey
+                                  ].shortTitle
+                                }
+                              </span>
+                            </div>
+                          )}
                           {rec.documentRef && (
                             <div className={`mt-0.5 text-[11px] font-medium ${subtleText}`}>
                               {rec.documentRef}
@@ -627,7 +732,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                 }`}
               >
                 <div>
-                  <h3 className="text-base font-bold">Isi {config.title}</h3>
+                  <h3 className="text-base font-bold">Isi {formConfig.title}</h3>
                   <p className={`text-xs ${subtleText}`}>
                     Tandai setiap parameter sebagai Sesuai atau Temuan, lengkapi catatan &amp; bukti bila diperlukan.
                   </p>
@@ -647,6 +752,37 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                   {formError && (
                     <div className="rounded-lg border border-[#B8D4EE] bg-[#EFF6FC] dark:bg-sky-950/50 dark:border-sky-800 px-4 py-2.5 text-xs font-medium text-[#003B73] dark:text-sky-200">
                       {formError}
+                    </div>
+                  )}
+
+                  {isMerged && (
+                    <div>
+                      <span className="mb-1.5 block text-xs font-semibold">Jenis Pemeriksaan</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {effectiveCategoryKeys.map((key) => {
+                          const active = formCategoryKey === key;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => handleFormCategoryChange(key)}
+                              className={`min-h-[36px] px-3.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[#00A651] text-white border-[#00A651]'
+                                  : isDark
+                                    ? 'bg-slate-900 text-slate-300 border-slate-700 hover:border-[#00A651]/60'
+                                    : 'bg-white text-slate-700 border-[#CBDCEB] hover:border-[#00A651]/60'
+                              }`}
+                            >
+                              {FIRE_CHECKLIST_CONFIGS[key].shortTitle}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className={`mt-1.5 text-[11px] ${subtleText}`}>
+                        Pilihan menentukan daftar indikator dan lokasi bawaan; data tersimpan
+                        dengan kategori asalnya.
+                      </p>
                     </div>
                   )}
 
@@ -677,13 +813,13 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                     </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-semibold">
-                        {config.documentRefLabel}
+                        {formConfig.documentRefLabel}
                       </label>
                       <input
                         type="text"
                         value={documentRef}
                         onChange={(e) => setDocumentRef(e.target.value)}
-                        placeholder={config.documentRefPlaceholder}
+                        placeholder={formConfig.documentRefPlaceholder}
                         className={`w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputSurface}`}
                       />
                     </div>
@@ -699,7 +835,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                         className={`w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputSurface}`}
                       />
                       <datalist id={datalistId}>
-                        {config.defaultLocations.map((loc) => (
+                        {formConfig.defaultLocations.map((loc) => (
                           <option key={loc} value={loc} />
                         ))}
                       </datalist>
@@ -721,7 +857,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h4 className="text-sm font-semibold">
-                          Indikator {config.shortTitle} ({config.items.length} Poin)
+                          Indikator {formConfig.shortTitle} ({formConfig.items.length} Poin)
                         </h4>
                         <p className={`text-xs tabular-nums ${subtleText}`}>
                           Kepatuhan:{' '}
@@ -752,7 +888,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                       }`}
                     >
                       {checklist.map((item, idx) => {
-                        const tpl = config.items[idx];
+                        const tpl = formConfig.items[idx];
                         return (
                           <div key={item.id} className="px-4 py-3">
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -910,7 +1046,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                       disabled={submitting}
                       className="rounded-lg bg-[#00A651] hover:bg-[#008C44] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
                     >
-                      {submitting ? 'Menyimpan...' : `Simpan ${config.shortTitle}`}
+                      {submitting ? 'Menyimpan...' : `Simpan ${formConfig.shortTitle}`}
                     </button>
                   </div>
                 </div>
@@ -946,6 +1082,14 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                   </div>
                   <h3 className="mt-1 text-base font-bold">{inspectRecord.location}</h3>
                   <p className={`text-xs ${subtleText}`}>
+                    {isMerged
+                      ? `${
+                          FIRE_CHECKLIST_CONFIGS[
+                            resolveFireChecklistCategoryKey(inspectRecord, effectiveCategoryKeys) ??
+                              categoryKey
+                          ].shortTitle
+                        } · `
+                      : ''}
                     Petugas: {inspectRecord.pic} · Status: <strong>{inspectRecord.status}</strong>
                   </p>
                 </div>
@@ -980,7 +1124,14 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                         type="button"
                         onClick={() =>
                           onOpenPrintReport(
-                            buildSingleFireChecklistReport(config.title, inspectRecord, user.name)
+                            buildSingleFireChecklistReport(
+                              FIRE_CHECKLIST_CONFIGS[
+                                resolveFireChecklistCategoryKey(inspectRecord, effectiveCategoryKeys) ??
+                                  categoryKey
+                              ].title,
+                              inspectRecord,
+                              user.name
+                            )
                           )
                         }
                         className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${

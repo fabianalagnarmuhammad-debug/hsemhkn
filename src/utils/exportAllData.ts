@@ -163,7 +163,7 @@ export const EXPORT_SIGNATORIES: ExportSignatory[] = [
   {
     role: 'DiReview Oleh',
     name: 'Dwi Novrita Maulidia',
-    title: 'Kadept Manajemen Risiko Mutu',
+    title: 'Kadept PSQRM',
   },
   {
     role: 'Disetujui Oleh',

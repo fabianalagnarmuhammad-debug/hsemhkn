@@ -1,6 +1,8 @@
 // Official Hospital Safety Index (HSI) 2026 — Mayapada Hospital Kuningan
 // Based on WHO/PAHO Hospital Safety Index (2nd Edition) — Modules 2, 3, and 4 (Items 1–151)
 
+import { normalizeSignatoryTitles } from '../utils/signerTitles';
+
 export type HsiModuleId = 'module2' | 'module3' | 'module4';
 
 export type HsiRating = 'low' | 'average' | 'high' | 'blank';
@@ -305,7 +307,7 @@ export const OFFICIAL_HSI_2026_SIGNATORIES: HsiSignatory[] = [
   {
     roleLabel: 'DiReview Oleh:',
     name: 'Dwi Novrita Maulidia',
-    title: 'Kadept Manajemen Risiko Mutu',
+    title: 'Kadept PSQRM',
   },
   {
     roleLabel: 'Disetujui Oleh:',
@@ -2580,7 +2582,13 @@ export function loadHsiWorkbooks(): Record<number, HsiYearWorkbook> {
     for (const [k, v] of Object.entries(parsed)) {
       const yr = Number(k);
       if (Number.isFinite(yr) && v && Array.isArray(v.items)) {
-        normalized[yr] = v;
+        // Workbook lama dapat menyimpan jabatan "Kadept Manajemen Risiko
+        // Mutu"; petakan ke jabatan resmi "Kadept PSQRM" saat dibaca agar
+        // teks lama tidak tampil lagi (data tersimpan tidak dihapus).
+        normalized[yr] = {
+          ...v,
+          signatories: normalizeSignatoryTitles(v.signatories ?? []),
+        };
       }
     }
     if (!normalized[2026]) {

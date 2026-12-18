@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useState, type FormEvent } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -15,7 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  AREA_BERPOTENSI_SUBCATEGORY,
+  AREA_BERISIKO_SUBCATEGORY,
   RISK_AREA_CATEGORIES,
   RISK_AREA_CONTROL_ITEMS,
   SAFETY_LOCATIONS,
@@ -48,6 +48,9 @@ interface RiskAreaMappingSectionProps {
   user: SessionUser;
   theme: ThemeMode;
   records: HseRecord[];
+  /** Record yang langsung dibuka detailnya (deep-link dari pencarian/perpustakaan). */
+  initialInspectRecordId?: string | null;
+  onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -68,7 +71,16 @@ export const RiskAreaMappingSection = forwardRef<
   RiskAreaMappingHandle,
   RiskAreaMappingSectionProps
 >(function RiskAreaMappingSection(
-  { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+  {
+    user,
+    theme,
+    records,
+    initialInspectRecordId,
+    onClearInitialInspect,
+    onCreateRecord,
+    onVerifyRecord,
+    onOpenPrintReport,
+  },
   ref
 ) {
   const isDark = theme === 'dark';
@@ -88,6 +100,7 @@ export const RiskAreaMappingSection = forwardRef<
   const [formOpen, setFormOpen] = useState(false);
   const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
 
+
   // Form state
   const [category, setCategory] = useState<RiskAreaCategory>('Keselamatan');
   const [areaName, setAreaName] = useState('');
@@ -105,6 +118,17 @@ export const RiskAreaMappingSection = forwardRef<
 
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+  // Deep-link: buka detail record yang dituju (mis. dari pencarian global
+  // atau daftar dokumen Perpustakaan Dokumen).
+  useEffect(() => {
+    if (!initialInspectRecordId) return;
+    const target = areaRecords.find((r) => r.id === initialInspectRecordId);
+    if (target) {
+      setInspectRecord(target);
+      setVerifyNote(target.verificationNote ?? '');
+      onClearInitialInspect?.();
+    }
+  }, [initialInspectRecordId, areaRecords, onClearInitialInspect]);
 
   const countsByCategory = useMemo(() => {
     const counts: Record<RiskAreaCategory, number> = {
@@ -177,9 +201,9 @@ export const RiskAreaMappingSection = forwardRef<
       const hasGap = formScore.findings.length > 0;
       await onCreateRecord({
         moduleId: 'k3_keselamatan_kerja',
-        subCategory: AREA_BERPOTENSI_SUBCATEGORY,
+        subCategory: AREA_BERISIKO_SUBCATEGORY,
         title: areaName.trim(),
-        reportTitle: `Pemetaan Area Berpotensi (${category}) — ${areaName.trim()}`,
+        reportTitle: `Pemetaan Area Berisiko (${category}) — ${areaName.trim()}`,
         location: location.trim(),
         date,
         pic: pic.trim() || user.name,
@@ -198,11 +222,11 @@ export const RiskAreaMappingSection = forwardRef<
           mitigationNotes.trim() ||
           (hasGap
             ? `${formScore.findings.length} kontrol mitigasi memerlukan tindak lanjut segera.`
-            : 'Seluruh 5 kontrol mitigasi area berpotensi aktif dan terpantau.'),
+            : 'Seluruh 5 kontrol mitigasi area berisiko aktif dan terpantau.'),
       });
       setFormOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan pemetaan area berpotensi.');
+      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan pemetaan area berisiko.');
     } finally {
       setSubmitting(false);
     }
@@ -250,7 +274,7 @@ export const RiskAreaMappingSection = forwardRef<
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0054A6] dark:text-sky-300">
             <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>Daftar Area Berpotensi — Keselamatan, Keamanan &amp; Risiko Bunuh Diri / Self-Harm</span>
+            <span>Daftar Area Berisiko — Keselamatan, Keamanan &amp; Risiko Bunuh Diri / Self-Harm</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -272,7 +296,7 @@ export const RiskAreaMappingSection = forwardRef<
               className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              <span>Tambah Area Berpotensi</span>
+              <span>Tambah Area Berisiko</span>
             </button>
           </div>
         </div>
@@ -410,7 +434,7 @@ export const RiskAreaMappingSection = forwardRef<
                 <tr>
                   <td colSpan={8} className="py-10 px-4 text-center">
                     <p className={`text-sm font-medium ${subtleText}`}>
-                      Belum ada data area berpotensi.
+                      Belum ada data area berisiko.
                     </p>
                   </td>
                 </tr>
@@ -503,7 +527,7 @@ export const RiskAreaMappingSection = forwardRef<
                             onClick={() =>
                               onOpenPrintReport(
                                 buildSingleSafetyChecklistReport(
-                                  `Pemetaan Area Berpotensi (${cat})`,
+                                  `Pemetaan Area Berisiko (${cat})`,
                                   rec,
                                   user.name
                                 )
@@ -535,7 +559,7 @@ export const RiskAreaMappingSection = forwardRef<
           className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label="Tambah Area Berpotensi"
+          aria-label="Tambah Area Berisiko"
         >
           <div
             className={`rounded-2xl border w-full max-w-2xl shadow-2xl my-auto overflow-hidden ${cardSurface}`}
@@ -547,9 +571,9 @@ export const RiskAreaMappingSection = forwardRef<
             >
               <div>
                 <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-                  Pemetaan Area Berpotensi · Keselamatan, Keamanan &amp; Self-Harm
+                  Pemetaan Area Berisiko · Keselamatan, Keamanan &amp; Self-Harm
                 </p>
-                <h3 className="font-display font-bold text-lg">Tambah Daftar Area Berpotensi</h3>
+                <h3 className="font-display font-bold text-lg">Tambah Daftar Area Berisiko</h3>
               </div>
               <button
                 type="button"
@@ -596,7 +620,7 @@ export const RiskAreaMappingSection = forwardRef<
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Nama Area Berpotensi *</label>
+                  <label className="block text-xs font-semibold mb-1">Nama Area Berisiko *</label>
                   <input
                     type="text"
                     required
@@ -899,7 +923,7 @@ export const RiskAreaMappingSection = forwardRef<
                       onClick={() =>
                         onOpenPrintReport(
                           buildSingleSafetyChecklistReport(
-                            `Pemetaan Area Berpotensi (${resolveRiskAreaCategory(inspectRecord)})`,
+                            `Pemetaan Area Berisiko (${resolveRiskAreaCategory(inspectRecord)})`,
                             inspectRecord,
                             user.name
                           )

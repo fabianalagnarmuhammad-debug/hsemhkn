@@ -63,6 +63,7 @@ import type {
   WorkspaceView,
 } from './types/hse';
 import { isSpillKitInventoryRecord } from './data/inventoryConfig';
+import { isRiskAreaRecord } from './data/workSafetyConfig';
 import { resolveAparFromBarcode } from './utils/aparBarcode';
 import { resolveEyeWashFromBarcode } from './utils/eyeWashBarcode';
 import { resolveHydrantFromBarcode } from './utils/hydrantBarcode';
@@ -246,6 +247,7 @@ export default function App() {
     };
   }, [viewTransitioning, viewAnimCycle, user?.id]);
   const [inspectRecordId, setInspectRecordId] = useState<string | null>(null);
+  const [inspectRiskAreaId, setInspectRiskAreaId] = useState<string | null>(null);
   const [inspectIncidentId, setInspectIncidentId] = useState<string | null>(null);
   const [editAparUnitId, setEditAparUnitId] = useState<string | null>(null);
   const [openCardAparId, setOpenCardAparId] = useState<string | null>(null);
@@ -2475,6 +2477,13 @@ export default function App() {
             setActiveView({ kind: 'module', moduleId: 'k3_pelaporan_insiden' });
           }}
           onSearchSelectRecord={(moduleId, recordId) => {
+            const target = records.find((r) => r.id === recordId);
+            if (target && isRiskAreaRecord(target)) {
+              // Daftar Area Berisiko tampil di Perpustakaan Dokumen.
+              setInspectRiskAreaId(recordId);
+              setActiveView({ kind: 'documents' });
+              return;
+            }
             setInspectRecordId(recordId);
             setActiveView({ kind: 'module', moduleId });
           }}
@@ -2551,6 +2560,12 @@ export default function App() {
               onDeleteDocument={handleDeleteArchiveDocument}
               onAssignDocumentFolder={handleAssignArchiveDocumentFolder}
               onOpenRecord={(moduleId, recordId) => {
+                const target = records.find((r) => r.id === recordId);
+                if (target && isRiskAreaRecord(target)) {
+                  // Tetap di Perpustakaan Dokumen: buka detail Daftar Area Berisiko.
+                  setInspectRiskAreaId(recordId);
+                  return;
+                }
                 setInspectRecordId(recordId);
                 setActiveView({ kind: 'module', moduleId });
               }}
@@ -2563,6 +2578,11 @@ export default function App() {
                 setActiveView({ kind: 'module', moduleId });
               }}
               onOpenPrintReport={setPrintReport}
+              theme={theme}
+              onCreateRecord={handleCreateRecord}
+              onVerifyRecord={handleVerifyRecord}
+              initialInspectRiskAreaId={inspectRiskAreaId}
+              onClearInitialInspectRiskArea={() => setInspectRiskAreaId(null)}
             />
           ) : activeView.kind === 'dashboard' || activeView.kind === 'admin_users' ? (
             <AnalyticsDashboard
@@ -2690,6 +2710,10 @@ export default function App() {
               onAddRecord={(moduleId, defaultSubCategory) =>
                 setRecordModalState({ open: true, moduleId, defaultSubCategory })
               }
+              onRedirectRiskAreaRecord={(recordId) => {
+                setInspectRiskAreaId(recordId);
+                setActiveView({ kind: 'documents' });
+              }}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />

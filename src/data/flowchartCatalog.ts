@@ -127,7 +127,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Keselamatan Kerja',
     shortTitle: 'Keselamatan Kerja',
     description:
-      'Izin Kerja (JSA: High Work, Confined Space & Hot Work), Ronde Fasilitas, Inspeksi Tenant, Daftar Area Berpotensi (Keselamatan, Keamanan & Self-Harm), Checklist Kotak P3K, dan Inventaris Kotak Emergency.',
+      'Izin Kerja (JSA: High Work, Confined Space & Hot Work), Ronde Fasilitas, Inspeksi Tenant, Checklist Kotak P3K, dan Inventaris Kotak Emergency. Daftar Area Berisiko kini tampil di Perpustakaan Dokumen.',
     flowchartChain: ['K3', 'Keselamatan Kerja'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
@@ -159,16 +159,6 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
           'Instalasi listrik & peralatan masak tenant aman',
           'APAR tenant tersedia aktif & bebas merokok (KDM)',
           'Grease trap & pemilahan sampah tenant bersih',
-        ],
-      },
-      {
-        id: 'kk_area_berpotensi',
-        label: 'Daftar Area Berpotensi',
-        flowPath: 'K3 → Keselamatan Kerja → Daftar Area Berpotensi',
-        defaultChecklist: [
-          'Pengendalian fisik & pembatas akses terpasang',
-          'Bebas ligature point / benda berbahaya self-harm',
-          'CCTV & rambu peringatan aktif',
         ],
       },
       {
@@ -320,7 +310,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
         label: 'Pemeriksaan Uji Coba & Pemeliharaan',
         flowPath: 'K3 → Proteksi Kebakaran → Uji Coba & Pemeliharaan',
         defaultChecklist: [
-          'Checklist APAR, Hydrant, MCFA, Emergency Call Lift, Kotak K3 & Tangga Darurat terlaksana',
+          'Checklist APAR, Hydrant, MCFA & Emergency Lift, Kotak K3 & Tangga Darurat terlaksana',
         ],
       },
       {

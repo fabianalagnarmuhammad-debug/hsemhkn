@@ -61,6 +61,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { normalizeOfficialSignatoryTitle } from '../utils/signerTitles';
 import {
   buildRecapSheet,
   downloadExportWorkbook,
@@ -651,7 +652,7 @@ export const HospitalSafetyIndexSection = forwardRef<
       signatories: signatoriesDraft.map((s) => ({
         roleLabel: s.roleLabel.trim() || 'Pejabat:',
         name: s.name.trim() || '-',
-        title: s.title.trim() || '-',
+        title: normalizeOfficialSignatoryTitle(s.title.trim()) || '-',
       })),
     }));
     setEditingSignatories(false);
