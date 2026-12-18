@@ -14,6 +14,8 @@ import {
   APD_CONDITIONS,
   APD_POSITIONS_ORDER,
   APD_UNITS,
+  formatApdJumlah,
+  formatApdKeterangan,
   summarizeApdInventory,
 } from '../data/apdInventorySeed';
 import type {
@@ -178,7 +180,7 @@ export const KotakEmergencyHubSection = forwardRef<
       jumlah: String(item.jumlah),
       satuan: item.satuan,
       kondisi: item.kondisi,
-      keterangan: item.keterangan,
+      keterangan: formatApdKeterangan(item) || item.kondisi,
     });
     setInvError(null);
     setInvModalOpen(true);
@@ -193,11 +195,20 @@ export const KotakEmergencyHubSection = forwardRef<
     setSavingInv(true);
     setInvError(null);
     try {
+      const jumlahValue = Math.max(0, Number(invForm.jumlah) || 0);
       const payload: Partial<ApdInventoryItem> = {
         posisi: invForm.posisi.trim(),
         jenis: invForm.jenis.trim(),
-        jumlah: Math.max(0, Number(invForm.jumlah) || 0),
+        jumlah: jumlahValue,
         satuan: invForm.satuan,
+        // Pertahankan teks jumlah khusus (mis. '5 PCK ISI 60 PASANG') selama
+        // angka & satuan tidak berubah; bila berubah, teks mengikuti angka baru.
+        jumlahText:
+          editingApd &&
+          editingApd.jumlah === jumlahValue &&
+          editingApd.satuan === invForm.satuan
+            ? formatApdJumlah(editingApd)
+            : `${jumlahValue} ${invForm.satuan}`,
         kondisi: invForm.kondisi,
         keterangan: invForm.keterangan.trim() || invForm.kondisi,
       };
@@ -437,7 +448,7 @@ export const KotakEmergencyHubSection = forwardRef<
                             {item.jenis}
                           </td>
                           <td className="py-3 px-3 text-center font-mono font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
-                            {item.jumlah} {item.satuan}
+                            {formatApdJumlah(item)}
                           </td>
                           <td className="py-3 px-3">
                             <span
@@ -452,7 +463,7 @@ export const KotakEmergencyHubSection = forwardRef<
                               ) : (
                                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                               )}
-                              <span>{item.keterangan || item.kondisi}</span>
+                              <span>{formatApdKeterangan(item) || item.kondisi}</span>
                             </span>
                             <div className="mt-1">
                               <DataVerificationControl dataKind="apd-inventory" dataId={item.id} user={user} compact />

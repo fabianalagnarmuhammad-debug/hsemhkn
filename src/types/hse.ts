@@ -1532,8 +1532,10 @@ export interface ApdInventoryItem {
   jenis: string;
   jumlah: number;
   satuan: ApdUnitType;
+  /** Teks jumlah apa adanya untuk tampilan/ekspor, mis. '5 PCK ISI 60 PASANG'. */
+  jumlahText?: string;
   kondisi: ApdCondition;
-  keterangan: string; // e.g. 'LAYAK PAKAI' or 'ISI 60 PASANG'
+  keterangan: string; // e.g. 'LAYAK PAKAI'; boleh kosong bila tidak ada keterangan
   pic?: string;
   updatedAt?: string;
 }

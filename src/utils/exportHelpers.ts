@@ -12,7 +12,11 @@ import {
   EVACUATION_CATEGORY_META,
   summarizeEvacuationEquipment,
 } from '../data/evacuationEquipmentSeed';
-import { summarizeApdInventory } from '../data/apdInventorySeed';
+import {
+  formatApdJumlah,
+  formatApdKeterangan,
+  summarizeApdInventory,
+} from '../data/apdInventorySeed';
 import { summarizeFireDrillReports } from '../data/fireDrillConfig';
 import {
   FSRA_CATEGORY_MAP,
@@ -2837,7 +2841,8 @@ export function buildFireDrillReportsExport(
 export function buildApdInventoryReport(
   items: ApdInventoryItem[],
   usages: ApdUsageRecord[],
-  preparedBy: string
+  preparedBy: string,
+  options?: { title?: string; filenameBase?: string }
 ): PrintableReportData {
   const summary = summarizeApdInventory(items, usages);
   const includeUsageColumn = usages.length > 0;
@@ -2847,8 +2852,8 @@ export function buildApdInventoryReport(
         item.displayNo,
         item.posisi,
         item.jenis,
-        `${item.jumlah} ${item.satuan}`,
-        item.keterangan || item.kondisi,
+        formatApdJumlah(item),
+        formatApdKeterangan(item),
       ];
     }
     const inUse = summary.inUseByItemId[item.id] ?? 0;
@@ -2857,9 +2862,9 @@ export function buildApdInventoryReport(
       item.displayNo,
       item.posisi,
       item.jenis,
-      `${item.jumlah} ${item.satuan}`,
+      formatApdJumlah(item),
       inUse > 0 ? `${avail} ${item.satuan} (${inUse} dipakai)` : `${avail} ${item.satuan}`,
-      item.keterangan || item.kondisi,
+      formatApdKeterangan(item),
     ];
   });
 
@@ -2883,7 +2888,7 @@ export function buildApdInventoryReport(
   );
 
   return {
-    title: 'INVENTARIS KOTAK EMERGENCY — MAYAPADA HOSPITAL KUNINGAN',
+    title: options?.title ?? 'INVENTARIS KOTAK EMERGENCY — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
       'Unit : Health Safety Environment (HSE) · Keselamatan Kerja',
@@ -2894,7 +2899,9 @@ export function buildApdInventoryReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `inventaris-kotak-emergency-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    filenameBase:
+      options?.filenameBase ??
+      `inventaris-kotak-emergency-mhkn-${new Date().toISOString().slice(0, 10)}`,
     summaryMetrics: [
       { label: 'Total Jenis Item', value: `${summary.itemTypes} Item` },
       { label: 'Total Stok Fisik', value: `${summary.totalPcs} PCS · ${summary.totalPck} PCK` },

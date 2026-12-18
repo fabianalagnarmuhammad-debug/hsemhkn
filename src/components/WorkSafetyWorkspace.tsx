@@ -26,6 +26,7 @@ import {
   BriefcaseMedical,
   ClipboardCheck,
   FileText,
+  HardHat,
   Plus,
   Printer,
   ScanLine,
@@ -39,6 +40,7 @@ import {
   isWorkPermitRecord,
 } from '../data/workSafetyConfig';
 import type {
+  ApdInventoryItem,
   HseRecord,
   KotakP3kUnit,
   ModuleId,
@@ -57,6 +59,11 @@ import {
   type KotakP3kInspectionSavePayload,
 } from './KotakP3kSection';
 import {
+  ApdInventorySection,
+  type ApdInventorySectionHandle,
+} from './ApdInventorySection';
+import { formatApdJumlah, formatApdKeterangan } from '../data/apdInventorySeed';
+import {
   TenantAuditSection,
   type TenantAuditSectionHandle,
 } from './TenantAuditSection';
@@ -69,7 +76,8 @@ export type WorkSafetyPillar =
   | 'work_permit'
   | 'ronde_fasilitas'
   | 'inspeksi_tenant'
-  | 'kotak_p3k';
+  | 'kotak_p3k'
+  | 'data_inventaris_apd';
 
 interface WorkSafetyWorkspaceProps {
   user: SessionUser;
@@ -77,6 +85,7 @@ interface WorkSafetyWorkspaceProps {
   customLogoUrl?: string | null;
   tenants: TenantProfile[];
   kotakP3kUnits: KotakP3kUnit[];
+  apdInventory: ApdInventoryItem[];
   records: HseRecord[];
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
@@ -91,6 +100,9 @@ interface WorkSafetyWorkspaceProps {
   onUpdateKotakP3k: (id: string, payload: Partial<KotakP3kUnit>) => Promise<void>;
   onSaveKotakP3kInspection: (id: string, payload: KotakP3kInspectionSavePayload) => Promise<void>;
   onDeleteKotakP3k: (id: string) => Promise<void>;
+  onCreateApdItem: (payload: Partial<ApdInventoryItem>) => Promise<void>;
+  onUpdateApdItem: (id: string, payload: Partial<ApdInventoryItem>) => Promise<void>;
+  onDeleteApdItem: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onAddRecord?: (moduleId: ModuleId, defaultSubCategory?: string) => void;
   /**
@@ -107,6 +119,7 @@ export function WorkSafetyWorkspace({
   theme,
   tenants,
   kotakP3kUnits: allKotakP3kUnits,
+  apdInventory,
   records: allRecords,
   initialInspectRecordId,
   onClearInitialInspect,
@@ -121,6 +134,9 @@ export function WorkSafetyWorkspace({
   onUpdateKotakP3k,
   onSaveKotakP3kInspection,
   onDeleteKotakP3k,
+  onCreateApdItem,
+  onUpdateApdItem,
+  onDeleteApdItem,
   onCreateRecord,
   onRedirectRiskAreaRecord,
   onVerifyRecord,
@@ -148,6 +164,21 @@ export function WorkSafetyWorkspace({
     () => filterByYear(allKotakP3kUnits, yearFilter, (u) => u.year),
     [allKotakP3kUnits, yearFilter]
   );
+  const buildApdInventorySheet = (): ExportSheetData => ({
+    name: 'Data Inventaris APD',
+    headers: ['No', 'Posisi', 'Jenis', 'Jumlah', 'Keterangan'],
+    rows: [...apdInventory]
+      .sort((a, b) => a.no - b.no)
+      .map((item) => [
+        item.displayNo,
+        item.posisi,
+        item.jenis,
+        formatApdJumlah(item),
+        formatApdKeterangan(item),
+      ]),
+    columnWidths: [8, 34, 38, 24, 30],
+    note: 'Data inventaris Alat Pelindung Diri (APD) Keselamatan Kerja. Jumlah ditampilkan apa adanya sesuai data (mis. 5 PCK ISI 60 PASANG).',
+  });
   const handleExportAllData = async (format: ExportFormat) => {
     const correctionsMap = readMonthlyCorrectionsMap();
     await downloadExportWorkbook({
@@ -181,15 +212,27 @@ export function WorkSafetyWorkspace({
             ])
           ),
         },
+        buildApdInventorySheet(),
         buildMonthlyCorrectionSheet(['kotak-p3k'], yearFilter),
         buildCountRecapSheet('Rekap Tenant & P3K', tenants, [
           { label: 'Tenant per Status', keyFn: (t) => t.status },
           { label: 'Tenant per Kategori', keyFn: (t) => t.category },
-        ], [['Total kotak P3K', kotakP3kUnits.length]]),
+        ], [['Total kotak P3K', kotakP3kUnits.length], ['Total item APD', apdInventory.length]]),
       ],
     }, format);
   };
   const handleExportSubbagian = async (format: ExportFormat) => {
+    if (activePillar === 'data_inventaris_apd') {
+      await downloadExportWorkbook({
+        flows: catalogFlow('k3_keselamatan_kerja'),
+        title: 'Export Subbagian — Data Inventaris APD',
+        slug: 'keselamatan-kerja-data_inventaris_apd',
+        yearLabel: yearFilterLabel(yearFilter),
+        preparedBy: user.name,
+        sheets: [buildApdInventorySheet()],
+      }, format);
+      return;
+    }
     const pillarMap = {
       work_permit: ['Izin Kerja (Work Permit)', isWorkPermitRecord],
       ronde_fasilitas: ['Ronde Fasilitas', isRondeFasilitasRecord],
@@ -222,6 +265,7 @@ export function WorkSafetyWorkspace({
   const workPermitRef = useRef<WorkPermitJsaHandle | null>(null);
   const facilityRoundRef = useRef<FacilityRoundSectionHandle | null>(null);
   const tenantAuditRef = useRef<TenantAuditSectionHandle | null>(null);
+  const apdInventoryRef = useRef<ApdInventorySectionHandle | null>(null);
 
   const pillarCounts = useMemo(
     () => ({
@@ -229,8 +273,9 @@ export function WorkSafetyWorkspace({
       ronde_fasilitas: records.filter(isRondeFasilitasRecord).length,
       inspeksi_tenant: records.filter(isInspeksiTenantRecord).length,
       kotak_p3k: kotakP3kUnits.length,
+      data_inventaris_apd: apdInventory.length,
     }),
-    [records, kotakP3kUnits.length]
+    [records, kotakP3kUnits.length, apdInventory.length]
   );
 
   // Route incoming barcode scan / dashboard deep-link to Kotak P3K or target pillar
@@ -273,6 +318,8 @@ export function WorkSafetyWorkspace({
       tenantAuditRef.current?.openExportReport();
       return;
     }
+  | 'kotak_p3k'
+  | 'data_inventaris_apd';
   };
 
   const primaryActionLabel = useMemo(() => {
@@ -283,6 +330,8 @@ export function WorkSafetyWorkspace({
         return 'Input Ronde Fasilitas';
       case 'inspeksi_tenant':
         return 'Input Inspeksi Tenant';
+  | 'kotak_p3k'
+  | 'data_inventaris_apd';
       default:
         return 'Input Data';
     }
@@ -301,6 +350,8 @@ export function WorkSafetyWorkspace({
       tenantAuditRef.current?.openCreateModal();
       return;
     }
+  | 'kotak_p3k'
+  | 'data_inventaris_apd';
   };
 
   const hasSelfManagedToolbar = activePillar === 'kotak_p3k';
@@ -373,7 +424,7 @@ export function WorkSafetyWorkspace({
         </div>
       </div>
 
-      {/* 4-Pillar Sub-Navigation */}
+      {/* 5-Pillar Sub-Navigation */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3.5">
         {[
           {
@@ -403,6 +454,13 @@ export function WorkSafetyWorkspace({
             label: 'Kotak P3K',
             count: pillarCounts.kotak_p3k,
             Icon: BriefcaseMedical,
+          },
+          {
+            id: 'data_inventaris_apd' as const,
+            num: '5',
+            label: 'Data Inventaris APD',
+            count: pillarCounts.data_inventaris_apd,
+            Icon: HardHat,
           },
         ].map(({ id, num, label, count, Icon }) => {
           const active = activePillar === id;
@@ -478,7 +536,7 @@ export function WorkSafetyWorkspace({
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
-      ) : (
+      ) : activePillar === 'kotak_p3k' ? (
         <KotakP3kSection
           user={user}
           units={kotakP3kUnits}
@@ -491,6 +549,16 @@ export function WorkSafetyWorkspace({
           onSaveInspection={onSaveKotakP3kInspection}
           onDeleteUnit={onDeleteKotakP3k}
           onOpenScanner={onOpenBarcodeScanner}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      ) : (
+        <ApdInventorySection
+          ref={apdInventoryRef}
+          user={user}
+          items={apdInventory}
+          onCreateItem={onCreateApdItem}
+          onUpdateItem={onUpdateApdItem}
+          onDeleteItem={onDeleteApdItem}
           onOpenPrintReport={onOpenPrintReport}
         />
       )}
