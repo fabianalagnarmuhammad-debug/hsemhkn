@@ -1,7 +1,6 @@
 import { apiFetch } from './toastBus';
 import { getLocalStoreSnapshot } from './localHseApi';
 import {
-  getStoredSessionToken,
   monthlyCorrectionKey,
   type MonthlyCorrectionFormId,
 } from './monthlyCorrections';
@@ -106,13 +105,9 @@ export async function recordChecklistVerification(input: {
   photoDataUrl?: string;
   photoName?: string;
 }): Promise<ChecklistVerificationEntry> {
-  const token = getStoredSessionToken();
   const res = await apiFetch('/api/checklist-verifications', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
   const data = await res.json().catch(() => ({}));
