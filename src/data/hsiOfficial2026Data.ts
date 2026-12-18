@@ -294,17 +294,17 @@ export const HSI_CATEGORY_RECOMMENDATIONS: Record<
 export const OFFICIAL_HSI_2026_SIGNATORIES: HsiSignatory[] = [
   {
     roleLabel: 'Dibuat Oleh:',
-    name: 'Dedi Handoko, SKM., M.MK3L., FSM',
+    name: 'Dedi Handoko',
     title: 'Unit Head HSE',
   },
   {
     roleLabel: 'Diketahui Oleh:',
-    name: 'Suwari, ST',
+    name: 'Suwari',
     title: 'Kadept FMS-GA',
   },
   {
     roleLabel: 'DiReview Oleh:',
-    name: 'Ns. Dwi Novrita Maulidia, S.Kep., SKM',
+    name: 'Dwi Novrita Maulidia',
     title: 'Kadept Manajemen Risiko Mutu',
   },
   {

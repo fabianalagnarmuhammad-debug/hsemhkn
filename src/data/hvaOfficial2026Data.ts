@@ -440,11 +440,11 @@ export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
 };
 
 export const OFFICIAL_HVA_2026_SIGNATORIES: HvaSignatory[] = [
-  { roleLabel: 'Dibuat Oleh', name: 'Dedi Handoko, M.MK3L', title: 'Unit Head HSE' },
-  { roleLabel: 'Diketahui Oleh', name: 'Suwari, ST', title: 'Kadept FMSGA' },
+  { roleLabel: 'Dibuat Oleh', name: 'Dedi Handoko', title: 'Unit Head HSE' },
+  { roleLabel: 'Diketahui Oleh', name: 'Suwari', title: 'Kadept FMSGA' },
   {
     roleLabel: 'DiReview Oleh',
-    name: 'Ns. Dwi Novrita Maulidia, S.Kep., SKM',
+    name: 'Dwi Novrita Maulidia',
     title: 'Kadept Manajemen Risiko Mutu',
   },
   {
