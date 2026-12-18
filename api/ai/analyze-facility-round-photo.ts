@@ -3,8 +3,8 @@ import {
   readServerlessJsonBody,
   type ServerlessRequestLike,
   type ServerlessResponseLike,
-} from '../../src/server/facilityRoundAiHandlers';
-import { applyAiGuards } from '../../src/server/aiGuards';
+} from '../../src/server/facilityRoundAiHandlers.js';
+import { applyAiGuards } from '../../src/server/aiGuards.js';
 
 export default async function handler(
   req: ServerlessRequestLike,

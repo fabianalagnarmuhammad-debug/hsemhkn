@@ -2,9 +2,9 @@ import {
   readServerlessJsonBody,
   type ServerlessRequestLike,
   type ServerlessResponseLike,
-} from '../../src/server/facilityRoundAiHandlers';
-import { applyAiGuards } from '../../src/server/aiGuards';
-import { executeGeneratePdca } from '../../src/server/pdcaAiHandler';
+} from '../../src/server/facilityRoundAiHandlers.js';
+import { applyAiGuards } from '../../src/server/aiGuards.js';
+import { executeGeneratePdca } from '../../src/server/pdcaAiHandler.js';
 
 function sendJson(
   res: ServerlessResponseLike,
