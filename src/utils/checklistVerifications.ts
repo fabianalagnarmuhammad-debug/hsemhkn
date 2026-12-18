@@ -2,10 +2,10 @@ import { apiFetch } from './toastBus';
 import { getLocalStoreSnapshot } from './localHseApi';
 import {
   getStoredSessionToken,
-  isMonthlyEntryFilled,
   monthlyCorrectionKey,
   type MonthlyCorrectionFormId,
 } from './monthlyCorrections';
+import { isMonthlyEntryFilled } from './monthlyChecklistLock';
 import type { ChecklistVerificationEntry, ExportSheet } from '../types/hse';
 
 export type ChecklistFormId = MonthlyCorrectionFormId;
