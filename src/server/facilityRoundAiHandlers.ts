@@ -4,7 +4,7 @@ import {
   FACILITY_TOUR_TEMPLATE_MAP,
   MFK_MINUTES_DEFAULT_TOPICS,
   formatFacilityTourItemFullLabel,
-} from '../data/facilityTourConfig';
+} from '../data/facilityTourConfig.js';
 
 export interface AiHandlerResult {
   status: number;
