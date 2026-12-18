@@ -425,6 +425,18 @@ export async function buildExportWordBlob(
         textParagraph(img.title, { size: 19, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 20 }),
         imageParagraph(img)
       );
+      // Keterangan di bawah grafik (mis. total persentase kasus).
+      if (img.caption) {
+        grafikChildren.push(
+          textParagraph(img.caption, {
+            size: 17,
+            bold: true,
+            color: COLOR_BLUE_DARK,
+            align: AlignmentType.CENTER,
+            spacingAfter: 200,
+          })
+        );
+      }
     }
   }
   sections.push({
@@ -459,13 +471,22 @@ export async function buildExportWordBlob(
 
   otherSheets.forEach((sheet) => sections.push(makeSheetSection(sheet, false)));
 
-  // Blok tanda tangan (format Pratinjau & Export) di akhir dokumen
+  // Blok tanda tangan (format Pratinjau & Export) di akhir dokumen.
+  // Margin sel kiri-kanan diperlebar agar garis tanda tangan tiap orang
+  // (border atas paragraf nama, selebar isi sel) terpisah jelas dari garis
+  // penandatangan sebelahnya dan tidak menyatu/menempel.
+  const SIG_CELL_MARGIN = 300;
+  // Perkiraan baris nama terpanjang agar jabatan keempat penandatangan
+  // sejajar: nama yang lebih pendek diberi baris kosong penyeimbang.
+  const sigNameLines = (name: string) => Math.max(1, Math.ceil(name.length / 24));
+  const sigMaxNameLines = Math.max(...meta.signatories.map((s) => sigNameLines(s.name)));
   const signatoryCell = (sig: (typeof meta.signatories)[number], width: number) => {
     const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    const namePadLines = sigMaxNameLines - sigNameLines(sig.name);
     return new TableCell({
       width: { size: width, type: WidthType.DXA },
       borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder },
-      margins: { left: 120, right: 120 },
+      margins: { left: SIG_CELL_MARGIN, right: SIG_CELL_MARGIN },
       children: [
         textParagraph(`${sig.role}:`, {
           size: 17,
@@ -486,6 +507,9 @@ export async function buildExportWordBlob(
             new TextRun({ text: sig.name, size: 17, bold: true, color: '0F172A', font: 'Calibri' }),
           ],
         }),
+        ...Array.from({ length: namePadLines }, () =>
+          textParagraph('', { size: 17, spacingAfter: 0 })
+        ),
         textParagraph(sig.title, {
           size: 15,
           color: COLOR_SUBTLE,

@@ -335,7 +335,13 @@ export async function buildExportPdfBlob(
 
   const renderImageSection = (
     heading: string,
-    imgs: { title: string; pngBytes: Uint8Array; width: number; height: number }[],
+    imgs: {
+      title: string;
+      pngBytes: Uint8Array;
+      width: number;
+      height: number;
+      caption?: string;
+    }[],
     emptyText: string
   ) => {
     const isFirstContent = firstPage;
@@ -368,13 +374,29 @@ export async function buildExportPdfBlob(
       const scale = Math.min(available / img.width, maxH / img.height);
       const drawW = img.width * scale;
       const drawH = img.height * scale;
-      if (y + drawH > bottomLimit && y > MARGIN + 30) {
+      // Keterangan di bawah grafik (mis. total persentase kasus) ikut
+      // diperhitungkan pada pemecahan halaman agar tidak terpisah gambarnya.
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      const captionLines = img.caption
+        ? (doc.splitTextToSize(pdfText(img.caption), available) as string[])
+        : [];
+      const captionH = captionLines.length > 0 ? captionLines.length * 12 + 8 : 0;
+      if (y + drawH + captionH > bottomLimit && y > MARGIN + 30) {
         drawFooter();
         doc.addPage('a4', 'portrait');
         y = MARGIN;
       }
       doc.addImage(img.pngBytes, 'PNG', MARGIN + (available - drawW) / 2, y, drawW, drawH);
-      y += drawH + 14;
+      y += drawH;
+      if (captionLines.length > 0) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(...BLUE_DARK);
+        doc.text(captionLines, w / 2, y + 14, { align: 'center' });
+        y += captionH;
+      }
+      y += 14;
     }
     drawFooter();
   };
@@ -405,40 +427,58 @@ export async function buildExportPdfBlob(
     y += 26;
 
     // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
-    const colGap = 12;
+    // Jarak antar kolom diperlebar dan garis tiap orang hanya selebar
+    // kolomnya dikurangi padding kiri-kanan, sehingga garis tanda tangan
+    // terpisah jelas dan tidak menyatu/menempel.
+    const colGap = 26;
     const colW = (available - colGap * 3) / 4;
+    const lineInset = 10;
+    // Nama terpanjang menentukan tinggi blok nama agar jabatan keempat
+    // penandatangan sejajar pada garis dasar yang sama.
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    const nameLinesAll = meta.signatories.map(
+      (sig) => doc.splitTextToSize(pdfText(sig.name), colW - lineInset * 2) as string[]
+    );
+    const maxNameLines = Math.max(...nameLinesAll.map((l) => l.length), 1);
     const drawSignatory = (
       sig: (typeof meta.signatories)[number],
+      nameLines: string[],
       x: number,
       top: number
     ) => {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor(...MUTED);
-      doc.text(pdfText(`${sig.role}:`), x + colW / 2, top, { align: 'center' });
+      const roleLines = doc.splitTextToSize(
+        pdfText(`${sig.role}:`),
+        colW - lineInset * 2
+      ) as string[];
+      doc.text(roleLines, x + colW / 2, top, { align: 'center' });
       const lineY = top + 58;
       doc.setDrawColor(148, 163, 184);
       doc.setLineWidth(0.7);
-      doc.line(x + 6, lineY, x + colW - 6, lineY);
+      doc.line(x + lineInset, lineY, x + colW - lineInset, lineY);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
       doc.setTextColor(15, 23, 42);
-      const nameLines = doc.splitTextToSize(pdfText(sig.name), colW - 8) as string[];
       doc.text(nameLines, x + colW / 2, lineY + 13, { align: 'center' });
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(...SUBTLE);
-      doc.text(pdfText(sig.title), x + colW / 2, lineY + 13 + nameLines.length * 10 + 2, {
+      const titleLines = doc.splitTextToSize(
+        pdfText(sig.title),
+        colW - lineInset * 2
+      ) as string[];
+      doc.text(titleLines, x + colW / 2, lineY + 13 + maxNameLines * 10 + 3, {
         align: 'center',
       });
-      return lineY + 13 + nameLines.length * 10 + 14;
+      return lineY + 13 + maxNameLines * 10 + 3 + titleLines.length * 10;
     };
 
-    const [s0, s1, s2, s3] = meta.signatories;
-    drawSignatory(s0, MARGIN, y);
-    drawSignatory(s1, MARGIN + colW + colGap, y);
-    drawSignatory(s2, MARGIN + (colW + colGap) * 2, y);
-    drawSignatory(s3, MARGIN + (colW + colGap) * 3, y);
+    meta.signatories.forEach((sig, i) => {
+      drawSignatory(sig, nameLinesAll[i], MARGIN + (colW + colGap) * i, y);
+    });
     void h;
     drawFooter();
   };
