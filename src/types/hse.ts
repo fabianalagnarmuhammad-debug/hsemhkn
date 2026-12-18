@@ -1592,12 +1592,21 @@ export interface BootstrapPayload {
    * Kunci: `${formId}:${year}-${month}` (month 1-12), nilai: daftar entri koreksi.
    */
   monthlyChecklistCorrections?: Record<string, MonthlyCorrectionEntry[]>;
+  checklistVerifications?: Record<string, ChecklistVerificationEntry>;
 }
 
 /** Formulir ceklis bulanan yang memiliki jalur koreksi Admin HSE. */
 export type MonthlyCorrectionFormId = 'apar' | 'hydrant' | 'kotak-p3k' | 'kotak-k3';
 
 /** Satu entri jejak koreksi Admin HSE pada periode ceklis bulanan terkunci. */
+export interface ChecklistVerificationEntry {
+  verifiedBy: string;
+  verifiedAt: string;
+  note?: string;
+  photoDataUrl?: string;
+  photoName?: string;
+}
+
 export interface MonthlyCorrectionEntry {
   /** Alasan koreksi tertulis (wajib, tidak kosong). */
   reason: string;

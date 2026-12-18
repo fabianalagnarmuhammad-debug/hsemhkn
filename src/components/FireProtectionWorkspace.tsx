@@ -1,3 +1,4 @@
+import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildCountRecapSheet,
@@ -161,6 +162,16 @@ import {
   readMonthlyCorrectionsMap,
   recordMonthlyCorrection,
 } from '../utils/monthlyCorrections';
+import {
+  buildChecklistVerificationSheet,
+  type ChecklistFormId,
+} from '../utils/checklistVerifications';
+
+function verificationSheets(formIds: ChecklistFormId[]) {
+  return formIds
+    .map((formId) => buildChecklistVerificationSheet(formId))
+    .filter((sheet): sheet is NonNullable<typeof sheet> => sheet !== null);
+}
 import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
 import {
   FireDrillSection,
@@ -819,6 +830,7 @@ export function FireProtectionWorkspace({
         ...buildRecordSheets(yearScopedModuleRecords, { dataSheetName: 'Data FSRA & Checklist' }),
         buildFireRecapSheet(),
         buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter),
+        ...verificationSheets(['apar', 'hydrant', 'kotak-k3']),
       ],
     }, format);
   };
@@ -843,15 +855,15 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'kotak_emergency') {
       await downloadExportWorkbook({
-      flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter)] }, format);
+      flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: 'Export Subbagian - Kotak Emergency (K3)', slug: 'proteksi-kebakaran-kotak-k3', sheets: [...buildKotakK3Sheets(), buildMonthlyCorrectionSheet(['kotak-k3'], yearFilter), ...verificationSheets(['kotak-k3'])] }, format);
       return;
     }
     if (pillar === 'aktif') {
       const sheets =
-        aktifTab === 'hydrant' ? [...buildHydrantSheets(), buildMonthlyCorrectionSheet(['hydrant'], yearFilter)]
+        aktifTab === 'hydrant' ? [...buildHydrantSheets(), buildMonthlyCorrectionSheet(['hydrant'], yearFilter), ...verificationSheets(['hydrant'])]
         : aktifTab === 'sumato' ? [objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[])]
         : aktifTab === 'mcfa' ? buildRecordSheets(yearScopedModuleRecords.filter((r) => /mcfa/i.test(`${r.subCategory} ${r.title}`)))
-        : [...buildAparSheets(), buildMonthlyCorrectionSheet(['apar'], yearFilter)];
+        : [...buildAparSheets(), buildMonthlyCorrectionSheet(['apar'], yearFilter), ...verificationSheets(['apar'])];
       await downloadExportWorkbook({
       flows: catalogFlow('k3_proteksi_kebakaran'), ...base, title: `Export Subbagian - Proteksi Aktif (${aktifTab})`, slug: `proteksi-kebakaran-aktif-${aktifTab}`, sheets }, format);
       return;
@@ -862,7 +874,7 @@ export function FireProtectionWorkspace({
         ...base,
         title: 'Export Subbagian - Uji Coba & Pemeliharaan',
         slug: 'proteksi-kebakaran-uji-pemeliharaan',
-        sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter)],
+        sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter), ...verificationSheets(['apar', 'hydrant', 'kotak-k3'])],
       }, format);
       return;
     }
@@ -964,21 +976,37 @@ export function FireProtectionWorkspace({
     [sortedUnits, selectedUnitId]
   );
 
+  // Unit checklist per tahun: tahun tanpa salinan unit tampil kosong
+  // (data 2027+ tidak menampilkan isian 2026).
+  const yearCardUnit = useMemo(() => {
+    if (!activeCardUnit) return null;
+    if (activeCardUnit.year === selectedYear) return activeCardUnit;
+    return (
+      aparUnits.find((u) => u.nomor === activeCardUnit.nomor && u.year === selectedYear) ?? null
+    );
+  }, [activeCardUnit, aparUnits, selectedYear]);
+
   // Sync monthly inspection editor whenever unit or month changes
   useEffect(() => {
     if (activeCardUnit) {
-      setMonthForm(createDefaultMonthForm(activeCardUnit, selectedMonth, user.name));
+      setMonthForm(
+        createDefaultMonthForm(
+          yearCardUnit ?? { ...activeCardUnit, inspections: {} },
+          selectedMonth,
+          user.name
+        )
+      );
       setInspectionError(null);
       setAparWizardStep(1);
     }
-  }, [activeCardUnit, selectedMonth, user.name]);
+  }, [activeCardUnit, yearCardUnit, selectedMonth, user.name]);
 
   // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
   // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan) dalam
   // sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak koreksi.
   const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
   const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
-  const monthlyFilled = isMonthlyEntryFilled(activeCardUnit?.inspections?.[selectedMonth]);
+  const monthlyFilled = isMonthlyEntryFilled(yearCardUnit?.inspections?.[selectedMonth]);
   const monthlyPeriodKey = monthlyCorrectionKey('apar', selectedYear, monthlyMonthIndex);
   const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
     readMonthlyCorrectionsMap()
@@ -1428,7 +1456,8 @@ export function FireProtectionWorkspace({
         ...monthForm,
         inspectorName: fullName,
         paraf: fullName,
-      });
+        year: selectedYear,
+      } as typeof monthForm & { year: number });
       let correctionRecorded = false;
       if (correctionActive) {
         try {
@@ -3424,6 +3453,13 @@ export function FireProtectionWorkspace({
                     activeReason={correctionSession?.reason}
                     onStartCorrection={handleStartCorrection}
                     onCancelCorrection={handleCancelCorrection}
+                  />
+
+                  <ChecklistVerificationPanel
+                    formId="apar"
+                    year={selectedYear}
+                    monthIndex={monthlyMonthIndex}
+                    user={user}
                   />
 
                   <input

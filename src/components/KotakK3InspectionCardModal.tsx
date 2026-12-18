@@ -1,3 +1,4 @@
+import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -192,7 +193,10 @@ export function KotakK3InspectionCardModal({
   useEffect(() => {
     if (!unit) return;
     setSelectedYear(unit.year || new Date().getFullYear());
-    const existing = unit.inspections?.[selectedMonth];
+    const existing =
+      selectedYear === (unit.year || new Date().getFullYear())
+        ? unit.inspections?.[selectedMonth]
+        : undefined;
     const nextChecks: Record<string, KotakK3CheckMark> = {};
     for (const item of KOTAK_K3_STANDARD_EQUIPMENT_LIST) {
       nextChecks[item.key] = existing?.itemChecks?.[item.key] || '';
@@ -206,14 +210,17 @@ export function KotakK3InspectionCardModal({
     setError(null);
     setSavedFlash(false);
     setWizardStep(1);
-  }, [unit, selectedMonth, user.name]);
+  }, [unit, selectedMonth, selectedYear, user.name]);
 
   // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
   // Jalur koreksi Admin HSE membuka periode terkunci (selain masa depan) dalam
   // sesi ini setelah alasan tertulis diisi; penyimpanan mencatat jejak koreksi.
   const monthlyMonthIndex = aparMonthKeyToIndex(selectedMonth);
   const monthlyLock = getMonthlyPeriodLockState(selectedYear, monthlyMonthIndex);
-  const monthlyFilled = isMonthlyEntryFilled(unit?.inspections?.[selectedMonth]);
+  const monthlyFilled =
+    selectedYear === (unit?.year || selectedYear)
+      ? isMonthlyEntryFilled(unit?.inspections?.[selectedMonth])
+      : false;
   const monthlyPeriodKey = monthlyCorrectionKey('kotak-k3', selectedYear, monthlyMonthIndex);
   const [monthlyCorrectionsMap, setMonthlyCorrectionsMap] = useState(() =>
     readMonthlyCorrectionsMap()
@@ -750,6 +757,13 @@ export function KotakK3InspectionCardModal({
                   activeReason={correctionSession?.reason}
                   onStartCorrection={handleStartCorrection}
                   onCancelCorrection={handleCancelCorrection}
+                />
+
+                <ChecklistVerificationPanel
+                  formId="kotak-k3"
+                  year={selectedYear}
+                  monthIndex={monthlyMonthIndex}
+                  user={user}
                 />
 
 
