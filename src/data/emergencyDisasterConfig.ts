@@ -3,7 +3,9 @@ import type { ChecklistItem, HseRecord, RiskLevel } from '../types/hse';
 export const HVA_SUBCATEGORY = 'Identifikasi Risiko Bencana Internal dan Eksternal (HVA)';
 export const DISASTER_DRILL_SUBCATEGORY =
   'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Disaster Drill)';
-export const HSI_SUBCATEGORY = 'Hospitality Indeks Keselamatan';
+export const HSI_SUBCATEGORY = 'Hospital Safety Index (HSI)';
+// Nilai subCategory lama sebelum penamaan diperbaiki; tetap dikenali agar data tersimpan lama terbaca.
+export const LEGACY_HSI_SUBCATEGORY = 'Hospitality Indeks Keselamatan';
 
 export type HvaScope = 'Internal' | 'Eksternal';
 
@@ -331,8 +333,11 @@ export function isHsiRecord(record: HseRecord): boolean {
   const sub = (record.subCategory || '').toLowerCase();
   const code = (record.code || '').toLowerCase();
   return (
+    sub === HSI_SUBCATEGORY.toLowerCase() ||
+    sub === LEGACY_HSI_SUBCATEGORY.toLowerCase() ||
     sub.includes('safety index') ||
     sub.includes('hospitality safety') ||
+    sub.includes('hospitality indeks') ||
     sub.includes('hsi') ||
     code.startsWith('hsi-')
   );

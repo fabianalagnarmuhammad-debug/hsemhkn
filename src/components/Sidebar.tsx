@@ -379,14 +379,21 @@ function SidebarRail({
           <button
             type="button"
             onClick={() => handleSelect({ kind: 'dashboard' })}
-            className="text-left min-w-0 cursor-pointer transition-opacity duration-200 hover:opacity-90"
+            aria-label="PT Sejahtera Inti Sentosa — Mayapada Hospital Kuningan, Health, Safety, and Environment"
+            className="flex-1 text-left min-w-0 cursor-pointer transition-opacity duration-200 hover:opacity-90"
           >
-            <MayapadaLogo
-              customLogoUrl={customLogoUrl}
-              size="sm"
-              hospitalTitle="PT Sejahtera Inti Sentosa (Mayapada Hospital Kuningan)"
-              subtitle="Health, Safety, and Environment"
-            />
+            <MayapadaLogo customLogoUrl={customLogoUrl} size="sm" showWordmark={false} />
+            <span className="mt-1.5 block pl-0.5">
+              <span className="block whitespace-nowrap text-[12.5px] font-bold leading-tight tracking-tight text-[#003F7D] dark:text-sky-100">
+                PT Sejahtera Inti Sentosa
+              </span>
+              <span className="mt-0.5 block whitespace-nowrap text-[11px] font-medium leading-tight tracking-tight text-slate-500 dark:text-sky-200/70">
+                Mayapada Hospital Kuningan
+              </span>
+              <span className="mt-1 block whitespace-nowrap text-[10.5px] font-semibold leading-tight tracking-tight text-[#0054A6] dark:text-sky-300">
+                Health, Safety, and Environment
+              </span>
+            </span>
           </button>
 
           <div className="flex items-center gap-1 shrink-0">
