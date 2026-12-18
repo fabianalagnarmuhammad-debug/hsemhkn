@@ -980,7 +980,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
               </div>
 
               {/* Overall Distribution Bar Chart + Summary Table */}
-              <div className="xl:col-span-4 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+              <div className="xl:col-span-4 min-w-0 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
                 <div>
                   <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                     Hasil Keseluruhan Penilaian
@@ -1006,7 +1006,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                         <YAxis
                           type="category"
                           dataKey="label"
-                          width={76}
+                          width={92}
                           tick={{ fontSize: 11, fill: chartTickColor }}
                           axisLine={false}
                           tickLine={false}
@@ -1030,43 +1030,52 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   </div>
                 </div>
 
-                <table className="w-full text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
-                      <th className="py-1.5 text-left font-semibold">Penilaian</th>
-                      <th className="py-1.5 text-right font-semibold">Jumlah</th>
-                      <th className="py-1.5 text-right font-semibold">Persentase</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {overallDistributionData.map((row) => (
-                      <tr key={row.label}>
-                        <td className="py-1.5 font-medium text-slate-800 dark:text-slate-200 inline-flex items-center gap-2">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
-                            style={{ backgroundColor: row.fill }}
-                          />
-                          {row.label}
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[300px] text-xs border-collapse">
+                    <colgroup>
+                      <col />
+                      <col className="w-[76px]" />
+                      <col className="w-[92px]" />
+                    </colgroup>
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+                        <th className="py-1.5 pr-2 text-left font-semibold">Penilaian</th>
+                        <th className="py-1.5 px-2 text-right font-semibold whitespace-nowrap">Jumlah</th>
+                        <th className="py-1.5 pl-2 text-right font-semibold whitespace-nowrap">Persentase</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {overallDistributionData.map((row) => (
+                        <tr key={row.label}>
+                          <td className="py-1.5 pr-2 align-middle font-medium text-slate-800 dark:text-slate-200">
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                                style={{ backgroundColor: row.fill }}
+                              />
+                              <span>{row.label}</span>
+                            </span>
+                          </td>
+                          <td className="py-1.5 px-2 align-middle text-right font-mono font-semibold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                            {row.count}
+                          </td>
+                          <td className="py-1.5 pl-2 align-middle text-right font-mono text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                            {row.pct.toFixed(1).replace('.', ',')}%
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="font-bold border-t border-slate-200 dark:border-slate-700">
+                        <td className="py-2 pr-2 align-middle text-slate-900 dark:text-white">Total</td>
+                        <td className="py-2 px-2 align-middle text-right font-mono text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                          {summary.total}
                         </td>
-                        <td className="py-1.5 text-right font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
-                          {row.count}
-                        </td>
-                        <td className="py-1.5 text-right font-mono text-slate-600 dark:text-slate-300 tabular-nums">
-                          {row.pct.toFixed(1).replace('.', ',')}%
+                        <td className="py-2 pl-2 align-middle text-right font-mono text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                          100%
                         </td>
                       </tr>
-                    ))}
-                    <tr className="font-bold border-t border-slate-200 dark:border-slate-700">
-                      <td className="py-2 text-slate-900 dark:text-white">Total</td>
-                      <td className="py-2 text-right font-mono text-slate-900 dark:text-white tabular-nums">
-                        {summary.total}
-                      </td>
-                      <td className="py-2 text-right font-mono text-slate-900 dark:text-white tabular-nums">
-                        100%
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 

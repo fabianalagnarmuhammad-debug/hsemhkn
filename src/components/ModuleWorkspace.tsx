@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowRight,
   CheckCircle2,
   ChevronRight,
   Clock,
   FileText,
+  Landmark,
   Paperclip,
   Plus,
   Printer,
   Search,
+  ShieldCheck,
   Trash2,
+  Upload,
   X,
+  type LucideIcon,
 } from 'lucide-react';
+import { K3Emblem } from './K3Emblem';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   Area,
@@ -88,6 +95,84 @@ const KOMITE_K3_FLOW_STEPS = [
   { title: 'Unggah ke Web App', sub: 'Berkas diunggah HSE', detail: 'Berkas laporan selesai diunggah pada portal ini' },
   { title: 'HC Melihat & Memverifikasi', sub: 'Human Capital', detail: 'Human Capital memeriksa dan memverifikasi laporan' },
 ] as const;
+
+/** Desain warna per tahap — sama dengan desain berwarna alur pelaporan insiden. */
+const KOMITE_K3_STAGE_THEMES: {
+  icon: LucideIcon;
+  topBar: string;
+  iconTile: string;
+  numCircle: string;
+  trackText: string;
+  trackLine: string;
+  arrow: string;
+  connector: string;
+  connectorIcon: string;
+  card: string;
+  cardActive: string;
+  label: string;
+  title: string;
+}[] = [
+  {
+    icon: FileText,
+    topBar: 'bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#38BDF8]',
+    iconTile: 'bg-gradient-to-br from-[#0054A6] to-[#0EA5E9]',
+    numCircle: 'bg-gradient-to-br from-[#0054A6] to-[#0EA5E9]',
+    trackText: 'text-[#0054A6] dark:text-sky-300',
+    trackLine: 'bg-gradient-to-r from-[#0EA5E9]/70 to-amber-400/50',
+    arrow: 'text-amber-500 dark:text-amber-400',
+    connector: 'bg-gradient-to-br from-sky-100 to-amber-100 dark:from-sky-900/70 dark:to-amber-900/70 border-amber-200/80 dark:border-amber-700/60',
+    connectorIcon: 'text-amber-600 dark:text-amber-300',
+    card: 'border-sky-200/90 dark:border-sky-800/70 bg-gradient-to-b from-sky-50/95 via-white to-sky-50/40 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E]',
+    cardActive: 'border-[#0284C7] bg-gradient-to-b from-sky-100/90 via-sky-50/75 to-white dark:from-sky-900/60 dark:via-sky-950/55 dark:to-[#111C2E] ring-2 ring-[#0284C7]/30 shadow-md',
+    label: 'text-[#0284C7] dark:text-sky-300',
+    title: 'text-[#003B73] dark:text-white',
+  },
+  {
+    icon: Landmark,
+    topBar: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400',
+    iconTile: 'bg-gradient-to-br from-amber-500 to-orange-500',
+    numCircle: 'bg-gradient-to-br from-amber-500 to-orange-500',
+    trackText: 'text-amber-700 dark:text-amber-300',
+    trackLine: 'bg-gradient-to-r from-amber-400/75 to-emerald-500/60',
+    arrow: 'text-emerald-600 dark:text-emerald-400',
+    connector: 'bg-gradient-to-br from-amber-100 to-emerald-100 dark:from-amber-900/70 dark:to-emerald-900/70 border-emerald-200/80 dark:border-emerald-700/60',
+    connectorIcon: 'text-emerald-600 dark:text-emerald-300',
+    card: 'border-amber-200/90 dark:border-amber-800/65 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/35 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E]',
+    cardActive: 'border-amber-500 bg-gradient-to-b from-amber-100/90 via-amber-50/75 to-white dark:from-amber-900/50 dark:via-amber-950/45 dark:to-[#111C2E] ring-2 ring-amber-500/30 shadow-md',
+    label: 'text-amber-700 dark:text-amber-300',
+    title: 'text-amber-950 dark:text-white',
+  },
+  {
+    icon: Upload,
+    topBar: 'bg-gradient-to-r from-[#00A651] via-emerald-500 to-teal-400',
+    iconTile: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+    numCircle: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+    trackText: 'text-emerald-700 dark:text-emerald-300',
+    trackLine: 'bg-gradient-to-r from-emerald-500/70 to-indigo-500/60',
+    arrow: 'text-indigo-600 dark:text-indigo-400',
+    connector: 'bg-gradient-to-br from-emerald-100 to-indigo-100 dark:from-emerald-900/70 dark:to-indigo-900/70 border-indigo-200/80 dark:border-indigo-700/60',
+    connectorIcon: 'text-indigo-600 dark:text-indigo-300',
+    card: 'border-emerald-200/90 dark:border-emerald-800/70 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]',
+    cardActive: 'border-emerald-500 bg-gradient-to-b from-emerald-100/85 via-teal-50/70 to-white dark:from-emerald-900/50 dark:via-emerald-950/45 dark:to-[#111C2E] ring-2 ring-emerald-500/30 shadow-md',
+    label: 'text-emerald-700 dark:text-emerald-300',
+    title: 'text-emerald-950 dark:text-white',
+  },
+  {
+    icon: ShieldCheck,
+    topBar: 'bg-gradient-to-r from-indigo-600 via-[#0054A6] to-[#00A651]',
+    iconTile: 'bg-gradient-to-br from-indigo-600 to-[#003B73]',
+    numCircle: 'bg-gradient-to-br from-indigo-600 to-[#003B73]',
+    trackText: 'text-indigo-700 dark:text-indigo-300',
+    trackLine: '',
+    arrow: '',
+    connector: '',
+    connectorIcon: '',
+    card: 'border-indigo-200/90 dark:border-indigo-800/70 bg-gradient-to-b from-indigo-50/95 via-white to-blue-50/45 dark:from-indigo-950/50 dark:via-[#161D38] dark:to-[#111C2E]',
+    cardActive: 'border-indigo-500 bg-gradient-to-b from-indigo-100/90 via-indigo-50/75 to-white dark:from-indigo-900/55 dark:via-indigo-950/50 dark:to-[#111C2E] ring-2 ring-indigo-500/30 shadow-md',
+    label: 'text-indigo-700 dark:text-indigo-300',
+    title: 'text-indigo-950 dark:text-white',
+  },
+];
 
 /** Penanggung jawab tahap alur Komite K3 (status lama dipetakan ke tahap). */
 function komiteK3Responsible(record: HseRecord): string {
@@ -408,41 +493,102 @@ export function ModuleWorkspace({
         </div>
       </div>
 
-      {/* Alur Laporan Komite K3 — gaya kartu tahap bernomor seperti alur pelaporan insiden */}
+      {/* Alur Laporan Komite K3 — desain berwarna seperti alur pelaporan insiden */}
       {isKomiteK3 && (
-        <div className="p-4 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/20 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold flex items-center gap-2 text-sky-800 dark:text-sky-200">
-                <span className="w-3 h-3 rounded-full shrink-0 bg-[#0054A6]" aria-hidden="true" />
-                <span>Alur Laporan Komite K3</span>
-              </p>
-              <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
-                Status pada tabel menunjukkan tahap laporan dan penanggung jawabnya.
-              </p>
+        <section
+          aria-label="Alur Laporan Komite K3"
+          className="bg-white dark:bg-[#111C2E] border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_12px_32px_-16px_rgba(0,84,166,0.22)]"
+        >
+          <div className="px-5 py-4 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] text-white flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <K3Emblem white className="w-8 h-8 shrink-0" />
+              <div className="min-w-0">
+                <h3 className="font-display font-bold text-sm sm:text-base text-white leading-snug">
+                  Alur Laporan Komite K3
+                </h3>
+                <p className="text-xs text-sky-100/90 mt-0.5">
+                  4 tahapan laporan Komite K3 MHKN · Status pada tabel menunjukkan tahap laporan dan penanggung jawabnya
+                </p>
+              </div>
             </div>
-            <span className="font-mono text-[11px] font-bold shrink-0 text-sky-800 dark:text-sky-200">
+            <span className="h-9 px-3.5 rounded-xl border border-white/25 bg-white/15 text-xs font-semibold text-white inline-flex items-center backdrop-blur-xs whitespace-nowrap shrink-0">
               4 Tahap
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-            {KOMITE_K3_FLOW_STEPS.map((step, idx) => (
-              <div
-                key={step.title}
-                className="relative p-2 rounded-lg border bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-              >
-                <p className="font-bold leading-tight">
-                  {idx + 1}. {step.title}
-                </p>
-                <p className="text-[10px] mt-0.5 opacity-85">{step.sub}</p>
-                <p className="text-[10px] mt-1 leading-relaxed text-slate-500 dark:text-slate-400">{step.detail}</p>
-                {idx < KOMITE_K3_FLOW_STEPS.length - 1 && (
-                  <ChevronRight className="hidden sm:block w-4 h-4 text-slate-300 dark:text-slate-600 absolute top-1/2 -right-2.5 -translate-y-1/2" />
-                )}
-              </div>
-            ))}
+
+          <div className="p-5 space-y-5">
+            {/* Jalur indikator tahap berwarna (desktop) */}
+            <div className="hidden lg:grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-2 px-1">
+              {KOMITE_K3_FLOW_STEPS.map((step, idx) => {
+                const theme = KOMITE_K3_STAGE_THEMES[idx];
+                return (
+                  <div key={step.title} className="contents">
+                    <div className={`flex items-center gap-2 text-xs font-bold ${theme.trackText}`}>
+                      <span
+                        className={`w-6 h-6 rounded-full ${theme.numCircle} text-white font-mono text-[11px] font-bold flex items-center justify-center shadow-sm shrink-0`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span>{step.title}</span>
+                      {idx < KOMITE_K3_FLOW_STEPS.length - 1 && (
+                        <span className={`flex-1 h-0.5 rounded-full ${theme.trackLine}`} />
+                      )}
+                    </div>
+                    {idx < KOMITE_K3_FLOW_STEPS.length - 1 && (
+                      <ArrowRight className={`w-4 h-4 shrink-0 ${theme.arrow}`} />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Kartu tahap berwarna */}
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-stretch gap-3">
+              {KOMITE_K3_FLOW_STEPS.map((step, idx) => {
+                const theme = KOMITE_K3_STAGE_THEMES[idx];
+                const StageIcon = theme.icon;
+                return (
+                  <div key={step.title} className="contents">
+                    <div
+                      className={`min-w-0 rounded-2xl border overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${theme.card}`}
+                    >
+                      <div className={`h-1.5 w-full ${theme.topBar}`} />
+                      <div className="p-4 flex-1 flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`text-[11px] font-bold uppercase tracking-wider ${theme.label}`}>
+                            Tahap 0{idx + 1}
+                          </span>
+                          <span
+                            className={`w-9 h-9 rounded-xl ${theme.iconTile} text-white shadow-sm flex items-center justify-center shrink-0`}
+                          >
+                            <StageIcon className="w-4.5 h-4.5" />
+                          </span>
+                        </div>
+                        <div>
+                          <h4 className={`font-display font-bold text-sm ${theme.title}`}>{step.title}</h4>
+                          <p className={`text-[11px] font-semibold mt-0.5 ${theme.label}`}>{step.sub}</p>
+                          <p className="text-xs text-slate-700 dark:text-slate-300 mt-1.5 leading-relaxed">
+                            {step.detail}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    {idx < KOMITE_K3_FLOW_STEPS.length - 1 && (
+                      <div className="flex items-center justify-center">
+                        <span
+                          className={`w-7 h-7 rounded-full border flex items-center justify-center shadow-xs ${theme.connector}`}
+                        >
+                          <ArrowRight className={`w-3.5 h-3.5 hidden lg:block ${theme.connectorIcon}`} />
+                          <ArrowDown className={`w-3.5 h-3.5 lg:hidden ${theme.connectorIcon}`} />
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Specialized Module Analytics Widgets (Matching Flowchart Special Nodes) */}
@@ -870,71 +1016,64 @@ export function ModuleWorkspace({
                       ? 'Perlu Perbaikan'
                       : KOMITE_K3_FLOW_STEPS[currentStep]?.title ?? '';
                   return (
-                    <div
-                      className={`p-4 rounded-xl border space-y-3 ${
-                        verified
-                          ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900'
-                          : needsRepair
-                            ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900'
-                            : 'bg-sky-50/60 dark:bg-sky-950/20 border-sky-200 dark:border-sky-900/60'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p
-                            className={`text-xs font-bold flex items-center gap-2 ${
-                              verified
-                                ? 'text-emerald-800 dark:text-emerald-200'
-                                : needsRepair
-                                  ? 'text-amber-800 dark:text-amber-200'
-                                  : 'text-sky-800 dark:text-sky-200'
-                            }`}
-                          >
-                            <span
-                              className={`w-3 h-3 rounded-full shrink-0 ${
-                                verified ? 'bg-[#00A651]' : needsRepair ? 'bg-amber-500' : 'bg-[#0054A6]'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <span>{stageLabel}</span>
-                          </p>
-                          <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
-                            Penanggung jawab tahap ini: {komiteK3Responsible(inspectedRecord)}
-                          </p>
+                    <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-[0_12px_32px_-16px_rgba(0,84,166,0.22)]">
+                      <div className="px-4 py-3 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] text-white flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <K3Emblem white className="w-6 h-6 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white flex items-center gap-2">
+                              <span
+                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                  verified ? 'bg-emerald-300' : needsRepair ? 'bg-amber-300' : 'bg-sky-300'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span>{stageLabel}</span>
+                            </p>
+                            <p className="text-[11px] text-sky-100/90 mt-0.5">
+                              Penanggung jawab tahap ini: {komiteK3Responsible(inspectedRecord)}
+                            </p>
+                          </div>
                         </div>
-                        <span
-                          className={`font-mono text-[11px] font-bold shrink-0 ${
-                            verified
-                              ? 'text-emerald-800 dark:text-emerald-200'
-                              : needsRepair
-                                ? 'text-amber-800 dark:text-amber-200'
-                                : 'text-sky-800 dark:text-sky-200'
-                          }`}
-                        >
+                        <span className="h-7 px-2.5 rounded-lg border border-white/25 bg-white/15 font-mono text-[11px] font-bold text-white inline-flex items-center backdrop-blur-xs shrink-0">
                           Tahap {Math.min(currentStep + 1, 4)}/4
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                      <div className="p-3 bg-white dark:bg-[#111C2E] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                         {KOMITE_K3_FLOW_STEPS.map((step, idx) => {
+                          const theme = KOMITE_K3_STAGE_THEMES[idx];
+                          const StageIcon = theme.icon;
                           const done = idx < currentStep || verified;
                           const active = idx === currentStep && !verified;
                           return (
                             <div
                               key={step.title}
-                              className={`p-2 rounded-lg border ${
-                                done
-                                  ? 'bg-emerald-100/80 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
-                                  : active
-                                    ? needsRepair
-                                      ? 'bg-amber-100/80 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200'
-                                      : 'bg-sky-100/80 dark:bg-sky-950/60 border-sky-400 dark:border-sky-700 text-sky-900 dark:text-sky-200'
-                                    : 'bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                              }`}
+                              className={`rounded-xl border overflow-hidden ${
+                                done || active ? theme.cardActive : `${theme.card} opacity-60 saturate-50`
+                              } ${active && needsRepair ? 'ring-amber-500/50 border-amber-500' : ''}`}
                             >
-                              <p className="font-bold leading-tight">
-                                {idx + 1}. {step.title}
-                              </p>
-                              <p className="text-[10px] mt-0.5 opacity-85">{step.sub}</p>
+                              <div className={`h-1 w-full ${theme.topBar}`} />
+                              <div className="p-2.5">
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span
+                                    className={`w-5 h-5 rounded-full ${theme.numCircle} text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0`}
+                                  >
+                                    {idx + 1}
+                                  </span>
+                                  {done ? (
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                  ) : (
+                                    <StageIcon className={`w-4 h-4 shrink-0 ${theme.label}`} />
+                                  )}
+                                </div>
+                                <p className={`font-bold leading-tight mt-1.5 ${theme.title}`}>{step.title}</p>
+                                <p className={`text-[10px] font-semibold mt-0.5 ${theme.label}`}>{step.sub}</p>
+                                {active && needsRepair && (
+                                  <p className="text-[10px] font-bold mt-1 text-amber-700 dark:text-amber-300">
+                                    Perlu Perbaikan
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           );
                         })}
