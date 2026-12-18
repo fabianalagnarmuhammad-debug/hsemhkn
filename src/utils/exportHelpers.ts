@@ -631,11 +631,13 @@ export async function downloadExcelReport(
   rowIdx += 2;
   const headingRowIdx = rowIdx;
   const spaceRowIdx = rowIdx + 1;
-  const nameRowIdx = rowIdx + 2;
-  const roleRowIdx = rowIdx + 3;
+  const lineRowIdx = rowIdx + 2;
+  const nameRowIdx = rowIdx + 3;
+  const roleRowIdx = rowIdx + 4;
 
   sheet.getRow(headingRowIdx).height = 18;
   sheet.getRow(spaceRowIdx).height = 46;
+  sheet.getRow(lineRowIdx).height = 10;
   sheet.getRow(nameRowIdx).height = 19;
   sheet.getRow(roleRowIdx).height = 17;
 
@@ -645,29 +647,36 @@ export async function downloadExcelReport(
     if (!span) return;
     sheet.mergeCells(headingRowIdx, span.start, headingRowIdx, span.end);
     sheet.mergeCells(spaceRowIdx, span.start, spaceRowIdx, span.end);
+    sheet.mergeCells(lineRowIdx, span.start, lineRowIdx, span.end);
     sheet.mergeCells(nameRowIdx, span.start, nameRowIdx, span.end);
     sheet.mergeCells(roleRowIdx, span.start, roleRowIdx, span.end);
 
     const hCell = sheet.getCell(headingRowIdx, span.start);
     hCell.value = sanitizeExcelCell(sig.heading);
     hCell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
-    hCell.alignment = { vertical: 'middle', horizontal: 'center' };
+    hCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+
+    // Garis tanda tangan tiap orang terpisah jelas: garis digambar sebagai
+    // deretan garis bawah terpusat selebar ±70% rentang kolomnya, sehingga
+    // ada jarak kosong di kiri-kanan garis dan garis antarpenandatangan
+    // tidak menyatu (border sel selebar rentang membuat garis menempel).
+    const spanChars = colWidths
+      .slice(span.start - 1, span.end)
+      .reduce((sum, w) => sum + w, 0);
+    const lineCell = sheet.getCell(lineRowIdx, span.start);
+    lineCell.value = '_'.repeat(Math.max(10, Math.min(40, Math.round(spanChars * 0.7))));
+    lineCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF94A3B8' } };
+    lineCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
     const nCell = sheet.getCell(nameRowIdx, span.start);
     nCell.value = sanitizeExcelCell(sig.name);
     nCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
-    nCell.alignment = { vertical: 'middle', horizontal: 'center' };
-
-    for (let c = span.start; c <= span.end; c++) {
-      sheet.getCell(nameRowIdx, c).border = {
-        top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-      };
-    }
+    nCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
 
     const rCell = sheet.getCell(roleRowIdx, span.start);
     rCell.value = sanitizeExcelCell(sig.role);
     rCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF64748B' } };
-    rCell.alignment = { vertical: 'top', horizontal: 'center' };
+    rCell.alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
   });
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -1138,11 +1147,11 @@ export function buildOfficialDocumentMarkup(
   .verify-title { font-size: 9pt; font-weight: bold; color: #0054A6; margin: 0 0 3px 0; }
   .verify-body { font-size: 8.5pt; color: #334155; margin: 0; line-height: 1.4; }
   .sigs-table { width: ${sigs.length === 2 ? '72%' : '100%'}; margin: 24px auto 0 auto; text-align: center; font-size: 8.8pt; }
-  .sigs-table td { width: ${sigColWidth}; padding: 0 16px; vertical-align: top; }
-  .sig-heading { color: #475569; margin: 0; }
+  .sigs-table td { width: ${sigColWidth}; padding: 0 30px; vertical-align: top; }
+  .sig-heading { color: #475569; margin: 0 10px; }
   .sig-space { height: 42px; }
-  .sig-name { border-top: 1px solid #CBD5E1; padding-top: 5px; font-weight: bold; color: #0F172A; margin: 0; }
-  .sig-role { color: #64748B; font-size: 8pt; margin: 2px 0 0 0; }
+  .sig-name { border-top: 1px solid #94A3B8; padding-top: 5px; font-weight: bold; color: #0F172A; margin: 0 10px; }
+  .sig-role { color: #64748B; font-size: 8pt; margin: 2px 10px 0 10px; }
 </style>
 </head>
 <body>

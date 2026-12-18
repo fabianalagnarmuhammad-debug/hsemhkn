@@ -739,7 +739,9 @@ export async function buildGeneralReportDocxDocument(
             return new TableCell({
               width: { size: sigColWidth, type: WidthType.PERCENTAGE },
               borders: ALL_NO_BORDERS,
-              margins: { top: 40, bottom: 40, left: 160, right: 160 },
+              // Margin kiri-kanan diperlebar agar garis tanda tangan tiap
+              // orang terpisah jelas dan tidak menyatu dengan sebelahnya.
+              margins: { top: 40, bottom: 40, left: 340, right: 340 },
               children: [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
@@ -2398,7 +2400,9 @@ export async function downloadB3SpillWordDocx(
                       return new TableCell({
                         width: { size: 33, type: WidthType.PERCENTAGE },
                         borders: ALL_NO_BORDERS,
-                        margins: { top: 20, bottom: 20, left: 90, right: 90 },
+                        // Margin kiri-kanan diperlebar agar garis tanda tangan tiap
+                        // orang terpisah jelas dan tidak menyatu dengan sebelahnya.
+                        margins: { top: 20, bottom: 20, left: 300, right: 300 },
                         children: [
                           new Paragraph({
                             spacing: { before: 0, after: 40 },
@@ -3172,7 +3176,9 @@ export async function downloadInvestigationWordDocx(
             new TableCell({
               width: { size: 50, type: WidthType.PERCENTAGE },
               borders: ALL_NO_BORDERS,
-              margins: { top: 80, bottom: 40, left: 160, right: 160 },
+              // Margin kiri-kanan diperlebar agar garis tanda tangan tiap
+              // orang terpisah jelas dan tidak menyatu dengan sebelahnya.
+              margins: { top: 80, bottom: 40, left: 340, right: 340 },
               children: [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
@@ -3246,7 +3252,9 @@ export async function downloadInvestigationWordDocx(
             new TableCell({
               width: { size: 50, type: WidthType.PERCENTAGE },
               borders: ALL_NO_BORDERS,
-              margins: { top: 80, bottom: 40, left: 160, right: 160 },
+              // Margin kiri-kanan diperlebar agar garis tanda tangan tiap
+              // orang terpisah jelas dan tidak menyatu dengan sebelahnya.
+              margins: { top: 80, bottom: 40, left: 340, right: 340 },
               children: [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,

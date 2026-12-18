@@ -29,17 +29,26 @@ export interface ChartSeries {
 
 export interface ChartSpec {
   title: string;
-  kind: 'bar' | 'hbar' | 'donut';
+  kind: 'bar' | 'hbar' | 'donut' | 'line';
   labels: string[];
   series: ChartSeries[];
   /** Catatan di bawah judul grafik (opsional). */
   note?: string;
   /**
-   * Label nilai eksplisit per batang (opsional), mis. "9 (1,79%)" pada
+   * Label nilai eksplisit per batang/titik (opsional), mis. "9 (1,79%)" pada
    * statistik kecelakaan kerja agar nilai persen tetap tampil di diagram.
    * Bila kosong, renderer memakai total nilai batang.
    */
   valueLabels?: string[];
+  /** Satuan sumbu nilai, mis. "%" pada grafik persentase. */
+  yUnit?: string;
+  /** Teks penutup di bawah area grafik pada gambar, mis. total persentase. */
+  footer?: string;
+  /**
+   * Keterangan tertulis di bawah gambar pada dokumen ekspor (Excel/PDF/Word),
+   * mis. total persentase beserta basis perhitungannya.
+   */
+  caption?: string;
 }
 
 export interface ExportImage {
@@ -48,6 +57,8 @@ export interface ExportImage {
   pngBase64: string;
   width: number;
   height: number;
+  /** Keterangan di bawah gambar pada dokumen (opsional). */
+  caption?: string;
 }
 
 export interface PreparedExportImages {
@@ -152,42 +163,66 @@ function chartFromGroup(group: RecapGroupData): ChartSpec | null {
   };
 }
 
-function chartFromMonthlyStats(sheet: ExportSheetData): ChartSpec | null {
-  if (!/statistik.*bulanan/i.test(sheet.name)) return null;
+/** Format persen Indonesia 2 desimal, mis. 1,79%. */
+function formatPctId(v: number): string {
+  return `${v.toLocaleString('id-ID', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}%`;
+}
+
+function chartsFromMonthlyStats(sheet: ExportSheetData): ChartSpec[] {
+  if (!/statistik.*bulanan/i.test(sheet.name)) return [];
   const headers = sheet.headers;
   const lrIdx = headers.findIndex((h) => /luka ringan/i.test(h));
   const lbIdx = headers.findIndex((h) => /luka berat/i.test(h));
   const mIdx = headers.findIndex((h) => /^meninggal/i.test(h));
-  if (lrIdx < 0 || sheet.rows.length === 0) return null;
-  const labels = sheet.rows.map((r) => cellToText(r[0]));
+  if (lrIdx < 0 || sheet.rows.length === 0) return [];
+  // Baris TOTAL (bila ada) bukan bulan; jangan ikutkan ke deret bulanan agar
+  // korban tidak terhitung ganda pada total persentase.
+  const monthRows = sheet.rows.filter((r) => !/^\s*total\b/i.test(cellToText(r[0])));
+  if (monthRows.length === 0) return [];
+  const labels = monthRows.map((r) => cellToText(r[0]));
   const series: ChartSeries[] = [
-    { label: 'Luka Ringan (LR)', values: sheet.rows.map((r) => numericValue(r[lrIdx]) ?? 0), color: '#F59E0B' },
+    { label: 'Luka Ringan (LR)', values: monthRows.map((r) => numericValue(r[lrIdx]) ?? 0), color: '#F59E0B' },
   ];
   if (lbIdx >= 0) {
-    series.push({ label: 'Luka Berat (LB)', values: sheet.rows.map((r) => numericValue(r[lbIdx]) ?? 0), color: '#EF4444' });
+    series.push({ label: 'Luka Berat (LB)', values: monthRows.map((r) => numericValue(r[lbIdx]) ?? 0), color: '#EF4444' });
   }
   if (mIdx >= 0) {
-    series.push({ label: 'Meninggal (M)', values: sheet.rows.map((r) => numericValue(r[mIdx]) ?? 0), color: '#7F1D1D' });
+    series.push({ label: 'Meninggal (M)', values: monthRows.map((r) => numericValue(r[mIdx]) ?? 0), color: '#7F1D1D' });
   }
-  if (series.every((s) => s.values.every((v) => v === 0))) return null;
+  if (series.every((s) => s.values.every((v) => v === 0))) return [];
+  const totalKorbanIdx = headers.findIndex((h) => /total korban/i.test(h));
+  const workersIdx = headers.findIndex((h) => /jumlah pekerja/i.test(h));
+  const monthlyTotals = labels.map((_, i) => {
+    const fromColumn = totalKorbanIdx >= 0 ? numericValue(monthRows[i]?.[totalKorbanIdx]) : null;
+    return fromColumn ?? series.reduce((sum, s) => sum + (s.values[i] ?? 0), 0);
+  });
   // Nilai persen bulanan (mis. 1,79%) adalah angka terpenting pada statistik
   // ini, jadi label batang menampilkan total korban beserta persennya.
   const totalPctIdx = headers.findIndex((h) => /total/i.test(h) && /%|persen/i.test(h));
   const pctIdx = totalPctIdx >= 0 ? totalPctIdx : headers.findIndex((h) => /persen|%/i.test(h));
-  const valueLabels = labels.map((_, i) => {
-    const total = series.reduce((sum, s) => sum + (s.values[i] ?? 0), 0);
-    if (total <= 0) return '';
-    const pct = pctIdx >= 0 ? numericValue(sheet.rows[i]?.[pctIdx]) : null;
-    if (pct === null || pct === undefined || Number.isNaN(pct)) {
-      return formatNum(total);
+  const monthlyWorkers = labels.map((_, i) =>
+    workersIdx >= 0 ? numericValue(monthRows[i]?.[workersIdx]) : null
+  );
+  // Persentase per bulan memakai nilai yang sama dengan label batang:
+  // kolom Total (%) pada sheet; bila kolom itu tidak ada, dihitung dari
+  // total korban bulan tersebut dibagi jumlah pekerja bulan tersebut.
+  const monthlyPct = labels.map((_, i) => {
+    const fromColumn = pctIdx >= 0 ? numericValue(monthRows[i]?.[pctIdx]) : null;
+    if (fromColumn !== null && fromColumn !== undefined && !Number.isNaN(fromColumn)) {
+      return fromColumn;
     }
-    const pctText = pct.toLocaleString('id-ID', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return `${formatNum(total)} (${pctText}%)`;
+    const workers = monthlyWorkers[i];
+    return workers && workers > 0 ? (monthlyTotals[i] / workers) * 100 : 0;
   });
-  return {
+  const valueLabels = labels.map((_, i) => {
+    const total = monthlyTotals[i];
+    if (total <= 0) return '';
+    return `${formatNum(total)} (${formatPctId(monthlyPct[i])})`;
+  });
+  const casesChart: ChartSpec = {
     title: 'Korban Kecelakaan Kerja per Bulan (LR/LB/M)',
     kind: 'bar',
     labels,
@@ -195,6 +230,56 @@ function chartFromMonthlyStats(sheet: ExportSheetData): ChartSpec | null {
     valueLabels,
     note: 'Batang bertumpuk: Luka Ringan, Luka Berat, dan Meninggal per bulan. Angka di atas batang: total korban beserta persentase korban bulanan.',
   };
+  // Grafik persentase kasus per bulan (mode "Persentase (%)" pada halaman
+  // Pelaporan Insiden) sebagai grafik tersendiri. Total persentase di bawah
+  // grafik dihitung dari data yang sama: total korban seluruh bulan dibagi
+  // basis pekerja tahunan (rata-rata jumlah pekerja per bulan, dibulatkan,
+  // sama seperti perhitungan statistik P2K3 pada aplikasi).
+  const workerValues = monthlyWorkers.filter(
+    (v): v is number => v !== null && v !== undefined && Number.isFinite(v) && v > 0
+  );
+  let annualWorkerBasis =
+    workerValues.length > 0
+      ? Math.max(1, Math.round(workerValues.reduce((s, v) => s + v, 0) / workerValues.length))
+      : 0;
+  if (annualWorkerBasis <= 0) {
+    const derived = labels
+      .map((_, i) =>
+        monthlyPct[i] > 0 && monthlyTotals[i] > 0
+          ? (monthlyTotals[i] / monthlyPct[i]) * 100
+          : null
+      )
+      .filter((v): v is number => v !== null && Number.isFinite(v) && v > 0);
+    if (derived.length > 0) {
+      annualWorkerBasis = Math.max(
+        1,
+        Math.round(derived.reduce((s, v) => s + v, 0) / derived.length)
+      );
+    }
+  }
+  const totalVictims = monthlyTotals.reduce((s, v) => s + v, 0);
+  const totalPct =
+    annualWorkerBasis > 0
+      ? (totalVictims / annualWorkerBasis) * 100
+      : monthlyPct.reduce((s, v) => s + v, 0);
+  const totalPctText = `Total persentase kasus: ${formatPctId(totalPct)}`;
+  const pctChart: ChartSpec = {
+    title: 'Persentase Kasus Kecelakaan Kerja per Bulan',
+    kind: 'line',
+    labels,
+    series: [
+      { label: 'Persentase korban bulanan', values: monthlyPct, color: '#0054A6' },
+    ],
+    valueLabels: monthlyPct.map((p) => formatPctId(p)),
+    yUnit: '%',
+    note: 'Persentase korban terhadap jumlah pekerja pada bulan tersebut (kolom Total (%) pada Statistik Bulanan).',
+    footer: totalPctText,
+    caption:
+      annualWorkerBasis > 0
+        ? `${totalPctText} (total ${formatNum(totalVictims)} korban dibagi basis pekerja tahunan rata-rata ${formatNum(annualWorkerBasis)} pekerja).`
+        : `${totalPctText}.`,
+  };
+  return [casesChart, pctChart];
 }
 
 /**
@@ -207,10 +292,11 @@ export function buildChartSpecs(sheets: ExportSheetData[]): ChartSpec[] {
   const seenTitles = new Set<string>();
 
   for (const sheet of sheets) {
-    const monthly = chartFromMonthlyStats(sheet);
-    if (monthly && !seenTitles.has(monthly.title)) {
-      specs.push(monthly);
-      seenTitles.add(monthly.title);
+    for (const monthly of chartsFromMonthlyStats(sheet)) {
+      if (!seenTitles.has(monthly.title)) {
+        specs.push(monthly);
+        seenTitles.add(monthly.title);
+      }
     }
   }
 
@@ -352,12 +438,28 @@ function drawChartTitle(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: n
   return y + 10;
 }
 
+/** Teks penutup grafik (mis. total persentase) di bawah area plot. */
+function drawChartFooter(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: number, height: number): void {
+  if (!spec.footer) return;
+  ctx.strokeStyle = GRID;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(40, height - 58);
+  ctx.lineTo(width - 40, height - 58);
+  ctx.stroke();
+  ctx.fillStyle = BLUE_DARK;
+  ctx.font = `bold 23px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(truncate(ctx, spec.footer, width - 100), width / 2, height - 30);
+}
+
 function renderBarChart(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: number, height: number): void {
   const top = drawChartTitle(ctx, spec, width);
   const plotLeft = 90;
   const plotRight = width - 40;
   const plotTop = top + 30;
-  const plotBottom = height - 110;
+  const plotBottom = height - 110 - (spec.footer ? 52 : 0);
   const plotW = plotRight - plotLeft;
   const plotH = plotBottom - plotTop;
 
@@ -464,6 +566,147 @@ function renderBarChart(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: n
       lx += 26 + ctx.measureText(sr.label).width + 34;
     }
   }
+  drawChartFooter(ctx, spec, width, height);
+}
+
+/**
+ * Grafik garis-area persentase per bulan, mengikuti mode "Persentase (%)"
+ * pada halaman Pelaporan Insiden: area biru di bawah garis, titik per bulan,
+ * label persen di atas tiap titik, dan total persentase di bawah grafik.
+ */
+function renderLineChart(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: number, height: number): void {
+  const top = drawChartTitle(ctx, spec, width);
+  const values = spec.series[0]?.values ?? [];
+  const color = spec.series[0]?.color ?? '#0054A6';
+  const plotLeft = 104;
+  const plotRight = width - 40;
+  const plotTop = top + 34;
+  const plotBottom = height - 110 - (spec.footer ? 52 : 0);
+  const plotW = plotRight - plotLeft;
+  const plotH = plotBottom - plotTop;
+
+  const maxVal = Math.max(...values, 0.5);
+  const rawStep = (maxVal * 1.25) / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= rawStep) ?? 10 * mag;
+  const yMax = step * Math.ceil((maxVal * 1.25) / step);
+
+  ctx.font = `17px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let v = 0; v <= yMax + step / 1000; v += step) {
+    const y = plotBottom - (v / yMax) * plotH;
+    ctx.strokeStyle = GRID;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(plotLeft, y);
+    ctx.lineTo(plotRight, y);
+    ctx.stroke();
+    ctx.fillStyle = MUTED;
+    ctx.fillText(spec.yUnit === '%' ? formatPctId(v) : formatNum(v), plotLeft - 10, y);
+  }
+  ctx.strokeStyle = '#94A3B8';
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, plotTop);
+  ctx.lineTo(plotLeft, plotBottom);
+  ctx.lineTo(plotRight, plotBottom);
+  ctx.stroke();
+
+  const slot = plotW / Math.max(spec.labels.length, 1);
+  const points = spec.labels.map((_, i) => ({
+    x: plotLeft + slot * i + slot / 2,
+    y: plotBottom - ((values[i] ?? 0) / yMax) * plotH,
+  }));
+
+  if (points.length > 0) {
+    // Area di bawah garis
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, plotBottom);
+    points.forEach((p) => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(points[points.length - 1].x, plotBottom);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0, 84, 166, 0.16)';
+    ctx.fill();
+    // Garis
+    ctx.beginPath();
+    points.forEach((p, i) => {
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    // Titik + label persen
+    points.forEach((p, i) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const v = values[i] ?? 0;
+      const labelText =
+        spec.valueLabels?.[i]?.trim() ||
+        (spec.yUnit === '%' ? formatPctId(v) : formatNum(v));
+      ctx.font = v > 0 ? `bold 17px ${FONT}` : `15px ${FONT}`;
+      ctx.fillStyle = v > 0 ? INK : MUTED;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      const shown = ctx.measureText(labelText).width > slot - 2
+        ? truncate(ctx, labelText, slot - 2)
+        : labelText;
+      const labelY = Math.max(p.y - 10, plotTop + 18);
+      // Halo putih agar label tetap terbaca saat garis melintas di dekatnya.
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 4;
+      ctx.strokeText(shown, p.x, labelY);
+      ctx.fillText(shown, p.x, labelY);
+    });
+  }
+
+  // Label kategori (bulan)
+  spec.labels.forEach((label, i) => {
+    const x = plotLeft + slot * i + slot / 2;
+    ctx.fillStyle = INK;
+    ctx.font = `17px ${FONT}`;
+    const monthIdx = MONTH_NAMES_ID.findIndex(
+      (m) => label.toLowerCase() === m.toLowerCase()
+    );
+    const display =
+      monthIdx >= 0 && spec.labels.length > 6
+        ? MONTH_NAMES_ID[monthIdx].slice(0, 3)
+        : label;
+    if (ctx.measureText(display).width > slot - 6 && spec.labels.length > 4) {
+      ctx.save();
+      ctx.translate(x, plotBottom + 8);
+      ctx.rotate(-Math.PI / 6);
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(truncate(ctx, display, 150), 0, 0);
+      ctx.restore();
+    } else {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const lines = wrapText(ctx, display, slot - 6, 2);
+      lines.forEach((line, li) => ctx.fillText(line, x, plotBottom + 8 + li * 20));
+    }
+  });
+
+  // Legenda deret tunggal
+  ctx.font = `18px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, top + 4);
+  ctx.lineTo(plotLeft + 26, top + 4);
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.fillText(spec.series[0]?.label ?? 'Persentase', plotLeft + 36, top + 5);
+
+  drawChartFooter(ctx, spec, width, height);
 }
 
 function renderHBarChart(ctx: CanvasRenderingContext2D, spec: ChartSpec, width: number, height: number): void {
@@ -544,7 +787,7 @@ function renderDonutChart(ctx: CanvasRenderingContext2D, spec: ChartSpec, width:
 
 function chartHeight(spec: ChartSpec): number {
   if (spec.kind === 'hbar') return 190 + spec.labels.length * 64;
-  return 675;
+  return spec.footer ? 730 : 675;
 }
 
 async function renderChartImage(
@@ -555,10 +798,18 @@ async function renderChartImage(
   const handle = factory(IMG_W, height);
   const { ctx } = handle;
   if (spec.kind === 'bar') renderBarChart(ctx, spec, IMG_W, height);
+  else if (spec.kind === 'line') renderLineChart(ctx, spec, IMG_W, height);
   else if (spec.kind === 'hbar') renderHBarChart(ctx, spec, IMG_W, height);
   else renderDonutChart(ctx, spec, IMG_W, height);
   const { bytes, base64 } = await handle.toPng();
-  return { title: spec.title, pngBytes: bytes, pngBase64: base64, width: IMG_W, height };
+  return {
+    title: spec.title,
+    pngBytes: bytes,
+    pngBase64: base64,
+    width: IMG_W,
+    height,
+    caption: spec.caption ?? spec.footer,
+  };
 }
 
 /* ------------------------------------------------------------------ */

@@ -460,33 +460,76 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
     // Blok tanda tangan di akhir sheet Rekapitulasi (format Pratinjau & Export)
     if (/^rekapitulasi/i.test(sheetData.name.trim())) {
       const sigStart = 9 + Math.max(sheetData.rows.length, 1) + 2;
-      const sigCols = Math.max(colCount, 6);
+      const sigCols = Math.max(colCount, 8);
+      // Lebar kolom di luar tabel data agar rentang tanda tangan cukup lebar.
+      for (let c = colCount + 1; c <= sigCols; c += 1) {
+        sheet.getColumn(c).width = 14;
+      }
+      const spanChars = (colStart: number, colEnd: number) => {
+        let sum = 0;
+        for (let c = colStart; c <= colEnd; c += 1) sum += widths[c - 1] ?? 14;
+        return sum;
+      };
       const writeSignatory = (sig: ExportSignatory, row: number, colStart: number, colEnd: number) => {
         sheet.mergeCells(row, colStart, row, colEnd);
         const roleCell = sheet.getCell(row, colStart);
         roleCell.value = `${sig.role}:`;
         roleCell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
-        roleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-        // Ruang tanda tangan (3 baris kosong) lalu garis + nama + jabatan
+        roleCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        // Garis tanda tangan tiap orang terpisah jelas: garis digambar sebagai
+        // deretan garis bawah terpusat selebar ±72% rentang kolomnya, sehingga
+        // ada jarak kosong di kiri-kanan garis dan garis antarpenandatangan
+        // tidak menyatu (border sel selebar rentang membuat garis menempel).
         const lineRow = row + 4;
         sheet.mergeCells(lineRow, colStart, lineRow, colEnd);
-        const nameCell = sheet.getCell(lineRow, colStart);
+        const lineCell = sheet.getCell(lineRow, colStart);
+        const lineChars = Math.max(10, Math.min(42, Math.round(spanChars(colStart, colEnd) * 0.72)));
+        lineCell.value = '_'.repeat(lineChars);
+        lineCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF94A3B8' } };
+        lineCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        sheet.getRow(lineRow).height = 10;
+        // Nama dan jabatan di bawah garis masing-masing, terpusat dan sejajar.
+        sheet.mergeCells(lineRow + 1, colStart, lineRow + 1, colEnd);
+        const nameCell = sheet.getCell(lineRow + 1, colStart);
         nameCell.value = sig.name;
         nameCell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
-        nameCell.alignment = { horizontal: 'center', vertical: 'middle' };
-        nameCell.border = { top: { style: 'thin', color: { argb: 'FF94A3B8' } } };
-        sheet.mergeCells(lineRow + 1, colStart, lineRow + 1, colEnd);
-        const titleSigCell = sheet.getCell(lineRow + 1, colStart);
+        nameCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        sheet.getRow(lineRow + 1).height = 28;
+        sheet.mergeCells(lineRow + 2, colStart, lineRow + 2, colEnd);
+        const titleSigCell = sheet.getCell(lineRow + 2, colStart);
         titleSigCell.value = sig.title;
         titleSigCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF64748B' } };
-        titleSigCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        titleSigCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        sheet.getRow(lineRow + 2).height = 24;
       };
       // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
-      const quarter = Math.max(1, Math.floor(sigCols / 4));
-      writeSignatory(meta.signatories[0], sigStart, 1, quarter);
-      writeSignatory(meta.signatories[1], sigStart, quarter + 1, quarter * 2);
-      writeSignatory(meta.signatories[2], sigStart, quarter * 2 + 1, quarter * 3);
-      writeSignatory(meta.signatories[3], sigStart, quarter * 3 + 1, sigCols);
+      // Rentang kolom dipilih berdasarkan lebar kumulatif kolom (bukan jumlah
+      // kolom) agar keempat blok tanda tangan selebar mungkin seimbang,
+      // meskipun lebar kolom tabel data di atasnya tidak seragam.
+      const sigColWidths = Array.from({ length: sigCols }, (_, i) => widths[i] ?? 14);
+      const totalSigChars = sigColWidths.reduce((s, w) => s + w, 0);
+      const cumChars = (endCol: number) =>
+        sigColWidths.slice(0, endCol).reduce((s, w) => s + w, 0);
+      const spans: [number, number][] = [];
+      let nextCol = 1;
+      for (let i = 0; i < 3; i += 1) {
+        const target = (totalSigChars * (i + 1)) / 4;
+        let bestEnd = nextCol;
+        let bestDiff = Number.POSITIVE_INFINITY;
+        for (let end = nextCol; end <= sigCols - (3 - i); end += 1) {
+          const diff = Math.abs(cumChars(end) - target);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestEnd = end;
+          }
+        }
+        spans.push([nextCol, bestEnd]);
+        nextCol = bestEnd + 1;
+      }
+      spans.push([nextCol, sigCols]);
+      meta.signatories.forEach((sig, i) => {
+        writeSignatory(sig, sigStart, spans[i][0], spans[i][1]);
+      });
     }
   }
 
@@ -501,7 +544,7 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
     name: string,
     heading: string,
     note: string,
-    imgs: { title: string; pngBase64: string; height: number }[],
+    imgs: { title: string; pngBase64: string; height: number; caption?: string }[],
     emptyText: string
   ) => {
     const sheet = workbook.addWorksheet(sanitizeSheetName(name, usedNames), {
@@ -555,7 +598,31 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
         tl: { col: 0, row: row - 1 },
         ext: { width: IMG_DISPLAY_W, height: displayH },
       });
-      row += rowsForImage(img.height) + 1;
+      row += rowsForImage(img.height);
+      // Keterangan di bawah grafik (mis. total persentase kasus). Teks
+      // dipenggal manual per ±62 karakter agar tampil utuh terpusat pada
+      // lebar kolom sheet Grafik di Excel maupun LibreOffice.
+      if (img.caption) {
+        const words = img.caption.split(/\s+/);
+        const captionLines: string[] = [];
+        let current = '';
+        for (const word of words) {
+          const candidate = current ? `${current} ${word}` : word;
+          if (candidate.length <= 62 || current === '') current = candidate;
+          else {
+            captionLines.push(current);
+            current = word;
+          }
+        }
+        if (current) captionLines.push(current);
+        const captionCell = sheet.getCell(row, 1);
+        captionCell.value = sanitizeCell(captionLines.join('\n'));
+        captionCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF003B73' } };
+        captionCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        sheet.getRow(row).height = captionLines.length * 16 + 10;
+        row += 1;
+      }
+      row += 1;
     }
     return sheet;
   };
@@ -887,16 +954,55 @@ export interface RecordSheetsOptions {
  * subbagian, dan Rekapitulasi (total, per status, per subbagian, per bulan,
  * per tahun, % kepatuhan).
  */
+/** Penanggung jawab tahap alur Laporan Komite K3 berdasarkan status. */
+function komiteK3ResponsibleLabel(status: string): string {
+  switch (status) {
+    case 'Menunggu Verifikasi':
+      return 'HC — menunggu verifikasi';
+    case 'Sesuai':
+    case 'Selesai':
+      return 'HC — terverifikasi';
+    case 'Perlu Tindak Lanjut':
+      return 'HSE — tindak lanjut';
+    default:
+      return 'HSE — penyusunan & input Disnaker';
+  }
+}
+
 export function buildRecordSheets(
   records: HseRecord[],
   options: RecordSheetsOptions = {}
 ): ExportSheetData[] {
   const labelOf = (sub: string) => options.subflowLabels?.[sub] ?? sub;
+  // Laporan Komite K3: tanpa Tingkat Risiko, Pengukuran/Nilai, Unit
+  // Verifikator, dan Checklist; kolom Status mencantumkan penanggung jawab.
+  const isKomiteK3 =
+    records.length > 0 && records.every((r) => r.moduleId === 'k3_laporan_p2k3');
+  const komiteDropHeaders = new Set([
+    'Tingkat Risiko',
+    'Nilai / Pengukuran',
+    'Target',
+    'Nilai Kedua',
+    'Unit Verifikator',
+    'Checklist',
+  ]);
+  const headers = isKomiteK3
+    ? RECORD_HEADERS.filter((h) => !komiteDropHeaders.has(h))
+    : RECORD_HEADERS;
+  const rows = records.map((rec) => {
+    const row = recordRow(rec);
+    if (!isKomiteK3) return row;
+    const statusIdx = RECORD_HEADERS.indexOf('Status');
+    row[statusIdx] = `${rec.status} — PJ: ${komiteK3ResponsibleLabel(rec.status)}`;
+    return RECORD_HEADERS.map((h, i) => ({ h, v: row[i] }))
+      .filter(({ h }) => !komiteDropHeaders.has(h))
+      .map(({ v }) => v);
+  });
   const sheets: ExportSheetData[] = [
     {
       name: options.dataSheetName ?? 'Data',
-      headers: RECORD_HEADERS,
-      rows: records.map(recordRow),
+      headers,
+      rows,
     },
   ];
 
@@ -908,8 +1014,8 @@ export function buildRecordSheets(
       const subRecords = records.filter((r) => r.subCategory === sub);
       sheets.push({
         name: labelOf(sub),
-        headers: RECORD_HEADERS,
-        rows: subRecords.map(recordRow),
+        headers,
+        rows: subRecords.map((rec) => rows[records.indexOf(rec)]),
         note: `Subbagian: ${labelOf(sub)} (${subRecords.length} data).`,
       });
     }
