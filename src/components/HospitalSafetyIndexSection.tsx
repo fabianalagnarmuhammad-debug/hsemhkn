@@ -237,7 +237,7 @@ export const HospitalSafetyIndexSection = forwardRef<
 
   const buildHsiExportSheets = (): ExportSheetData[] => {
     const headers = [
-      'No', 'Modul', 'Subbagian', 'Item Penilaian', 'Hazard', 'Bobot',
+      'No', 'Modul', 'Subbagian', 'Item Penilaian', 'Bahaya', 'Bobot',
       'Penilaian', 'Kriteria Rendah', 'Kriteria Sedang', 'Kriteria Tinggi', 'Catatan Kosong',
     ];
     const rowOf = (it: HsiChecklistItem) => [
@@ -249,7 +249,7 @@ export const HospitalSafetyIndexSection = forwardRef<
     ];
     if (!hasWorkbook) {
       return [
-        { name: 'Data HSI', headers, rows: [], note: `Belum ada data instrumen HSI untuk Tahun ${activeYear}. Buat workbook tahun ini melalui tombol Tahun Baru untuk mulai mengisi.` },
+        { name: 'Data HSI', headers, rows: [], note: `Belum ada data instrumen HSI untuk Tahun ${activeYear}. Buat buku kerja tahun ini melalui tombol Tahun Baru untuk mulai mengisi.` },
         buildRecapSheet('Rekapitulasi HSI', [['Total item', 0]], []),
       ];
     }
@@ -295,7 +295,7 @@ export const HospitalSafetyIndexSection = forwardRef<
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       flows: subflowFlow('k3_kedaruratan_bencana', 'emg_hsi'),
-      title: `Export Semua Data - Hospital Safety Index (HSI) ${activeYear}`,
+      title: `Ekspor Semua Data - Hospital Safety Index (HSI) ${activeYear}`,
       slug: 'hsi',
       yearLabel: String(activeYear),
       preparedBy: user.name,
@@ -356,7 +356,7 @@ export const HospitalSafetyIndexSection = forwardRef<
       }),
       {
         moduleId: 'overall' as HsiModuleId | 'overall',
-        name: 'Overall HSI',
+        name: 'HSI Keseluruhan',
         fullName: 'Indeks Keselamatan Keseluruhan Rumah Sakit (MHKN)',
         safetyIndex: Number(summary.overallSafetyIndex.toFixed(3)),
         vulnerabilityIndex: Number(summary.overallVulnerabilityIndex.toFixed(3)),
@@ -576,7 +576,7 @@ export const HospitalSafetyIndexSection = forwardRef<
     setWorkbooks((prev) => ({ ...prev, [yr]: created }));
     setActiveYear(yr);
     setAddYearModalOpen(false);
-    setToastMessage(`Workbook HSI Tahun ${yr} berhasil dibuat.`);
+    setToastMessage(`Buku kerja HSI Tahun ${yr} berhasil dibuat.`);
   };
 
   const handleResetOfficial2026 = () => {
@@ -705,8 +705,8 @@ export const HospitalSafetyIndexSection = forwardRef<
                 isDark ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              Dashboard, diagram batang terintegrasi, checklist 151 item penilaian
-              keamanan rumah sakit, kalkulator bobot WHO/PAHO Step 3–12, dan lembar
+              Dasbor, diagram batang terintegrasi, daftar periksa 151 item penilaian
+              keamanan rumah sakit, kalkulator bobot WHO/PAHO Langkah 3–12, dan lembar
               pengesahan Mayapada Hospital Kuningan.
             </p>
           </div>
@@ -768,12 +768,12 @@ export const HospitalSafetyIndexSection = forwardRef<
                   }`}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset 2026
+                  Atur Ulang 2026
                 </button>
               ) : (
                 <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-2.5 text-xs dark:border-amber-700 dark:bg-amber-950/50">
                   <span className="font-medium text-amber-900 dark:text-amber-200">
-                    Reset ke resmi?
+                    Atur ulang ke resmi?
                   </span>
                   <button
                     type="button"
@@ -801,7 +801,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               Tambah Item
             </button>
 
-            <ExportAllButton onExport={handleExportAllData} />
+            <ExportAllButton onExport={handleExportAllData} label="Ekspor Semua Data" />
             <button
               type="button"
               onClick={() => handleExportReport()}
@@ -812,7 +812,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               }`}
             >
               <FileDown className="h-3.5 w-3.5" />
-              Export Laporan
+              Ekspor Laporan
             </button>
           </div>
         </div>
@@ -839,7 +839,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               <span className="font-mono font-bold tabular-nums">
                 {summary.totalInvalidBlanks}
               </span>{' '}
-              item wajib yang belum diisi (Control: ERROR). Lengkapi pada tab Checklist
+              item wajib yang belum diisi (Kontrol: GALAT). Lengkapi pada tab Daftar Periksa
               agar perhitungan WHO/PAHO akurat.
             </span>
           </div>
@@ -860,7 +860,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 isDark ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              Overall Safety Index
+              Indeks Keselamatan Keseluruhan
             </p>
             <div className="mt-1.5 flex items-baseline gap-2.5">
               <span
@@ -896,7 +896,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 isDark ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              Overall Vulnerability Index
+              Indeks Kerentanan Keseluruhan
             </p>
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
@@ -915,7 +915,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 isDark ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              Komplemen keamanan (1 − Safety Index)
+              Komplemen keamanan (1 − Indeks Keselamatan)
             </p>
           </div>
 
@@ -949,7 +949,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 isDark ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              Tidak diisi (Blank):{' '}
+              Tidak diisi:{' '}
               <span className="font-mono font-semibold tabular-nums">
                 {summary.totalBlank}
               </span>{' '}
@@ -1015,7 +1015,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               },
               {
                 id: 'calculation',
-                label: 'Kalkulasi Step 4–12 & Bobot',
+                label: 'Kalkulasi Langkah 4–12 & Bobot',
                 icon: Calculator,
               },
               {
@@ -1063,8 +1063,8 @@ export const HospitalSafetyIndexSection = forwardRef<
           </p>
           <p className={`mx-auto mt-1 max-w-xl text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             Penilaian HSI tahun ini belum dibuat. Data tahun lain tidak ditampilkan
-            sebagai data {activeYear}. Buat workbook tahun ini untuk mulai mengisi
-            checklist Modul 2, 3, dan 4.
+            sebagai data {activeYear}. Buat buku kerja tahun ini untuk mulai mengisi
+            daftar periksa Modul 2, 3, dan 4.
           </p>
           <button
             type="button"
@@ -1072,7 +1072,7 @@ export const HospitalSafetyIndexSection = forwardRef<
             className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
           >
             <CopyPlus className="h-3.5 w-3.5" />
-            Buat Workbook Tahun {activeYear}
+            Buat Buku Kerja Tahun {activeYear}
           </button>
         </div>
       )}
@@ -1097,14 +1097,14 @@ export const HospitalSafetyIndexSection = forwardRef<
                     isDark ? 'text-slate-100' : 'text-slate-900'
                   }`}
                 >
-                  Safety Index vs Vulnerability Index per Modul &amp; Overall
+                  Perbandingan Indeks Keselamatan dan Indeks Kerentanan per Modul &amp; Keseluruhan
                 </h3>
                 <p
                   className={`mt-0.5 text-xs ${
                     isDark ? 'text-slate-400' : 'text-slate-500'
                   }`}
                 >
-                  Terintegrasi otomatis dari 151 item checklist. Klik batang modul untuk
+                  Terintegrasi otomatis dari 151 item daftar periksa. Klik batang modul untuk
                   langsung membuka &amp; mengedit penilaiannya.
                 </p>
               </div>
@@ -1160,7 +1160,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                             <div className="mt-1.5 grid grid-cols-2 gap-3 font-mono tabular-nums">
                               <div>
                                 <div className="text-[10px] text-slate-400">
-                                  Safety Index
+                                  Indeks Keselamatan
                                 </div>
                                 <div className="font-bold text-[#0054A6] dark:text-sky-400">
                                   {fmt3(d.safetyIndex)}
@@ -1168,7 +1168,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                               </div>
                               <div>
                                 <div className="text-[10px] text-slate-400">
-                                  Vulnerability
+                                  Indeks Kerentanan
                                 </div>
                                 <div className="font-bold text-red-600 dark:text-red-400">
                                   {fmt3(d.vulnerabilityIndex)}
@@ -1222,7 +1222,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     </Bar>
                     <Bar
                       dataKey="vulnerabilityIndex"
-                      name="Vulnerability Index"
+                      name="Indeks Kerentanan"
                       fill="#DC2626"
                       radius={[5, 5, 0, 0]}
                       maxBarSize={42}
@@ -1388,7 +1388,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 }`}
               >
                 <FileDown className="h-3.5 w-3.5" />
-                Export Ringkasan
+                Ekspor Ringkasan
               </button>
             </div>
 
@@ -1406,9 +1406,9 @@ export const HospitalSafetyIndexSection = forwardRef<
                     <th className="px-3 py-3 text-center font-bold">Rendah</th>
                     <th className="px-3 py-3 text-center font-bold">Sedang</th>
                     <th className="px-3 py-3 text-center font-bold">Tinggi</th>
-                    <th className="px-3 py-3 text-center font-bold">Crude Index</th>
+                    <th className="px-3 py-3 text-center font-bold">Indeks Mentah</th>
                     <th className="px-3 py-3 text-center font-bold">Indeks Keselamatan</th>
-                    <th className="px-3 py-3 text-center font-bold">Vulnerability</th>
+                    <th className="px-3 py-3 text-center font-bold">Indeks Kerentanan</th>
                     <th className="px-3 py-3 text-center font-bold">Kategori</th>
                     <th className="px-3 py-3 text-center font-bold">Bobot</th>
                     <th className="px-3 py-3 text-center font-bold">Aksi</th>
@@ -1435,7 +1435,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                           <div className="mt-0.5 font-mono text-[11px] font-normal text-slate-500 dark:text-slate-400">
                             {st.totalItems} item · {st.countLow} Rendah /{' '}
                             {st.countAverage} Sedang / {st.countHigh} Tinggi
-                            {st.countBlank > 0 ? ` / ${st.countBlank} Blank` : ''}
+                            {st.countBlank > 0 ? ` / ${st.countBlank} Kosong` : ''}
                           </div>
                         </td>
                         <td className="px-3 py-3 text-center font-mono tabular-nums text-red-600 dark:text-red-400">
@@ -1476,7 +1476,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                                 : 'border-slate-200 bg-slate-50 text-[#0054A6] hover:bg-slate-100'
                             }`}
                           >
-                            Edit
+                            Ubah
                             <ChevronRight className="h-3 w-3" />
                           </button>
                         </td>
@@ -1493,7 +1493,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     }
                   >
                     <td colSpan={5} className="px-4 py-3 text-right uppercase">
-                      Overall Hospital Safety Index ({activeYear})
+                      Indeks Keselamatan Rumah Sakit Keseluruhan ({activeYear})
                     </td>
                     <td className="px-3 py-3 text-center font-mono text-sm tabular-nums text-[#0054A6] dark:text-sky-400">
                       {fmt3(summary.overallSafetyIndex)}
@@ -1663,7 +1663,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               }`}
             >
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
-                Step 3: Rincian per Sub-Bagian (Summary of Safety Ratings)
+                Langkah 3: Rincian per Sub-Bagian (Ringkasan Penilaian Keselamatan)
               </h3>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Baris <span className="font-mono font-bold">3.3</span> dan{' '}
@@ -1819,7 +1819,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   </div>
                   <div className="mt-2 flex items-baseline justify-between font-mono text-xs tabular-nums">
                     <span className="font-bold text-[#0054A6] dark:text-sky-400">
-                      Safety: {fmt3(st.safetyIndex)}
+                      Keselamatan: {fmt3(st.safetyIndex)}
                     </span>
                     <span className="text-slate-500 dark:text-slate-400">
                       {st.totalItems} item · Bobot {st.verticalWeight}%
@@ -1856,7 +1856,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
-                    {HSI_MODULES_META[selectedModuleId].englishTitle}
+                    {HSI_MODULES_META[selectedModuleId].indonesianTitle}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Pilih tingkat keamanan (Rendah / Sedang / Tinggi) untuk setiap item.
@@ -1883,7 +1883,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     }`}
                   >
                     <FileDown className="h-3.5 w-3.5" />
-                    Export {HSI_MODULES_META[selectedModuleId].code}
+                    Ekspor {HSI_MODULES_META[selectedModuleId].code}
                   </button>
                 </div>
               </div>
@@ -1931,11 +1931,11 @@ export const HospitalSafetyIndexSection = forwardRef<
                         : 'border-slate-300 bg-white text-slate-800'
                     }`}
                   >
-                    <option value="ALL">Semua Rating</option>
-                    <option value="low">Rendah (Low)</option>
-                    <option value="average">Sedang (Average)</option>
-                    <option value="high">Tinggi (High)</option>
-                    <option value="blank">Tidak diisi (Blank)</option>
+                    <option value="ALL">Semua Penilaian</option>
+                    <option value="low">Rendah</option>
+                    <option value="average">Sedang</option>
+                    <option value="high">Tinggi</option>
+                    <option value="blank">Tidak diisi</option>
                   </select>
                 </div>
 
@@ -1946,7 +1946,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     onChange={(e) => setShowRubricInChecklist(e.target.checked)}
                     className="accent-[#0054A6]"
                   />
-                  <span>Tampilkan panduan kriteria Low / Average / High</span>
+                  <span>Tampilkan panduan kriteria Rendah / Sedang / Tinggi</span>
                 </label>
               </div>
             </div>
@@ -1968,9 +1968,9 @@ export const HospitalSafetyIndexSection = forwardRef<
                       ITEM PENILAIAN &amp; RUBRIK WHO/PAHO
                     </th>
                     <th className="w-20 px-2.5 py-3 text-center font-bold">BOBOT</th>
-                    <th className="w-20 px-2 py-3 text-center font-bold">CONTROL</th>
+                    <th className="w-20 px-2 py-3 text-center font-bold">KONTROL</th>
                     <th className="w-64 px-3 py-3 text-center font-bold">
-                      SAFETY LEVEL (PILIH RATING)
+                      TINGKAT KESELAMATAN (PILIH PENILAIAN)
                     </th>
                     <th className="w-20 px-2 py-3 text-center font-bold">AKSI</th>
                   </tr>
@@ -2074,19 +2074,19 @@ export const HospitalSafetyIndexSection = forwardRef<
                                   <div className="mt-1.5 space-y-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
                                     <div>
                                       <span className="font-semibold text-red-700 dark:text-red-400">
-                                        Low:
+                                        Rendah:
                                       </span>{' '}
                                       {it.criteriaLow}
                                     </div>
                                     <div>
                                       <span className="font-semibold text-amber-700 dark:text-amber-400">
-                                        Average:
+                                        Sedang:
                                       </span>{' '}
                                       {it.criteriaAverage}
                                     </div>
                                     <div>
                                       <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                        High:
+                                        Tinggi:
                                       </span>{' '}
                                       {it.criteriaHigh}
                                     </div>
@@ -2112,11 +2112,11 @@ export const HospitalSafetyIndexSection = forwardRef<
                               </span>
                             ) : controlStatus === 'BLANK' ? (
                               <span className="text-slate-500 dark:text-slate-400">
-                                BLANK
+                                KOSONG
                               </span>
                             ) : (
                               <span className="text-red-600 dark:text-red-400">
-                                ERROR
+                                GALAT
                               </span>
                             )}
                           </td>
@@ -2145,7 +2145,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                                   },
                                   {
                                     val: 'blank',
-                                    label: 'Blank',
+                                    label: 'Kosong',
                                     activeCls:
                                       'bg-slate-600 text-white border-slate-600',
                                   },
@@ -2240,11 +2240,11 @@ export const HospitalSafetyIndexSection = forwardRef<
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Step 5 &amp; 7: Bobot Horizontal (WHO/PAHO — DiMAG)
+                    Langkah 5 &amp; 7: Bobot Horizontal (WHO/PAHO — DiMAG)
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Rasio standar 1 : 2 : 4 (0.25 / 0.50 / 1.00) untuk kalibrasi indeks
-                    bias-free.
+                    bebas bias.
                   </p>
                 </div>
                 <button
@@ -2257,7 +2257,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   }
                   className="shrink-0 rounded border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
-                  Reset 1:2:4
+                  Atur Ulang 1:2:4
                 </button>
               </div>
 
@@ -2271,7 +2271,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     },
                     {
                       key: 'average',
-                      label: 'Likely to function (Average / Sedang)',
+                      label: 'Kemungkinan berfungsi (Sedang)',
                       example: '0.50',
                     },
                     {
@@ -2319,15 +2319,15 @@ export const HospitalSafetyIndexSection = forwardRef<
                   }`}
                 >
                   <div>
-                    Step 7 · Range = Upper ({currentWorkbook.horizontalWeights.high}) −
-                    Lower ({currentWorkbook.horizontalWeights.low}) ={' '}
+                    Langkah 7 · Rentang = Batas Atas ({currentWorkbook.horizontalWeights.high}) −
+                    Batas Bawah ({currentWorkbook.horizontalWeights.low}) ={' '}
                     <span className="font-bold text-[#0054A6] dark:text-sky-400">
                       {fmt2(summary.horizontalRange)}
                     </span>
                   </div>
                   <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Safety Index = (Crude − Lower) / Range · Vulnerability = (Upper −
-                    Crude) / Range
+                    Indeks Keselamatan = (Mentah − Batas Bawah) / Rentang · Indeks Kerentanan = (Batas Atas −
+                    Mentah) / Rentang
                   </div>
                 </div>
               </div>
@@ -2342,7 +2342,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Step 10–12: Bobot Vertikal &amp; Overall Hospital Safety Index
+                    Langkah 10–12: Bobot Vertikal &amp; Indeks Keselamatan Rumah Sakit Keseluruhan
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Model 1 (50:30:20) untuk wilayah berisiko gempa/angin kencang; Model 2
@@ -2384,7 +2384,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                       <th className="py-2 text-left font-bold">Modul</th>
                       <th className="py-2 text-center font-bold">Indeks Keselamatan</th>
                       <th className="py-2 text-center font-bold">Bobot Vertikal (%)</th>
-                      <th className="py-2 text-right font-bold">Kontribusi Overall</th>
+                      <th className="py-2 text-right font-bold">Kontribusi Keseluruhan</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -2428,7 +2428,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   <tfoot>
                     <tr className="border-t-2 border-slate-300 font-bold dark:border-slate-700">
                       <td className="py-3 text-slate-900 dark:text-slate-100">
-                        Step 11–12 · Overall Safety Index &amp; Status
+                        Langkah 11–12 · Indeks Keselamatan Keseluruhan &amp; Status
                       </td>
                       <td className="py-3 text-center">
                         <span
@@ -2464,7 +2464,7 @@ export const HospitalSafetyIndexSection = forwardRef<
             }`}
           >
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
-              Step 9: Tabel Klasifikasi Kategori &amp; Rekomendasi Dasar WHO/PAHO
+              Langkah 9: Tabel Klasifikasi Kategori &amp; Rekomendasi Dasar WHO/PAHO
             </h3>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
               {(['A', 'B', 'C'] as const).map((grade) => {
@@ -2497,9 +2497,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                     <p className="mt-2 text-xs text-slate-700 dark:text-slate-300">
                       {rec.summaryId}
                     </p>
-                    <p className="mt-1.5 text-[11px] italic text-slate-500 dark:text-slate-400">
-                      {rec.officialEn}
-                    </p>
                   </div>
                 );
               })}
@@ -2524,11 +2521,11 @@ export const HospitalSafetyIndexSection = forwardRef<
           >
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
-                Hospital Safety Index: Item Weighting Information (Item 1–
+                Hospital Safety Index (HSI): Informasi Bobot Item (Item 1–
                 {summary.totalItems})
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Referensi lengkap kode Hazard (A, E, B, BC) dan kontribusi bobot resmi
+                Referensi lengkap kode bahaya (A, E, B, BC) dan kontribusi bobot resmi
                 setiap item terhadap modulnya.
               </p>
             </div>
@@ -2575,7 +2572,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 }`}
               >
                 <FileDown className="h-3.5 w-3.5" />
-                Export 151 Item
+                Ekspor 151 Item
               </button>
             </div>
           </div>
@@ -2590,16 +2587,16 @@ export const HospitalSafetyIndexSection = forwardRef<
                       : 'border-b border-slate-200 bg-slate-50 text-slate-700'
                   }
                 >
-                  <th className="w-14 px-3 py-2.5 text-center font-bold">Item No</th>
+                  <th className="w-14 px-3 py-2.5 text-center font-bold">No. Item</th>
                   <th className="w-20 px-3 py-2.5 text-center font-bold">Sub</th>
                   <th className="px-4 py-2.5 text-left font-bold">
-                    Items for Revised HSI Checklist
+                    Item Penilaian Daftar Periksa HSI
                   </th>
-                  <th className="w-24 px-3 py-2.5 text-center font-bold">Hazard(s)</th>
+                  <th className="w-24 px-3 py-2.5 text-center font-bold">Bahaya</th>
                   <th className="w-28 px-3 py-2.5 text-center font-bold">
                     Bobot Modul (%)
                   </th>
-                  <th className="w-24 px-3 py-2.5 text-center font-bold">Rating</th>
+                  <th className="w-24 px-3 py-2.5 text-center font-bold">Penilaian</th>
                 </tr>
               </thead>
               <tbody
@@ -2668,15 +2665,12 @@ export const HospitalSafetyIndexSection = forwardRef<
               <span
                 className={`font-mono text-sm font-bold tabular-nums ${overallGradeStyle.textClass}`}
               >
-                Overall HSI: {fmt2(summary.overallSafetyIndex)} (
+                HSI Keseluruhan: {fmt2(summary.overallSafetyIndex)} (
                 {summary.overallSafetyIndex.toFixed(6)})
               </span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200 sm:text-sm">
               {overallRec.summaryId}
-            </p>
-            <p className="mt-2 text-xs italic text-slate-600 dark:text-slate-400">
-              WHO/PAHO Standard: {overallRec.officialEn}
             </p>
           </div>
 
@@ -2692,7 +2686,7 @@ export const HospitalSafetyIndexSection = forwardRef<
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Item berperingkat <span className="font-semibold text-red-600">Rendah</span>{' '}
               dan item <span className="font-semibold text-amber-700">Sedang</span>{' '}
-              berbobot terbesar yang paling berdampak menaikkan skor Overall HSI jika
+              berbobot terbesar yang paling berdampak menaikkan skor HSI keseluruhan jika
               ditingkatkan.
             </p>
 
@@ -2755,8 +2749,8 @@ export const HospitalSafetyIndexSection = forwardRef<
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-bold text-amber-800 dark:text-amber-300">
-                  <span>2. Top Item SEDANG Berbobot Tertinggi</span>
-                  <span className="font-mono tabular-nums">Top 12 dampak</span>
+                  <span>2. Item SEDANG Berbobot Tertinggi</span>
+                  <span className="font-mono tabular-nums">12 dampak terbesar</span>
                 </div>
                 <ul className="mt-2.5 max-h-72 space-y-1.5 overflow-y-auto pr-1 text-xs">
                   {priorityActionItems.avgItems.map((it) => (
@@ -3034,7 +3028,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   onChange={(e) =>
                     setItemDraft((prev) => ({ ...prev, title: e.target.value }))
                   }
-                  placeholder="Contoh: Kesiapan sistem backup listrik ruang bedah"
+                  placeholder="Contoh: Kesiapan sistem cadangan listrik ruang bedah"
                   className={`h-9 w-full rounded-lg border px-3 text-xs ${
                     isDark
                       ? 'border-slate-700 bg-slate-950 text-slate-100'
@@ -3080,7 +3074,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold">Rating Awal</label>
+                  <label className="mb-1 block text-xs font-semibold">Penilaian Awal</label>
                   <select
                     value={itemDraft.rating}
                     onChange={(e) =>
@@ -3095,10 +3089,10 @@ export const HospitalSafetyIndexSection = forwardRef<
                         : 'border-slate-300 bg-white text-slate-900'
                     }`}
                   >
-                    <option value="low">Rendah (Low)</option>
-                    <option value="average">Sedang (Average)</option>
-                    <option value="high">Tinggi (High)</option>
-                    <option value="blank">Tidak diisi (Blank)</option>
+                    <option value="low">Rendah</option>
+                    <option value="average">Sedang</option>
+                    <option value="high">Tinggi</option>
+                    <option value="blank">Tidak diisi</option>
                   </select>
                 </div>
               </div>
@@ -3106,7 +3100,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               <div className="space-y-2">
                 <div>
                   <label className="mb-0.5 block text-[11px] font-semibold text-red-700 dark:text-red-400">
-                    Kriteria Low (Rendah)
+                    Kriteria Rendah
                   </label>
                   <input
                     type="text"
@@ -3123,7 +3117,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 </div>
                 <div>
                   <label className="mb-0.5 block text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-                    Kriteria Average (Sedang)
+                    Kriteria Sedang
                   </label>
                   <input
                     type="text"
@@ -3143,7 +3137,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 </div>
                 <div>
                   <label className="mb-0.5 block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                    Kriteria High (Tinggi)
+                    Kriteria Tinggi
                   </label>
                   <input
                     type="text"
@@ -3197,7 +3191,7 @@ export const HospitalSafetyIndexSection = forwardRef<
             }`}
           >
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
-              <h3 className="text-base font-bold">Buat Workbook HSI Tahun Baru</h3>
+              <h3 className="text-base font-bold">Buat Buku Kerja HSI Tahun Baru</h3>
               <button
                 type="button"
                 onClick={() => setAddYearModalOpen(false)}
@@ -3255,7 +3249,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     onChange={() => setNewYearMode('official')}
                     className="mt-0.5 accent-[#0054A6]"
                   />
-                  <span>Gunakan template resmi WHO/PAHO MHKN 2026 (151 item)</span>
+                  <span>Gunakan templat resmi WHO/PAHO MHKN 2026 (151 item)</span>
                 </label>
               </div>
 
@@ -3275,7 +3269,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   type="submit"
                   className="h-9 rounded-lg bg-[#0054A6] px-4 text-xs font-semibold text-white hover:bg-[#00448A]"
                 >
-                  Buat Workbook
+                  Buat Buku Kerja
                 </button>
               </div>
             </form>

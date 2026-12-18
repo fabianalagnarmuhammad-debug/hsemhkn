@@ -4736,9 +4736,9 @@ export function buildOfficialHvaWorkbookReport(
 
 function formatHsiRatingLabel(r: HsiRating): string {
   if (r === 'low') return 'Rendah';
-  if (r === 'average') return 'Sedang (Average)';
-  if (r === 'high') return 'Tinggi (High)';
-  return 'Tidak diisi (Blank)';
+  if (r === 'average') return 'Sedang';
+  if (r === 'high') return 'Tinggi';
+  return 'Tidak diisi';
 }
 
 export function buildOfficialHsiWorkbookReport(
@@ -4764,7 +4764,7 @@ export function buildOfficialHsiWorkbookReport(
       return [
         meta.indonesianTitle,
         `${st.countLow} / ${st.countAverage} / ${st.countHigh}${
-          st.countBlank > 0 ? ` (${st.countBlank} Blank)` : ''
+          st.countBlank > 0 ? ` (${st.countBlank} Kosong)` : ''
         }`,
         `${st.weightedLow.toFixed(2)}%`,
         `${st.weightedAverage.toFixed(2)}%`,
@@ -4797,18 +4797,18 @@ export function buildOfficialHsiWorkbookReport(
       metaLines: [
         `Indeks Keselamatan Keseluruhan : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
         `Indeks Kerentanan Keseluruhan : ${summary.overallVulnerabilityIndex.toFixed(3)} · Total Item Dinilai : ${summary.totalItems} item`,
-        `Distribusi Rating : ${summary.totalHigh} Tinggi · ${summary.totalAverage} Sedang · ${summary.totalLow} Rendah · ${summary.totalBlank} Tidak diisi`,
+        `Distribusi Penilaian : ${summary.totalHigh} Tinggi · ${summary.totalAverage} Sedang · ${summary.totalLow} Rendah · ${summary.totalBlank} Tidak diisi`,
       ],
       generatedAt,
       preparedBy,
       filenameBase: `hsi-ringkasan-mhkn-${workbook.year}`,
       summaryMetrics: [
         {
-          label: 'Overall Indeks Keselamatan',
+          label: 'Indeks Keselamatan Keseluruhan',
           value: `${summary.overallSafetyIndex.toFixed(2)} (Kat. ${summary.overallCategory})`,
         },
         {
-          label: 'Vulnerability Index',
+          label: 'Indeks Kerentanan',
           value: summary.overallVulnerabilityIndex.toFixed(3),
         },
         { label: 'Total Item', value: String(summary.totalItems) },
@@ -4823,9 +4823,9 @@ export function buildOfficialHsiWorkbookReport(
         'RENDAH (%)',
         'SEDANG (%)',
         'TINGGI (%)',
-        'CRUDE',
+        'MENTAH',
         'INDEKS KESELAMATAN',
-        'VULNERABILITY',
+        'KERENTANAN',
         'KAT.',
         'BOBOT',
       ],
@@ -4847,7 +4847,7 @@ export function buildOfficialHsiWorkbookReport(
     ]);
 
     return {
-      title: `DAFTAR RATING & BOBOT SELURUH ITEM Indeks Keselamatan Rumah Sakit (${workbook.year})`,
+      title: `DAFTAR PENILAIAN & BOBOT SELURUH ITEM Indeks Keselamatan Rumah Sakit (${workbook.year})`,
       subtitle: `Mayapada Hospital Kuningan · ${sorted.length} Item Penilaian (Modul 2, 3, dan 4)`,
       metaLines: [
         `Indeks Keselamatan Keseluruhan : ${summary.overallSafetyIndex.toFixed(2)} (${summary.overallSafetyIndex.toFixed(6)}) · Kategori : ${summary.overallCategory}`,
@@ -4858,14 +4858,14 @@ export function buildOfficialHsiWorkbookReport(
       filenameBase: `hsi-seluruh-item-mhkn-${workbook.year}`,
       summaryMetrics: [
         {
-          label: 'Overall Indeks Keselamatan',
+          label: 'Indeks Keselamatan Keseluruhan',
           value: `${summary.overallSafetyIndex.toFixed(2)} (${summary.overallCategory})`,
         },
         { label: 'Total Item', value: String(sorted.length) },
         { label: 'Tinggi', value: String(summary.totalHigh) },
         { label: 'Sedang / Rendah', value: `${summary.totalAverage} / ${summary.totalLow}` },
       ],
-      headers: ['NO', 'MODUL', 'SUB', 'ITEM PENILAIAN HSI', 'HAZARD', 'BOBOT', 'RATING'],
+      headers: ['NO', 'MODUL', 'SUB', 'ITEM PENILAIAN HSI', 'BAHAYA', 'BOBOT', 'PENILAIAN'],
       rows,
       signatories,
     };
@@ -4884,13 +4884,13 @@ export function buildOfficialHsiWorkbookReport(
     it.title,
     it.hazard,
     `${it.weight}%`,
-    it.rating !== 'blank' ? 'OK' : it.allowBlank ? 'BLANK' : 'ERROR',
+    it.rating !== 'blank' ? 'OK' : it.allowBlank ? 'KOSONG' : 'GALAT',
     formatHsiRatingLabel(it.rating),
   ]);
 
   return {
     title: `DAFTAR PERIKSA INDEKS KESELAMATAN RUMAH SAKIT (${workbook.year}) — ${meta.indonesianTitle.toUpperCase()}`,
-    subtitle: `${meta.englishTitle} · Mayapada Hospital Kuningan`,
+    subtitle: 'Mayapada Hospital Kuningan · Standar WHO/PAHO Indeks Keselamatan Rumah Sakit (Edisi ke-2)',
     metaLines: [
       `Indeks Keselamatan : ${st.safetyIndex.toFixed(3)} · Indeks Kerentanan : ${st.vulnerabilityIndex.toFixed(3)} · Kategori : ${st.category}`,
       `Kontribusi Berbobot : Rendah ${st.weightedLow.toFixed(2)}% · Sedang ${st.weightedAverage.toFixed(2)}% · Tinggi ${st.weightedHigh.toFixed(2)}%`,
@@ -4901,11 +4901,11 @@ export function buildOfficialHsiWorkbookReport(
     filenameBase: `hsi-${scope}-mhkn-${workbook.year}`,
     summaryMetrics: [
       { label: 'Indeks Keselamatan', value: `${st.safetyIndex.toFixed(3)} (Kat. ${st.category})` },
-      { label: 'Vulnerability Index', value: st.vulnerabilityIndex.toFixed(3) },
-      { label: 'Crude Index', value: st.crudeIndex.toFixed(3) },
+      { label: 'Indeks Kerentanan', value: st.vulnerabilityIndex.toFixed(3) },
+      { label: 'Indeks Mentah', value: st.crudeIndex.toFixed(3) },
       { label: 'Total Item', value: String(st.totalItems) },
     ],
-    headers: ['NO', 'SUB', 'ITEM PENILAIAN', 'HAZARD', 'BOBOT', 'CONTROL', 'RATING'],
+    headers: ['NO', 'SUB', 'ITEM PENILAIAN', 'BAHAYA', 'BOBOT', 'KONTROL', 'PENILAIAN'],
     rows,
     signatories,
   };

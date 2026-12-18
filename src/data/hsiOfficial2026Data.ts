@@ -145,14 +145,14 @@ export const HSI_SUBSECTIONS: HsiSubSectionMeta[] = [
     id: '3.3.2',
     moduleId: 'module3',
     parentId: '3.3',
-    title: 'Telecommunication systems',
+    title: 'Sistem Telekomunikasi',
     targetWeight: 5,
   },
   {
     id: '3.3.3',
     moduleId: 'module3',
     parentId: '3.3',
-    title: 'Water supply system',
+    title: 'Sistem Pasokan Air',
     targetWeight: 10,
   },
   {
@@ -173,14 +173,14 @@ export const HSI_SUBSECTIONS: HsiSubSectionMeta[] = [
     id: '3.3.6',
     moduleId: 'module3',
     parentId: '3.3',
-    title: 'Fuel storage systems',
+    title: 'Sistem Penyimpanan Bahan Bakar',
     targetWeight: 5,
   },
   {
     id: '3.3.7',
     moduleId: 'module3',
     parentId: '3.3',
-    title: 'Medical gases systems',
+    title: 'Sistem Gas Medis',
     targetWeight: 5,
   },
   {
@@ -208,7 +208,7 @@ export const HSI_SUBSECTIONS: HsiSubSectionMeta[] = [
   {
     id: '4.1',
     moduleId: 'module4',
-    title: 'Coordination of emergency and disaster management activities',
+    title: 'Koordinasi Kegiatan Manajemen Darurat dan Bencana',
     targetWeight: 15,
   },
   {
@@ -226,7 +226,7 @@ export const HSI_SUBSECTIONS: HsiSubSectionMeta[] = [
   {
     id: '4.4',
     moduleId: 'module4',
-    title: 'Human resources',
+    title: 'Sumber Daya Manusia',
     targetWeight: 20,
   },
   {
@@ -244,7 +244,7 @@ export const HSI_SUBSECTIONS: HsiSubSectionMeta[] = [
   {
     id: '4.7',
     moduleId: 'module4',
-    title: 'Evacuation, decontamination and security',
+    title: 'Evakuasi, Dekontaminasi, dan Keamanan',
     targetWeight: 7,
   },
 ];
@@ -261,7 +261,6 @@ export const HSI_CATEGORY_RECOMMENDATIONS: Record<
     rangeLabel: string;
     titleId: string;
     summaryId: string;
-    officialEn: string;
   }
 > = {
   A: {
@@ -270,8 +269,6 @@ export const HSI_CATEGORY_RECOMMENDATIONS: Record<
     titleId: 'Kategori A — Berfungsi Baik Saat Darurat & Bencana',
     summaryId:
       'Rumah sakit kemungkinan besar tetap berfungsi saat darurat dan bencana; tetap disarankan melanjutkan peningkatan kapasitas manajemen kedaruratan dan tindakan pencegahan jangka menengah-panjang.',
-    officialEn:
-      'It is likely that the hospital will function in emergencies and disasters. It is recommended, however, to continue with measures to improve emergency and disaster management response capacity and to carry out preventive measures in the medium- and long-term to improve the safety level in case of emergencies and disasters.',
   },
   B: {
     grade: 'B',
@@ -279,17 +276,13 @@ export const HSI_CATEGORY_RECOMMENDATIONS: Record<
     titleId: 'Kategori B — Perlu Intervensi Jangka Pendek',
     summaryId:
       'Langkah intervensi dibutuhkan dalam jangka pendek. Tingkat keamanan dan manajemen darurat rumah sakit saat ini berpotensi menimbulkan risiko terhadap keselamatan pasien, staf, serta keberlanjutan operasional.',
-    officialEn:
-      'Intervention measures are needed in the short term. The hospital’s current levels of safety and emergency and disaster management are such that the safety of patients and hospital staff, and the hospital’s ability to function during and after emergencies and disasters are potentially at risk.',
   },
   C: {
     grade: 'C',
     rangeLabel: '0.00 – 0.35',
-    titleId: 'Kategori C — Perlu Intervensi Mendesak (Urgent)',
+    titleId: 'Kategori C — Perlu Intervensi Mendesak',
     summaryId:
       'Langkah intervensi mendesak sangat diperlukan. Rumah sakit kecil kemungkinannya dapat berfungsi selama dan sesudah bencana serta belum memadai untuk melindungi keselamatan jiwa pasien dan staf.',
-    officialEn:
-      'Urgent intervention measures are needed. The hospital is unlikely to function during and after emergencies and disasters, and the hospital’s current levels of safety and emergency and disaster management are inadequate to protect the lives of patients and hospital staff during and after emergencies or disasters.',
   },
 };
 
@@ -297,7 +290,7 @@ export const OFFICIAL_HSI_2026_SIGNATORIES: HsiSignatory[] = [
   {
     roleLabel: 'Dibuat Oleh:',
     name: 'Dedi Handoko',
-    title: 'Unit Head HSE',
+    title: 'Kepala Unit HSE',
   },
   {
     roleLabel: 'Diketahui Oleh:',
@@ -312,7 +305,7 @@ export const OFFICIAL_HSI_2026_SIGNATORIES: HsiSignatory[] = [
   {
     roleLabel: 'Disetujui Oleh:',
     name: 'dr. Daesy Sugesty Muktiyani, MARS',
-    title: 'Hospital Director',
+    title: 'Direktur Rumah Sakit',
   },
 ];
 
@@ -371,26 +364,26 @@ const EMERG_MAINT_LOW =
 const EMERG_MAINT_AVG =
   'Prosedur terdokumentasi ada, catatan perawatan/inspeksi terkini, personel telah terlatih, tetapi sumber daya tidak tersedia';
 const EMERG_MAINT_HIGH =
-  'Documented procedures exist, maintenance/inspection records are up to date, personnel have been trained, and resources are in place for implementing emergency maintenance and restoration';
+  'Prosedur terdokumentasi ada, catatan perawatan/inspeksi terkini, personel telah terlatih, dan sumber daya tersedia untuk melaksanakan pemeliharaan dan pemulihan darurat';
 
 const EQUIP_SAFETY_LOW =
-  'Equipment is lacking, is in poor condition, or there are no protective measures';
+  'Peralatan tidak tersedia, dalam kondisi buruk, atau tidak ada tindakan perlindungan';
 const EQUIP_SAFETY_AVG =
-  'Equipment is in fair condition and some measures provide partial protection';
+  'Peralatan dalam kondisi sedang dan sebagian tindakan memberikan perlindungan parsial';
 const EQUIP_SAFETY_HIGH =
-  'Equipment is in good condition, is well-secured and measures provide good protection';
+  'Peralatan dalam kondisi baik, teramankan dengan baik, dan tindakan memberikan perlindungan yang baik';
 
-const SUPPLY_72H_LOW = 'Nonexistent';
+const SUPPLY_72H_LOW = 'Tidak tersedia';
 const SUPPLY_72H_AVG = 'Pasokan hanya mencukupi kurang dari 72 jam pada kapasitas maksimum rumah sakit';
 const SUPPLY_72H_HIGH =
   'Pasokan terjamin untuk setidaknya 72 jam pada kapasitas maksimum rumah sakit';
 
 const ARCH_STD_LOW =
-  'In poor condition, subject to damage which would impede the function of this and other elements, systems or operations';
+  'Dalam kondisi buruk, rentan terhadap kerusakan yang akan menghambat fungsi elemen ini serta elemen, sistem, atau operasi lain';
 const ARCH_STD_AVG =
-  'In fair condition, subject to damage but damage would not impede the function of this and other elements, systems or operations';
+  'Dalam kondisi sedang, rentan terhadap kerusakan tetapi kerusakan tidak akan menghambat fungsi elemen ini serta elemen, sistem, atau operasi lain';
 const ARCH_STD_HIGH =
-  'In good condition, no or minor potential for damage that would impede the function of this and other elements, systems or operations';
+  'Dalam kondisi baik, tidak ada atau hanya ada potensi kecil kerusakan yang akan menghambat fungsi elemen ini serta elemen, sistem, atau operasi lain';
 
 export function createOfficialHsi2026Items(): HsiChecklistItem[] {
   return [
@@ -516,7 +509,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       10,
       'module2',
       '2.2',
-      'Structural redundancy',
+      'Redundansi Struktural',
       'A',
       4.5,
       'average',
@@ -528,12 +521,12 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       11,
       'module2',
       '2.2',
-      'Structural detailing, including connections',
+      'Detail Struktural, termasuk Sambungan',
       'A',
       3,
       'high',
       'Tidak ada bukti dokumen rekayasa bangunan, atau dibangun menurut standar desain lama',
-      'Dibangun menurut standar desain sebelumnya dan tidak ada pekerjaan perkuatan (retrofitting) hingga standar terkini',
+      'Dibangun menurut standar desain sebelumnya dan tidak ada pekerjaan perkuatan hingga standar terkini',
       'Dibangun menurut standar terkini'
     ),
     makeItem(
@@ -613,7 +606,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       'module2',
       '2.2',
       'Ketahanan struktur terhadap bahaya selain gempa bumi dan angin kencang',
-      'A (except EW)',
+      'A (kecuali EW)',
       13.5,
       'high',
       'Ketahanan struktural rendah terhadap bahaya alam yang ada di lokasi rumah sakit',
@@ -1291,7 +1284,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       72,
       'module3',
       '3.3.6',
-      'Fuel reserves',
+      'Cadangan Bahan Bakar',
       'A',
       1.5,
       'average',
@@ -1739,7 +1732,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       108,
       'module3',
       '3.4.2',
-      'Mechanical volume ventilators',
+      'Ventilator Volume Mekanis',
       'A',
       0.306,
       'high',
@@ -1779,7 +1772,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       'A',
       0.306,
       'high',
-      'Nonexistent',
+      'Tidak tersedia',
       'Troli resusitasi dalam kondisi baik, tetapi persediaannya mencukupi kurang dari 72 jam pada kapasitas maksimum rumah sakit',
       'Troli resusitasi terjamin dalam kondisi baik dengan perbekalan yang memadai untuk sekurang-kurangnya 72 jam pada kapasitas maksimum rumah sakit'
     ),
@@ -1964,7 +1957,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       126,
       'module4',
       '4.3',
-      'External stakeholder directory',
+      'Direktori Pemangku Kepentingan Eksternal',
       'A',
       1.75,
       'average',
@@ -2198,7 +2191,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       145,
       'module4',
       '4.6',
-      'Psychosocial services',
+      'Layanan Psikososial',
       'A',
       2.5,
       'average',
@@ -2224,7 +2217,7 @@ export function createOfficialHsi2026Items(): HsiChecklistItem[] {
       147,
       'module4',
       '4.7',
-      'Evacuation plan',
+      'Rencana Evakuasi',
       'A',
       3.5,
       'high',
@@ -2569,6 +2562,61 @@ export function computeHsiSummary(workbook: HsiYearWorkbook): HsiOverallSummary 
 
 const HSI_WORKBOOKS_STORAGE_KEY = 'mhkn_hsi_workbooks_v1';
 
+// Teks resmi lama berbahasa Inggris -> Bahasa Indonesia. Hanya teks yang
+// persis sama dengan teks resmi lama yang diganti, sehingga suntingan
+// pengguna pada data tersimpan tidak tertimpa.
+const LEGACY_HSI_TEXT_ID: Record<string, string> = {
+  'Structural redundancy': 'Redundansi Struktural',
+  'Structural detailing, including connections': 'Detail Struktural, termasuk Sambungan',
+  'Fuel reserves': 'Cadangan Bahan Bakar',
+  'Mechanical volume ventilators': 'Ventilator Volume Mekanis',
+  'External stakeholder directory': 'Direktori Pemangku Kepentingan Eksternal',
+  'Psychosocial services': 'Layanan Psikososial',
+  'Evacuation plan': 'Rencana Evakuasi',
+  'A (except EW)': 'A (kecuali EW)',
+  Nonexistent: 'Tidak tersedia',
+  'Documented procedures exist, maintenance/inspection records are up to date, personnel have been trained, and resources are in place for implementing emergency maintenance and restoration':
+    'Prosedur terdokumentasi ada, catatan perawatan/inspeksi terkini, personel telah terlatih, dan sumber daya tersedia untuk melaksanakan pemeliharaan dan pemulihan darurat',
+  'Equipment is lacking, is in poor condition, or there are no protective measures':
+    'Peralatan tidak tersedia, dalam kondisi buruk, atau tidak ada tindakan perlindungan',
+  'Equipment is in fair condition and some measures provide partial protection':
+    'Peralatan dalam kondisi sedang dan sebagian tindakan memberikan perlindungan parsial',
+  'Equipment is in good condition, is well-secured and measures provide good protection':
+    'Peralatan dalam kondisi baik, teramankan dengan baik, dan tindakan memberikan perlindungan yang baik',
+  'In poor condition, subject to damage which would impede the function of this and other elements, systems or operations':
+    'Dalam kondisi buruk, rentan terhadap kerusakan yang akan menghambat fungsi elemen ini serta elemen, sistem, atau operasi lain',
+  'In fair condition, subject to damage but damage would not impede the function of this and other elements, systems or operations':
+    'Dalam kondisi sedang, rentan terhadap kerusakan tetapi kerusakan tidak akan menghambat fungsi elemen ini serta elemen, sistem, atau operasi lain',
+  'In good condition, no or minor potential for damage that would impede the function of this and other elements, systems or operations':
+    'Dalam kondisi baik, tidak ada atau hanya ada potensi kecil kerusakan yang akan menghambat fungsi elemen ini serta elemen, sistem, atau operasi lain',
+  'Dibangun menurut standar desain sebelumnya dan tidak ada pekerjaan perkuatan (retrofitting) hingga standar terkini':
+    'Dibangun menurut standar desain sebelumnya dan tidak ada pekerjaan perkuatan hingga standar terkini',
+  'Unit Head HSE': 'Kepala Unit HSE',
+  'Hospital Director': 'Direktur Rumah Sakit',
+};
+
+function translateLegacyHsiText(value: string): string {
+  return LEGACY_HSI_TEXT_ID[value] ?? value;
+}
+
+function translateLegacyHsiWorkbook(workbook: HsiYearWorkbook): HsiYearWorkbook {
+  return {
+    ...workbook,
+    items: workbook.items.map((it) => ({
+      ...it,
+      title: translateLegacyHsiText(it.title),
+      hazard: translateLegacyHsiText(it.hazard),
+      criteriaLow: translateLegacyHsiText(it.criteriaLow),
+      criteriaAverage: translateLegacyHsiText(it.criteriaAverage),
+      criteriaHigh: translateLegacyHsiText(it.criteriaHigh),
+    })),
+    signatories: (workbook.signatories ?? []).map((s) => ({
+      ...s,
+      title: translateLegacyHsiText(s.title),
+    })),
+  };
+}
+
 export function loadHsiWorkbooks(): Record<number, HsiYearWorkbook> {
   const fallback: Record<number, HsiYearWorkbook> = {
     2026: createOfficialHsi2026Workbook(2026),
@@ -2582,12 +2630,12 @@ export function loadHsiWorkbooks(): Record<number, HsiYearWorkbook> {
     for (const [k, v] of Object.entries(parsed)) {
       const yr = Number(k);
       if (Number.isFinite(yr) && v && Array.isArray(v.items)) {
-        // Workbook lama dapat menyimpan jabatan "Kadept Manajemen Risiko
-        // Mutu"; petakan ke jabatan resmi "Kadept PSQRM" saat dibaca agar
-        // teks lama tidak tampil lagi (data tersimpan tidak dihapus).
+        // Workbook lama diterjemahkan teks resminya dan jabatan
+        // penandatangannya dinormalisasi ("Kadept PSQRM") saat dibaca.
+        const translated = translateLegacyHsiWorkbook(v);
         normalized[yr] = {
-          ...v,
-          signatories: normalizeSignatoryTitles(v.signatories ?? []),
+          ...translated,
+          signatories: normalizeSignatoryTitles(translated.signatories ?? []),
         };
       }
     }
