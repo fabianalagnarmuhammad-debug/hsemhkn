@@ -371,12 +371,12 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'emg_hsi',
-        label: 'Hospitality Indeks Keselamatan',
-        flowPath: 'K3 → Penanganan Kedaruratan Bencana → Hospitality Indeks Keselamatan',
+        label: 'Hospital Safety Index (HSI)',
+        flowPath: 'K3 → Penanganan Kedaruratan Bencana → Hospital Safety Index (HSI)',
         defaultChecklist: [
           'Evaluasi keamanan struktural & non-struktural fasilitas RS dilaksanakan',
           'Kesiapan manajemen darurat & kontinuitas layanan dinilai',
-          'Skor & kategori Hospitality Indeks Keselamatan (/B/C) terdokumentasi',
+          'Skor & kategori Hospital Safety Index (HSI) (/B/C) terdokumentasi',
         ],
         metricLabel: 'Skor HSI',
         metricUnit: '%',

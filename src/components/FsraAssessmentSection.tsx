@@ -620,11 +620,11 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
 
         {/* Header & Multi-Year Control Strip */}
         <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-            <div className="space-y-1">
+          <div className="space-y-4">
+            <div className="min-w-0 space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-                  <Flame className="w-4 h-4 text-orange-500" />
+                  <Flame className="w-4 h-4 text-orange-500 shrink-0" />
                   Tools Penilaian Risiko Keselamatan Kebakaran · FSRA
                 </span>
                 <span className="text-slate-300 dark:text-slate-700">•</span>
@@ -632,23 +632,38 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   {activeWorkbook.metadata.hospitalName}
                 </span>
               </div>
-              <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              <h3 className="font-display text-lg sm:text-xl font-bold leading-tight text-balance text-slate-900 dark:text-white">
                 Fire Safety Risk Assessment (FSRA) MHKN {hasWorkbook ? activeWorkbook.year : activeYear}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Penilai: <strong className="text-slate-700 dark:text-slate-200">{activeWorkbook.metadata.assessorTeam}</strong>
-                {' · '}Tanggal Penilaian:{' '}
-                <strong className="font-mono text-slate-700 dark:text-slate-200">
-                  {formatIsoDateId(activeWorkbook.metadata.assessmentDate)}
-                </strong>
-                {' · '}Reviu Selanjutnya:{' '}
-                <strong className="font-mono text-slate-700 dark:text-slate-200">
-                  {formatIsoDateId(activeWorkbook.metadata.nextReviewDate)}
-                </strong>
-              </p>
+              <dl className="grid grid-cols-1 gap-2 pt-0.5 min-[480px]:grid-cols-3 sm:max-w-2xl">
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-3 py-2">
+                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Penilai
+                  </dt>
+                  <dd className="mt-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {activeWorkbook.metadata.assessorTeam}
+                  </dd>
+                </div>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-3 py-2">
+                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Tanggal Penilaian
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {formatIsoDateId(activeWorkbook.metadata.assessmentDate)}
+                  </dd>
+                </div>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-3 py-2">
+                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Reviu Selanjutnya
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {formatIsoDateId(activeWorkbook.metadata.nextReviewDate)}
+                  </dd>
+                </div>
+              </dl>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
               <label htmlFor="fsra-year-select" className="sr-only">
                 Pilih Tahun FSRA
               </label>

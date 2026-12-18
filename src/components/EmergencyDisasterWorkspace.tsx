@@ -649,7 +649,7 @@ export function EmergencyDisasterWorkspace({
           {
             id: 'hsi' as const,
             num: '4',
-            label: 'Hospitality Indeks Keselamatan',
+            label: 'Hospital Safety Index (HSI)',
             count: pillarCounts.hsi,
             Icon: ShieldCheck,
           },
@@ -715,7 +715,7 @@ export function EmergencyDisasterWorkspace({
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : activePillar === 'hsi' ? (
-        /* PILLAR 4: HOSPITALITY SAFETY INDEX */
+        /* PILLAR 4: HOSPITAL SAFETY INDEX (HSI) */
         <HospitalSafetyIndexSection
           ref={hsiRef}
           user={user}
