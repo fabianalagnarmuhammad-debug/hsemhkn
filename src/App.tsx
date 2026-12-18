@@ -73,6 +73,7 @@ import { resolveSpillKitFromBarcode } from './utils/spillKitBarcode';
 import { hasEquipmentDeepLinkParam } from './utils/equipmentQrUrl';
 import { enterLocalSession } from './utils/localHseApi';
 import type { PrintableReportData } from './utils/exportHelpers';
+import type { HseParafPayload } from './utils/hseLogbookParaf';
 import { computeEnvReportAlertCount } from './data/envReportConfig';
 import { computeExecutiveSummary } from './utils/hseAnalytics';
 import { useTheme } from './utils/theme';
@@ -1934,6 +1935,41 @@ export default function App() {
     }
   };
 
+  const handleParafDomesticWaste = async (
+    id: string,
+    payload: HseParafPayload | null
+  ) => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch(
+      `/api/domestic-waste/${encodeURIComponent(id)}/hse-paraf`,
+      payload
+        ? {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          }
+        : {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(
+        data.error ||
+          (payload
+            ? 'Gagal menyimpan paraf HSE sampah domestik.'
+            : 'Gagal menghapus paraf HSE sampah domestik.')
+      );
+    }
+    if (data.entry) {
+      setDomesticWaste((prev) => prev.map((w) => (w.id === data.entry.id ? data.entry : w)));
+    }
+  };
+
   const handleDeleteDomesticWaste = async (id: string) => {
     if (!token) throw new Error('Sesi berakhir.');
     const res = await apiFetch(`/api/domestic-waste/${encodeURIComponent(id)}`, {
@@ -2007,6 +2043,35 @@ export default function App() {
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || 'Gagal memperbarui catatan limbah B3.');
+    }
+    if (data.entry) {
+      setB3WasteLogbook((prev) => prev.map((w) => (w.id === data.entry.id ? data.entry : w)));
+    }
+  };
+
+  const handleParafB3Waste = async (id: string, payload: HseParafPayload | null) => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch(`/api/b3-waste/${encodeURIComponent(id)}/hse-paraf`, payload
+      ? {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      : {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(
+        data.error ||
+          (payload
+            ? 'Gagal menyimpan paraf HSE limbah B3.'
+            : 'Gagal menghapus paraf HSE limbah B3.')
+      );
     }
     if (data.entry) {
       setB3WasteLogbook((prev) => prev.map((w) => (w.id === data.entry.id ? data.entry : w)));
@@ -2891,6 +2956,7 @@ export default function App() {
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateB3Waste={handleCreateB3Waste}
               onUpdateB3Waste={handleUpdateB3Waste}
+              onParafB3Waste={handleParafB3Waste}
               onDeleteB3Waste={handleDeleteB3Waste}
               onImportB3Waste={handleImportB3Waste}
               onPickupB3Waste={handlePickupB3Waste}
@@ -2919,6 +2985,7 @@ export default function App() {
               entries={domesticWaste}
               onCreateEntry={handleCreateDomesticWaste}
               onUpdateEntry={handleUpdateDomesticWaste}
+              onParafEntry={handleParafDomesticWaste}
               onDeleteEntry={handleDeleteDomesticWaste}
               onImportEntries={handleImportDomesticWaste}
               onOpenPrintReport={setPrintReport}

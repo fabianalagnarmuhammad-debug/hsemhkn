@@ -2,6 +2,7 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BadgeCheck,
   BarChart3,
   Biohazard,
   CheckCircle2,
@@ -59,6 +60,8 @@ import type { ThemeMode } from '../utils/theme';
 import { B3TpsQrPosterModal } from './B3TpsQrPosterModal';
 import { B3WasteExportModal } from './B3WasteExportModal';
 import { TpsInlineParafPad } from './TpsInlineParafPad';
+import { HseParafBadge, HseParafModal } from './HseParafModal';
+import { hasHseParaf, type HseParafPayload } from '../utils/hseLogbookParaf';
 
 export interface B3PickupPayload {
   entryIds: string[];
@@ -76,6 +79,8 @@ interface B3WasteLogbookSectionProps {
   customLogoUrl?: string | null;
   onCreateEntry: (payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
   onUpdateEntry: (id: string, payload: Partial<B3WasteLogbookEntry>) => Promise<void>;
+  /** Paraf HSE pada entri logbook; payload null berarti paraf dihapus. */
+  onParafEntry?: (id: string, payload: HseParafPayload | null) => Promise<void>;
   onDeleteEntry: (id: string) => Promise<void>;
   onImportEntries: (entries: Partial<B3WasteLogbookEntry>[]) => Promise<number>;
   onRecordPickup: (payload: B3PickupPayload) => Promise<void>;
@@ -206,6 +211,7 @@ export function B3WasteLogbookSection({
   customLogoUrl,
   onCreateEntry,
   onUpdateEntry,
+  onParafEntry,
   onDeleteEntry,
   onImportEntries,
   onRecordPickup,
@@ -220,6 +226,7 @@ export function B3WasteLogbookSection({
   const [selectedPeriod, setSelectedPeriod] = useState<string>('ALL');
   const [filterJenis, setFilterJenis] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'pending' | 'hauled'>('ALL');
+  const [filterParaf, setFilterParaf] = useState<'ALL' | 'signed' | 'unsigned'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Modals
@@ -227,6 +234,9 @@ export function B3WasteLogbookSection({
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [pickupModalOpen, setPickupModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<B3WasteLogbookEntry | null>(null);
+  const [parafTarget, setParafTarget] = useState<B3WasteLogbookEntry | null>(null);
+  const [savingParaf, setSavingParaf] = useState(false);
+  const canParafHse = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
 
   // Import state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -301,7 +311,7 @@ export function B3WasteLogbookSection({
     return Array.from(merged);
   }, [customOfficers]);
 
-  const filteredEntries = useMemo(() => {
+  const baseFilteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return entries
       .filter((e) => {
@@ -321,6 +331,8 @@ export function B3WasteLogbookSection({
             e.tujuanPenyerahan ?? '',
             e.petugas,
             e.keterangan ?? '',
+            e.hseParafName ?? '',
+            e.hseParafTitle ?? '',
           ]
             .join(' ')
             .toLowerCase();
@@ -334,6 +346,24 @@ export function B3WasteLogbookSection({
         return (b.no || 0) - (a.no || 0);
       });
   }, [entries, selectedPeriod, filterJenis, filterStatus, searchQuery]);
+
+  const filteredEntries = useMemo(
+    () =>
+      baseFilteredEntries.filter((e) => {
+        if (filterParaf === 'signed' && !hasHseParaf(e)) return false;
+        if (filterParaf === 'unsigned' && hasHseParaf(e)) return false;
+        return true;
+      }),
+    [baseFilteredEntries, filterParaf]
+  );
+
+  const parafCounts = useMemo(
+    () => ({
+      signed: baseFilteredEntries.filter((e) => hasHseParaf(e)).length,
+      total: baseFilteredEntries.length,
+    }),
+    [baseFilteredEntries]
+  );
 
   const summary = useMemo(() => summarizeB3WasteEntries(filteredEntries), [filteredEntries]);
 
@@ -481,7 +511,7 @@ export function B3WasteLogbookSection({
       setDraftRows(createInitialDraftRows());
       setBanner({
         type: 'ok',
-        text: `Berhasil menyimpan ${count} baris limbah B3 (${formatB3KgId(draftTotalKg, true)} Kg = ${formatTonId(kgToTon(draftTotalKg), true)} Ton) oleh ${petugas.trim()}.`,
+        text: `Berhasil menyimpan ${count} baris limbah B3 (${formatB3KgId(draftTotalKg, true)} Kg = ${formatTonId(kgToTon(draftTotalKg), true)} Ton) oleh ${petugas.trim()}. Baris baru siap diparaf HSE pada kolom Paraf HSE di tab Logbook.`,
       });
       setSubTab('logbook');
     } catch (err) {
@@ -552,7 +582,7 @@ export function B3WasteLogbookSection({
       setSingleKeterangan('');
       setBanner({
         type: 'ok',
-        text: `Tersimpan: ${cleanJenis} (${sumber}) sebesar ${formatB3KgId(kg, true)} Kg (${formatTonId(kgToTon(kg), true)} Ton).`,
+        text: `Tersimpan: ${cleanJenis} (${sumber}) sebesar ${formatB3KgId(kg, true)} Kg (${formatTonId(kgToTon(kg), true)} Ton). Entri siap diparaf HSE pada kolom Paraf HSE di tab Logbook.`,
       });
     } catch (err) {
       setBanner({
@@ -721,6 +751,50 @@ export function B3WasteLogbookSection({
       });
     } finally {
       setSavingPickup(false);
+    }
+  };
+
+  // Handler: Paraf HSE pada entri logbook (setelah petugas selesai menginput)
+  const handleSaveParaf = async (payload: HseParafPayload) => {
+    if (!parafTarget) return;
+    setSavingParaf(true);
+    try {
+      if (onParafEntry) {
+        await onParafEntry(parafTarget.id, payload);
+      } else {
+        await onUpdateEntry(parafTarget.id, payload);
+      }
+      setBanner({
+        type: 'ok',
+        text: `Paraf HSE tersimpan untuk ${parafTarget.jenisLimbah} (${parafTarget.sumberLimbah}) oleh ${payload.hseParafName} — ${payload.hseParafTitle}.`,
+      });
+      setParafTarget(null);
+    } finally {
+      setSavingParaf(false);
+    }
+  };
+
+  const handleRemoveParaf = async () => {
+    if (!parafTarget) return;
+    setSavingParaf(true);
+    try {
+      if (onParafEntry) {
+        await onParafEntry(parafTarget.id, null);
+      } else {
+        await onUpdateEntry(parafTarget.id, {
+          hseParaf: '',
+          hseParafName: '',
+          hseParafTitle: '',
+          hseParafAt: '',
+        });
+      }
+      setBanner({
+        type: 'ok',
+        text: `Paraf HSE dihapus dari ${parafTarget.jenisLimbah} (${parafTarget.sumberLimbah}). Entri kembali berstatus Belum diparaf HSE.`,
+      });
+      setParafTarget(null);
+    } finally {
+      setSavingParaf(false);
     }
   };
 
@@ -1033,7 +1107,7 @@ export function B3WasteLogbookSection({
 
           {/* Search & Filter Row */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <div className="sm:col-span-5 relative">
+            <div className="sm:col-span-4 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -1044,7 +1118,7 @@ export function B3WasteLogbookSection({
               />
             </div>
 
-            <div className="sm:col-span-4">
+            <div className="sm:col-span-3">
               <select
                 value={filterJenis}
                 onChange={(e) => setFilterJenis(e.target.value)}
@@ -1072,6 +1146,35 @@ export function B3WasteLogbookSection({
                 <option value="hauled">Sudah Diangkut Transporter</option>
               </select>
             </div>
+
+            <div className="sm:col-span-2">
+              <select
+                aria-label="Filter status paraf HSE"
+                value={filterParaf}
+                onChange={(e) =>
+                  setFilterParaf(e.target.value as 'ALL' | 'signed' | 'unsigned')
+                }
+                className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+              >
+                <option value="ALL">Semua Paraf HSE</option>
+                <option value="signed">Terparaf HSE</option>
+                <option value="unsigned">Belum Diparaf HSE</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Paraf HSE progress strip */}
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+              <BadgeCheck className="w-3.5 h-3.5" />
+              {parafCounts.signed} dari {parafCounts.total} baris terparaf HSE
+            </span>
+            <span>
+              {parafCounts.total - parafCounts.signed} baris menunggu paraf HSE
+              {canParafHse
+                ? ' — klik tombol Paraf HSE pada baris setelah petugas selesai menginput.'
+                : '.'}
+            </span>
           </div>
 
           {/* Contextual Quick Pickup Bar for Pending Waste in TPS */}
@@ -1110,7 +1213,7 @@ export function B3WasteLogbookSection({
 
           {/* Data Table */}
           <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full min-w-[1040px] text-xs">
+            <table className="w-full min-w-[1180px] text-xs">
               <thead>
                 <tr className="bg-slate-800 text-white">
                   <th className="px-2.5 py-2.5 text-center font-bold w-10">
@@ -1148,6 +1251,7 @@ export function B3WasteLogbookSection({
                     Keluar TPS &amp; Manifest
                   </th>
                   <th className="px-3 py-2.5 text-left font-bold">Petugas &amp; Paraf</th>
+                  <th className="px-3 py-2.5 text-left font-bold whitespace-nowrap">Paraf HSE</th>
                   <th className="px-2.5 py-2.5 text-center font-bold w-24">Aksi</th>
                 </tr>
               </thead>
@@ -1155,7 +1259,7 @@ export function B3WasteLogbookSection({
                 {filteredEntries.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={10}
+                      colSpan={11}
                       className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
                     >
                       Tidak ada data logbook limbah B3 yang sesuai filter.
@@ -1261,6 +1365,22 @@ export function B3WasteLogbookSection({
                                 alt={`Paraf ${entry.petugas}`}
                                 className="h-6 w-12 object-contain rounded border border-slate-200 bg-white px-0.5"
                               />
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex flex-col items-start gap-1.5">
+                            <HseParafBadge entry={entry} />
+                            {canParafHse && (
+                              <button
+                                type="button"
+                                onClick={() => setParafTarget(entry)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#00582B] hover:bg-[#00451F] text-white text-[10.5px] font-bold transition-colors cursor-pointer shadow-2xs"
+                                title="Paraf HSE untuk entri ini (setelah petugas selesai menginput)"
+                              >
+                                <BadgeCheck className="w-3 h-3" />
+                                <span>{hasHseParaf(entry) ? 'Ubah Paraf HSE' : 'Paraf HSE'}</span>
+                              </button>
                             )}
                           </div>
                         </td>
@@ -2183,6 +2303,28 @@ export function B3WasteLogbookSection({
         onClose={() => setQrModalOpen(false)}
         customLogoUrl={customLogoUrl}
         onOpenScanPage={onOpenB3TpsScanMode}
+      />
+
+      {/* PARAF HSE MODAL */}
+      <HseParafModal
+        open={Boolean(parafTarget)}
+        entryKey={parafTarget?.id ?? ''}
+        entryTitle={
+          parafTarget
+            ? `${parafTarget.jenisLimbah} · ${parafTarget.sumberLimbah} · ${formatIsoToB3ShortDate(parafTarget.tanggalMasuk)}`
+            : ''
+        }
+        entrySubtitle={
+          parafTarget
+            ? `Petugas TPS: ${parafTarget.petugas} · ${formatB3KgId(parafTarget.jumlahKg, true)} Kg (${formatTonId(parafTarget.jumlahTon, true)} Ton) · Periode ${parafTarget.periodLabel}`
+            : undefined
+        }
+        defaultSignerName={user.name}
+        existing={parafTarget}
+        saving={savingParaf}
+        onClose={() => setParafTarget(null)}
+        onSave={handleSaveParaf}
+        onRemove={handleRemoveParaf}
       />
 
       <ConfirmDeleteModal

@@ -1220,7 +1220,24 @@ export interface HydrantUnit {
   updatedAt?: string;
 }
 
-export interface DomesticWasteEntry {
+/**
+ * Paraf HSE pada entri logbook: setelah petugas selesai menginput entri,
+ * HSE memberi paraf (gambar goresan) beserta nama + jabatan penandatangan
+ * yang dapat diedit dan tanggal paraf. Entri lama tanpa field ini tampil
+ * sebagai "Belum diparaf HSE".
+ */
+export interface LogbookHseParaf {
+  /** Gambar paraf HSE (data URL PNG hasil goresan). */
+  hseParaf?: string;
+  /** Nama penandatangan HSE (dapat diedit saat memaraf). */
+  hseParafName?: string;
+  /** Jabatan penandatangan HSE (dapat diedit; bawaan Unit Head HSE). */
+  hseParafTitle?: string;
+  /** Waktu paraf disimpan, format ISO 8601. */
+  hseParafAt?: string;
+}
+
+export interface DomesticWasteEntry extends LogbookHseParaf {
   id: string;
   no: number;
   periodLabel: string; // e.g. 'NOVEMBER 2026', 'OKTOBER 2026', 'SEPTEMBER 2026'
@@ -1245,7 +1262,7 @@ export interface DomesticWasteEntry {
   updatedAt?: string;
 }
 
-export interface B3WasteLogbookEntry {
+export interface B3WasteLogbookEntry extends LogbookHseParaf {
   id: string;
   no: number;
   periodLabel: string; // e.g. 'AGUSTUS 2026', 'SEPTEMBER 2026', 'OKTOBER 2026', 'DESEMBER 2026'
