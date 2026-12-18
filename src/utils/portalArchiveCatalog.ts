@@ -95,6 +95,7 @@ import {
   type PrintableReportData,
 } from './exportHelpers';
 import { APAR_MONTHS } from '../data/aparSeed';
+import { isRiskAreaRecord } from '../data/workSafetyConfig';
 
 export interface PortalDatasetSnapshot {
   records: HseRecord[];
@@ -213,7 +214,9 @@ export function buildPortalDataDocuments(
   const workPermitRecs = safetyRecs.filter((r) => /izin kerja|work permit/i.test(`${r.subCategory} ${r.title}`));
   const facilityTourRecs = safetyRecs.filter((r) => Boolean(r.facilityTourData) || /facility tour/i.test(`${r.subCategory} ${r.title}`));
   const tenantAuditRecs = safetyRecs.filter((r) => Boolean(r.tenantAuditData) || /tenant/i.test(`${r.subCategory} ${r.title}`));
-  const riskMappingRecs = safetyRecs.filter((r) => /risiko|risk|mapping/i.test(`${r.subCategory} ${r.title}`));
+  // Cocokkan dengan predikat resmi agar record lama bersubkategori
+  // "Daftar Area Berpotensi" tetap terbaca sebagai Daftar Area Berisiko.
+  const riskMappingRecs = safetyRecs.filter(isRiskAreaRecord);
   const p3kSafetyRecs = safetyRecs.filter((r) => /p3k|first aid/i.test(`${r.subCategory} ${r.title}`));
   const mcuRecs = healthRecs.filter((r) => /mcu|medical check/i.test(`${r.subCategory} ${r.title}`));
   const infectionRecs = healthRecs.filter((r) => /infeksi|paparan/i.test(`${r.subCategory} ${r.title}`));
@@ -720,16 +723,16 @@ export function buildPortalDataDocuments(
     }),
     makeDoc({
       id: 'portal-doc-risk-mapping',
-      fileName: 'Pemetaan-Area-Risiko-K3-MHKN.pdf',
+      fileName: 'Daftar-Area-Berisiko-MHKN.pdf',
       uploadedAt: latestIso(riskMappingRecs.map((r) => r.createdAt || r.date)),
       portalGroup: 'K3_INSIDEN',
       branch: 'K3',
       moduleId: 'k3_keselamatan_kerja',
       moduleLabel: 'Keselamatan Kerja',
-      subCategory: 'Pemetaan Area Risiko',
-      dataCountLabel: `${riskMappingRecs.length} peta risiko`,
+      subCategory: 'Daftar Area Berisiko',
+      dataCountLabel: `${riskMappingRecs.length} area berisiko`,
       parentCode: 'MAP-RSK-2026',
-      parentTitle: 'Dokumen Pemetaan Area Berisiko K3 (Risk Area Mapping)',
+      parentTitle: 'Daftar Area Berisiko — Keselamatan, Keamanan & Self-Harm (Risk Area Mapping)',
       location: 'Seluruh Area MHKN',
       pic: 'Unit Head HSE',
       reportBuilder: () => buildRiskAreaMappingReport(riskMappingRecs, preparedBy),

@@ -1,6 +1,8 @@
 // Official Hazard Vulnerability Assessment (HVA) 2026 — Mayapada Hospital Kuningan
 // Adopted from Kaiser Permanente HVA Tool aligned with JCI 7th Edition (FMS 5 – FMS 12)
 
+import { normalizeSignatoryTitles } from '../utils/signerTitles';
+
 export type HvaFmsId =
   | 'fms5'
   | 'fms6'
@@ -445,7 +447,7 @@ export const OFFICIAL_HVA_2026_SIGNATORIES: HvaSignatory[] = [
   {
     roleLabel: 'DiReview Oleh',
     name: 'Dwi Novrita Maulidia',
-    title: 'Kadept Manajemen Risiko Mutu',
+    title: 'Kadept PSQRM',
   },
   {
     roleLabel: 'Disetujui Oleh',
@@ -820,7 +822,13 @@ export function loadHvaWorkbooks(): Record<number, HvaYearWorkbook> {
     for (const [k, v] of Object.entries(parsed)) {
       const yr = Number(k);
       if (Number.isFinite(yr) && v && v.categories) {
-        normalized[yr] = v;
+        // Workbook lama dapat menyimpan jabatan "Kadept Manajemen Risiko
+        // Mutu"; petakan ke jabatan resmi "Kadept PSQRM" saat dibaca agar
+        // teks lama tidak tampil lagi (data tersimpan tidak dihapus).
+        normalized[yr] = {
+          ...v,
+          signatories: normalizeSignatoryTitles(v.signatories ?? []),
+        };
       }
     }
     if (!normalized[2026]) {

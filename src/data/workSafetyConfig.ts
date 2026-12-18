@@ -37,6 +37,13 @@ export interface SafetyChecklistTemplateItem {
 export const WORK_PERMIT_SUBCATEGORY = 'Izin Kerja (Work Permit & JSA)';
 export const RONDE_FASILITAS_SUBCATEGORY = 'Ronde Fasilitas';
 export const INSPEKSI_TENANT_SUBCATEGORY = 'Inspeksi Tenant / Penyewa Lahan';
+/** Subkategori resmi Daftar Area Berisiko (tampil di Perpustakaan Dokumen). */
+export const AREA_BERISIKO_SUBCATEGORY = 'Daftar Area Berisiko';
+/**
+ * Subkategori lama sebelum penggantian nama. Dipertahankan hanya untuk
+ * mencocokkan data tersimpan lama agar tetap terbaca; data baru memakai
+ * AREA_BERISIKO_SUBCATEGORY.
+ */
 export const AREA_BERPOTENSI_SUBCATEGORY = 'Daftar Area Berpotensi';
 export const KOTAK_P3K_SUBCATEGORY = 'Checklist Kotak P3K';
 
@@ -463,9 +470,34 @@ export function isInspeksiTenantRecord(record: HseRecord): boolean {
 export function isRiskAreaRecord(record: HseRecord): boolean {
   if (record.moduleId !== 'k3_keselamatan_kerja') return false;
   return (
+    record.subCategory === AREA_BERISIKO_SUBCATEGORY ||
     record.subCategory === AREA_BERPOTENSI_SUBCATEGORY ||
-    /area berpotensi|self-harm|bunuh diri/i.test(record.subCategory || '')
+    /area berpotensi|area berisiko|self-harm|bunuh diri/i.test(record.subCategory || '')
   );
+}
+
+/**
+ * Label tampil subkategori record Daftar Area Berisiko: record lama yang
+ * tersimpan dengan subkategori "Daftar Area Berpotensi" ditampilkan dengan
+ * nama baru tanpa mengubah data tersimpan.
+ */
+export function displayRiskAreaSubCategory(record: HseRecord): string {
+  return isRiskAreaRecord(record)
+    ? AREA_BERISIKO_SUBCATEGORY
+    : record.subCategory || '';
+}
+
+/**
+ * Judul tampil record: reportTitle lama "Pemetaan Area Berpotensi ..."
+ * pada record Daftar Area Berisiko ditampilkan dengan nama baru di
+ * permukaan generik (pencarian global, verifikator) tanpa mengubah data
+ * tersimpan. Record lain (termasuk Area Berpotensi Kekerasan) tidak diubah.
+ */
+export function displayRecordReportTitle(record: HseRecord): string {
+  const title = record.reportTitle || record.title;
+  return isRiskAreaRecord(record)
+    ? title.replace(/Area Berpotensi/g, 'Area Berisiko')
+    : title;
 }
 
 export function resolveRiskAreaCategory(record: HseRecord): RiskAreaCategory {
@@ -713,16 +745,16 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       createdBy: 'Dedi Handoko',
     },
 
-    // 4. Daftar Area Berpotensi (Keselamatan, Keamanan, Bunuh Diri & Self-Harm)
+    // 4. Daftar Area Berisiko (Keselamatan, Keamanan, Bunuh Diri & Self-Harm) — tampil di Perpustakaan Dokumen
     {
       id: 'rec-ws-area-safety-01',
       code: 'ARB-KSL-01',
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
-      subCategory: AREA_BERPOTENSI_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Daftar Area Berpotensi → Keselamatan',
+      subCategory: AREA_BERISIKO_SUBCATEGORY,
+      flowDetail: 'K3 → Perpustakaan Dokumen → Daftar Area Berisiko → Keselamatan',
       title: 'Ruang Genset, Trafo & Panel Tegangan Menengah Basement B2',
-      reportTitle: 'Pemetaan Area Berpotensi Keselamatan — Ruang Genset & Panel B2',
+      reportTitle: 'Pemetaan Area Berisiko Keselamatan — Ruang Genset & Panel B2',
       location: 'Ruang Utility, Genset & Panel Basement B2',
       date: '2026-11-22',
       status: 'Sesuai',
@@ -744,10 +776,10 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       code: 'ARB-KMN-02',
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
-      subCategory: AREA_BERPOTENSI_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Daftar Area Berpotensi → Keamanan',
+      subCategory: AREA_BERISIKO_SUBCATEGORY,
+      flowDetail: 'K3 → Perpustakaan Dokumen → Daftar Area Berisiko → Keamanan',
       title: 'Ruang Perinatologi / NICU & Penyimpanan Obat Narkotika Farmasi',
-      reportTitle: 'Pemetaan Area Berpotensi Keamanan — NICU & Farmasi Narkotika',
+      reportTitle: 'Pemetaan Area Berisiko Keamanan — NICU & Farmasi Narkotika',
       location: 'ICU / HCU / NICU Lantai 5',
       date: '2026-11-23',
       status: 'Sesuai',
@@ -769,10 +801,10 @@ export function createInitialWorkSafetySubRecords(): HseRecord[] {
       code: 'ARB-SHM-03',
       moduleId: 'k3_keselamatan_kerja',
       branch: 'K3',
-      subCategory: AREA_BERPOTENSI_SUBCATEGORY,
-      flowDetail: 'K3 → Keselamatan Kerja → Daftar Area Berpotensi → Risiko Bunuh Diri & Self-Harm',
+      subCategory: AREA_BERISIKO_SUBCATEGORY,
+      flowDetail: 'K3 → Perpustakaan Dokumen → Daftar Area Berisiko → Risiko Bunuh Diri & Self-Harm',
       title: 'Kamar Rawat Inap Lantai Tinggi (Lt. 6–12), Toilet Pasien & Akses Rooftop',
-      reportTitle: 'Pemetaan Area Berpotensi Bunuh Diri & Self-Harm — Rawat Inap & Rooftop',
+      reportTitle: 'Pemetaan Area Berisiko Bunuh Diri & Self-Harm — Rawat Inap & Rooftop',
       location: 'Rawat Inap Tower A Lantai 6–9',
       date: '2026-12-01',
       status: 'Perlu Tindak Lanjut',

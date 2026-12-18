@@ -587,6 +587,39 @@ export function matchesFireChecklistCategory(
   return false;
 }
 
+/**
+ * Item gabungan "MCFA & Emergency Lift" pada bagian Pemeriksaan Uji Coba &
+ * Pemeliharaan. Kedua kategori lama ('mcfa_check' dan 'emergency_call_lift')
+ * tetap menjadi kunci penyimpanan data: entri tersimpan lama maupun baru
+ * tetap terbaca karena pencocokan dilakukan ke kedua kunci tersebut, dan
+ * formulir baru tetap menyimpan subCategory kategori asalnya.
+ */
+export const MCFA_EMERGENCY_LIFT_CATEGORY_KEYS: FireChecklistCategoryKey[] = [
+  'mcfa_check',
+  'emergency_call_lift',
+];
+
+export const MCFA_EMERGENCY_LIFT_TITLE = 'MCFA & Emergency Lift';
+
+export const MCFA_EMERGENCY_LIFT_SUBTITLE =
+  'Checklist panel MCFA dan uji coba emergency call lift dalam satu item pemeriksaan.';
+
+/** True bila record termasuk salah satu kategori pada daftar kunci. */
+export function matchesAnyFireChecklistCategory(
+  rec: HseRecord,
+  categoryKeys: FireChecklistCategoryKey[]
+): boolean {
+  return categoryKeys.some((key) => matchesFireChecklistCategory(rec, key));
+}
+
+/** Kunci kategori asal record dari daftar kunci, atau null bila tidak cocok. */
+export function resolveFireChecklistCategoryKey(
+  rec: HseRecord,
+  categoryKeys: FireChecklistCategoryKey[]
+): FireChecklistCategoryKey | null {
+  return categoryKeys.find((key) => matchesFireChecklistCategory(rec, key)) ?? null;
+}
+
 export function createInitialFireProtectionSubRecords(): HseRecord[] {
   const mkChecklist = (
     key: FireChecklistCategoryKey,

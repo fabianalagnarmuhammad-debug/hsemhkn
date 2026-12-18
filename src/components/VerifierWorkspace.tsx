@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Clock } from 'lucide-react';
 import { MODULE_MAP } from '../data/flowchartCatalog';
+import { displayRecordReportTitle } from '../data/workSafetyConfig';
 import type {
   HseRecord,
   IncidentRecipientUnit,
@@ -230,7 +231,7 @@ export function VerifierWorkspace({
                       </span>
                     </div>
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                      {rec.reportTitle || rec.title}
+                      {displayRecordReportTitle(rec)}
                     </p>
                     <p className="text-xs text-slate-600 dark:text-slate-300">
                       {rec.location} · PIC: {rec.pic} · Tanggal: {rec.date}

@@ -57,8 +57,15 @@ import type {
   HseRecord,
   IncidentReport,
   ModuleId,
+  RecordStatus,
   SessionUser,
 } from '../types/hse';
+import type { ThemeMode } from '../utils/theme';
+import {
+  displayRiskAreaSubCategory,
+  isRiskAreaRecord,
+} from '../data/workSafetyConfig';
+import { RiskAreaMappingSection } from './RiskAreaMappingSection';
 import {
   downloadCsvReport,
   downloadWordReport,
@@ -153,6 +160,19 @@ interface DocumentsArchiveWorkspaceProps {
   onOpenIncident: (incidentId: string) => void;
   onOpenModule: (moduleId: ModuleId) => void;
   onOpenPrintReport?: (report: PrintableReportData) => void;
+  /** Tema tampilan untuk bagian Daftar Area Berisiko di perpustakaan. */
+  theme?: ThemeMode;
+  /** Buat record Daftar Area Berisiko dari Perpustakaan Dokumen. */
+  onCreateRecord?: (payload: Record<string, unknown>) => Promise<void>;
+  /** Verifikasi record Daftar Area Berisiko dari Perpustakaan Dokumen. */
+  onVerifyRecord?: (
+    recordId: string,
+    status: RecordStatus,
+    verificationNote: string
+  ) => Promise<void>;
+  /** Record Daftar Area Berisiko yang langsung dibuka detailnya. */
+  initialInspectRiskAreaId?: string | null;
+  onClearInitialInspectRiskArea?: () => void;
 }
 
 type BranchFilterTab = 'ALL' | FlowchartBranchId | 'ARSIP';
@@ -273,7 +293,7 @@ export function collectAllStoredDocuments(
         branch,
         moduleId: rec.moduleId,
         moduleLabel,
-        subCategory: rec.subCategory || moduleLabel,
+        subCategory: displayRiskAreaSubCategory(rec) || moduleLabel,
         parentId: rec.id,
         parentCode: rec.code,
         parentTitle: rec.title,
@@ -623,6 +643,11 @@ export function DocumentsArchiveWorkspace({
   onOpenIncident,
   onOpenModule,
   onOpenPrintReport,
+  theme,
+  onCreateRecord,
+  onVerifyRecord,
+  initialInspectRiskAreaId,
+  onClearInitialInspectRiskArea,
 }: DocumentsArchiveWorkspaceProps) {
   const [activeBranch, setActiveBranch] = useState<BranchFilterTab>('ALL');
   const [selectedModuleId, setSelectedModuleId] = useState<ModuleId | 'ALL'>('ALL');
@@ -633,6 +658,19 @@ export function DocumentsArchiveWorkspace({
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({});
   const [individualSubFilter, setIndividualSubFilter] = useState<Record<string, string>>({});
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Tab perpustakaan: dokumen arsip atau Daftar Area Berisiko (bagian ini
+  // hanya tampil di Perpustakaan Dokumen; data record-nya tetap sama).
+  const [libraryTab, setLibraryTab] = useState<'documents' | 'risk_area'>('documents');
+  const riskAreaCount = useMemo(
+    () => records.filter(isRiskAreaRecord).length,
+    [records]
+  );
+  const canManageRiskArea = Boolean(onCreateRecord && onVerifyRecord);
+
+  useEffect(() => {
+    if (initialInspectRiskAreaId) setLibraryTab('risk_area');
+  }, [initialInspectRiskAreaId]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1609,8 +1647,79 @@ export function DocumentsArchiveWorkspace({
         </div>
       </section>
 
+      {/* Library Tabs: Dokumen Perpustakaan & Daftar Area Berisiko */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setLibraryTab('documents')}
+          className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+            libraryTab === 'documents'
+              ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
+              : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60'
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5 shrink-0" />
+          <span>Dokumen Perpustakaan</span>
+          <span
+            className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums ${
+              libraryTab === 'documents'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {branchCounts.ALL}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setLibraryTab('risk_area')}
+          className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+            libraryTab === 'risk_area'
+              ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
+              : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60'
+          }`}
+        >
+          <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+          <span>Daftar Area Berisiko</span>
+          <span
+            className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums ${
+              libraryTab === 'risk_area'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {riskAreaCount}
+          </span>
+        </button>
+      </div>
+
       {/* Main Content Grouped Strictly by Sidebar Branches & Sub-Sections */}
-      {matchingDocuments.length === 0 ? (
+      {libraryTab === 'risk_area' ? (
+        canManageRiskArea && onCreateRecord && onVerifyRecord ? (
+          <RiskAreaMappingSection
+            user={user}
+            theme={theme ?? 'light'}
+            records={records}
+            initialInspectRecordId={initialInspectRiskAreaId}
+            onClearInitialInspect={onClearInitialInspectRiskArea}
+            onCreateRecord={onCreateRecord}
+            onVerifyRecord={onVerifyRecord}
+            onOpenPrintReport={onOpenPrintReport ?? (() => undefined)}
+          />
+        ) : (
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-10 text-center">
+            <ShieldAlert className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+            <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
+              Daftar Area Berisiko
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+              Bagian ini tersedia setelah sesi pengguna termuat. Data area berisiko yang
+              tersimpan tetap dapat dibaca melalui dokumen rekap pada tab Dokumen
+              Perpustakaan.
+            </p>
+          </div>
+        )
+      ) : matchingDocuments.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-10 text-center">
           <BookOpen className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">

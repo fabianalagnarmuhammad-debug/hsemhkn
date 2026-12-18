@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Calendar, FileText, Layers, Search, X } from 'lucide-react';
 import { MODULE_MAP } from '../data/flowchartCatalog';
+import { displayRecordReportTitle } from '../data/workSafetyConfig';
 import type { HseRecord, IncidentReport, ModuleId } from '../types/hse';
 import { runGlobalSearch } from '../utils/globalSearch';
 
@@ -232,7 +233,7 @@ export function GlobalSearchBar({
                         <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">{rec.date}</span>
                       </div>
                       <p className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate mt-0.5">
-                        {rec.reportTitle || rec.title}
+                        {displayRecordReportTitle(rec)}
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         PIC: {rec.pic} · {rec.location} · {rec.status}
