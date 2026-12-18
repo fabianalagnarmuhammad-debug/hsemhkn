@@ -180,6 +180,10 @@ export async function executeGeneratePdca(
   try {
     const ai = new GoogleGenAI({
       apiKey,
+      // v1beta: jalur v1 menolak kunci format baru AI Studio (auth key "AQ.")
+      // dengan 401 ACCESS_TOKEN_TYPE_UNSUPPORTED; v1beta menerima auth key
+      // maupun kunci standar "AIza" lewat header x-goog-api-key.
+      apiVersion: 'v1beta',
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
     const model = process.env.GEMINI_MODEL?.trim() || 'gemini-4-hydrogen';
