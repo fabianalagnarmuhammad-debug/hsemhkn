@@ -103,11 +103,39 @@ export const INVENTORY_FLOW: ExportFlowData = {
   ],
 };
 
+/** Alur Laporan Komite K3: HSE menyusun → Disnaker → unggah → HC verifikasi. */
+export const KOMITE_K3_FLOW: ExportFlowData = {
+  title: 'Alur Laporan Komite K3',
+  steps: [
+    {
+      label: 'HSE Membuat Laporan',
+      owner: 'HSE',
+      description: 'Unit HSE menyusun laporan Komite K3 (P2K3) per semester.',
+    },
+    {
+      label: 'Input ke Disnaker',
+      owner: 'HSE',
+      description: 'Laporan diinput/disampaikan ke Disnaker.',
+    },
+    {
+      label: 'Unggah ke Web App',
+      owner: 'HSE',
+      description: 'Setelah selesai, berkas laporan diunggah pada portal HSE ini.',
+    },
+    {
+      label: 'HC Melihat & Memverifikasi',
+      owner: 'HC',
+      description: 'Human Capital melihat dan memverifikasi laporan yang terunggah.',
+    },
+  ],
+};
+
 /**
  * Alur dari katalog modul: rantai cabang → modul sebagai langkah utama,
  * subFlow sebagai cabang dengan checklist-nya sebagai keterangan.
  */
 export function buildModuleFlow(mod: ModuleDefinition): ExportFlowData {
+  if (mod.id === 'k3_laporan_p2k3') return KOMITE_K3_FLOW;
   return {
     title: `Alur ${mod.title}`,
     steps: mod.flowchartChain.map((node) => ({ label: node })),
