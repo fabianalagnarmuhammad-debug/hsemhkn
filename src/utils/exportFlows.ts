@@ -141,7 +141,7 @@ export function buildModuleFlow(mod: ModuleDefinition): ExportFlowData {
     steps: mod.flowchartChain.map((node) => ({ label: node })),
     branches: mod.subFlows.map((sf) => ({
       label: sf.label,
-      description: `${sf.flowPath}. Checklist: ${sf.defaultChecklist.join('; ')}`,
+      description: `${sf.flowPath}. Daftar periksa: ${sf.defaultChecklist.join('; ')}`,
     })),
   };
 }
@@ -164,7 +164,7 @@ export function subflowFlow(moduleId: string, subflowId: string): ExportFlowData
         ...mod.flowchartChain.map((node) => ({ label: node })),
         {
           label: sf.label,
-          description: `${sf.flowPath}. Checklist: ${sf.defaultChecklist.join('; ')}`,
+          description: `${sf.flowPath}. Daftar periksa: ${sf.defaultChecklist.join('; ')}`,
         },
       ],
     },

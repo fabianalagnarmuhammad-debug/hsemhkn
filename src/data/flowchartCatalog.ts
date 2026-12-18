@@ -366,7 +366,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
         defaultChecklist: [
           'Evaluasi keamanan struktural & non-struktural fasilitas RS dilaksanakan',
           'Kesiapan manajemen darurat & kontinuitas layanan dinilai',
-          'Skor & kategori Hospital Safety Index (HSI) (/B/C) terdokumentasi',
+          'Skor & kategori Hospital Safety Index (HSI) (A/B/C) terdokumentasi',
         ],
         metricLabel: 'Skor HSI',
         metricUnit: '%',
