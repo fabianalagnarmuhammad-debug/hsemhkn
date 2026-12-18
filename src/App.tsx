@@ -980,6 +980,22 @@ export default function App() {
     }
   };
 
+  const handleDeleteIncident = async (incidentId: string) => {
+    if (!token) return;
+    const res = await apiFetch(`/api/incidents/${encodeURIComponent(incidentId)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal menghapus laporan insiden.');
+    }
+    setIncidents((prev) => prev.filter((i) => i.id !== incidentId));
+    if (data.notification) showToast(data.notification);
+  };
+
   const handleDeleteRecord = async (recordId: string) => {
     if (!token) return;
     const res = await apiFetch(`/api/records/${encodeURIComponent(recordId)}`, {
@@ -2624,6 +2640,7 @@ export default function App() {
               initialInspectIncidentId={inspectIncidentId}
               onClearInitialInspect={() => setInspectIncidentId(null)}
               onOpenNewIncident={() => setIncidentModalOpen(true)}
+              onDeleteIncident={handleDeleteIncident}
               onVerifyIncident={handleVerifyIncident}
               onK3StartInvestigation={handleK3StartInvestigation}
               onUpdateInvestigationDeadline={handleUpdateInvestigationDeadline}

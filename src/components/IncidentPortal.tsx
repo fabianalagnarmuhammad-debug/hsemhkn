@@ -43,6 +43,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import { apiFetch } from '../utils/toastBus';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import {
   INCIDENT_TYPES_ORDER,
@@ -104,6 +105,7 @@ interface IncidentPortalProps {
   initialInspectIncidentId?: string | null;
   onClearInitialInspect?: () => void;
   onOpenNewIncident: () => void;
+  onDeleteIncident?: (incidentId: string) => Promise<void>;
   onVerifyIncident: (
     incidentId: string,
     unit: IncidentRecipientUnit,
@@ -173,6 +175,7 @@ export function IncidentPortal({
   initialInspectIncidentId,
   onClearInitialInspect,
   onOpenNewIncident,
+  onDeleteIncident,
   onK3StartInvestigation,
   onUpdateInvestigationDeadline,
   onSaveInvestigationFinding,
@@ -190,6 +193,23 @@ export function IncidentPortal({
   const [selectedType, setSelectedType] = useState<'SEMUA' | IncidentReportType>('SEMUA');
   const [selectedTone, setSelectedTone] = useState<'SEMUA' | TrafficLightTone>('SEMUA');
   const [selectedSeverityCode, setSelectedSeverityCode] = useState<'SEMUA' | WorkAccidentSeverityCode>('SEMUA');
+  const [deleteTarget, setDeleteTarget] = useState<IncidentReport | null>(null);
+  const [deletingIncident, setDeletingIncident] = useState(false);
+  const [deleteIncidentError, setDeleteIncidentError] = useState<string | null>(null);
+
+  const handleConfirmDeleteIncident = async () => {
+    if (!deleteTarget || !onDeleteIncident) return;
+    setDeletingIncident(true);
+    setDeleteIncidentError(null);
+    try {
+      await onDeleteIncident(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteIncidentError(err instanceof Error ? err.message : 'Gagal menghapus laporan insiden.');
+    } finally {
+      setDeletingIncident(false);
+    }
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [activeIncident, setActiveIncident] = useState<IncidentReport | null>(null);
   const [previewFormIncidentId, setPreviewFormIncidentId] = useState<string | null>(null);
@@ -1550,6 +1570,18 @@ export function IncidentPortal({
                               Lihat Laporan Investigasi
                             </button>
                           )}
+                          {onDeleteIncident && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteIncidentError(null);
+                                setDeleteTarget(inc);
+                              }}
+                              className="block ml-auto text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                            >
+                              Hapus
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -1735,6 +1767,18 @@ export function IncidentPortal({
                           >
                             Detail
                           </button>
+                          {onDeleteIncident && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteIncidentError(null);
+                                setDeleteTarget(inc);
+                              }}
+                              className="ml-3 text-xs font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                            >
+                              Hapus
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -3399,6 +3443,21 @@ export function IncidentPortal({
             : undefined
         }
         onClose={() => setPreviewInvestigationIncident(null)}
+      />
+
+      {deleteIncidentError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteIncidentError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.title : ''}
+        itemDetail={deleteTarget ? deleteTarget.code : undefined}
+        deleting={deletingIncident}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDeleteIncident}
       />
     </div>
   );
