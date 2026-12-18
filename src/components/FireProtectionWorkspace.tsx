@@ -17,6 +17,7 @@ import {
   yearFilterLabel,
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { YearSelect } from './YearSelect';
 import {
   AlertTriangle,
@@ -1341,12 +1342,15 @@ export function FireProtectionWorkspace({
     }
   };
 
+  const [confirmDeleteApar, setConfirmDeleteApar] = useState(false);
+
   const handleDeleteCurrentUnit = async () => {
     if (!editingUnit) return;
     setSavingUnit(true);
     setUnitFormError(null);
     try {
       await onDeleteApar(editingUnit.id);
+      setConfirmDeleteApar(false);
       setUnitModalMode('closed');
       setEditingUnit(null);
     } catch (err) {
@@ -4320,7 +4324,7 @@ export function FireProtectionWorkspace({
                     <button
                       type="button"
                       disabled={savingUnit}
-                      onClick={handleDeleteCurrentUnit}
+                      onClick={() => setConfirmDeleteApar(true)}
                       className="min-h-[38px] px-3 rounded-lg border border-[#B8D4EE] dark:border-sky-800 text-[#0054A6] dark:text-sky-300 hover:bg-[#EFF6FC] dark:hover:bg-sky-950/50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -4444,6 +4448,15 @@ export function FireProtectionWorkspace({
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={confirmDeleteApar && Boolean(editingUnit)}
+        itemName={editingUnit ? `APAR ${editingUnit.nomor} — ${editingUnit.posisi}` : ''}
+        itemDetail={editingUnit ? editingUnit.lantai : undefined}
+        deleting={savingUnit}
+        onCancel={() => setConfirmDeleteApar(false)}
+        onConfirm={handleDeleteCurrentUnit}
+      />
     </div>
   );
 }

@@ -1055,6 +1055,29 @@ export async function handleLocalApiRequest(
     return jsonResponse({ incident: newIncident, notification }, 201);
   }
 
+  const incidentDeleteMatch = pathname.match(/^\/api\/incidents\/([^/]+)$/);
+  if (incidentDeleteMatch && method === 'DELETE') {
+    const incidentId = decodeURIComponent(incidentDeleteMatch[1]);
+    const idx = store.incidents.findIndex((i) => i.id === incidentId);
+    if (idx === -1) return jsonResponse({ error: 'Laporan insiden tidak ditemukan.' }, 404);
+    const removed = store.incidents[idx];
+    store.incidents = store.incidents.filter((i) => i.id !== incidentId);
+    const notification: RealtimeNotification = {
+      id: generateId('notif'),
+      type: 'incident:verified',
+      title: `Laporan Insiden Dihapus (${removed.code})`,
+      message: `${removed.title} dihapus oleh ${actor.name}.`,
+      severity: removed.severity,
+      moduleId: 'k3_pelaporan_insiden',
+      recipients: ['ADMIN'],
+      createdAt: now,
+      readBy: [actor.id],
+    };
+    store.notifications = [notification, ...store.notifications];
+    persistStore(store);
+    return jsonResponse({ ok: true, notification });
+  }
+
   const incidentActionMatch = pathname.match(
     /^\/api\/incidents\/([^/]+)\/(verify|k3-start-investigation|investigation-deadline|investigation-finding|blood-check|investigation-report|hc-verify|signatures)$/
   );

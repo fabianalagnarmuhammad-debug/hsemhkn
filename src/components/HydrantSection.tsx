@@ -1,3 +1,4 @@
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   forwardRef,
   useEffect,
@@ -712,12 +713,15 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       }
     };
 
+    const [confirmDeleteHydrant, setConfirmDeleteHydrant] = useState(false);
+
     const handleDeleteCurrentUnit = async () => {
       if (!editingUnit) return;
       setSavingUnit(true);
       setUnitFormError(null);
       try {
         await onDeleteHydrant(editingUnit.id);
+        setConfirmDeleteHydrant(false);
         setUnitModalMode('closed');
         setEditingUnit(null);
       } catch (err) {
@@ -2714,7 +2718,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       <button
                         type="button"
                         disabled={savingUnit}
-                        onClick={handleDeleteCurrentUnit}
+                        onClick={() => setConfirmDeleteHydrant(true)}
                         className="min-h-[38px] px-3 rounded-lg border border-[#B8D4EE] dark:border-sky-800 text-[#0054A6] dark:text-sky-300 hover:bg-[#EFF6FC] dark:hover:bg-sky-950/50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -2795,6 +2799,14 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
             </div>
           </div>
         )}
+      <ConfirmDeleteModal
+        open={confirmDeleteHydrant && Boolean(editingUnit)}
+        itemName={editingUnit ? `Hydrant ${editingUnit.nomor} — ${editingUnit.lokasi}` : ''}
+        itemDetail={editingUnit ? editingUnit.lantai : undefined}
+        deleting={savingUnit}
+        onCancel={() => setConfirmDeleteHydrant(false)}
+        onConfirm={handleDeleteCurrentUnit}
+      />
       </div>
     );
   }

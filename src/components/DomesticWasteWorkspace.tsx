@@ -1,3 +1,4 @@
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildCountRecapSheet,
@@ -426,6 +427,8 @@ export function DomesticWasteWorkspace({
   onOpenTpsScanMode,
 }: DomesticWasteWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<WasteTab>('logbook');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState(false);
   const [entryInputMode, setEntryInputMode] = useState<EntryInputMode>('sheet');
   const [selectedPeriod, setSelectedPeriod] = useState<string>('LATEST');
   const [yearFilter, setYearFilter] = useState<string>('SEMUA');
@@ -3211,7 +3214,7 @@ export function DomesticWasteWorkspace({
                     <button
                       type="button"
                       disabled={modalSaving}
-                      onClick={handleDeleteCurrent}
+                      onClick={() => editingEntry && setDeleteTarget({ id: editingEntry.id, name: `Pencatatan sampah ${editingEntry.date || ''}` })}
                       className="min-h-[38px] px-3 rounded-lg border border-red-200 dark:border-red-900/70 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -3245,6 +3248,23 @@ export function DomesticWasteWorkspace({
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.name : ''}
+        deleting={deletingEntry}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          setDeletingEntry(true);
+          try {
+            await handleDeleteCurrent();
+            setDeleteTarget(null);
+          } finally {
+            setDeletingEntry(false);
+          }
+        }}
+      />
     </div>
   );
 }

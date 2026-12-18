@@ -1,3 +1,4 @@
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -211,6 +212,8 @@ export function B3WasteLogbookSection({
   onOpenB3TpsScanMode,
 }: B3WasteLogbookSectionProps) {
   const isDark = theme === 'dark';
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState(false);
   const [subTab, setSubTab] = useState<'logbook' | 'input' | 'analytics'>('logbook');
 
   // Filter state for Logbook table
@@ -1273,7 +1276,7 @@ export function B3WasteLogbookSection({
                             </button>
                             <button
                               type="button"
-                              onClick={() => void onDeleteEntry(entry.id)}
+                              onClick={() => setDeleteTarget({ id: entry.id, name: `${entry.jenisLimbah || 'Limbah B3'} — ${entry.tanggalMasuk || ''}` })}
                               aria-label="Hapus baris"
                               className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                             >
@@ -2180,6 +2183,23 @@ export function B3WasteLogbookSection({
         onClose={() => setQrModalOpen(false)}
         customLogoUrl={customLogoUrl}
         onOpenScanPage={onOpenB3TpsScanMode}
+      />
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.name : ''}
+        deleting={deletingEntry}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          setDeletingEntry(true);
+          try {
+            await onDeleteEntry(deleteTarget.id);
+            setDeleteTarget(null);
+          } finally {
+            setDeletingEntry(false);
+          }
+        }}
       />
     </div>
   );

@@ -1,3 +1,4 @@
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   Fragment,
   forwardRef,
@@ -1438,28 +1439,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     {modalMode === 'edit' && user.role === 'ADMIN' && (
-                      confirmDelete ? (
-                        <div className="inline-flex items-center gap-2">
-                          <span className="text-xs font-semibold text-[#0054A6] dark:text-sky-300">
-                            Hapus {editingUnit?.nomor}?
-                          </span>
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={handleDeleteUnit}
-                            className="h-9 px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                          >
-                            Ya, Hapus
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(false)}
-                            className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 cursor-pointer"
-                          >
-                            Batal
-                          </button>
-                        </div>
-                      ) : (
+                      (
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(true)}
@@ -1496,6 +1476,14 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
             </div>
           </div>
         )}
+        <ConfirmDeleteModal
+          open={confirmDelete && Boolean(editingUnit)}
+          itemName={editingUnit ? `Kotak K3 ${editingUnit.nomor}` : ''}
+          deleting={saving}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={handleDeleteUnit}
+        />
+
         {/* Square QR Code Label Modal */}
         <KotakK3BarcodeLabelModal
           unit={qrUnit}

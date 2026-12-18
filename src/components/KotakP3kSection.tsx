@@ -1,3 +1,4 @@
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -748,6 +749,8 @@ export function KotakP3kSection({
   onOpenPrintReport,
 }: KotakP3kSectionProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; nomor: string } | null>(null);
+  const [deletingUnit, setDeletingUnit] = useState(false);
   const [qrUnitId, setQrUnitId] = useState<string | null>(null);
   const [batchQrOpen, setBatchQrOpen] = useState(false);
   const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
@@ -1037,7 +1040,7 @@ export function KotakP3kSection({
                         {user.role === 'ADMIN' && (
                           <button
                             type="button"
-                            onClick={() => onDeleteUnit(u.id)}
+                            onClick={() => setDeleteTarget({ id: u.id, nomor: u.nomor })}
                             aria-label={`Hapus ${u.nomor}`}
                             className="h-8 w-8 rounded-lg border border-red-200 dark:border-red-900/60 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 inline-flex items-center justify-center cursor-pointer"
                           >
@@ -1208,6 +1211,23 @@ export function KotakP3kSection({
           onExportCard={(u) => onOpenPrintReport(buildKotakP3kInspectionCardReport(u, user.name))}
         />
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? `Kotak P3K ${deleteTarget.nomor}` : ''}
+        deleting={deletingUnit}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          setDeletingUnit(true);
+          try {
+            await onDeleteUnit(deleteTarget.id);
+            setDeleteTarget(null);
+          } finally {
+            setDeletingUnit(false);
+          }
+        }}
+      />
     </div>
   );
 }
