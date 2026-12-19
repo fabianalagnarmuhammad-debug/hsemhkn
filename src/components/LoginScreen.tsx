@@ -30,11 +30,13 @@ function formatLiveIndonesianClock(now: Date): { dayDate: string; timeStr: strin
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Asia/Jakarta',
   }).format(now);
   const timeStr = new Intl.DateTimeFormat('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+    timeZone: 'Asia/Jakarta',
   }).format(now);
   return { dayDate, timeStr };
 }
@@ -90,7 +92,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
       className="min-h-dvh md:h-dvh md:overflow-hidden bg-[#EDF3FA] dark:bg-[#08101C] flex flex-col md:flex-row transition-colors overflow-x-hidden"
     >
       {/* Left Architectural Hospital Showcase in Mayapada Blue & Green */}
-      <section className="relative md:w-[48%] lg:w-[50%] xl:w-[52%] md:h-full bg-[#002E5D] overflow-hidden flex flex-col justify-between p-5 sm:p-6 md:p-7 lg:p-9 xl:p-10 shrink-0">
+      <section className="relative order-last md:order-none md:w-[48%] lg:w-[50%] xl:w-[52%] md:h-full bg-[#002E5D] overflow-hidden md:overflow-y-auto flex flex-col justify-between p-5 sm:p-6 md:p-7 lg:p-9 xl:p-10 shrink-0">
         {/* Background Mayapada Hospital Exterior Photography */}
         {!imgError ? (
           <img
@@ -208,7 +210,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
       </section>
 
       {/* Right Atmospheric iOS Glassmorphism Direct Entry Panel */}
-      <section className="relative flex-1 md:h-full md:overflow-hidden flex flex-col justify-between px-5 py-4 sm:px-7 sm:py-5 lg:px-10 lg:py-6 ios-mesh-bg">
+      <section className="relative order-first md:order-none flex-1 md:h-full md:overflow-y-auto flex flex-col justify-between px-5 py-4 sm:px-7 sm:py-5 lg:px-10 lg:py-6 ios-mesh-bg">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
             Unit Health Safety Environment · MHKN

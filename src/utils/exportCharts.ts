@@ -831,7 +831,7 @@ function flowBoxHeight(ctx: CanvasRenderingContext2D, box: FlowBox, boxW: number
   if (box.owner && box.owner !== box.title) h += 26;
   if (box.description) {
     ctx.font = `21px ${FONT}`;
-    h += wrapText(ctx, box.description, boxW - 56, 4).length * 26;
+    h += wrapText(ctx, box.description, boxW - 110, 40).length * 26;
   }
   return h + 18;
 }
@@ -883,8 +883,8 @@ function drawFlowBox(
   if (box.description) {
     ctx.fillStyle = INK;
     ctx.font = `21px ${FONT}`;
-    wrapText(ctx, box.description, boxW - 56, 4).forEach((line) => {
-      ctx.fillText(line, x + 28, ty + 4);
+    wrapText(ctx, box.description, boxW - 110, 40).forEach((line) => {
+      ctx.fillText(line, x + 76, ty + 4);
       ty += 26;
     });
   }

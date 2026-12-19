@@ -95,12 +95,12 @@ export function TopBar({
       <div className="h-[4px] w-full bg-gradient-to-r from-[#003B73] via-[#0054A6] via-55% to-[#00A651]" />
       <div className="h-15 px-2.5 sm:px-5 lg:px-7 flex items-center justify-between gap-1.5 sm:gap-3">
       {/* Left: Mobile drawer button + Desktop sidebar toggle + Breadcrumb */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 md:flex-none md:max-w-[30%]">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 md:flex-none md:max-w-[36%] xl:max-w-[32%]">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Buka menu modul HSE"
-          className="lg:hidden min-h-[38px] min-w-[38px] sm:min-h-[40px] sm:min-w-[40px] -ml-1 flex items-center justify-center rounded-[12px] text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/10 shrink-0 ios-spring cursor-pointer"
+          className="lg:hidden min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -ml-1 flex items-center justify-center rounded-[12px] text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/10 shrink-0 ios-spring cursor-pointer"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -126,7 +126,7 @@ export function TopBar({
           {parentLabel && (
             <>
               <span
-                className={`hidden xl:inline whitespace-nowrap shrink-0 font-semibold ${
+                className={`hidden 2xl:inline whitespace-nowrap shrink-0 font-semibold ${
                   parentLabel === 'Lingkungan'
                     ? 'text-[#008742] dark:text-emerald-400'
                     : 'text-[#0054A6] dark:text-sky-400'
@@ -134,15 +134,15 @@ export function TopBar({
               >
                 {parentLabel}
               </span>
-              <span className="hidden xl:inline text-[#0054A6]/35 dark:text-sky-400/40" aria-hidden="true">
+              <span className="hidden 2xl:inline text-[#0054A6]/35 dark:text-sky-400/40" aria-hidden="true">
                 /
               </span>
             </>
           )}
-          <h1 className="sm:hidden font-display font-bold text-[13px] leading-tight text-slate-900 dark:text-white line-clamp-2">
+          <h1 title={sectionLabel} className="sm:hidden font-display font-bold text-[13px] leading-tight text-slate-900 dark:text-white line-clamp-2">
             {mobileSectionLabel}
           </h1>
-          <h1 className="hidden sm:block font-display font-bold text-slate-900 dark:text-white truncate">
+          <h1 title={sectionLabel} className="hidden sm:block font-display font-bold text-slate-900 dark:text-white truncate">
             {sectionLabel}
           </h1>
         </div>
@@ -166,7 +166,7 @@ export function TopBar({
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
           aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
-          className="neu-switch shrink-0 cursor-pointer scale-90 sm:scale-100 origin-right"
+          className="neu-switch shrink-0 cursor-pointer scale-90 sm:scale-100 origin-right hidden min-[480px]:inline-flex"
         >
           <span
             className={`neu-switch-thumb ${
@@ -188,7 +188,7 @@ export function TopBar({
           className="hidden sm:flex relative min-h-[40px] px-3 rounded-[12px] neu-btn text-slate-800 dark:text-slate-100 items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Bell className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-          <span className="hidden xl:inline">Notifikasi</span>
+          <span className="hidden 2xl:inline">Notifikasi</span>
           {unreadNotifications > 0 && (
             <span className="font-mono text-xs font-bold text-[#008742] dark:text-emerald-400 tabular-nums">
               ({unreadNotifications})
@@ -208,7 +208,7 @@ export function TopBar({
           onClick={onOpenAparScanner}
           title="Scan Barcode Checklist untuk membuka Kartu Pemeriksaan"
           aria-label="Scan Checklist"
-          className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-[12px] neu-btn-emerald text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-[12px] neu-btn-emerald text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Barcode className="w-4 h-4 shrink-0" />
           <span className="hidden md:inline">Scan Checklist</span>
@@ -219,7 +219,7 @@ export function TopBar({
           data-specular="true"
           onClick={onQuickReportIncident}
           aria-label="Lapor Insiden"
-          className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-[12px] neu-btn-primary text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-[12px] neu-btn-primary text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden min-[400px]:inline sm:hidden">Lapor</span>
@@ -233,7 +233,7 @@ export function TopBar({
           className="hidden sm:flex min-h-[40px] pl-1.5 pr-3 rounded-[12px] neu-btn items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="sm" />
-          <span className="hidden xl:inline text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[120px] truncate">
+          <span className="hidden 2xl:inline text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[120px] truncate">
             {user.name}
           </span>
         </button>
@@ -243,7 +243,7 @@ export function TopBar({
           onClick={onSignOut}
           title="Keluar sesi"
           aria-label="Keluar dari portal HSE"
-          className="min-h-[38px] min-w-[38px] sm:min-h-[40px] sm:min-w-[40px] rounded-[12px] neu-btn text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+          className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] rounded-[12px] neu-btn text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
         </button>

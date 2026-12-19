@@ -304,7 +304,7 @@ export function GlobalSearchBar({
 
       {/* Mobile Search Overlay */}
       {open && (
-        <div className="md:hidden fixed inset-x-0 top-15 z-50 px-3 pt-2 pb-4 bg-slate-950/35 backdrop-blur-md">
+        <div className="md:hidden fixed inset-x-0 top-16 z-50 px-3 pt-2 pb-4 bg-slate-950/35 backdrop-blur-md">
           <div className="ios-glass-modal overflow-hidden">
             <div className="p-2.5 border-b border-white/50 dark:border-white/10 flex items-center gap-2">
               <Search className="w-4 h-4 text-slate-400 shrink-0 ml-1" />

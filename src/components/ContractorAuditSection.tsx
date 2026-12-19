@@ -629,8 +629,8 @@ export const ContractorAuditSection = forwardRef<ContractorAuditHandle, Contract
                   <table className="w-full min-w-[1120px] text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold">
-                        <th className="py-2 px-3 w-10 text-center">No</th>
-                        <th className="py-2 px-3 w-52">Item Audit Kontraktor</th>
+                        <th className="py-2 px-3 w-10 text-center sticky left-0 z-20 bg-slate-100 dark:bg-slate-800">No</th>
+                        <th className="py-2 px-3 w-52 sticky left-10 z-20 bg-slate-100 dark:bg-slate-800 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Item Audit Kontraktor</th>
                         <th className="py-2 px-3 w-72">Kriteria Kepatuhan</th>
                         <th className="py-2 px-3 w-40 text-center">Penilaian (S / TS / N/A)</th>
                         <th className="py-2 px-3 w-56">Temuan Lapangan</th>
@@ -831,8 +831,8 @@ function AuditCategoryRows({
         const globalIdx = allItems.findIndex((x) => x.id === item.id) + 1;
         return (
           <tr key={item.id}>
-            <td className="py-2 px-3 text-center font-mono text-slate-500">{globalIdx}</td>
-            <td className="py-2 px-3 font-semibold">{item.item}</td>
+            <td className="py-2 px-3 text-center font-mono text-slate-500 sticky left-0 z-10 bg-white dark:bg-[#111C2E]">{globalIdx}</td>
+            <td className="py-2 px-3 font-semibold sticky left-10 z-10 bg-white dark:bg-[#111C2E] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">{item.item}</td>
             <td className="py-2 px-3 text-[11px] text-slate-600 dark:text-slate-300">
               {item.criteria}
             </td>

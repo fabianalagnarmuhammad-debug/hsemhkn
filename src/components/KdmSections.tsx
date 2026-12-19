@@ -460,10 +460,10 @@ export const KdmMonitoringSection = forwardRef<
                       fill: isDark ? '#94a3b8' : '#64748b',
                       fontSize: 10,
                     }}
-                    interval={0}
-                    angle={-15}
+                    interval="preserveStartEnd"
+                    angle={-35}
                     textAnchor="end"
-                    height={50}
+                    height={64}
                   />
                   <YAxis
                     domain={[0, 100]}

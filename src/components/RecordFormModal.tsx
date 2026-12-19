@@ -216,7 +216,7 @@ export function RecordFormModal({
     >
       <div className="w-full max-w-2xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
               Unggah Laporan &amp; Checklist — {mod.title}
             </h3>
@@ -226,13 +226,13 @@ export function RecordFormModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup formulir data HSE"
-            className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
+            className="p-2 shrink-0 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[calc(100dvh-10rem)] overflow-y-auto">
           {/* Live Official Mayapada Report Header Preview */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
             <div className="flex items-center justify-between gap-3 flex-wrap">

@@ -298,7 +298,7 @@ export function SpillKitInspectionCardModal({
               {barcodeValue}
             </span>
           </div>
-          <h3 className="font-display font-bold text-base sm:text-lg tracking-tight truncate mt-0.5">
+          <h3 className="font-display font-bold text-base sm:text-lg tracking-tight leading-snug mt-0.5">
             KARTU PEMERIKSAAN PERALATAN / ISI SPILL KIT B3
           </h3>
         </div>
@@ -456,13 +456,13 @@ export function SpillKitInspectionCardModal({
                     <tr className="bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-white">
                       <th
                         rowSpan={2}
-                        className="border border-slate-300 dark:border-slate-700 px-2 py-2 text-center font-bold w-10"
+                        className="border border-slate-300 dark:border-slate-700 px-2 py-2 text-center font-bold w-10 sticky left-0 z-20 bg-slate-100 dark:bg-slate-800"
                       >
                         NO
                       </th>
                       <th
                         rowSpan={2}
-                        className="border border-slate-300 dark:border-slate-700 px-3 py-2 text-left font-bold min-w-[210px]"
+                        className="border border-slate-300 dark:border-slate-700 px-3 py-2 text-left font-bold min-w-[170px] sm:min-w-[210px] sticky left-10 z-20 bg-slate-100 dark:bg-slate-800 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]"
                       >
                         PERALATAN / ISI SPILL KIT B3
                       </th>
@@ -494,10 +494,10 @@ export function SpillKitInspectionCardModal({
                         key={row.id}
                         className="odd:bg-white even:bg-slate-50/50 dark:odd:bg-[#111C2E] dark:even:bg-[#0E1726]"
                       >
-                        <td className="border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">
+                        <td className="border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-center font-mono font-semibold text-slate-700 dark:text-slate-300 sticky left-0 z-10 bg-inherit">
                           {row.no}
                         </td>
-                        <td className="border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-semibold text-slate-900 dark:text-white">
+                        <td className="border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-semibold text-slate-900 dark:text-white sticky left-10 z-10 bg-white dark:bg-[#111C2E] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">
                           {row.itemName}
                         </td>
                         <td className="border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-center font-mono font-bold text-slate-800 dark:text-slate-200">

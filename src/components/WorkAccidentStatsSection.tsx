@@ -739,11 +739,11 @@ export function WorkAccidentStatsSection({
                       aria-hidden="true"
                     />
                   </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <div className="mt-2 flex flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
                     <span className={`font-mono text-2xl sm:text-3xl font-bold tabular-nums ${card.numCls}`}>
                       {card.count}
                     </span>
-                    <span className="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums truncate">
+                    <span className="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums leading-snug">
                       {card.pctLabel}
                     </span>
                   </div>

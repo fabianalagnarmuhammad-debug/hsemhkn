@@ -443,7 +443,7 @@ export function AdminUserManagement({
                   const isSelf = u.id === currentUser.id;
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pr-4 max-w-[220px]">
                         <div className="flex items-center gap-3">
                           <UserAvatar name={u.name} avatarUrl={u.avatarUrl} size="md" />
                           <div className="min-w-0">

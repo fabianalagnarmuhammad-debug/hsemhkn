@@ -1315,7 +1315,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                   <DataVerificationControl dataKind="hydrant-unit" dataId={unit.id} user={user} compact />
                                 </div>
                               </td>
-                              <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 truncate max-w-[160px]">
+                              <td title={unit.keterangan?.trim() || undefined} className="py-2.5 px-3 text-slate-600 dark:text-slate-400 truncate max-w-[160px]">
                                 {unit.keterangan?.trim() || '—'}
                               </td>
                               <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -2496,6 +2496,9 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                     <XAxis
                       dataKey="shortLabel"
                       interval={0}
+                      angle={-35}
+                      textAnchor="end"
+                      height={48}
                       tick={{ fontSize: 10, fill: chartTickColor }}
                       axisLine={false}
                       tickLine={false}

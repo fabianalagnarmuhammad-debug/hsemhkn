@@ -1023,7 +1023,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                 </div>
 
                 <div
-                  className={`flex items-center justify-between border-t px-6 py-4 ${
+                  className={`flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4 ${
                     isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#DCE7F3] bg-[#F7FAFD]'
                   }`}
                 >

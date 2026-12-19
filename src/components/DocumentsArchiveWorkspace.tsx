@@ -1455,7 +1455,7 @@ export function DocumentsArchiveWorkspace({
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Cari dokumen di Perpustakaan Dokumen HSE"
                 placeholder="Cari cepat dokumen, judul, kode, modul, atau lokasi (tekan / atau Ctrl+K)..."
-                className="w-full h-11 pl-10 pr-36 rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30 focus:border-[#0054A6] shadow-xs"
+                className="w-full h-11 pl-10 pr-14 sm:pr-36 rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0054A6]/30 focus:border-[#0054A6] shadow-xs"
               />
               <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-2">
                 {search ? (

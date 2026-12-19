@@ -960,7 +960,7 @@ export function ModuleWorkspace({
                 </button>
               </div>
 
-              <dl className="grid grid-cols-2 gap-4 text-xs">
+              <dl className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 text-xs">
                 <div>
                   <dt className="text-slate-500 dark:text-slate-400">
                     {isKomiteK3 ? 'Tahap Laporan' : 'Status Saat Ini'}

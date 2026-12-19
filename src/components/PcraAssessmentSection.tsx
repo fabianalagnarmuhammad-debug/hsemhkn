@@ -874,8 +874,8 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                     <table className="w-full min-w-[1480px] text-left border-collapse text-[11px]">
                       <thead>
                         <tr>
-                          <th rowSpan={2} className="py-2 px-2 w-10">No</th>
-                          <th rowSpan={2} className="py-2 px-2 w-40">Form Pemeriksaan</th>
+                          <th rowSpan={2} className="py-2 px-2 w-10 sticky left-0 z-20 bg-slate-100 dark:bg-slate-800">No</th>
+                          <th rowSpan={2} className="py-2 px-2 w-40 sticky left-10 z-20 bg-slate-100 dark:bg-slate-800 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Form Pemeriksaan</th>
                           <th rowSpan={2} className="py-2 px-2 w-60">Identifikasi Bahaya</th>
                           <th rowSpan={2} className="py-2 px-2 w-52">Konsekuensi / Dampak</th>
                           <th colSpan={3} className="py-1.5 px-2">Penilaian Resiko</th>
@@ -899,10 +899,10 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                       <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
                         {riskRows.map((row, idx) => (
                           <tr key={`${row.no}-${idx}`} className="align-top">
-                            <td className="py-2 px-2 text-center font-mono font-bold">
+                            <td className="py-2 px-2 text-center font-mono font-bold sticky left-0 z-10 bg-white dark:bg-[#111C2E]">
                               {idx + 1}
                             </td>
-                            <td className="py-1.5 px-1.5">
+                            <td className="py-1.5 px-1.5 sticky left-10 z-10 bg-white dark:bg-[#111C2E] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">
                               <textarea
                                 rows={3}
                                 value={row.formPemeriksaan}

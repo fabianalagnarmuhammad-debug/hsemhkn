@@ -150,13 +150,21 @@ function formatIndonesianDayDate(now: Date): { dayDate: string; timeStr: string;
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Asia/Jakarta',
   }).format(now);
   const timeStr = new Intl.DateTimeFormat('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+    timeZone: 'Asia/Jakarta',
   }).format(now);
-  const hour = now.getHours();
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Jakarta',
+    }).format(now)
+  );
   const greeting =
     hour < 11 ? 'Selamat Pagi' : hour < 15 ? 'Selamat Siang' : hour < 19 ? 'Selamat Sore' : 'Selamat Malam';
   return { dayDate, timeStr, greeting };
@@ -1125,6 +1133,52 @@ export function AnalyticsDashboard({
         </div>
       </div>
 
+      {/* Peta Modul HSE: kartu modul K3 & Lingkungan dengan kepatuhan, klik untuk membuka modul */}
+      {showModul && sectionTab === 'modul' && (
+        <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="font-display font-bold text-slate-900 dark:text-white">Peta Modul HSE</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Kepatuhan tiap modul berdasarkan data tercatat. Ketuk kartu untuk membuka modulnya.
+            </p>
+          </div>
+          <h4 className="text-xs font-bold text-[#0054A6] dark:text-sky-400 mt-4 mb-2">Keselamatan dan Kesehatan Kerja (K3)</h4>
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+            {k3Breakdown.map((entry) => (
+              <button
+                key={entry.moduleId}
+                type="button"
+                onClick={() => onNavigate({ kind: 'module', moduleId: entry.moduleId })}
+                className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-3 hover:border-[#0054A6]/50 cursor-pointer"
+              >
+                <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">{entry.label}</span>
+                <span className="block mt-1.5 font-mono text-lg font-bold text-[#0054A6] dark:text-sky-400 tabular-nums">
+                  {entry.compliancePct}%
+                </span>
+                <span className="block text-[10px] text-slate-500 dark:text-slate-400">kepatuhan</span>
+              </button>
+            ))}
+          </div>
+          <h4 className="text-xs font-bold text-[#008742] dark:text-emerald-400 mt-5 mb-2">Lingkungan</h4>
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5">
+            {lingkunganBreakdown.map((entry) => (
+              <button
+                key={entry.moduleId}
+                type="button"
+                onClick={() => onNavigate({ kind: 'module', moduleId: entry.moduleId })}
+                className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-3 hover:border-[#008742]/50 cursor-pointer"
+              >
+                <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">{entry.label}</span>
+                <span className="block mt-1.5 font-mono text-lg font-bold text-[#008742] dark:text-emerald-400 tabular-nums">
+                  {entry.compliancePct}%
+                </span>
+                <span className="block text-[10px] text-slate-500 dark:text-slate-400">kepatuhan</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Checklist Inspection Progress Hub with Radial Rings & Interactive Filter */}
       {showK3 && (
         <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
@@ -1332,7 +1386,7 @@ export function AnalyticsDashboard({
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: chartTickColor }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: chartTickColor }} axisLine={false} tickLine={false} interval={0} angle={-28} textAnchor="end" height={52} />
                   <YAxis
                     domain={[0, 100]}
                     tick={{ fontSize: 11, fill: chartTickColor }}
@@ -1447,8 +1501,8 @@ export function AnalyticsDashboard({
             </div>
 
             {/* Donut Visualization + Interactive Legend */}
-            <div className="grid grid-cols-12 items-center gap-2 py-1">
-              <div className="col-span-5 h-[145px] relative">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-12 items-center gap-2 py-1">
+              <div className="min-[480px]:col-span-5 h-[145px] relative">
                 <div className="w-full h-full mhkn-donut-spin">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -1458,8 +1512,8 @@ export function AnalyticsDashboard({
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={42}
-                      outerRadius={62}
+                      innerRadius="58%"
+                      outerRadius="82%"
                       paddingAngle={3}
                       stroke="none"
                       isAnimationActive={false}
@@ -1547,7 +1601,7 @@ export function AnalyticsDashboard({
                 </div>
               </div>
 
-              <div className="col-span-7 space-y-1">
+              <div className="min-[480px]:col-span-7 space-y-1">
                 {incidentDist.map((entry, idx) => {
                   const color = INCIDENT_PIE_COLORS[idx % INCIDENT_PIE_COLORS.length];
                   const sharePct =
@@ -1600,7 +1654,7 @@ export function AnalyticsDashboard({
                           className="w-2.5 h-2.5 rounded-xs shrink-0"
                           style={{ backgroundColor: color }}
                         />
-                        <span className="truncate">{entry.name}</span>
+                        <span className="leading-snug break-words">{entry.name}</span>
                       </span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">
                         {entry.value}
@@ -1637,10 +1691,10 @@ export function AnalyticsDashboard({
                       className="w-full text-left py-2 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-lg px-2 -mx-2 transition-colors cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <p title={`${resolveWorkerName(inc)} — ${inc.unitPelapor}`} className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                           {resolveWorkerName(inc)} — {inc.unitPelapor}
                         </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        <p title={`${inc.code} · ${inc.injuredBodyPart || inc.location} · ${inc.overallStatus}`} className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {inc.code} · {inc.injuredBodyPart || inc.location} · {inc.overallStatus}
                         </p>
                       </div>
@@ -2060,10 +2114,13 @@ export function AnalyticsDashboard({
                   <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 10.5, fill: chartTickColor }}
+                    tick={{ fontSize: 10, fill: chartTickColor }}
                     axisLine={false}
                     tickLine={false}
                     interval={0}
+                    angle={-28}
+                    textAnchor="end"
+                    height={52}
                   />
                   <YAxis
                     domain={[0, 100]}
@@ -2130,8 +2187,8 @@ export function AnalyticsDashboard({
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={50}
-                      outerRadius={76}
+                      innerRadius="55%"
+                      outerRadius="80%"
                       paddingAngle={2}
                       isAnimationActive={false}
                       onClick={(entry) => {
@@ -2205,7 +2262,7 @@ export function AnalyticsDashboard({
                           className="w-2.5 h-2.5 rounded-xs shrink-0"
                           style={{ backgroundColor: color }}
                         />
-                        <span className="truncate">{entry.name}</span>
+                        <span className="leading-snug break-words">{entry.name}</span>
                       </span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">
                         {entry.value}{' '}

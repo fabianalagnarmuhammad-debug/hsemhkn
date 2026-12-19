@@ -732,7 +732,7 @@ export const WorkEnvPlanSection = forwardRef<
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[820px] text-left border-collapse text-xs">
               <thead>
                 <tr
                   className={
@@ -1725,7 +1725,7 @@ export const WorkEnvRealizationSection = forwardRef<
                 margin={{ top: 8, right: 16, left: 0, bottom: 5 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                <XAxis dataKey="factor" tick={{ fill: tickFill, fontSize: 12 }} />
+                <XAxis dataKey="factor" tick={{ fill: tickFill, fontSize: 10 }} interval={0} angle={-20} textAnchor="end" height={44} />
                 <YAxis tick={{ fill: tickFill, fontSize: 11 }} />
                 <Tooltip contentStyle={tooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -1871,7 +1871,7 @@ export const WorkEnvRealizationSection = forwardRef<
       {/* Realization Archive Table */}
       <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[820px] text-left border-collapse text-xs">
             <thead>
               <tr
                 className={

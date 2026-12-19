@@ -372,23 +372,23 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             {/* Signature Approval Block */}
             <div
               data-pdf-block="signatories"
-              className={`pt-5 grid gap-6 text-[11px] text-center ${
+              className={`pt-5 grid gap-4 sm:gap-6 text-[11px] text-center ${
                 signatories.length === 2
                   ? 'grid-cols-2 max-w-xl mx-auto'
                   : signatories.length >= 4
-                    ? 'grid-cols-4'
-                    : 'grid-cols-3'
+                    ? 'grid-cols-2 sm:grid-cols-4'
+                    : 'grid-cols-2 sm:grid-cols-3'
               }`}
             >
               {signatories.map((sig, idx) => (
-                <div key={`${sig.heading}-${sig.name}-${idx}`}>
-                  <p className="text-slate-600">{sig.heading}</p>
+                <div key={`${sig.heading}-${sig.name}-${idx}`} className="min-w-0">
+                  <p className="text-slate-600 min-h-[2.2em]">{sig.heading}</p>
                   <div className="min-h-[54px] flex flex-col items-center justify-center gap-1 py-1">
                     {sig.signatureDataUrl && (
                       <SignatureImageOrText
                         value={sig.signatureDataUrl}
                         alt={`Tanda tangan ${sig.name}`}
-                        className="max-h-12 w-auto max-w-[140px] object-contain mx-auto"
+                        className="max-h-12 w-auto max-w-full sm:max-w-[140px] object-contain mx-auto"
                       />
                     )}
                     <button
