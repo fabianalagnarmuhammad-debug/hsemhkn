@@ -182,6 +182,16 @@
     background-attachment: fixed;
   }
 
+  /* HP: cegah auto-zoom iOS saat fokus input & kurangi jank latar tetap */
+  @media (max-width: 767px) {
+    .ios-glass-portal :is(input, select, textarea) {
+      font-size: 16px;
+    }
+    body, .dark body {
+      background-attachment: scroll;
+    }
+  }
+
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.018em;

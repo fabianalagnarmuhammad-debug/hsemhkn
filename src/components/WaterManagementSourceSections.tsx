@@ -567,7 +567,7 @@ export const WastewaterDebitSection = forwardRef<
       {/* Table */}
       <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[880px] text-left border-collapse text-xs">
             <thead>
               <tr
                 className={
@@ -1838,7 +1838,7 @@ export const CleanWaterRoSection = forwardRef<
       {/* Table */}
       <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[880px] text-left border-collapse text-xs">
             <thead>
               <tr
                 className={

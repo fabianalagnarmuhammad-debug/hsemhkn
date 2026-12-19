@@ -660,7 +660,7 @@ export function EmergencyDisasterWorkspace({
               key={id}
               type="button"
               onClick={() => setActivePillar(id)}
-              className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-normal text-left max-w-full cursor-pointer ${
                 active
                   ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
                   : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'

@@ -1061,7 +1061,7 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
                       />
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-2">
                     <div>
                       <label className="block text-[11px] font-semibold mb-1">Jumlah Maks.</label>
                       <input
@@ -1087,7 +1087,7 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
                         ))}
                       </select>
                     </div>
-                    <div>
+                    <div className="col-span-2 min-[420px]:col-span-1">
                       <label className="block text-[11px] font-semibold mb-1">Masa Berlaku</label>
                       <input
                         type="text"

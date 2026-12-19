@@ -307,7 +307,7 @@ export function EyeWashInspectionCardModal({
               {EYE_WASH_DOC_CODE} · {unit.nomor} · {unit.equipmentType}
             </p>
           </div>
-          <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate mt-0.5">
+          <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug mt-0.5">
             {EYE_WASH_DOC_TITLE} — {unit.unitArea}
           </h3>
         </div>
@@ -442,8 +442,8 @@ export function EyeWashInspectionCardModal({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#003B73] text-white">
-                      <th className="py-3 px-3 text-center w-12 font-bold border-r border-white/15">NO</th>
-                      <th className="py-3 px-3.5 min-w-[240px] font-bold border-r border-white/15">
+                      <th className="py-3 px-3 text-center w-12 font-bold border-r border-white/15 sticky left-0 z-20 bg-[#003B73]">NO</th>
+                      <th className="py-3 px-3.5 min-w-[180px] sm:min-w-[240px] font-bold border-r border-white/15 sticky left-12 z-20 bg-[#003B73] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.2)]">
                         KONDISI PEMERIKSAAN
                       </th>
                       {EYE_WASH_WEEKS.map((wk, idx) => (
@@ -506,10 +506,10 @@ export function EyeWashInspectionCardModal({
                             : 'bg-[#E8F2FC] dark:bg-[#152842]'
                         } hover:bg-[#D8EAFB] dark:hover:bg-slate-800 transition-colors`}
                       >
-                        <td className="py-3 px-3 text-center font-mono font-bold text-[#0054A6] dark:text-sky-300 border-r border-[#C5DCF2] dark:border-slate-700 tabular-nums">
+                        <td className="py-3 px-3 text-center font-mono font-bold text-[#0054A6] dark:text-sky-300 border-r border-[#C5DCF2] dark:border-slate-700 tabular-nums sticky left-0 z-10 bg-inherit">
                           {item.no}
                         </td>
-                        <td className="py-3 px-3.5 font-semibold text-slate-900 dark:text-slate-100 border-r border-[#C5DCF2] dark:border-slate-700">
+                        <td className="py-3 px-3.5 font-semibold text-slate-900 dark:text-slate-100 border-r border-[#C5DCF2] dark:border-slate-700 sticky left-12 z-10 bg-inherit shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">
                           {item.label}
                         </td>
                         {EYE_WASH_WEEKS.map((wk, colIdx) => {
@@ -1057,7 +1057,7 @@ export function EyeWashSection({
                   {formError}
                 </p>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Jenis Peralatan

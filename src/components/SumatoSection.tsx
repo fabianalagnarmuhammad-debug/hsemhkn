@@ -583,7 +583,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
 
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Distribusi Per Lantai</p>
-            <div className="mt-1.5 flex items-baseline gap-3 font-mono tabular-nums">
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono tabular-nums">
               <span className="text-xl sm:text-2xl font-bold text-[#0054A6] dark:text-sky-400">
                 {stats.basementCount}
                 <span className="font-sans text-[11px] font-medium text-slate-500 ml-1">Basement</span>

@@ -448,8 +448,8 @@ export function AparSpareSection({
 
       {/* Add / Edit Modal */}
       {modalMode !== 'closed' && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-md my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
               <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                 {modalMode === 'edit' ? 'Edit Data APAR Cadangan' : 'Tambah Stok APAR Cadangan'}

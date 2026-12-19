@@ -1217,7 +1217,7 @@ export function B3WasteLogbookSection({
             <table className="w-full min-w-[1180px] text-xs">
               <thead>
                 <tr className="bg-slate-800 text-white">
-                  <th className="px-2.5 py-2.5 text-center font-bold w-10">
+                  <th className="px-2.5 py-2.5 text-center font-bold w-10 sticky left-0 z-20 bg-slate-800">
                     {visiblePendingEntries.length > 0 ? (
                       <input
                         type="checkbox"
@@ -1242,7 +1242,7 @@ export function B3WasteLogbookSection({
                       'No'
                     )}
                   </th>
-                  <th className="px-3 py-2.5 text-left font-bold whitespace-nowrap">Tgl Masuk</th>
+                  <th className="px-3 py-2.5 text-left font-bold whitespace-nowrap sticky left-10 z-20 bg-slate-800 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">Tgl Masuk</th>
                   <th className="px-3 py-2.5 text-left font-bold">Jenis Limbah B3</th>
                   <th className="px-3 py-2.5 text-left font-bold">Sumber Limbah</th>
                   <th className="px-3 py-2.5 text-right font-bold whitespace-nowrap">Berat (Kg)</th>
@@ -1279,7 +1279,7 @@ export function B3WasteLogbookSection({
                             : 'bg-white dark:bg-slate-900/40'
                         } hover:bg-slate-50 dark:hover:bg-slate-800/60`}
                       >
-                        <td className="px-2.5 py-2 text-center font-bold text-slate-400">
+                        <td className={`px-2.5 py-2 text-center font-bold text-slate-400 sticky left-0 z-10 ${isChecked ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-white dark:bg-slate-900'}`}>
                           {isPending ? (
                             <input
                               type="checkbox"
@@ -1299,7 +1299,7 @@ export function B3WasteLogbookSection({
                             idx + 1
                           )}
                         </td>
-                        <td className="px-3 py-2 whitespace-nowrap font-semibold">
+                        <td className={`px-3 py-2 whitespace-nowrap font-semibold sticky left-10 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${isChecked ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-white dark:bg-slate-900'}`}>
                           {formatIsoToB3ShortDate(entry.tanggalMasuk)}
                         </td>
                         <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
@@ -1590,8 +1590,8 @@ export function B3WasteLogbookSection({
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-slate-800 text-white">
-                      <th className="px-2.5 py-2.5 text-left font-bold w-8">#</th>
-                      <th className="px-2.5 py-2.5 text-left font-bold min-w-[155px]">
+                      <th className="px-2.5 py-2.5 text-left font-bold w-8 sticky left-0 z-20 bg-slate-800">#</th>
+                      <th className="px-2.5 py-2.5 text-left font-bold min-w-[155px] sticky left-8 z-20 bg-slate-800 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
                         Jenis Limbah B3
                       </th>
                       <th className="px-2.5 py-2.5 text-left font-bold min-w-[175px]">
@@ -1616,8 +1616,8 @@ export function B3WasteLogbookSection({
                               : 'bg-white dark:bg-slate-900/40'
                           }
                         >
-                          <td className="px-2.5 py-2 font-bold text-slate-400">{idx + 1}</td>
-                          <td className="px-2 py-1.5">
+                          <td className={`px-2.5 py-2 font-bold text-slate-400 sticky left-0 z-10 ${kgVal !== null ? 'bg-amber-50 dark:bg-amber-950' : 'bg-white dark:bg-slate-900'}`}>{idx + 1}</td>
+                          <td className={`px-2 py-1.5 sticky left-8 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${kgVal !== null ? 'bg-amber-50 dark:bg-amber-950' : 'bg-white dark:bg-slate-900'}`}>
                             <input
                               type="text"
                               list="b3-portal-jenis-datalist"
@@ -1927,7 +1927,7 @@ export function B3WasteLogbookSection({
       {/* MODAL: TRANSPORTER PICKUP (KELUAR TPS B3) */}
       {pickupModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
@@ -2134,11 +2134,11 @@ export function B3WasteLogbookSection({
       {/* MODAL: EDIT ENTRY */}
       {editingEntry && editDraft && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-xl my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                 Edit Baris Logbook Limbah B3

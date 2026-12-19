@@ -322,12 +322,12 @@ export const ApdInventorySection = forwardRef<
           <table className="w-full text-left border-collapse min-w-[700px] text-xs">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                <th className="py-3 px-4 w-14 text-center">NO</th>
+                <th className="py-3 px-4 w-14 text-center sticky left-0 z-10 bg-slate-50 dark:bg-slate-900">NO</th>
                 <th className="py-3 px-3">POSISI</th>
                 <th className="py-3 px-3">JENIS</th>
                 <th className="py-3 px-3 text-center">JUMLAH</th>
                 <th className="py-3 px-3">KETERANGAN</th>
-                <th className="py-3 px-4 text-right">AKSI</th>
+                <th className="py-3 px-4 text-right sticky right-0 z-10 bg-slate-50 dark:bg-slate-900 shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]">AKSI</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -349,7 +349,7 @@ export const ApdInventorySection = forwardRef<
                       key={item.id}
                       className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                     >
-                      <td className="py-3 px-4 text-center font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                      <td className="py-3 px-4 text-center font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums sticky left-0 z-10 bg-white dark:bg-[#111C2E]">
                         {item.displayNo}
                       </td>
                       <td className="py-3 px-3 font-medium text-slate-700 dark:text-slate-300">
@@ -381,7 +381,7 @@ export const ApdInventorySection = forwardRef<
                           <span className="text-slate-400 dark:text-slate-500">—</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <td className="py-3 px-4 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#111C2E] shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"

@@ -576,7 +576,7 @@ function SidebarRail({
                         : NAV_COLOR_STYLES.indigo.icon
                     }`}
                   />
-                  <span className="truncate">Perpustakaan Dokumen</span>
+                  <span className="min-w-0 leading-snug">Perpustakaan Dokumen</span>
                 </span>
                 {storedDocumentCount > 0 && (
                   <span
@@ -734,6 +734,7 @@ function SidebarRail({
                                 : undefined
                             }
                             aria-busy={isRiskRegister && ssoOpening ? true : undefined}
+                            title={mod.shortTitle}
                             onClick={() =>
                               isRiskRegister
                                 ? void handleOpenRiskRegisterPcra()
@@ -753,7 +754,7 @@ function SidebarRail({
                                   isClicked ? 'mhkn-sidebar-icon-pop' : ''
                                 } ${active ? 'text-white' : NAV_COLOR_STYLES[modTone].icon}`}
                               />
-                              <span className="truncate">{mod.shortTitle}</span>
+                              <span className="min-w-0 leading-snug">{mod.shortTitle}</span>
                               {isRiskRegister && (
                                 <span className="sr-only">
                                   (tautan eksternal, membuka tab baru)
@@ -820,7 +821,7 @@ function SidebarRail({
         >
           <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-[#003B73] dark:text-white truncate">{user.name}</p>
+            <p title={user.name} className="text-xs font-bold text-[#003B73] dark:text-white truncate">{user.name}</p>
             <p className="text-[11px] text-[#0054A6] dark:text-sky-300 font-medium truncate">
               {user.role === 'VERIFIKATOR'
                 ? `Verifikator · ${user.unit}`

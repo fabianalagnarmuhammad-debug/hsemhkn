@@ -1378,12 +1378,12 @@ export function DomesticWasteWorkspace({
       )}
 
       {/* 4-Column Executive KPI Strip */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-3.5">
         <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Total Sampah Masuk TPS
           </p>
-          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
             <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
               {formatKgId(totals.totalMasuk, false)}
               <span className="text-sm font-sans font-medium text-slate-400 ml-1">kg</span>
@@ -1401,7 +1401,7 @@ export function DomesticWasteWorkspace({
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Sampah Daur Ulang (D–G)
           </p>
-          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
             <p className="font-mono text-2xl sm:text-3xl font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
               {formatKgId(totals.daurUlang, false)}
               <span className="text-sm font-sans font-medium text-slate-400 ml-1">kg</span>
@@ -1410,7 +1410,7 @@ export function DomesticWasteWorkspace({
               {String(totals.recyclePct).replace('.', ',')}%
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
             Kardus {formatKgId(totals.kardus, false)} · Botol{' '}
             {formatKgId(totals.botol, false)} · Kertas {formatKgId(totals.kertas, false)} kg
           </p>
@@ -1420,7 +1420,7 @@ export function DomesticWasteWorkspace({
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Residu &amp; Mudah Terurai (H–I)
           </p>
-          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
             <p className="font-mono text-2xl sm:text-3xl font-bold text-[#0054A6] dark:text-sky-400 tabular-nums">
               {formatKgId(totals.residu, false)}
               <span className="text-sm font-sans font-medium text-slate-400 ml-1">kg</span>
@@ -1438,7 +1438,7 @@ export function DomesticWasteWorkspace({
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Pengolahan Sampah (K–M)
           </p>
-          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
             <p className="font-mono text-2xl sm:text-3xl font-bold text-[#0054A6] dark:text-sky-300 tabular-nums">
               {formatKgId(totals.totalOlah, false)}
               <span className="text-sm font-sans font-medium text-slate-400 ml-1">kg</span>
@@ -1447,7 +1447,7 @@ export function DomesticWasteWorkspace({
               Tercatat TPS
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
             Daur Ulang {formatKgId(totals.olahDaurUlang, false)} · Residu{' '}
             {formatKgId(totals.olahResidu, false)} kg
           </p>
@@ -1669,19 +1669,19 @@ export function DomesticWasteWorkspace({
                 <tr className="bg-[#00356B] text-white border-b border-white/20 text-[11px] font-bold">
                   <th
                     rowSpan={3}
-                    className="py-2.5 px-2 text-center border-r border-white/20 w-10 bg-[#00356B]"
+                    className="py-2.5 px-2 text-center border-r border-white/20 w-10 bg-[#00356B] sticky left-0 z-20"
                   >
                     No
                   </th>
                   <th
                     rowSpan={3}
-                    className="py-2.5 px-2.5 text-center border-r border-white/20 w-28 bg-[#00356B]"
+                    className="py-2.5 px-2.5 text-center border-r border-white/20 w-28 bg-[#00356B] sticky left-10 z-20"
                   >
                     Hari dan Tanggal Masuk Sampah ke TPS
                   </th>
                   <th
                     rowSpan={3}
-                    className="py-2.5 px-2.5 text-center border-r border-white/20 w-28 bg-[#00356B]"
+                    className="py-2.5 px-2.5 text-center border-r border-white/20 w-28 bg-[#00356B] sticky left-[152px] z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]"
                   >
                     Sumber Sampah
                   </th>
@@ -1816,13 +1816,13 @@ export function DomesticWasteWorkspace({
                       key={entry.id}
                       className="hover:bg-sky-50/40 dark:hover:bg-slate-800/45 transition-colors"
                     >
-                      <td className="py-2 px-2 text-center font-mono text-slate-500 dark:text-slate-400 tabular-nums border-r border-slate-100 dark:border-slate-800">
+                      <td className="py-2 px-2 text-center font-mono text-slate-500 dark:text-slate-400 tabular-nums border-r border-slate-100 dark:border-slate-800 sticky left-0 z-10 bg-white dark:bg-[#111C2E]">
                         {idx + 1}
                       </td>
-                      <td className="py-2 px-2.5 text-center font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap tabular-nums border-r border-slate-100 dark:border-slate-800">
+                      <td className="py-2 px-2.5 text-center font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap tabular-nums border-r border-slate-100 dark:border-slate-800 sticky left-10 z-10 bg-white dark:bg-[#111C2E]">
                         {entry.dateLabel}
                       </td>
-                      <td className="py-2 px-2.5 text-center font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap border-r border-slate-100 dark:border-slate-800">
+                      <td className="py-2 px-2.5 text-center font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap border-r border-slate-100 dark:border-slate-800 sticky left-[152px] z-10 bg-white dark:bg-[#111C2E] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">
                         {entry.sumberSampah}
                       </td>
                       <td className="py-2 px-2 text-center font-mono font-semibold text-[#00A651] dark:text-emerald-400 tabular-nums border-r border-slate-100 dark:border-slate-800">
@@ -2233,10 +2233,10 @@ export function DomesticWasteWorkspace({
                     <table className="w-full border-collapse text-xs min-w-[820px]">
                       <thead>
                         <tr className="bg-[#00356B] text-white border-b border-white/20 text-[11px] font-bold">
-                          <th className="py-2.5 px-2 text-center w-9 border-r border-white/20 bg-[#00356B]">
+                          <th className="py-2.5 px-2 text-center w-9 border-r border-white/20 bg-[#00356B] sticky left-0 z-20">
                             No
                           </th>
-                          <th className="py-2.5 px-2.5 text-left w-36 border-r border-white/20 bg-[#00356B]">
+                          <th className="py-2.5 px-2.5 text-left w-36 border-r border-white/20 bg-[#00356B] sticky left-9 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
                             Sumber / Lantai (C)
                           </th>
                           <th className="py-2.5 px-2 text-center bg-[#006B34] text-white border-r border-white/20">
@@ -2293,10 +2293,10 @@ export function DomesticWasteWorkspace({
                                   : 'bg-white dark:bg-[#111C2E]'
                               }
                             >
-                              <td className="py-1.5 px-2 text-center font-mono text-slate-400 tabular-nums border-r border-slate-100 dark:border-slate-800">
+                              <td className={`py-1.5 px-2 text-center font-mono text-slate-400 tabular-nums border-r border-slate-100 dark:border-slate-800 sticky left-0 z-10 ${isFilled ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-white dark:bg-[#111C2E]'}`}>
                                 {idx + 1}
                               </td>
-                              <td className="py-1.5 px-2 border-r border-slate-100 dark:border-slate-800">
+                              <td className={`py-1.5 px-2 border-r border-slate-100 dark:border-slate-800 sticky left-9 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${isFilled ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-white dark:bg-[#111C2E]'}`}>
                                 <input
                                   type="text"
                                   list="tps-source-list"
@@ -2941,6 +2941,9 @@ export function DomesticWasteWorkspace({
                     <XAxis
                       dataKey="sumber"
                       interval={0}
+                      angle={-25}
+                      textAnchor="end"
+                      height={48}
                       tick={{ fontSize: 10, fill: chartTickColor }}
                       axisLine={false}
                       tickLine={false}
@@ -3354,7 +3357,7 @@ export function DomesticWasteWorkspace({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   {modalMode === 'edit' && (
                     <button

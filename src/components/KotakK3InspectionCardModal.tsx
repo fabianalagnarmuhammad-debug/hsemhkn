@@ -381,7 +381,7 @@ export function KotakK3InspectionCardModal({
               {KOTAK_K3_CHECKLIST_DOC_CODE} · {unit.nomor} · {barcodeValue}
             </p>
           </div>
-          <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate mt-0.5">
+          <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug mt-0.5">
             {KOTAK_K3_CHECKLIST_TITLE} — {unit.lantai} · {unit.posisi}
           </h3>
         </div>
@@ -543,7 +543,7 @@ export function KotakK3InspectionCardModal({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#003B73] text-white">
-                      <th rowSpan={2} className="py-2 px-3 font-semibold min-w-[155px] border-r border-white/15 align-middle">
+                      <th rowSpan={2} className="py-2 px-3 font-semibold min-w-[155px] border-r border-white/15 align-middle sticky left-0 z-20 bg-[#003B73]">
                         ITEM CHECK
                       </th>
                       <th rowSpan={2} className="py-2 px-2 text-center font-semibold whitespace-nowrap border-r border-white/15 align-middle">
@@ -590,7 +590,7 @@ export function KotakK3InspectionCardModal({
                           key={item.key}
                           className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
                         >
-                          <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100 border-r border-slate-100 dark:border-slate-800">
+                          <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100 border-r border-slate-100 dark:border-slate-800 sticky left-0 z-10 bg-white dark:bg-[#111C2E] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">
                             {item.cardLabel}
                           </td>
                           <td className="py-2 px-2 text-center font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-slate-800">

@@ -706,8 +706,8 @@ export function PublicTpsInputPage({
                   <table className="w-full border-collapse text-xs min-w-[780px]">
                     <thead>
                       <tr className="bg-[#00356B] text-white text-[11px] font-bold">
-                        <th className="py-2.5 px-2 text-center w-9 border-r border-white/15">No</th>
-                        <th className="py-2.5 px-2.5 text-left w-36 border-r border-white/15">
+                        <th className="py-2.5 px-2 text-center w-9 border-r border-white/15 bg-[#00356B] sticky left-0 z-20">No</th>
+                        <th className="py-2.5 px-2.5 text-left w-36 border-r border-white/15 bg-[#00356B] sticky left-9 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
                           Sumber / Lantai (C)
                         </th>
                         <th className="py-2.5 px-2 text-center bg-[#006B34] border-r border-white/15">
@@ -760,10 +760,10 @@ export function PublicTpsInputPage({
                                 : 'bg-white dark:bg-[#111C2E]'
                             }
                           >
-                            <td className="py-1.5 px-2 text-center font-mono text-slate-400 tabular-nums border-r border-slate-100 dark:border-slate-800">
+                            <td className={`py-1.5 px-2 text-center font-mono text-slate-400 tabular-nums border-r border-slate-100 dark:border-slate-800 sticky left-0 z-10 ${filled ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-white dark:bg-[#111C2E]'}`}>
                               {idx + 1}
                             </td>
-                            <td className="py-1.5 px-2 border-r border-slate-100 dark:border-slate-800">
+                            <td className={`py-1.5 px-2 border-r border-slate-100 dark:border-slate-800 sticky left-9 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${filled ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-white dark:bg-[#111C2E]'}`}>
                               <input
                                 type="text"
                                 list="qr-tps-sources"

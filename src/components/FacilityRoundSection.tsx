@@ -1868,11 +1868,11 @@ export const FacilityRoundSection = forwardRef<
           >
             {/* Modal Header */}
             <div
-              className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0 ${
+              className={`px-5 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 ${
                 isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
                   Formulir Inspeksi Keselamatan di Ruangan/Instalasi · {FACILITY_TOUR_DOC_CODE}
                 </p>
@@ -1880,7 +1880,7 @@ export const FacilityRoundSection = forwardRef<
                   Input Ronde Fasilitas (Facility Tour)
                 </h3>
               </div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setAiAssistantOpen((v) => !v)}
@@ -2990,7 +2990,7 @@ export const FacilityRoundSection = forwardRef<
                           </div>
 
                           <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse min-w-[780px] text-xs">
+                            <table className="w-full text-left border-collapse min-w-[680px] text-xs">
                               <thead>
                                 <tr
                                   className={`border-b text-[10px] font-semibold uppercase tracking-wide ${
@@ -2999,11 +2999,11 @@ export const FacilityRoundSection = forwardRef<
                                       : 'bg-slate-50 border-slate-200 text-slate-600'
                                   }`}
                                 >
-                                  <th className="py-2 px-3 w-12 text-center">NO</th>
-                                  <th className="py-2 px-3">KONDISI</th>
+                                  <th className={`py-2 px-3 w-12 text-center sticky left-0 z-20 ${isDark ? 'bg-slate-900' : 'bg-slate-50'}`}>NO</th>
+                                  <th className={`py-2 px-3 min-w-[180px] sticky left-12 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${isDark ? 'bg-slate-900' : 'bg-slate-50'}`}>KONDISI</th>
                                   <th className="py-2 px-2 w-44 text-center">JAWABAN (Ya / Tidak / NA)</th>
-                                  <th className="py-2 px-2 w-40">Lokasi / Area / Ruang</th>
-                                  <th className="py-2 px-3 w-52">KETERANGAN</th>
+                                  <th className="py-2 px-2 w-32">Lokasi / Area / Ruang</th>
+                                  <th className="py-2 px-3 w-40">KETERANGAN</th>
                                 </tr>
                               </thead>
                               <tbody className={isDark ? 'divide-y divide-slate-800/80' : 'divide-y divide-slate-100'}>
@@ -3047,10 +3047,10 @@ export const FacilityRoundSection = forwardRef<
                                             : undefined
                                         }
                                       >
-                                        <td className="py-2 px-3 text-center font-mono text-[11px] text-slate-500">
+                                        <td className={`py-2 px-3 text-center font-mono text-[11px] text-slate-500 sticky left-0 z-10 ${!compliant ? (isDark ? 'bg-amber-950' : 'bg-amber-50') : isDark ? 'bg-slate-900' : 'bg-white'}`}>
                                           {tpl.subCode ? '' : tpl.groupNo}
                                         </td>
-                                        <td className="py-2 px-3">
+                                        <td className={`py-2 px-3 sticky left-12 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${!compliant ? (isDark ? 'bg-amber-950' : 'bg-amber-50') : isDark ? 'bg-slate-900' : 'bg-white'}`}>
                                           <div className={tpl.subCode ? 'pl-2' : 'font-medium'}>
                                             {tpl.subCode && (
                                               <span className="font-mono text-slate-500 mr-1.5">
@@ -4044,7 +4044,7 @@ export const FacilityRoundSection = forwardRef<
           >
             {/* Header */}
             <div
-              className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0 ${
+              className={`px-5 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 ${
                 isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
               }`}
             >

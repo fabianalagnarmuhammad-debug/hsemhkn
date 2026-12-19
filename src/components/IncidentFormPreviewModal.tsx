@@ -419,10 +419,10 @@ export function IncidentFormPreviewModal({
                   </div>
 
                   {/* 3-Column Signatures */}
-                  <div className="p-4 grid grid-cols-3 gap-4 text-center text-[11px]">
+                  <div className="p-4 grid grid-cols-3 gap-2 sm:gap-4 text-center text-[10px] sm:text-[11px]">
                     <div className="space-y-1">
                       <p className="text-left font-mono tabular-nums">
-                        Tanggal : {formatIndonesianDateShort(b3.pembuatTanggal)}
+                        <span className="hidden sm:inline">Tanggal : </span>{formatIndonesianDateShort(b3.pembuatTanggal)}
                       </p>
                       <p className="font-semibold pt-1">Pembuat Laporan,</p>
                       <div className="min-h-[56px] flex flex-col items-center justify-center gap-1">
@@ -1088,7 +1088,7 @@ export function IncidentFormPreviewModal({
                           {form.kotaPengesahan || 'Jakarta'},{' '}
                           {formatIndonesianDateShort(form.tanggalPengesahan)}
                         </p>
-                        <div className="grid grid-cols-3 gap-4 text-center text-[11.5px]">
+                        <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center text-[10.5px] sm:text-[11.5px]">
                           <div className="space-y-1">
                             <p className="text-slate-800">Diketahui Oleh</p>
                             <div className="min-h-[56px] flex flex-col items-center justify-center gap-1">

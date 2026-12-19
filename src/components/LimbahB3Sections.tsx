@@ -701,6 +701,9 @@ export const LimbahB3MonitoringSection = forwardRef<
                       fontSize: 10,
                     }}
                     interval={0}
+                    angle={-25}
+                    textAnchor="end"
+                    height={48}
                   />
                   <YAxis
                     tick={{

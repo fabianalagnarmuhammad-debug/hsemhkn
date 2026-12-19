@@ -416,7 +416,7 @@ export function InvestigationReportPreviewModal({
                       <td className="py-1.5 px-2.5 border border-slate-300">
                         {incident.bloodCheck.initialCheckResult || '-'}
                         {incident.bloodCheck.initialLabAttachment && (
-                          <span className="block text-[10px] text-[#0054A6] font-mono mt-0.5">
+                          <span className="block text-[10px] text-[#0054A6] font-mono mt-0.5 break-all">
                             Lampiran Lab: {incident.bloodCheck.initialLabAttachment.fileName}
                           </span>
                         )}
@@ -441,7 +441,7 @@ export function InvestigationReportPreviewModal({
                         <td className="py-1.5 px-2.5 border border-slate-300">
                           {r.resultNote || '-'}
                           {r.labAttachment && (
-                            <span className="block text-[10px] text-[#0054A6] font-mono mt-0.5">
+                            <span className="block text-[10px] text-[#0054A6] font-mono mt-0.5 break-all">
                               Lampiran Lab: {r.labAttachment.fileName}
                             </span>
                           )}

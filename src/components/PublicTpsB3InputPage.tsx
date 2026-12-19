@@ -650,8 +650,8 @@ export function PublicTpsB3InputPage({
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-slate-800 text-white">
-                      <th className="px-2.5 py-2.5 text-left font-bold w-8">#</th>
-                      <th className="px-2.5 py-2.5 text-left font-bold min-w-[150px]">
+                      <th className="px-2.5 py-2.5 text-left font-bold w-8 sticky left-0 z-20 bg-slate-800">#</th>
+                      <th className="px-2.5 py-2.5 text-left font-bold min-w-[150px] sticky left-8 z-20 bg-slate-800 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
                         Jenis Limbah B3
                       </th>
                       <th className="px-2.5 py-2.5 text-left font-bold min-w-[160px]">
@@ -676,8 +676,8 @@ export function PublicTpsB3InputPage({
                               : 'bg-white dark:bg-slate-900/40'
                           }
                         >
-                          <td className="px-2.5 py-2 font-bold text-slate-400">{idx + 1}</td>
-                          <td className="px-2 py-1.5">
+                          <td className={`px-2.5 py-2 font-bold text-slate-400 sticky left-0 z-10 ${kgVal !== null ? 'bg-amber-50 dark:bg-amber-950' : 'bg-white dark:bg-slate-900'}`}>{idx + 1}</td>
+                          <td className={`px-2 py-1.5 sticky left-8 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${kgVal !== null ? 'bg-amber-50 dark:bg-amber-950' : 'bg-white dark:bg-slate-900'}`}>
                             <input
                               type="text"
                               list="b3-tps-jenis-datalist"
@@ -938,7 +938,7 @@ export function PublicTpsB3InputPage({
             </p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-              <table className="w-full text-xs">
+              <table className="w-full min-w-[620px] text-xs">
                 <thead>
                   <tr className="bg-slate-800 text-white">
                     <th className="px-3 py-2 text-left font-bold">Jenis Limbah</th>

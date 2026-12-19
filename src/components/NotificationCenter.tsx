@@ -34,8 +34,9 @@ export function NotificationCenter({
       role="dialog"
       aria-modal="true"
       aria-label="Pusat Notifikasi Insiden Real-Time"
+      onClick={onClose}
     >
-      <div className="w-full max-w-md bg-white/80 dark:bg-[#0F1C30]/82 backdrop-blur-2xl h-full shadow-2xl flex flex-col border-l border-white/55 dark:border-white/12">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[88vw] sm:max-w-md bg-white/80 dark:bg-[#0F1C30]/82 backdrop-blur-2xl h-full shadow-2xl flex flex-col border-l border-white/55 dark:border-white/12">
         <div className="px-5 py-4 border-b border-white/50 dark:border-white/10 flex items-center justify-between gap-2">
           <div>
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">

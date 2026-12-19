@@ -592,8 +592,8 @@ export const PestMonitoringChartsSection = forwardRef<
                   <YAxis
                     type="category"
                     dataKey="shortUnit"
-                    width={170}
-                    tick={{ fill: tickFill, fontSize: 11 }}
+                    width={120}
+                    tick={{ fill: tickFill, fontSize: 10 }}
                   />
                   <Tooltip
                     contentStyle={tooltipStyle}
@@ -722,7 +722,7 @@ export const PestMonitoringChartsSection = forwardRef<
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[840px] text-left border-collapse text-xs">
             <thead>
               <tr
                 className={
@@ -1282,7 +1282,7 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
         {/* RCA Table */}
         <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[820px] text-left border-collapse text-xs">
               <thead>
                 <tr
                   className={
@@ -2074,8 +2074,8 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
                   <div className="text-[11px] font-bold uppercase text-[#00A651]">
                     Rencana Tindakan Perbaikan (Corrective Action / CAPA)
                   </div>
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                    <table className="w-full text-left border-collapse text-xs">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
+                    <table className="w-full min-w-[540px] text-left border-collapse text-xs">
                       <thead>
                         <tr
                           className={

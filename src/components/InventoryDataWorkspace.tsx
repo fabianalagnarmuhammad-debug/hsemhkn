@@ -464,7 +464,7 @@ export function InventoryDataWorkspace({
         <>
       {/* Module Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0 flex-1">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
             <ShieldCheck className="w-3.5 h-3.5 text-[#00A651]" />
             <span>Lingkungan · MHKN</span>
@@ -474,7 +474,7 @@ export function InventoryDataWorkspace({
           </h1>
         </div>
 
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           {activePillar === 'spill_kit' && (
             <button
               type="button"

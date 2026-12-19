@@ -378,7 +378,7 @@ export function WorkSafetyWorkspace({
         <>
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
             K3
           </p>
@@ -387,7 +387,7 @@ export function WorkSafetyWorkspace({
           </h2>
         </div>
 
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           {hasSelfManagedToolbar ? (
             onOpenBarcodeScanner && (
               <button

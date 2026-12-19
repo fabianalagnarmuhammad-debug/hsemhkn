@@ -1847,10 +1847,10 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
         </>)}
         {/* MODAL: ADD / EDIT CHECKLIST ITEM */}
         {itemModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
             <form
               onSubmit={handleSaveItem}
-              className="w-full max-w-xl bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden"
+              className="w-full max-w-xl my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl"
             >
               <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
@@ -1916,7 +1916,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
 
                 <div className="space-y-1">
                   <span className="font-semibold text-slate-700 dark:text-slate-200 block">Status Penilaian</span>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {(['baik', 'kurang_baik', 'na', 'kosong'] as FsraRating[]).map((r) => (
                       <button
                         key={r}
@@ -1970,10 +1970,10 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
 
         {/* MODAL: ADD / EDIT BAGIAN 2 FINDING */}
         {findingModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
             <form
               onSubmit={handleSaveFinding}
-              className="w-full max-w-xl bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden"
+              className="w-full max-w-xl my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl"
             >
               <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
@@ -2102,10 +2102,10 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
 
         {/* MODAL: NEW YEAR WORKBOOK */}
         {newYearModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
             <form
               onSubmit={handleCreateNewYear}
-              className="w-full max-w-md bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden"
+              className="w-full max-w-md my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl"
             >
               <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
@@ -2179,7 +2179,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
 
         {/* MODAL: RESET 2026 CONFIRM */}
         {confirmResetOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
             <div className="w-full max-w-md bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-5 space-y-4">
               <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                 Pulihkan Data Resmi FSRA MHKN 2026?

@@ -509,7 +509,7 @@ export const WaterMonitoringSection = forwardRef<
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[880px] text-left border-collapse text-xs">
             <thead>
               <tr
                 className={
@@ -1224,7 +1224,7 @@ export const WaterLabMeasurementSection = forwardRef<
       {/* Lab Measurement Table */}
       <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[880px] text-left border-collapse text-xs">
             <thead>
               <tr
                 className={
@@ -1537,8 +1537,8 @@ export const WaterLabMeasurementSection = forwardRef<
               </div>
 
               {/* Interactive Parameter Comparison Table */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                <table className="w-full text-left border-collapse text-xs">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left border-collapse text-xs">
                   <thead>
                     <tr
                       className={
@@ -1776,8 +1776,8 @@ export const WaterLabMeasurementSection = forwardRef<
               )}
 
               {/* Parameter Table */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                <table className="w-full text-left border-collapse text-xs">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left border-collapse text-xs">
                   <thead>
                     <tr
                       className={

@@ -47,7 +47,7 @@ export function ChecklistWizardStepHeader({
             role="tab"
             aria-selected={isActive}
             onClick={() => onSelectStep(s)}
-            className={`min-h-[38px] px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`min-h-[44px] px-1.5 sm:px-2.5 py-1.5 rounded-lg border text-[10px] sm:text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               isActive
                 ? `${accentClass} shadow-xs`
                 : isCompleted
@@ -56,11 +56,11 @@ export function ChecklistWizardStepHeader({
             }`}
           >
             {isCompleted ? (
-              <Check className="w-3.5 h-3.5 shrink-0" />
+              <Check className="w-3.5 h-3.5 shrink-0 hidden min-[420px]:block" />
             ) : (
-              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <Icon className="w-3.5 h-3.5 shrink-0 hidden min-[420px]:block" />
             )}
-            <span className="truncate">{s}. {labelText}</span>
+            <span className="leading-tight text-center">{s}. {labelText}</span>
           </button>
         );
       })}
@@ -105,7 +105,7 @@ export function ChecklistWizardFooter({
           <span>Sebelumnya</span>
         </button>
       ) : (
-        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <span className="hidden min-[400px]:block text-[11px] font-medium text-slate-500 dark:text-slate-400">
           Langkah 1 dari 3
         </span>
       )}
@@ -116,7 +116,7 @@ export function ChecklistWizardFooter({
           onClick={onNext}
           className={`min-h-[40px] px-4 rounded-lg ${primaryButtonClass} text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer`}
         >
-          <span>{step === 1 ? nextStep2Label : nextStep3Label}</span>
+          <span className="whitespace-nowrap">{step === 1 ? nextStep2Label : nextStep3Label}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       ) : (

@@ -2224,7 +2224,7 @@ export function FireProtectionWorkspace({
                   {expirySummary.within3MonthsCount > 0 ? 'Perlu Refill Awal' : 'Aman 90 Hari'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
                 {expirySummary.within3MonthsCount > 0
                   ? `${expirySummary.expiredCount + expirySummary.critical30Count} kritis ≤30 hr · ${expirySummary.warning90Count} dalam 31–90 hr`
                   : expirySummary.nearestUpcomingWave
@@ -2920,7 +2920,7 @@ export function FireProtectionWorkspace({
                                 <DataVerificationControl dataKind="apar-unit" dataId={unit.id} user={user} compact />
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 truncate max-w-[160px]">
+                            <td title={unit.keterangan?.trim() || undefined} className="py-2.5 px-3 text-slate-600 dark:text-slate-400 truncate max-w-[160px]">
                               {unit.keterangan?.trim() || '—'}
                             </td>
                             <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -3122,9 +3122,9 @@ export function FireProtectionWorkspace({
                           <span className="text-slate-500 dark:text-slate-400">PIC</span>
                           <span className="font-medium text-slate-800 dark:text-slate-200">{activeCardUnit.pic}</span>
                         </div>
-                        <div className="flex justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-0.5">
+                        <div className="col-span-2 flex justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-0.5">
                           <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">Refill / Exp</span>
-                          <span className="font-mono text-[11px] text-slate-800 dark:text-slate-200 whitespace-nowrap tabular-nums">
+                          <span className="font-mono text-[11px] text-slate-800 dark:text-slate-200 text-right tabular-nums">
                             {activeCardUnit.refillDate} → {activeCardUnit.expDate}
                           </span>
                         </div>
@@ -3878,6 +3878,9 @@ export function FireProtectionWorkspace({
                       <XAxis
                         dataKey="shortLabel"
                         interval={0}
+                        angle={-35}
+                        textAnchor="end"
+                        height={48}
                         tick={{ fontSize: 10, fill: chartTickColor }}
                         axisLine={false}
                         tickLine={false}

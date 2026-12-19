@@ -347,7 +347,7 @@ export function KotakP3kInspectionCardModal({
               {unit.nomor} · {unit.lantai} · {unit.unitRuangan}
             </p>
           </div>
-          <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate mt-0.5">
+          <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug mt-0.5">
             {KOTAK_P3K_DOC_TITLE} — {unit.lokasi}
           </h3>
         </div>
@@ -488,8 +488,8 @@ export function KotakP3kInspectionCardModal({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#007A3D] text-white">
-                      <th className="py-2 px-2 text-center w-9">No</th>
-                      <th className="py-2 px-3 min-w-[190px]">Deskripsi</th>
+                      <th className="py-2 px-2 text-center w-9 sticky left-0 z-20 bg-[#007A3D]">No</th>
+                      <th className="py-2 px-3 min-w-[190px] sticky left-9 z-20 bg-[#007A3D] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.2)]">Deskripsi</th>
                       <th className="py-2 px-2 text-center whitespace-nowrap">Jumlah</th>
                       {KOTAK_P3K_MONTHS.map((m) => (
                         <th
@@ -514,8 +514,8 @@ export function KotakP3kInspectionCardModal({
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                     {KOTAK_P3K_TYPE_A_ITEMS.map((item) => (
                       <tr key={item.key} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td className="py-1.5 px-2 text-center font-mono text-slate-500">{item.no}</td>
-                        <td className="py-1.5 px-3 font-medium text-slate-800 dark:text-slate-100">
+                        <td className="py-1.5 px-2 text-center font-mono text-slate-500 sticky left-0 z-10 bg-white dark:bg-[#111C2E]">{item.no}</td>
+                        <td className="py-1.5 px-3 font-medium text-slate-800 dark:text-slate-100 sticky left-9 z-10 bg-white dark:bg-[#111C2E] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">
                           {item.deskripsi}
                         </td>
                         <td className="py-1.5 px-2 text-center font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">

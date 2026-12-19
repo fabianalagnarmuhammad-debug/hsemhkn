@@ -175,6 +175,14 @@ export const HospitalSafetyIndexSection = forwardRef<
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showRubricInChecklist, setShowRubricInChecklist] = useState(true);
+  const [isNarrowScreen, setIsNarrowScreen] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 640
+  );
+  useEffect(() => {
+    const onResize = () => setIsNarrowScreen(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Weight table filters
   const [weightModuleFilter, setWeightModuleFilter] = useState<'ALL' | HsiModuleId>('ALL');
@@ -1214,7 +1222,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                         }
                         style={{
                           fill: isDark ? '#E2E8F0' : '#0F172A',
-                          fontSize: 11,
+                          fontSize: 9.5,
                           fontWeight: 700,
                           fontFamily: 'ui-monospace, SFMono-Regular, monospace',
                         }}
@@ -1235,7 +1243,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                         }
                         style={{
                           fill: isDark ? '#FCA5A5' : '#991B1B',
-                          fontSize: 11,
+                          fontSize: 9.5,
                           fontWeight: 700,
                           fontFamily: 'ui-monospace, SFMono-Regular, monospace',
                         }}
@@ -1562,8 +1570,8 @@ export const HospitalSafetyIndexSection = forwardRef<
                   <YAxis
                     type="category"
                     dataKey="label"
-                    width={190}
-                    tick={{ fill: chartAxisStroke, fontSize: 11 }}
+                    width={isNarrowScreen ? 104 : 190}
+                    tick={{ fill: chartAxisStroke, fontSize: isNarrowScreen ? 9.5 : 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -2372,7 +2380,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               </div>
 
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full border-collapse text-xs">
+                <table className="w-full min-w-[600px] border-collapse text-xs">
                   <thead>
                     <tr
                       className={
@@ -2381,10 +2389,10 @@ export const HospitalSafetyIndexSection = forwardRef<
                           : 'border-b border-slate-200 text-slate-600'
                       }
                     >
-                      <th className="py-2 text-left font-bold">Modul</th>
-                      <th className="py-2 text-center font-bold">Indeks Keselamatan</th>
-                      <th className="py-2 text-center font-bold">Bobot Vertikal (%)</th>
-                      <th className="py-2 text-right font-bold">Kontribusi Keseluruhan</th>
+                      <th className="py-2 px-3 text-left font-bold">Modul</th>
+                      <th className="py-2 px-3 text-center font-bold">Indeks Keselamatan</th>
+                      <th className="py-2 px-3 text-center font-bold">Bobot Vertikal (%)</th>
+                      <th className="py-2 px-3 text-right font-bold">Kontribusi Keseluruhan</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -2395,13 +2403,13 @@ export const HospitalSafetyIndexSection = forwardRef<
                         (summary.verticalWeightTotal || 100);
                       return (
                         <tr key={id}>
-                          <td className="py-2.5 font-semibold text-slate-800 dark:text-slate-200">
+                          <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
                             {HSI_MODULES_META[id].indonesianTitle}
                           </td>
-                          <td className="py-2.5 text-center font-mono font-bold tabular-nums">
+                          <td className="py-2.5 px-3 text-center font-mono font-bold tabular-nums">
                             {fmt3(st.safetyIndex)}
                           </td>
-                          <td className="py-2.5 text-center">
+                          <td className="py-2.5 px-3 text-center">
                             <input
                               type="number"
                               step="0.01"

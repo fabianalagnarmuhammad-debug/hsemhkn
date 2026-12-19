@@ -178,12 +178,12 @@ export function DigitalSignatureModal({
 
   return (
     <div
-      className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg my-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-700 shadow-2xl">
         <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-[#0054A6]/10 dark:bg-sky-500/15 text-[#0054A6] dark:text-sky-300 flex items-center justify-center shrink-0">
@@ -268,7 +268,7 @@ export function DigitalSignatureModal({
             {!hasContent && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-slate-400 select-none">
                 <PenTool className="w-5 h-5 mb-1 opacity-60" />
-                <span className="text-xs font-medium">
+                <span className="text-xs font-medium px-4 text-center">
                   Goreskan tanda tangan menggunakan mouse, trackpad, atau layar sentuh
                 </span>
               </div>

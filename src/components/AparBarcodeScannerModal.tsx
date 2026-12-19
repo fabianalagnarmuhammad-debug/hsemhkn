@@ -686,7 +686,7 @@ export function AparBarcodeScannerModal({
               <p className="text-[11px] font-semibold text-[#00A651] dark:text-emerald-400">
                 Pemindai QR Terpadu Ceklis HSE · MHKN
               </p>
-              <h3 className="font-display font-bold text-base text-slate-900 dark:text-white truncate">
+              <h3 className="font-display font-bold text-base text-slate-900 dark:text-white leading-snug">
                 Scan QR APAR, Hydrant, Kotak Emergency, P3K, Eye Wash &amp; Spill Kit
               </h3>
             </div>

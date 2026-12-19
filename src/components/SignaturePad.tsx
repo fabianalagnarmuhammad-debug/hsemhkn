@@ -155,7 +155,7 @@ export function SignaturePad({ value, onChange, disabled = false }: SignaturePad
           onPointerMove={handlePointerMove}
           onPointerUp={finishStroke}
           onPointerCancel={finishStroke}
-          className="w-full h-[126px] block touch-none cursor-crosshair"
+          className="w-full aspect-[480/150] h-auto block touch-none cursor-crosshair"
         />
         {/* Subtle signature baseline */}
         <div
@@ -164,7 +164,7 @@ export function SignaturePad({ value, onChange, disabled = false }: SignaturePad
         />
         {!hasStroke && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="text-xs text-slate-400 font-medium">
+            <span className="text-xs text-slate-400 font-medium px-3 text-center">
               Buat coretan paraf / tanda tangan di area ini
             </span>
           </div>
