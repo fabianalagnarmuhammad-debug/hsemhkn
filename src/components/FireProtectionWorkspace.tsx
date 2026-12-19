@@ -1780,7 +1780,7 @@ export function FireProtectionWorkspace({
           </h2>
         </div>
 
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end min-w-0">
           {(isAparVisible || isHydrantVisible) && (
             <button
               type="button"
