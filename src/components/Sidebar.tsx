@@ -684,7 +684,7 @@ function SidebarRail({
                     <span className="flex items-center gap-2.5 min-w-0">
                       {branchEmblem(branch.id)}
                       <span className="min-w-0">
-                        <span className="block text-xs font-bold text-[#003B73] dark:text-sky-100 truncate">
+                        <span title={branch.sidebarLabel} className="block text-xs font-bold text-[#003B73] dark:text-sky-100 leading-snug">
                           {branch.sidebarLabel}
                         </span>
                         <span className="block text-[10px] font-mono text-[#0054A6]/75 dark:text-sky-300/75 tabular-nums">
