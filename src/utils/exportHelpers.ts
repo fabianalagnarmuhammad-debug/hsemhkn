@@ -3889,20 +3889,13 @@ export function buildFacilityTourDetailReport(
     summaryMetrics: [],
     headers: ['NO', 'KONDISI / URAIAN', 'YA', 'TIDAK', 'NA', 'LOKASI / AREA / PIC', 'KETERANGAN'],
     rows,
-    // Tanpa bagian Pengesahan: tanda tangan di bawah adalah tanda
-    // tangan formulir contoh (perwakilan unit & pelaksana inspeksi).
+    // Tanpa bagian Pengesahan: tanda tangan di bawah adalah
+    // penandatangan ceklis ronde (Unit Head FMS, GA, dan HSE).
     hidePengesahan: true,
     signatories: [
-      {
-        heading: 'Mengetahui / Perwakilan Unit,',
-        name: data.gambaranUmum.perwakilanUnit || 'Uli Puspita Sari',
-        role: 'Unit / GA / FMSGA',
-      },
-      {
-        heading: 'Pelaksana Inspeksi K3,',
-        name: data.gambaranUmum.pelaksanaInspeksi || record.pic,
-        role: 'Tim HSE / K3 MHKN',
-      },
+      { heading: 'Unit Head FMS,', name: 'Selamet Efendi', role: 'FMSGA' },
+      { heading: 'Unit Head GA,', name: 'Uly Puspitasari', role: 'General Affair' },
+      { heading: 'Unit Head HSE,', name: 'Dedi Handoko', role: 'Health Safety Environment' },
     ],
   };
 }

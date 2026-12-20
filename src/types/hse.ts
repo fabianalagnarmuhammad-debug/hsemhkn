@@ -196,6 +196,10 @@ export interface FacilityTourFormData {
   findings?: FacilityTourFinding[];
   /** True bila teks notulen sudah diedit manual oleh HSE (tidak ditimpa susunan otomatis). */
   notulenEditedManually?: boolean;
+  /** Nama Pembuat Ceklis (penandatangan pertama notulen), diinput saat hendak submit ronde. */
+  pembuatCeklis?: string;
+  /** Tanda tangan digital Pembuat Ceklis (data URL PNG) dari pad tanda tangan. */
+  pembuatCeklisSignature?: string;
 }
 
 export type TenantAuditMark = 'S' | 'TS' | 'NA' | '';

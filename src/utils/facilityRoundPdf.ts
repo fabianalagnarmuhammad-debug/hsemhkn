@@ -8,10 +8,10 @@
  *      (MHKN/K3/032/2025-00) — A. Gambaran Umum, tabel A–D
  *      (NO | KONDISI | JAWABAN Ya/Tidak/NA | Lokasi/Area /Ruang |
  *      KETERANGAN), kotak Hasil Temuan / Kondisi lainnya,
- *      Keterangan Kolom, tanda tangan Pelaksana Inspeksi K3.
+ *      Keterangan Kolom, tanda tangan Unit Head FMS/GA/HSE.
  *   2. Formulir Notulen (FRM/MHG/QRM/003-00) — tabel kepala formulir,
  *      tabel No | Topik/Issue | Keterangan/Action Plan | PIC | Ket,
- *      tanda tangan Notulen dan Mengetahui.
+ *      tanda tangan Pembuat Ceklis dan Unit Head FMS/GA/HSE.
  *   3. Daftar Hadir (FRM/MHG/HCT/021-00) — 25 baris, kolom tanda
  *      tangan kosong untuk absensi basah.
  *   4. Dokumentasi Facility Tour (kolase foto 3 per baris tanpa caption).
@@ -646,26 +646,30 @@ export async function buildFacilityRoundPdfBlob(
   );
   y += 10;
 
-  // Tanda tangan ceklis di kanan bawah seperti contoh: kiri tanda
-  // tangan pendamping/perwakilan unit dengan nama dalam kurung
-  // (tanpa nama terketik), kanan "Pelaksana Inspeksi K3" dengan
-  // tanggal di atas tanda tangan dan nama dalam kurung.
-  ensureSpace(84);
+  // Tanda tangan ceklis: 3 penandatangan menyamping horizontal —
+  // Unit Head FMS, Unit Head GA, Unit Head HSE. Tanggal inspeksi
+  // tetap tampil di atas blok tanda tangan.
+  ensureSpace(96);
   {
-    const blockX = MARGIN + AVAILABLE * 0.34;
-    const colW = AVAILABLE * 0.33;
-    const pelaksana = data.gambaranUmum.pelaksanaInspeksi || meta.preparedBy;
+    const signers: Array<{ role: string; name: string }> = [
+      { role: 'Unit Head FMS', name: 'Selamet Efendi' },
+      { role: 'Unit Head GA', name: 'Uly Puspitasari' },
+      { role: 'Unit Head HSE', name: 'Dedi Handoko' },
+    ];
+    const colW = AVAILABLE / signers.length;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(...BLACK);
-    doc.text('Pelaksana Inspeksi K3', blockX + colW + colW / 2, y, { align: 'center' });
-    doc.setFontSize(9);
-    doc.text(pdfText(formatDateNumeric(data.gambaranUmum.tanggalInspeksi)), blockX + colW + colW / 2, y + 20, {
-      align: 'center',
+    doc.text(pdfText(formatDateNumeric(data.gambaranUmum.tanggalInspeksi)), MARGIN + AVAILABLE, y, {
+      align: 'right',
     });
-    doc.text('( ........................ )', blockX + colW / 2, y + 58, { align: 'center' });
-    doc.text(`( ${pdfText(pelaksana)} )`, blockX + colW + colW / 2, y + 58, { align: 'center' });
-    y += 76;
+    y += 18;
+    signers.forEach((s, i) => {
+      const cx = MARGIN + colW * i + colW / 2;
+      doc.text(s.role, cx, y, { align: 'center' });
+      doc.text(`( ${pdfText(s.name)} )`, cx, y + 56, { align: 'center' });
+    });
+    y += 74;
   }
   pageTopHeader = null;
 
@@ -738,23 +742,41 @@ export async function buildFacilityRoundPdfBlob(
   // Tanda tangan notulen menempel sesudah tabel seperti contoh:
   // hanya pindah halaman bila ruang tersisa benar-benar tidak cukup
   // untuk blok tanda tangan (±70pt).
-  ensureSpace(66);
+  ensureSpace(84);
   y += 6;
   {
-    const colW = AVAILABLE / 2;
-    doc.setFont('helvetica', 'bold');
+    // Tanda tangan notulen: 4 penandatangan menyamping horizontal —
+    // Pembuat Ceklis (nama diinput saat submit; tanda tangan digital
+    // tampil bila sudah ditandatangani, selain itu garis kosong),
+    // Unit Head FMS, Unit Head GA, Unit Head HSE.
+    const pembuatName = (data.pembuatCeklis || '').trim();
+    const signers: Array<{ role: string; name: string; signature?: string }> = [
+      { role: 'Pembuat Ceklis', name: pembuatName, signature: data.pembuatCeklisSignature },
+      { role: 'Unit Head FMS', name: 'Selamet Efendi' },
+      { role: 'Unit Head GA', name: 'Uly Puspitasari' },
+      { role: 'Unit Head HSE', name: 'Dedi Handoko' },
+    ];
+    const colW = AVAILABLE / signers.length;
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(...BLACK);
-    doc.text('Notulen,', MARGIN + colW / 2, y, { align: 'center' });
-    doc.text('Mengetahui,', MARGIN + colW + colW / 2, y, { align: 'center' });
-    doc.setFont('helvetica', 'normal');
-    doc.text(`( ${pdfText(data.notulen?.notulen || meta.preparedBy)} )`, MARGIN + colW / 2, y + 46, {
-      align: 'center',
+    signers.forEach((s, i) => {
+      const cx = MARGIN + colW * i + colW / 2;
+      doc.text(s.role, cx, y, { align: 'center' });
+      if (s.signature && s.signature.startsWith('data:image')) {
+        try {
+          const sigW = Math.min(colW - 14, 110);
+          const sigH = sigW * 0.34;
+          doc.addImage(s.signature, 'PNG', cx - sigW / 2, y + 8, sigW, sigH);
+        } catch {
+          // Abaikan gambar tanda tangan yang tidak terbaca; slot tetap garis kosong.
+        }
+      }
+      doc.text(s.name ? `( ${pdfText(s.name)} )` : '( ........................ )', cx, y + 56, {
+        align: 'center',
+      });
     });
-    doc.text(`( ${pdfText(data.notulen?.pimpinan || 'Dedi Handoko')} )`, MARGIN + colW + colW / 2, y + 46, {
-      align: 'center',
-    });
-    y += 66;
+    y += 74;
   }
 
   // ===== 3. Daftar Hadir (FRM/MHG/HCT/021-00) =====
