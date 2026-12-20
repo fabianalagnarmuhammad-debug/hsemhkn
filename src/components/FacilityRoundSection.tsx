@@ -1965,7 +1965,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                                   <td className="py-2 px-2 text-center">{ans === 'Ya' ? '✓' : ''}</td>
                                   <td className="py-2 px-2 text-center">{ans === 'Tidak' ? '✓' : ''}</td>
                                   <td className="py-2 px-2 text-center">{ans === 'NA' ? '✓' : ''}</td>
-                                  <td className="py-2 px-3">{entry?.lokasiArea || formData.gambaranUmum.namaSatkerRuangan}</td>
+                                  <td className="py-2 px-3">{entry?.lokasiArea && entry.lokasiArea !== formData.gambaranUmum.namaSatkerRuangan ? entry.lokasiArea : ''}</td>
                                   <td className="py-2 px-3">{entry?.keterangan || ''}</td>
                                 </tr>
                               ))}

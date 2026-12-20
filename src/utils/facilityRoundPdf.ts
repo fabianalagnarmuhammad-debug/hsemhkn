@@ -437,10 +437,11 @@ export async function buildFacilityRoundPdfBlob(
   // grup D + Hasil Temuan + Keterangan Kolom + tanda tangan; halaman
   // lanjutan ceklis tetap berkop logo.
   pageTopHeader = drawLogosOnlyHeader;
-  // Kolom Lokasi/Area/Ruang: baris bertemuan menampilkan nama
-  // ruangan/area spesifik temuannya (digabung bila beberapa temuan
-  // menempel pada satu butir); baris tanpa temuan menampilkan nama
-  // lantai ronde seperti contoh tulisan tangan.
+  // Kolom Lokasi/Area/Ruang: isinya nama ruangan/area pada lantai
+  // yang dironde (mis. "Ruang Meeting"), bukan nama lantai. Baris
+  // bertemuan menampilkan lokasi spesifik temuannya (digabung bila
+  // beberapa temuan menempel pada satu butir); baris tanpa temuan
+  // dan temuan tanpa lokasi spesifik dikosongkan.
   const findingLocationsByItem = new Map<string, string[]>();
   for (const f of findings) {
     if (!f.checklistItemId) continue;
@@ -506,7 +507,8 @@ export async function buildFacilityRoundPdfBlob(
           ans === 'Ya' ? '✓' : '',
           ans === 'Tidak' ? '✓' : '',
           ans === 'NA' ? '✓' : '',
-          findingLocationsByItem.get(tpl.id)?.join(', ') || entry?.lokasiArea || floor,
+          findingLocationsByItem.get(tpl.id)?.join(', ') ||
+            (entry?.lokasiArea && entry.lokasiArea !== floor ? entry.lokasiArea : ''),
           // Kolom KETERANGAN dikosongkan seperti formulir contoh:
           // temuan ditandai lewat jawaban Ya/Tidak dan dirinci pada
           // kotak Hasil Temuan / Kondisilainnya.
