@@ -2180,8 +2180,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                       <h4 className="text-sm font-bold mb-1">Penandatangan Notulen — Pembuat Ceklis</h4>
                       <p className={`text-[11px] mb-2 ${subtleText}`}>
                         Nama Pembuat Ceklis diisi sebelum ronde disimpan/dikirim. Tanda tangan digitalnya tampil pada
-                        dokumen ekspor; penandatangan lain: Unit Head FMS (Selamet Efendi), Unit Head GA (Uly
-                        Puspitasari), dan Unit Head HSE (Dedi Handoko). Bila belum ditandatangani, slotnya tampil
+                        dokumen ekspor; penandatangan lain: Unit Head FMS (Selamet Efendi), Unit Head GA (Uly Puspita Sari), dan Unit Head HSE (Dedi Handoko). Bila belum ditandatangani, slotnya tampil
                         sebagai garis kosong untuk tanda tangan basah.
                       </p>
                       <label className={labelCls}>Nama Pembuat Ceklis</label>
