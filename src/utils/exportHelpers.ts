@@ -34,6 +34,7 @@ import {
   isFacilityTourAnswerCompliant,
   resolveFacilityTourData,
 } from '../data/facilityTourConfig';
+import { deriveFindingsFromLegacy } from '../data/facilityRoundAuto';
 import {
   TENANT_AUDIT_SECTIONS,
   TENANT_AUDIT_TEMPLATE_ITEMS,
@@ -3766,6 +3767,25 @@ export function buildFacilityTourDetailReport(
   const entryMap = new Map(data.items.map((e) => [e.id, e]));
   const rows: string[][] = [];
 
+  // Kolom Lokasi/Area/Ruang: baris bertemuan menampilkan nama
+  // ruangan/area spesifik temuannya (digabung bila beberapa temuan
+  // menempel pada satu butir); baris tanpa temuan menampilkan nama
+  // lantai ronde seperti contoh tulisan tangan.
+  const rondeFloor = data.gambaranUmum.namaSatkerRuangan || '-';
+  const findingLocationsByItem = new Map<string, string[]>();
+  for (const f of deriveFindingsFromLegacy(data)) {
+    if (!f.checklistItemId) continue;
+    let loc = f.location.trim();
+    if (!loc || loc === rondeFloor) {
+      const paren = f.caption.trim().match(/\(([^)]+)\)\s*$/);
+      if (paren) loc = paren[1].trim();
+    }
+    if (!loc || loc === rondeFloor) continue;
+    const list = findingLocationsByItem.get(f.checklistItemId) ?? [];
+    if (!list.includes(loc)) list.push(loc);
+    findingLocationsByItem.set(f.checklistItemId, list);
+  }
+
   for (const sec of FACILITY_TOUR_SECTIONS) {
     rows.push([sec.id, sec.title, '', '', '', '', '']);
     const secItems = FACILITY_TOUR_TEMPLATE_ITEMS.filter((t) => t.section === sec.id);
@@ -3781,7 +3801,7 @@ export function buildFacilityTourDetailReport(
         ans === 'Ya' ? '✓' : '',
         ans === 'Tidak' ? '✓' : '',
         ans === 'NA' ? '✓' : '',
-        entry?.lokasiArea || data.gambaranUmum.namaSatkerRuangan || '-',
+        findingLocationsByItem.get(tpl.id)?.join(', ') || entry?.lokasiArea || rondeFloor,
         // KETERANGAN dikosongkan seperti formulir contoh; temuan
         // dirinci pada bagian Hasil Temuan.
         '',

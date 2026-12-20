@@ -437,6 +437,25 @@ export async function buildFacilityRoundPdfBlob(
   // grup D + Hasil Temuan + Keterangan Kolom + tanda tangan; halaman
   // lanjutan ceklis tetap berkop logo.
   pageTopHeader = drawLogosOnlyHeader;
+  // Kolom Lokasi/Area/Ruang: baris bertemuan menampilkan nama
+  // ruangan/area spesifik temuannya (digabung bila beberapa temuan
+  // menempel pada satu butir); baris tanpa temuan menampilkan nama
+  // lantai ronde seperti contoh tulisan tangan.
+  const findingLocationsByItem = new Map<string, string[]>();
+  for (const f of findings) {
+    if (!f.checklistItemId) continue;
+    let loc = f.location.trim();
+    if (!loc || loc === floor) {
+      // Temuan lama kadang menyimpan lokasi di akhir caption
+      // dalam tanda kurung, mis. "Lantai retak (nurse station)".
+      const paren = f.caption.trim().match(/\(([^)]+)\)\s*$/);
+      if (paren) loc = paren[1].trim();
+    }
+    if (!loc || loc === floor) continue;
+    const list = findingLocationsByItem.get(f.checklistItemId) ?? [];
+    if (!list.includes(loc)) list.push(loc);
+    findingLocationsByItem.set(f.checklistItemId, list);
+  }
   // Penomoran persis formulir contoh, termasuk nomor ganda 7 dan 8.
   const displayGroupNo = (groupTitle: string, groupNo: string): string => {
     if (groupTitle === 'Lingkungan Tempat kerja') return '7';
@@ -487,7 +506,7 @@ export async function buildFacilityRoundPdfBlob(
           ans === 'Ya' ? '✓' : '',
           ans === 'Tidak' ? '✓' : '',
           ans === 'NA' ? '✓' : '',
-          entry?.lokasiArea || floor,
+          findingLocationsByItem.get(tpl.id)?.join(', ') || entry?.lokasiArea || floor,
           // Kolom KETERANGAN dikosongkan seperti formulir contoh:
           // temuan ditandai lewat jawaban Ya/Tidak dan dirinci pada
           // kotak Hasil Temuan / Kondisilainnya.
