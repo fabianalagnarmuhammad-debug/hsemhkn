@@ -1534,7 +1534,7 @@ export const TenantAuditSection = forwardRef<
                                 type="button"
                                 onClick={() => slideSectionTable(scrollKey, -420)}
                                 aria-label={`Geser tabel ${sec.shortTitle} ke kiri`}
-                                className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                                className="h-8 px-2.5 rounded bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
                               >
                                 <ChevronLeft className="w-3.5 h-3.5" />
                                 <span>Geser Kiri</span>
@@ -1543,7 +1543,7 @@ export const TenantAuditSection = forwardRef<
                                 type="button"
                                 onClick={() => slideSectionTable(scrollKey, 420)}
                                 aria-label={`Geser tabel ${sec.shortTitle} ke kanan`}
-                                className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                                className="h-8 px-2.5 rounded bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
                               >
                                 <span>Geser Kanan</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1555,9 +1555,20 @@ export const TenantAuditSection = forwardRef<
                             ref={(el) => {
                               sectionScrollRefs.current[scrollKey] = el;
                             }}
-                            className="overflow-x-auto pb-1"
+                            className="overflow-x-auto pb-1 overscroll-x-contain"
                           >
-                            <table className="w-full text-left border-collapse min-w-[1480px] text-xs">
+                            <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[1480px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
+                              <colgroup>
+                                <col style={{ width: 44 }} />
+                                <col style={{ width: 150 }} />
+                                <col style={{ width: 240 }} />
+                                {TENANT_AUDIT_WEEKS.map((wk) => (
+                                  <col key={wk.key} style={{ width: 124 }} />
+                                ))}
+                                <col style={{ width: 190 }} />
+                                <col style={{ width: 150 }} />
+                                <col style={{ width: 210 }} />
+                              </colgroup>
                               <thead>
                                 <tr
                                   className={`border-b text-[10px] font-semibold uppercase ${
@@ -1567,31 +1578,31 @@ export const TenantAuditSection = forwardRef<
                                   }`}
                                 >
                                   <th
-                                    className={`py-2 px-2.5 w-11 text-center sticky left-0 z-20 ${
+                                    className={`py-2 px-2.5 text-center sticky left-0 z-30 whitespace-normal break-words leading-tight align-middle ${
                                       isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                     }`}
                                   >
                                     No
                                   </th>
                                   <th
-                                    className={`py-2 px-2.5 w-36 sm:w-48 sticky left-11 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.2)] ${
+                                    className={`py-2 px-2.5 sticky left-[44px] z-30 whitespace-normal break-words leading-tight align-middle border-r border-white/25 dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.35)] ${
                                       isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                     }`}
                                   >
                                     Item
                                   </th>
-                                  <th className="py-2 px-2.5 w-64">Definisi / Kriteria Sesuai (S)</th>
+                                  <th className="py-2 px-2.5 whitespace-normal break-words leading-tight align-middle">Definisi / Kriteria Sesuai (S)</th>
                                   {TENANT_AUDIT_WEEKS.map((wk) => (
-                                    <th key={wk.key} className="py-2 px-1.5 w-[108px] text-center">
+                                    <th key={wk.key} className="py-2 px-1.5 text-center whitespace-normal break-words leading-tight align-middle">
                                       <div>{wk.label}</div>
                                       <div className="text-[9px] font-mono font-normal opacity-80">
                                         {formatDateShortSlash(formData.weekDates[wk.key])} · S/TS/N/A
                                       </div>
                                     </th>
                                   ))}
-                                  <th className="py-2 px-2.5 w-48">Temuan</th>
-                                  <th className="py-2 px-2.5 w-40 text-center">Dokumentasi Temuan</th>
-                                  <th className="py-2 px-2.5 w-52">Rencana Tindak Lanjut &amp; Batas Waktu</th>
+                                  <th className="py-2 px-2.5 whitespace-normal break-words leading-tight align-middle">Temuan</th>
+                                  <th className="py-2 px-2.5 text-center whitespace-normal break-words leading-tight align-middle">Dokumentasi Temuan</th>
+                                  <th className="py-2 px-2.5 whitespace-normal break-words leading-tight align-middle">Rencana Tindak Lanjut &amp; Batas Waktu</th>
                                 </tr>
                               </thead>
                               <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-200/80'}>
@@ -1627,12 +1638,12 @@ export const TenantAuditSection = forwardRef<
                                   return (
                                     <tr key={tpl.id} className={rowSolidBg}>
                                       <td
-                                        className={`py-2 px-2.5 text-center font-mono text-[11px] text-slate-500 sticky left-0 z-10 ${rowSolidBg}`}
+                                        className={`py-2 px-2.5 text-center font-mono text-[11px] text-slate-500 sticky left-0 z-20 align-top ${rowSolidBg}`}
                                       >
                                         {tpl.no}
                                       </td>
                                       <td
-                                        className={`py-2 px-2.5 font-semibold leading-snug sticky left-11 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${rowSolidBg}`}
+                                        className={`py-2 px-2.5 text-[12px] font-semibold leading-snug break-words sticky left-[44px] z-20 align-top border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.18)] ${rowSolidBg}`}
                                       >
                                         <div>{tpl.item}</div>
                                         {tpl.isAddedItem && (
@@ -1641,19 +1652,19 @@ export const TenantAuditSection = forwardRef<
                                           </div>
                                         )}
                                       </td>
-                                      <td className={`py-2 px-2.5 text-[11px] leading-snug ${subtleText}`}>
+                                      <td className={`py-2 px-2.5 text-[12px] leading-relaxed break-words whitespace-normal align-top ${subtleText}`}>
                                         {tpl.criterion}
                                       </td>
                                       {TENANT_AUDIT_WEEKS.map((wk) => {
                                         const val = entry[wk.key];
                                         return (
                                           <td key={wk.key} className="py-2 px-1 text-center whitespace-nowrap">
-                                            <div className="inline-flex items-center gap-0.5">
+                                            <div className="inline-flex items-center gap-1">
                                               <button
                                                 type="button"
                                                 onClick={() => toggleWeekMark(tpl.id, wk.key, 'S')}
                                                 title="Sesuai"
-                                                className={`h-6 w-7 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                                                className={`h-9 min-w-9 px-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
                                                   val === 'S'
                                                     ? 'bg-[#00A651] text-white border-[#00A651]'
                                                     : isDark
@@ -1667,7 +1678,7 @@ export const TenantAuditSection = forwardRef<
                                                 type="button"
                                                 onClick={() => toggleWeekMark(tpl.id, wk.key, 'TS')}
                                                 title="Tidak Sesuai"
-                                                className={`h-6 w-7 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                                                className={`h-9 min-w-9 px-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
                                                   val === 'TS'
                                                     ? 'bg-amber-600 text-white border-amber-600'
                                                     : isDark
@@ -1681,7 +1692,7 @@ export const TenantAuditSection = forwardRef<
                                                 type="button"
                                                 onClick={() => toggleWeekMark(tpl.id, wk.key, 'NA')}
                                                 title="Tidak Tersedia / Not Available"
-                                                className={`h-6 px-1.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                                                className={`h-9 px-2 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
                                                   val === 'NA'
                                                     ? 'bg-slate-600 text-white border-slate-600 dark:bg-slate-500 dark:border-slate-500'
                                                     : isDark
@@ -1703,7 +1714,7 @@ export const TenantAuditSection = forwardRef<
                                             updateItemField(tpl.id, 'temuan', e.target.value)
                                           }
                                           placeholder={hasTs ? 'Jelaskan temuan TS...' : '-'}
-                                          className={`w-full h-7 px-2 rounded border text-[11px] outline-none ${inputSurface}`}
+                                          className={`w-full h-9 px-2 rounded border text-xs outline-none ${inputSurface}`}
                                         />
                                       </td>
                                       <td className="py-2 px-2 text-center">
@@ -1784,7 +1795,7 @@ export const TenantAuditSection = forwardRef<
                                             )
                                           }
                                           placeholder={hasTs ? 'RTL & target maks. 2 mgg...' : '-'}
-                                          className={`w-full h-7 px-2 rounded border text-[11px] outline-none ${inputSurface}`}
+                                          className={`w-full h-9 px-2 rounded border text-xs outline-none ${inputSurface}`}
                                         />
                                       </td>
                                     </tr>
@@ -1807,7 +1818,13 @@ export const TenantAuditSection = forwardRef<
                         Paraf Penanggung Jawab Tenant &amp; Paraf Supervisi (Week 1–4)
                       </h4>
                       <div className="overflow-x-auto rounded-xl border border-[#DCE7F3] dark:border-slate-800">
-                        <table className="w-full text-left border-collapse min-w-[600px] text-xs">
+                        <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[600px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
+                          <colgroup>
+                            <col style={{ width: 200 }} />
+                            {TENANT_AUDIT_WEEKS.map((wk) => (
+                              <col key={wk.key} />
+                            ))}
+                          </colgroup>
                           <thead>
                             <tr
                               className={`border-b text-[10px] font-semibold uppercase ${
@@ -1816,7 +1833,7 @@ export const TenantAuditSection = forwardRef<
                                   : 'bg-[#F4F9FD] border-[#DCE7F3] text-[#003B73]'
                               }`}
                             >
-                              <th className="py-2.5 px-3 w-56">Pihak Supervisi</th>
+                              <th className={`py-2.5 px-3 sticky left-0 z-30 whitespace-normal break-words leading-tight ${isDark ? 'bg-slate-900' : 'bg-[#F4F9FD]'}`}>Pihak Supervisi</th>
                               {TENANT_AUDIT_WEEKS.map((wk) => (
                                 <th key={wk.key} className="py-2.5 px-2 text-center">
                                   {wk.label}
@@ -1834,7 +1851,7 @@ export const TenantAuditSection = forwardRef<
                               ] as const
                             ).map((row) => (
                               <tr key={row.field}>
-                                <td className="py-2 px-3 font-semibold">{row.label}</td>
+                                <td className={`py-2 px-3 font-semibold break-words sticky left-0 z-20 border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] ${isDark ? 'bg-[#0F1E34]' : 'bg-white'}`}>{row.label}</td>
                                 {TENANT_AUDIT_WEEKS.map((wk) => (
                                   <td key={wk.key} className="py-2 px-2">
                                     <input
@@ -1850,7 +1867,7 @@ export const TenantAuditSection = forwardRef<
                                         }))
                                       }
                                       placeholder="Inisial / Nama"
-                                      className={`w-full h-7 px-2 rounded border text-[11px] text-center outline-none ${inputSurface}`}
+                                      className={`w-full h-9 px-2 rounded border text-xs text-center outline-none ${inputSurface}`}
                                     />
                                   </td>
                                 ))}
@@ -2227,7 +2244,7 @@ export const TenantAuditSection = forwardRef<
                               type="button"
                               onClick={() => slideSectionTable(detailScrollKey, -400)}
                               aria-label={`Geser tabel detail ${sec.shortTitle} ke kiri`}
-                              className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                              className="h-8 px-2.5 rounded bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
                             >
                               <ChevronLeft className="w-3.5 h-3.5" />
                               <span>Geser Kiri</span>
@@ -2236,7 +2253,7 @@ export const TenantAuditSection = forwardRef<
                               type="button"
                               onClick={() => slideSectionTable(detailScrollKey, 400)}
                               aria-label={`Geser tabel detail ${sec.shortTitle} ke kanan`}
-                              className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                              className="h-8 px-2.5 rounded bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
                             >
                               <span>Geser Kanan</span>
                               <ChevronRight className="w-3.5 h-3.5" />
@@ -2247,9 +2264,20 @@ export const TenantAuditSection = forwardRef<
                           ref={(el) => {
                             sectionScrollRefs.current[detailScrollKey] = el;
                           }}
-                          className="overflow-x-auto pb-1"
+                          className="overflow-x-auto pb-1 overscroll-x-contain"
                         >
-                          <table className="w-full text-left border-collapse min-w-[1240px] text-xs">
+                          <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[1240px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
+                            <colgroup>
+                              <col style={{ width: 44 }} />
+                              <col style={{ width: 150 }} />
+                              <col style={{ width: 240 }} />
+                              {TENANT_AUDIT_WEEKS.map((wk) => (
+                                <col key={wk.key} style={{ width: 64 }} />
+                              ))}
+                              <col style={{ width: 190 }} />
+                              <col style={{ width: 150 }} />
+                              <col style={{ width: 210 }} />
+                            </colgroup>
                             <thead>
                               <tr
                                 className={`border-b text-[10px] font-semibold uppercase ${
@@ -2259,31 +2287,31 @@ export const TenantAuditSection = forwardRef<
                                 }`}
                               >
                                 <th
-                                  className={`py-2 px-2.5 w-11 text-center sticky left-0 z-20 ${
+                                  className={`py-2 px-2.5 text-center sticky left-0 z-30 whitespace-normal break-words leading-tight align-middle ${
                                     isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                   }`}
                                 >
                                   No
                                 </th>
                                 <th
-                                  className={`py-2 px-2.5 w-36 sm:w-48 sticky left-11 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.2)] ${
+                                  className={`py-2 px-2.5 sticky left-[44px] z-30 whitespace-normal break-words leading-tight align-middle border-r border-white/25 dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.35)] ${
                                     isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                   }`}
                                 >
                                   Item
                                 </th>
-                                <th className="py-2 px-2.5 w-64">Definisi / Kriteria Sesuai (S)</th>
+                                <th className="py-2 px-2.5 whitespace-normal break-words leading-tight align-middle">Definisi / Kriteria Sesuai (S)</th>
                                 {TENANT_AUDIT_WEEKS.map((wk) => (
-                                  <th key={wk.key} className="py-2 px-2 w-16 text-center">
+                                  <th key={wk.key} className="py-2 px-2 text-center whitespace-normal break-words leading-tight align-middle">
                                     <div>{wk.shortLabel}</div>
                                     <div className="text-[9px] font-mono font-normal opacity-80">
                                       {formatDateShortSlash(inspectAuditData.weekDates[wk.key])}
                                     </div>
                                   </th>
                                 ))}
-                                <th className="py-2 px-2.5 w-48">Temuan</th>
-                                <th className="py-2 px-2.5 w-40 text-center">Dokumentasi Temuan</th>
-                                <th className="py-2 px-2.5 w-52">Rencana Tindak Lanjut &amp; Batas Waktu</th>
+                                <th className="py-2 px-2.5 whitespace-normal break-words leading-tight align-middle">Temuan</th>
+                                <th className="py-2 px-2.5 text-center whitespace-normal break-words leading-tight align-middle">Dokumentasi Temuan</th>
+                                <th className="py-2 px-2.5 whitespace-normal break-words leading-tight align-middle">Rencana Tindak Lanjut &amp; Batas Waktu</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2310,16 +2338,16 @@ export const TenantAuditSection = forwardRef<
                                 return (
                                   <tr key={tpl.id} className={detailRowBg}>
                                     <td
-                                      className={`py-2 px-2.5 text-center font-mono text-slate-500 sticky left-0 z-10 ${detailRowBg}`}
+                                      className={`py-2 px-2.5 text-center font-mono text-slate-500 sticky left-0 z-20 align-top ${detailRowBg}`}
                                     >
                                       {tpl.no}
                                     </td>
                                     <td
-                                      className={`py-2 px-2.5 font-semibold leading-snug sticky left-11 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)] ${detailRowBg}`}
+                                      className={`py-2 px-2.5 text-[12px] font-semibold leading-snug break-words sticky left-[44px] z-20 align-top border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.18)] ${detailRowBg}`}
                                     >
                                       {tpl.item}
                                     </td>
-                                    <td className={`py-2 px-2.5 text-[11px] leading-snug ${subtleText}`}>
+                                    <td className={`py-2 px-2.5 text-[12px] leading-relaxed break-words whitespace-normal align-top ${subtleText}`}>
                                       {tpl.criterion}
                                     </td>
                                     {TENANT_AUDIT_WEEKS.map((wk) => {
@@ -2426,7 +2454,13 @@ export const TenantAuditSection = forwardRef<
 
                   {/* Paraf Supervisi Table */}
                   <div className="overflow-x-auto rounded-xl border border-[#DCE7F3] dark:border-slate-800">
-                    <table className="w-full text-left border-collapse min-w-[540px] text-xs">
+                    <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[540px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
+                      <colgroup>
+                        <col style={{ width: 200 }} />
+                        {TENANT_AUDIT_WEEKS.map((wk) => (
+                          <col key={wk.key} />
+                        ))}
+                      </colgroup>
                       <thead>
                         <tr
                           className={`border-b text-[10px] font-semibold uppercase ${
@@ -2435,7 +2469,7 @@ export const TenantAuditSection = forwardRef<
                               : 'bg-[#F4F9FD] border-[#DCE7F3] text-[#003B73]'
                           }`}
                         >
-                          <th className="py-2.5 px-3">Paraf Supervisi</th>
+                          <th className={`py-2.5 px-3 sticky left-0 z-30 whitespace-normal break-words leading-tight ${isDark ? 'bg-slate-900' : 'bg-[#F4F9FD]'}`}>Paraf Supervisi</th>
                           {TENANT_AUDIT_WEEKS.map((wk) => (
                             <th key={wk.key} className="py-2.5 px-3 text-center">
                               {wk.label}
@@ -2453,7 +2487,7 @@ export const TenantAuditSection = forwardRef<
                           ] as const
                         ).map((row) => (
                           <tr key={row.field}>
-                            <td className="py-2.5 px-3 font-semibold">{row.label}</td>
+                            <td className={`py-2.5 px-3 font-semibold break-words sticky left-0 z-20 border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] ${isDark ? 'bg-[#0F1E34]' : 'bg-white'}`}>{row.label}</td>
                             {TENANT_AUDIT_WEEKS.map((wk) => (
                               <td key={wk.key} className="py-2.5 px-3 text-center">
                                 {inspectAuditData[row.field][wk.key] || '-'}
