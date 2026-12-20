@@ -12,6 +12,7 @@ import {
 import {
   Camera,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Eye,
   FileDown,
@@ -85,7 +86,8 @@ interface FacilityRoundSectionProps {
 type Step = 1 | 2 | 3;
 type DetailTab = 'temuan' | 'ceklis' | 'notulen' | 'dokumentasi';
 
-const MAX_PHOTOS = 20;
+const MAX_PHOTOS = 50;
+const MAX_FINDINGS = 50;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 interface PhotoAnalysisResult {
@@ -329,12 +331,40 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     const [showAllChecklist, setShowAllChecklist] = useState(false);
     const [aiBusyFindingId, setAiBusyFindingId] = useState<string | null>(null);
     const [aiFindingMessage, setAiFindingMessage] = useState<Record<string, string>>({});
+    const [expandedFindingId, setExpandedFindingId] = useState<string | null>(null);
+    const [detailExpandedFindingId, setDetailExpandedFindingId] = useState<string | null>(null);
     const [aiNotulenBusy, setAiNotulenBusy] = useState(false);
     const [mfkTopicToAdd, setMfkTopicToAdd] = useState('');
     const [aiNotulenMessage, setAiNotulenMessage] = useState('');
     const photoInputRef = useRef<HTMLInputElement | null>(null);
 
     const findings = formData.findings ?? [];
+
+    // Perkiraan ukuran foto tersimpan di perangkat (data URL base64),
+    // agar pengguna tahu pemakaian penyimpanan saat foto mendekati 50.
+    const photosSizeMb = useMemo(() => {
+      const bytes = photos.reduce((sum, p) => sum + Math.floor((p.dataUrl?.length ?? 0) * 0.75), 0);
+      return bytes / (1024 * 1024);
+    }, [photos]);
+
+    const missingCaptionCount = useMemo(
+      () => findings.filter((f) => !f.caption.trim()).length,
+      [findings]
+    );
+
+    // Ringkasan temuan per butir ceklis terkait untuk penanda ringkas di HP.
+    const findingItemSummary = useMemo(() => {
+      const counts = new Map<string, number>();
+      let general = 0;
+      for (const f of findings) {
+        if (f.checklistItemId) counts.set(f.checklistItemId, (counts.get(f.checklistItemId) ?? 0) + 1);
+        else general += 1;
+      }
+      const items = Array.from(counts.entries())
+        .map(([itemId, count]) => ({ itemId, label: checklistItemLabel(itemId), count }))
+        .sort((a, b) => b.count - a.count);
+      return { items, general };
+    }, [findings]);
 
     const persistDraft = useCallback(() => {
       if (!draftTouchedRef.current) return;
@@ -436,6 +466,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       setStep(1);
       setFormError('');
       setShowAllChecklist(false);
+      setExpandedFindingId(null);
       setAiFindingMessage({});
       setAiNotulenMessage('');
       setFormOpen(true);
@@ -484,17 +515,25 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       });
     };
 
+    // Perubahan peserta ikut menyegarkan isi notulen otomatis (kalimat
+    // peserta/absensi basah) selama notulen belum diedit manual.
+    const withAttendees = (
+      prev: FacilityTourFormData,
+      attendees: FacilityTourAttendee[]
+    ): FacilityTourFormData => {
+      if (!prev.daftarHadir) return prev;
+      const next: FacilityTourFormData = { ...prev, daftarHadir: { ...prev.daftarHadir, attendees } };
+      return syncFacilityTourFromFindings(next, next.findings ?? [], photos);
+    };
+
     const updateAttendee = (id: string, patch: Partial<FacilityTourAttendee>) => {
       markDraftTouched();
       setFormData((prev) =>
         prev.daftarHadir
-          ? {
-              ...prev,
-              daftarHadir: {
-                ...prev.daftarHadir,
-                attendees: prev.daftarHadir.attendees.map((a) => (a.id === id ? { ...a, ...patch } : a)),
-              },
-            }
+          ? withAttendees(
+              prev,
+              prev.daftarHadir.attendees.map((a) => (a.id === id ? { ...a, ...patch } : a))
+            )
           : prev
       );
     };
@@ -503,16 +542,10 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       markDraftTouched();
       setFormData((prev) =>
         prev.daftarHadir
-          ? {
-              ...prev,
-              daftarHadir: {
-                ...prev.daftarHadir,
-                attendees: [
-                  ...prev.daftarHadir.attendees,
-                  { id: uid('att'), nik: '', namaLengkap: '', posisiJabatan: '', divisiDepartemen: 'FMSGA', jamHadir: '14.00' },
-                ],
-              },
-            }
+          ? withAttendees(prev, [
+              ...prev.daftarHadir.attendees,
+              { id: uid('att'), nik: '', namaLengkap: '', posisiJabatan: '', divisiDepartemen: 'FMSGA', jamHadir: '14.00' },
+            ])
           : prev
       );
     };
@@ -521,7 +554,10 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       markDraftTouched();
       setFormData((prev) =>
         prev.daftarHadir
-          ? { ...prev, daftarHadir: { ...prev.daftarHadir, attendees: prev.daftarHadir.attendees.filter((a) => a.id !== id) } }
+          ? withAttendees(
+              prev,
+              prev.daftarHadir.attendees.filter((a) => a.id !== id)
+            )
           : prev
       );
     };
@@ -548,9 +584,14 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       const nextFindings = findings.filter((f) => f.id !== id);
       const nextPhotos = target?.photoId ? photos.filter((p) => p.id !== target.photoId) : photos;
       applyFindings(nextFindings, nextPhotos);
+      if (expandedFindingId === id) setExpandedFindingId(null);
     };
 
     const addFindingWithoutPhoto = () => {
+      if (findings.length >= MAX_FINDINGS) {
+        setFormError(`Maksimal ${MAX_FINDINGS} temuan per ronde.`);
+        return;
+      }
       const finding: FacilityTourFinding = {
         id: uid('temuan'),
         caption: '',
@@ -561,14 +602,19 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
         status: 'On Progress Perbaikan',
       };
       applyFindings([...findings, finding], photos);
+      setExpandedFindingId(finding.id);
     };
 
     const handlePhotoUpload = async (files: FileList | null) => {
       if (!files || files.length === 0) return;
       setFormError('');
-      const remaining = Math.max(0, MAX_PHOTOS - photos.length);
+      const remaining = Math.max(0, Math.min(MAX_PHOTOS - photos.length, MAX_FINDINGS - findings.length));
       if (remaining === 0) {
-        setFormError(`Maksimal ${MAX_PHOTOS} foto temuan per ronde.`);
+        setFormError(
+          photos.length >= MAX_PHOTOS
+            ? `Maksimal ${MAX_PHOTOS} foto temuan per ronde.`
+            : `Maksimal ${MAX_FINDINGS} temuan per ronde.`
+        );
         return;
       }
       const selected = Array.from(files).slice(0, remaining);
@@ -601,6 +647,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       }
       if (newFindings.length > 0) {
         applyFindings([...findings, ...newFindings], [...photos, ...newPhotos]);
+        setExpandedFindingId(newFindings[0].id);
       }
       if (photoInputRef.current) photoInputRef.current.value = '';
     };
@@ -815,17 +862,15 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
           setStep(1);
           return false;
         }
-        const attendees = formData.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()) ?? [];
-        if (attendees.length === 0) {
-          setFormError('Isi minimal satu nama peserta ronde pada daftar hadir.');
-          setStep(1);
-          return false;
-        }
+        // Daftar hadir dilakukan di akhir ronde secara basah (hard copy),
+        // jadi peserta tidak wajib diisi untuk memulai ronde.
       }
       if (target >= 3) {
-        const missingCaption = findings.filter((f) => !f.caption.trim()).length;
-        if (missingCaption > 0) {
+        const firstMissing = findings.find((f) => !f.caption.trim());
+        if (firstMissing) {
+          const missingCaption = findings.filter((f) => !f.caption.trim()).length;
           setFormError(`Setiap temuan wajib memiliki caption (${missingCaption} temuan belum memiliki caption).`);
+          setExpandedFindingId(firstMissing.id);
           setStep(2);
           return false;
         }
@@ -1232,7 +1277,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                           </span>
                         </div>
                         <p className={`text-xs mt-1 ${subtleText}`}>
-                          Pelaksana: {data.gambaranUmum.pelaksanaInspeksi || rec.pic} · {recFindings.length} temuan · Kepatuhan {comp.compliant}/{comp.applicable} ({comp.pct}%) · {hadirCount} peserta hadir
+                          Pelaksana: {data.gambaranUmum.pelaksanaInspeksi || rec.pic} · {recFindings.length} temuan · Kepatuhan {comp.compliant}/{comp.applicable} ({comp.pct}%) · {hadirCount > 0 ? `${hadirCount} peserta hadir` : 'absensi basah'}
                         </p>
                         {recFindings.length > 0 && (
                           <p className={`text-[11px] mt-1 line-clamp-2 ${subtleText}`}>
@@ -1410,56 +1455,41 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                       </div>
                     </div>
 
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <h4 className="text-sm font-bold inline-flex items-center gap-1.5">
-                          <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
-                          Peserta Ronde (Daftar Hadir)
-                        </h4>
-                        <button type="button" onClick={addAttendee} className="min-h-[34px] px-3 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
-                          <Plus className="w-3.5 h-3.5" /> Tambah Peserta
-                        </button>
-                      </div>
-                      <div className="space-y-2">
-                        {(formData.daftarHadir?.attendees ?? []).map((att, idx) => (
-                          <div key={att.id} className={`rounded-lg border p-3 grid grid-cols-2 lg:grid-cols-[36px_1.4fr_1fr_1fr_90px_36px] gap-2 items-end ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
-                            <span className={`text-xs font-mono font-bold pb-2.5 ${subtleText}`}>{idx + 1}</span>
-                            <div>
-                              <label className={labelCls}>Nama Lengkap</label>
-                              <input type="text" value={att.namaLengkap} onChange={(e) => updateAttendee(att.id, { namaLengkap: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                            </div>
-                            <div>
-                              <label className={labelCls}>Posisi / Jabatan</label>
-                              <input type="text" value={att.posisiJabatan} onChange={(e) => updateAttendee(att.id, { posisiJabatan: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                            </div>
-                            <div>
-                              <label className={labelCls}>Divisi</label>
-                              <input type="text" value={att.divisiDepartemen} onChange={(e) => updateAttendee(att.id, { divisiDepartemen: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                            </div>
-                            <div>
-                              <label className={labelCls}>Jam Hadir</label>
-                              <input type="text" value={att.jamHadir} onChange={(e) => updateAttendee(att.id, { jamHadir: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                            </div>
-                            <button type="button" onClick={() => removeAttendee(att.id)} aria-label="Hapus peserta" className="min-h-[36px] min-w-[36px] rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center cursor-pointer">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
+                    <div className={`rounded-lg border p-3.5 text-xs ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
+                      <p className="font-bold inline-flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
+                        Daftar Hadir: Absensi Basah di Akhir Ronde
+                      </p>
+                      <p className={`mt-1.5 ${subtleText}`}>
+                        Peserta tidak perlu diisi di awal. Daftar hadir dilakukan di akhir ronde secara hard copy
+                        (tanda tangan basah): PDF gabungan selalu menyediakan halaman daftar hadir siap cetak
+                        dengan baris tanda tangan kosong. Bila nama peserta sudah diketahui, nama dapat diketik
+                        pada langkah 3 (Dokumen Otomatis) agar tercetak — kolom tanda tangannya tetap kosong
+                        untuk absensi basah.
+                      </p>
                     </div>
                   </div>
                 )}
 
                 {step === 2 && (
-                  <div className="space-y-4">
-                    <div className={`rounded-xl border border-dashed p-4 text-center ${isDark ? 'border-slate-700 bg-slate-900/40' : 'border-[#B8D4EE] bg-[#F7FBFF]'}`}>
-                      <Camera className="w-6 h-6 mx-auto text-[#0054A6] dark:text-sky-300" />
-                      <p className="text-sm font-bold mt-2">Dokumentasikan Temuan</p>
-                      <p className={`text-xs mt-1 ${subtleText}`}>
-                        Ambil/unggah foto temuan seperti yang biasa dikirim ke grup WhatsApp, lalu tulis caption temuannya
-                        (mis. “Dinding retak”). Ceklis dan notulen akan tersusun otomatis dari caption ini.
+                  <div className="space-y-3">
+                    <div className={`rounded-xl border border-dashed p-3.5 ${isDark ? 'border-slate-700 bg-slate-900/40' : 'border-[#B8D4EE] bg-[#F7FBFF]'}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-bold inline-flex items-center gap-1.5">
+                          <Camera className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
+                          Dokumentasikan Temuan
+                        </p>
+                        <p className={`text-[11px] font-semibold ${subtleText}`}>
+                          {findings.length}/{MAX_FINDINGS} temuan · {photos.length}/{MAX_PHOTOS} foto
+                          {photos.length > 0 ? ` · ±${photosSizeMb.toFixed(1).replace('.', ',')} MB di perangkat` : ''}
+                        </p>
+                      </div>
+                      <p className={`text-[11px] mt-1 ${subtleText}`}>
+                        Ambil foto temuan seperti yang biasa dikirim ke grup WhatsApp, lalu ketuk kartunya untuk
+                        menulis caption (mis. “Dinding retak”). Ceklis dan notulen tersusun otomatis dari caption.
+                        Foto diperkecil otomatis (maks 1024px); tombol tambah temuan juga selalu tersedia di bilah bawah.
                       </p>
-                      <div className="flex flex-wrap justify-center gap-2 mt-3">
+                      <div className="flex flex-wrap gap-2 mt-2.5">
                         <button
                           type="button"
                           onClick={() => photoInputRef.current?.click()}
@@ -1476,8 +1506,48 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         </button>
                       </div>
                       <input ref={photoInputRef} type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={(e) => handlePhotoUpload(e.target.files)} />
-                      <p className={`text-[11px] mt-2 ${subtleText}`}>{photos.length}/{MAX_PHOTOS} foto · foto diperkecil otomatis agar penyimpanan ringan</p>
+                      {photos.length >= 40 && (
+                        <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300 mt-2">
+                          Foto sudah {photos.length} dari maksimal {MAX_PHOTOS}. Bila penyimpanan browser penuh, draf
+                          tetap tersimpan tanpa foto dengan peringatan — simpan ronde ini segera setelah selesai.
+                        </p>
+                      )}
                     </div>
+
+                    {findings.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5" aria-label="Ringkasan temuan per butir ceklis">
+                        <span className={`text-[11px] font-bold ${subtleText}`}>
+                          {findings.length} temuan · {findingItemSummary.items.length} butir ceklis terkait:
+                        </span>
+                        {findingItemSummary.items.slice(0, 6).map((item) => (
+                          <span key={item.itemId} className={`text-[10px] font-semibold px-2 py-1 rounded-full ${isDark ? 'bg-amber-950/50 text-amber-200 border border-amber-800' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+                            {item.label} ×{item.count}
+                          </span>
+                        ))}
+                        {findingItemSummary.items.length > 6 && (
+                          <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${isDark ? 'bg-slate-800 text-slate-200' : 'bg-[#EFF6FC] text-[#0054A6]'}`}>
+                            +{findingItemSummary.items.length - 6} butir lain
+                          </span>
+                        )}
+                        {findingItemSummary.general > 0 && (
+                          <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${isDark ? 'bg-slate-800 text-slate-200' : 'bg-[#EFF6FC] text-[#0054A6]'}`}>
+                            Temuan umum ×{findingItemSummary.general}
+                          </span>
+                        )}
+                        {missingCaptionCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const first = findings.find((f) => !f.caption.trim());
+                              if (first) setExpandedFindingId(first.id);
+                            }}
+                            className="text-[10px] font-bold px-2 py-1 rounded-full bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 cursor-pointer"
+                          >
+                            {missingCaptionCount} belum ada caption — ketuk untuk mengisi
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     {findings.length === 0 ? (
                       <div className={`rounded-lg border p-4 text-xs ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-white'}`}>
@@ -1488,12 +1558,49 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="space-y-2">
                         {findings.map((finding, idx) => {
                           const photo = finding.photoId ? photos.find((p) => p.id === finding.photoId) : undefined;
                           const matchedTpl = finding.checklistItemId ? FACILITY_TOUR_TEMPLATE_MAP[finding.checklistItemId] : undefined;
+                          const expanded = expandedFindingId === finding.id;
+                          const captionMissing = !finding.caption.trim();
                           return (
-                            <article key={finding.id} className={`rounded-xl border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#DCE7F3] bg-white'}`}>
+                            <article key={finding.id} className={`rounded-xl border overflow-hidden ${captionMissing ? 'border-red-300 dark:border-red-800' : isDark ? 'border-slate-800' : 'border-[#DCE7F3]'} ${isDark ? 'bg-slate-900/40' : 'bg-white'}`}>
+                              <button
+                                type="button"
+                                onClick={() => setExpandedFindingId(expanded ? null : finding.id)}
+                                aria-expanded={expanded}
+                                className="w-full flex items-center gap-3 p-2.5 text-left cursor-pointer min-h-[64px]"
+                              >
+                                {photo ? (
+                                  <img src={photo.dataUrl} alt={finding.caption || `Foto temuan ${idx + 1}`} className="w-14 h-14 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+                                ) : (
+                                  <span className={`w-14 h-14 rounded-lg border border-dashed flex items-center justify-center text-[10px] shrink-0 ${subtleText} ${isDark ? 'border-slate-700' : 'border-[#B8D4EE]'}`}>
+                                    Tanpa foto
+                                  </span>
+                                )}
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex items-center gap-1.5">
+                                    <span className={`text-[11px] font-bold ${subtleText}`}>Temuan {idx + 1}</span>
+                                    {captionMissing && (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300">
+                                        Caption belum diisi
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="block text-xs font-semibold leading-snug line-clamp-2">
+                                    {finding.caption.trim() || 'Ketuk untuk menulis caption temuan'}
+                                  </span>
+                                  <span className={`block text-[11px] truncate ${subtleText}`}>
+                                    {[finding.location || null, matchedTpl ? checklistItemLabel(finding.checklistItemId) : 'Temuan umum', finding.status || 'On Progress Perbaikan']
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </span>
+                                </span>
+                                <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''} ${subtleText}`} />
+                              </button>
+                              {expanded && (
+                              <div className="px-3.5 pb-3.5 pt-1">
                               <div className="flex flex-col sm:flex-row gap-3.5">
                                 <div className="shrink-0">
                                   {photo ? (
@@ -1609,6 +1716,8 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                                   )}
                                 </div>
                               </div>
+                              </div>
+                              )}
                             </article>
                           );
                         })}
@@ -1624,7 +1733,13 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         { label: 'Temuan', value: String(findings.length) },
                         { label: 'Kepatuhan Ceklis', value: `${formCompliance.pct}%` },
                         { label: 'Butir Perlu Tindak Lanjut', value: String(formCompliance.nonCompliant) },
-                        { label: 'Peserta Hadir', value: String(formData.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()).length ?? 0) },
+                        {
+                          label: 'Peserta Hadir',
+                          value: (() => {
+                            const count = formData.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()).length ?? 0;
+                            return count > 0 ? String(count) : 'Absensi basah';
+                          })(),
+                        },
                       ].map((item) => (
                         <div key={item.label} className={`rounded-lg border p-3 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
                           <p className={`text-[11px] ${subtleText}`}>{item.label}</p>
@@ -1866,6 +1981,57 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                     </section>
 
                     <section>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h4 className="text-sm font-bold inline-flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
+                          Daftar Hadir ({formData.daftarHadir?.docCode}) — Opsional
+                        </h4>
+                        <button type="button" onClick={addAttendee} className="min-h-[34px] px-3 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+                          <Plus className="w-3.5 h-3.5" /> Tambah Peserta
+                        </button>
+                      </div>
+                      <p className={`text-[11px] mb-2 ${subtleText}`}>
+                        Daftar hadir dilakukan di akhir ronde secara basah (hard copy). Nama peserta boleh diketik
+                        di sini bila sudah diketahui agar tercetak pada PDF, atau dibiarkan kosong — PDF gabungan
+                        selalu menyediakan halaman daftar hadir siap cetak dengan baris tanda tangan kosong
+                        (25 baris) untuk absensi basah. Kolom tanda tangan selalu kosong untuk ditandatangani basah.
+                      </p>
+                      {(formData.daftarHadir?.attendees ?? []).length === 0 ? (
+                        <p className={`text-xs rounded-lg border p-3 ${isDark ? 'border-slate-800' : 'border-[#EDF3F9]'}`}>
+                          Belum ada nama peserta diketik. Halaman daftar hadir pada PDF akan tercetak kosong
+                          (25 baris) untuk diisi dan ditandatangani basah di akhir ronde.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {(formData.daftarHadir?.attendees ?? []).map((att, idx) => (
+                            <div key={att.id} className={`rounded-lg border p-3 grid grid-cols-2 lg:grid-cols-[36px_1.4fr_1fr_1fr_90px_36px] gap-2 items-end ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
+                              <span className={`text-xs font-mono font-bold pb-2.5 ${subtleText}`}>{idx + 1}</span>
+                              <div>
+                                <label className={labelCls}>Nama Lengkap</label>
+                                <input type="text" value={att.namaLengkap} onChange={(e) => updateAttendee(att.id, { namaLengkap: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                              </div>
+                              <div>
+                                <label className={labelCls}>Posisi / Jabatan</label>
+                                <input type="text" value={att.posisiJabatan} onChange={(e) => updateAttendee(att.id, { posisiJabatan: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                              </div>
+                              <div>
+                                <label className={labelCls}>Divisi</label>
+                                <input type="text" value={att.divisiDepartemen} onChange={(e) => updateAttendee(att.id, { divisiDepartemen: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                              </div>
+                              <div>
+                                <label className={labelCls}>Jam Hadir</label>
+                                <input type="text" value={att.jamHadir} onChange={(e) => updateAttendee(att.id, { jamHadir: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                              </div>
+                              <button type="button" onClick={() => removeAttendee(att.id)} aria-label="Hapus peserta" className="min-h-[36px] min-w-[36px] rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center cursor-pointer">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    <section>
                       <h4 className="text-sm font-bold mb-2">Kolase Dokumentasi</h4>
                       {photos.length === 0 ? (
                         <p className={`text-xs ${subtleText}`}>Tidak ada foto pada ronde ini.</p>
@@ -1902,6 +2068,24 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                   {step > 1 ? 'Kembali' : 'Batal'}
                 </button>
                 <div className="flex flex-wrap gap-2">
+                  {step === 2 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => photoInputRef.current?.click()}
+                        className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Camera className="w-4 h-4" /> Foto Temuan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={addFindingWithoutPhoto}
+                        className="min-h-[40px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" /> Temuan
+                      </button>
+                    </>
+                  )}
                   {step < 3 ? (
                     <button
                       type="button"
@@ -1981,21 +2165,46 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                     ) : (
                       inspectFindings.map((f, i) => {
                         const photo = f.photoId ? inspectData.documentationPhotos?.find((p) => p.id === f.photoId) : undefined;
+                        const expanded = detailExpandedFindingId === f.id;
                         return (
-                          <article key={f.id} className={`rounded-xl border p-3.5 flex flex-col sm:flex-row gap-3.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#DCE7F3] bg-white'}`}>
-                            {photo && <img src={photo.dataUrl} alt={f.caption} className="w-full sm:w-44 h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />}
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold">
-                                {i + 1}. {f.caption}
-                              </p>
-                              <p className={`text-xs mt-1 ${subtleText}`}>
-                                Lokasi: {f.location || inspectData.gambaranUmum.namaSatkerRuangan} · {checklistItemLabel(f.checklistItemId)}
-                              </p>
-                              {f.tindakLanjut && <p className="text-xs mt-1">Tindak lanjut: {f.tindakLanjut}</p>}
-                              <p className={`text-[11px] mt-1 ${subtleText}`}>
-                                PIC: {f.pic || '-'} · Status: {f.status || 'On Progress Perbaikan'}
-                              </p>
-                            </div>
+                          <article key={f.id} className={`rounded-xl border overflow-hidden ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#DCE7F3] bg-white'}`}>
+                            <button
+                              type="button"
+                              onClick={() => setDetailExpandedFindingId(expanded ? null : f.id)}
+                              aria-expanded={expanded}
+                              className="w-full flex items-center gap-3 p-2.5 text-left cursor-pointer min-h-[64px]"
+                            >
+                              {photo ? (
+                                <img src={photo.dataUrl} alt={f.caption} className="w-14 h-14 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+                              ) : (
+                                <span className={`w-14 h-14 rounded-lg border border-dashed flex items-center justify-center text-[10px] shrink-0 ${subtleText} ${isDark ? 'border-slate-700' : 'border-[#B8D4EE]'}`}>
+                                  Tanpa foto
+                                </span>
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-xs font-bold leading-snug line-clamp-2">
+                                  {i + 1}. {f.caption}
+                                </span>
+                                <span className={`block text-[11px] truncate ${subtleText}`}>
+                                  {f.location || inspectData.gambaranUmum.namaSatkerRuangan} · {checklistItemLabel(f.checklistItemId)} · {f.status || 'On Progress Perbaikan'}
+                                </span>
+                              </span>
+                              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''} ${subtleText}`} />
+                            </button>
+                            {expanded && (
+                              <div className="px-3.5 pb-3.5 pt-1 flex flex-col sm:flex-row gap-3.5">
+                                {photo && <img src={photo.dataUrl} alt={f.caption} className="w-full sm:w-44 h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />}
+                                <div className="min-w-0">
+                                  <p className={`text-xs ${subtleText}`}>
+                                    Lokasi: {f.location || inspectData.gambaranUmum.namaSatkerRuangan} · {checklistItemLabel(f.checklistItemId)}
+                                  </p>
+                                  {f.tindakLanjut && <p className="text-xs mt-1">Tindak lanjut: {f.tindakLanjut}</p>}
+                                  <p className={`text-[11px] mt-1 ${subtleText}`}>
+                                    PIC: {f.pic || '-'} · Status: {f.status || 'On Progress Perbaikan'}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
                           </article>
                         );
                       })
@@ -2064,6 +2273,12 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                     </section>
                     <section>
                       <h4 className="text-sm font-bold mb-2">Daftar Hadir ({inspectData.daftarHadir?.docCode})</h4>
+                      {(inspectData.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim()).length === 0 ? (
+                        <p className={`text-xs rounded-lg border p-3 ${isDark ? 'border-slate-800' : 'border-[#EDF3F9]'}`}>
+                          Absensi dilakukan secara basah (hard copy) di akhir ronde. Halaman daftar hadir pada
+                          PDF gabungan tercetak kosong (25 baris) untuk diisi dan ditandatangani basah.
+                        </p>
+                      ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse min-w-[620px] text-xs">
                           <thead>
@@ -2090,6 +2305,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                           </tbody>
                         </table>
                       </div>
+                      )}
                     </section>
                   </div>
                 )}
