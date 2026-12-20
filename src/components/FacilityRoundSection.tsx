@@ -23,7 +23,6 @@ import {
   Plus,
   Printer,
   Search,
-  Sparkles,
   Trash2,
   Users,
   X,
@@ -92,17 +91,6 @@ type DetailTab = 'temuan' | 'ceklis' | 'notulen' | 'dokumentasi';
 const MAX_PHOTOS = 50;
 const MAX_FINDINGS = 50;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
-
-interface PhotoAnalysisResult {
-  photoCaption: string;
-  detectedArea: string;
-  hasFinding: boolean;
-  severity: 'Rendah' | 'Sedang' | 'Tinggi';
-  findingSummary: string;
-  recommendedAction: string;
-  suggestedPic: string;
-  checklistUpdates: Array<{ itemId: string; isCompliant: boolean }>;
-}
 
 // ===== Draf otomatis ronde berjalan (localStorage) =====
 // Ronde berlangsung 2–3 jam; draf disimpan setiap perubahan agar dapat
@@ -333,13 +321,10 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     const [submitting, setSubmitting] = useState(false);
     const [exportingPdf, setExportingPdf] = useState(false);
     const [showAllChecklist, setShowAllChecklist] = useState(false);
-    const [aiBusyFindingId, setAiBusyFindingId] = useState<string | null>(null);
-    const [aiFindingMessage, setAiFindingMessage] = useState<Record<string, string>>({});
     const [expandedFindingId, setExpandedFindingId] = useState<string | null>(null);
     const [detailExpandedFindingId, setDetailExpandedFindingId] = useState<string | null>(null);
-    const [aiNotulenBusy, setAiNotulenBusy] = useState(false);
     const [mfkTopicToAdd, setMfkTopicToAdd] = useState('');
-    const [aiNotulenMessage, setAiNotulenMessage] = useState('');
+    const [notulenMessage, setNotulenMessage] = useState('');
     const photoInputRef = useRef<HTMLInputElement | null>(null);
 
     const findings = formData.findings ?? [];
@@ -474,8 +459,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       setFormError('');
       setShowAllChecklist(false);
       setExpandedFindingId(null);
-      setAiFindingMessage({});
-      setAiNotulenMessage('');
+      setNotulenMessage('');
       setFormOpen(true);
     };
 
@@ -659,59 +643,6 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       if (photoInputRef.current) photoInputRef.current.value = '';
     };
 
-    const analyzeFindingWithAi = async (finding: FacilityTourFinding) => {
-      const photo = finding.photoId ? photos.find((p) => p.id === finding.photoId) : undefined;
-      if (!photo) return;
-      setAiBusyFindingId(finding.id);
-      setAiFindingMessage((prev) => ({ ...prev, [finding.id]: '' }));
-      try {
-        const res = await window.fetch('/api/ai/analyze-facility-round-photo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            imageDataUrl: photo.dataUrl,
-            areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
-            specificLocation: finding.location,
-            photoCaption: finding.caption.trim() || 'Temuan ronde fasilitas',
-            officerNote: finding.caption.trim(),
-          }),
-        });
-        const payload = (await res.json().catch(() => ({}))) as { analysis?: PhotoAnalysisResult; error?: string };
-        if (!res.ok || !payload.analysis) {
-          throw new Error(payload.error || `Analisis AI gagal (Kode ${res.status}). Caption manual tetap dapat dipakai.`);
-        }
-        const analysis = payload.analysis;
-        const caption = finding.caption.trim() || analysis.photoCaption || analysis.findingSummary;
-        const aiItemId = analysis.checklistUpdates.find((u) => !u.isCompliant && FACILITY_TOUR_TEMPLATE_MAP[u.itemId])?.itemId;
-        const next = findings.map((f) =>
-          f.id === finding.id
-            ? {
-                ...f,
-                caption,
-                location: f.location.trim() || analysis.detectedArea || '',
-                checklistItemId: aiItemId ?? matchFindingToChecklistItem(caption, f.location || analysis.detectedArea),
-                tindakLanjut: f.tindakLanjut?.trim() || analysis.recommendedAction || '',
-                pic: f.pic?.trim() || analysis.suggestedPic || '',
-              }
-            : f
-        );
-        applyFindings(next, photos);
-        setAiFindingMessage((prev) => ({
-          ...prev,
-          [finding.id]: analysis.hasFinding
-            ? `AI: ${analysis.findingSummary} (tingkat ${analysis.severity}). Caption dan tindak lanjut terisi, silakan periksa.`
-            : 'AI tidak menemukan ketidaksesuaian pada foto ini. Caption manual tetap menjadi dasar dokumen.',
-        }));
-      } catch (err) {
-        setAiFindingMessage((prev) => ({
-          ...prev,
-          [finding.id]: err instanceof Error ? err.message : 'Analisis AI gagal. Caption manual tetap dapat dipakai.',
-        }));
-      } finally {
-        setAiBusyFindingId(null);
-      }
-    };
-
     const updateNotulenRow = (rowNo: number, patch: Partial<{ keteranganActionPlan: string; pic: string; ket: string }>) => {
       markDraftTouched();
       setFormData((prev) =>
@@ -787,74 +718,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
 
     const regenerateNotulen = () => {
       setFormData((prev) => syncFacilityTourFromFindings(prev, prev.findings ?? [], photos, { regenerateNotulen: true }));
-      setAiNotulenMessage('Notulen disusun ulang dari temuan terbaru.');
-    };
-
-    const refineNotulenWithAi = async () => {
-      setAiNotulenBusy(true);
-      setAiNotulenMessage('');
-      try {
-        const comp = computeFacilityTourCompliance(formData.items);
-        const res = await window.fetch('/api/ai/assist-facility-round', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mode: 'notulen',
-            areaName: formData.gambaranUmum.namaSatkerRuangan || 'Area Rumah Sakit',
-            inspectionDate: formData.gambaranUmum.tanggalInspeksi,
-            inspectorName: formData.gambaranUmum.pelaksanaInspeksi || user.name,
-            complianceSummary: `${comp.compliant}/${comp.applicable} sesuai (${comp.pct}%), ${comp.nonCompliant} temuan ceklis, ${comp.naCount} NA`,
-            nonCompliantItems: comp.nonCompliantItems.map(({ template, entry }) => ({
-              label: `${template.section}.${template.groupNo} ${template.groupTitle} — ${template.conditionLabel}`,
-              lokasiArea: entry.lokasiArea,
-              keterangan: entry.keterangan,
-            })),
-            findings: formData.temuanLainnya,
-            existingRows: (formData.notulen?.rows ?? []).map((r) => ({
-              rowNo: r.no,
-              topikIssue: r.topikIssue,
-              keteranganActionPlan: r.keteranganActionPlan,
-              pic: r.pic,
-              ket: r.ket,
-            })),
-            images: photos.slice(0, 12).map((p) => {
-              const owner = findings.find((f) => f.photoId === p.id);
-              return { dataUrl: p.dataUrl, caption: owner?.caption || p.caption, location: owner?.location || '' };
-            }),
-            customInstruction: '',
-          }),
-        });
-        const payload = (await res.json().catch(() => ({}))) as {
-          rows?: Array<{ rowNo: number; keteranganActionPlan: string; pic: string; ket: string }>;
-          error?: string;
-        };
-        if (!res.ok || !Array.isArray(payload.rows)) {
-          throw new Error(payload.error || `Penyusunan notulen AI gagal (Kode ${res.status}). Notulen otomatis tetap dapat dipakai dan diedit manual.`);
-        }
-        const rowMap = new Map(payload.rows.map((r) => [r.rowNo, r]));
-        setFormData((prev) =>
-          prev.notulen
-            ? {
-                ...prev,
-                notulenEditedManually: true,
-                notulen: {
-                  ...prev.notulen,
-                  rows: prev.notulen.rows.map((row) => {
-                    const draft = rowMap.get(row.no);
-                    return draft
-                      ? { ...row, keteranganActionPlan: draft.keteranganActionPlan, pic: draft.pic || row.pic, ket: draft.ket || row.ket }
-                      : row;
-                  }),
-                },
-              }
-            : prev
-        );
-        setAiNotulenMessage('Notulen berhasil dirapikan AI. Silakan periksa sebelum disimpan.');
-      } catch (err) {
-        setAiNotulenMessage(err instanceof Error ? err.message : 'Penyusunan notulen AI gagal. Notulen otomatis tetap dapat dipakai.');
-      } finally {
-        setAiNotulenBusy(false);
-      }
+      setNotulenMessage('Notulen disusun ulang dari temuan terbaru.');
     };
 
     const validateStep = (target: Step): boolean => {
@@ -1550,16 +1414,6 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                           className={`w-full h-10 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                         />
                       </div>
-                      <div>
-                        <label className={labelCls} htmlFor="ronde-perwakilan">Perwakilan Unit</label>
-                        <input
-                          id="ronde-perwakilan"
-                          type="text"
-                          value={formData.gambaranUmum.perwakilanUnit}
-                          onChange={(e) => updateGeneral({ perwakilanUnit: e.target.value })}
-                          className={`w-full h-10 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                        />
-                      </div>
                       <div className="sm:col-span-2">
                         <label className={labelCls} htmlFor="ronde-jenis">Jenis Pelayanan (untuk kop ceklis)</label>
                         <input
@@ -1809,17 +1663,6 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                                     </div>
                                   </div>
                                   <div className="flex flex-wrap items-center gap-2">
-                                    {photo && (
-                                      <button
-                                        type="button"
-                                        disabled={aiBusyFindingId === finding.id}
-                                        onClick={() => analyzeFindingWithAi(finding)}
-                                        className="min-h-[34px] px-3 rounded-lg border border-violet-300 dark:border-violet-700 text-violet-700 dark:text-violet-300 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                                      >
-                                        {aiBusyFindingId === finding.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                                        Bantu Isi dengan AI
-                                      </button>
-                                    )}
                                     <button
                                       type="button"
                                       onClick={() => setDeleteFindingTarget(finding)}
@@ -1828,9 +1671,6 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                                       <Trash2 className="w-3.5 h-3.5" /> Hapus Temuan
                                     </button>
                                   </div>
-                                  {aiFindingMessage[finding.id] && (
-                                    <p className={`text-[11px] ${subtleText}`}>{aiFindingMessage[finding.id]}</p>
-                                  )}
                                 </div>
                               </div>
                               </div>
@@ -1938,24 +1778,13 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                           <button type="button" onClick={regenerateNotulen} className="min-h-[32px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
                             Susun Ulang dari Temuan
                           </button>
-                          {notulenUsesMfkTopics(formData.notulen) && (
-                          <button
-                            type="button"
-                            disabled={aiNotulenBusy}
-                            onClick={refineNotulenWithAi}
-                            className="min-h-[32px] px-3 rounded-lg border border-violet-300 dark:border-violet-700 text-violet-700 dark:text-violet-300 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                          >
-                            {aiNotulenBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                            Rapikan dengan AI
-                          </button>
-                          )}
                         </div>
                       </div>
                       <p className={`text-[11px] mb-2 ${subtleText}`}>
                         Isi notulen tersusun otomatis dari temuan (ringkasan ronde, daftar temuan, tindak lanjut) dan dapat diedit bebas sebelum disimpan/diekspor.
                         {formData.notulenEditedManually ? ' Notulen ini sudah diedit manual dan tidak ditimpa otomatis.' : ''}
                       </p>
-                      {aiNotulenMessage && <p className={`text-[11px] mb-2 ${subtleText}`}>{aiNotulenMessage}</p>}
+                      {notulenMessage && <p className={`text-[11px] mb-2 ${subtleText}`}>{notulenMessage}</p>}
                       <label className={labelCls}>Isi Notulen</label>
                       <textarea
                         value={formData.notulen?.isiNotulen ?? buildAutoNotulenText(findings, formData)}
@@ -2119,29 +1948,33 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                           (25 baris) untuk diisi dan ditandatangani basah di akhir ronde.
                         </p>
                       ) : (
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           {(formData.daftarHadir?.attendees ?? []).map((att, idx) => (
-                            <div key={att.id} className={`rounded-lg border p-3 grid grid-cols-2 lg:grid-cols-[36px_1.4fr_1fr_1fr_90px_36px] gap-2 items-end ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
-                              <span className={`text-xs font-mono font-bold pb-2.5 ${subtleText}`}>{idx + 1}</span>
-                              <div>
-                                <label className={labelCls}>Nama Lengkap</label>
-                                <input type="text" value={att.namaLengkap} onChange={(e) => updateAttendee(att.id, { namaLengkap: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                            <div key={att.id} className={`rounded-lg border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
+                              <div className="flex items-center justify-between gap-2 mb-3">
+                                <p className="text-xs font-bold">Peserta {idx + 1}</p>
+                                <button type="button" onClick={() => removeAttendee(att.id)} aria-label={`Hapus peserta ${idx + 1}`} className="min-h-[32px] min-w-[32px] rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center cursor-pointer">
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
                               </div>
-                              <div>
-                                <label className={labelCls}>Posisi / Jabatan</label>
-                                <input type="text" value={att.posisiJabatan} onChange={(e) => updateAttendee(att.id, { posisiJabatan: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="sm:col-span-2">
+                                  <label className={labelCls}>Nama Lengkap</label>
+                                  <input type="text" value={att.namaLengkap} onChange={(e) => updateAttendee(att.id, { namaLengkap: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                                </div>
+                                <div>
+                                  <label className={labelCls}>Posisi / Jabatan</label>
+                                  <input type="text" value={att.posisiJabatan} onChange={(e) => updateAttendee(att.id, { posisiJabatan: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                                </div>
+                                <div>
+                                  <label className={labelCls}>Divisi</label>
+                                  <input type="text" value={att.divisiDepartemen} onChange={(e) => updateAttendee(att.id, { divisiDepartemen: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                                </div>
+                                <div>
+                                  <label className={labelCls}>Jam Hadir</label>
+                                  <input type="text" value={att.jamHadir} onChange={(e) => updateAttendee(att.id, { jamHadir: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                                </div>
                               </div>
-                              <div>
-                                <label className={labelCls}>Divisi</label>
-                                <input type="text" value={att.divisiDepartemen} onChange={(e) => updateAttendee(att.id, { divisiDepartemen: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                              </div>
-                              <div>
-                                <label className={labelCls}>Jam Hadir</label>
-                                <input type="text" value={att.jamHadir} onChange={(e) => updateAttendee(att.id, { jamHadir: e.target.value })} className={`w-full h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                              </div>
-                              <button type="button" onClick={() => removeAttendee(att.id)} aria-label="Hapus peserta" className="min-h-[36px] min-w-[36px] rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center cursor-pointer">
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
                             </div>
                           ))}
                         </div>
