@@ -49,6 +49,13 @@ export interface ExportWorkbookOptions {
   sheets: ExportSheetData[];
   /** Alur proses bagian ini (diagram + tabel langkah ikut diekspor). */
   flows?: ExportFlowData[];
+  /**
+   * Sembunyikan halaman/bagian Pengesahan Dokumen (blok 4
+   * penandatangan) di semua format. Dipakai ekspor Ronde Fasilitas:
+   * tanda tangannya berada di dalam formulir contoh, bukan halaman
+   * pengesahan terpisah.
+   */
+  hidePengesahan?: boolean;
 }
 
 /** Satu langkah pada alur proses yang diekspor. */
@@ -498,7 +505,7 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
     }
 
     // Blok tanda tangan di akhir sheet Rekapitulasi (format Pratinjau & Export)
-    if (/^rekapitulasi/i.test(sheetData.name.trim())) {
+    if (!options.hidePengesahan && /^rekapitulasi/i.test(sheetData.name.trim())) {
       const sigStart = 9 + Math.max(sheetData.rows.length, 1) + 2;
       const sigCols = Math.max(colCount, 8);
       // Lebar kolom di luar tabel data agar rentang tanda tangan cukup lebar.

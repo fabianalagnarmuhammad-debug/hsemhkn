@@ -521,7 +521,7 @@ export async function buildExportWordBlob(
   };
   // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
   const sigColW = Math.floor(contentWidthTwips(false) / 4);
-  sections.push({
+  if (!options.hidePengesahan) sections.push({
     properties: pageProps(false),
     footers: { default: footer },
     children: [

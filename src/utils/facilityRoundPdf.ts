@@ -89,12 +89,12 @@ function formatDateNumeric(iso?: string): string {
   return `${dd}/${mm}/${parsed.getFullYear()}`;
 }
 
-/** "9/04/2026" (tanggal dokumentasi contoh). */
+/** "9/04/2026" (tanggal dokumentasi contoh: bulan/hari/tahun). */
 function formatDateNumericShort(iso?: string): string {
   const parsed = parseIso(iso);
   if (!parsed) return iso || '-';
-  const mm = String(parsed.getMonth() + 1).padStart(2, '0');
-  return `${parsed.getDate()}/${mm}/${parsed.getFullYear()}`;
+  const dd = String(parsed.getDate()).padStart(2, '0');
+  return `${parsed.getMonth() + 1}/${dd}/${parsed.getFullYear()}`;
 }
 
 function slugify(value: string): string {
@@ -169,10 +169,26 @@ export async function buildFacilityRoundPdfBlob(
   };
 
   /** Kop formulir: logo Mayapada + logo K3, judul formulir kapital
-   *  tebal di tengah. */
-  const drawFormHeader = (titleLines: string[]) => {
+   *  tebal di tengah. Contoh: formulir ceklis memakai kedua logo,
+   *  notulen & daftar hadir hanya logo Mayapada, dokumentasi tanpa
+   *  logo. */
+  const drawFormHeader = (
+    titleLines: string[],
+    opts: { logos?: boolean; k3Logo?: boolean } = {}
+  ) => {
     const top = y;
-    drawLogos(top);
+    if (opts.logos !== false) {
+      if (logo) {
+        const logoW = 118;
+        const logoH = (logoW * 191) / 640;
+        doc.addImage(logo.bytes, 'PNG', MARGIN, top, logoW, logoH);
+      }
+      if (opts.k3Logo !== false && k3Logo) {
+        const k3H = 44;
+        const k3W = k3H * (k3Logo.width / k3Logo.height || 1);
+        doc.addImage(k3Logo.bytes, 'PNG', PAGE_W - MARGIN - k3W, top, k3W, k3H);
+      }
+    }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14.5);
     doc.setTextColor(...BLACK);
@@ -421,13 +437,6 @@ export async function buildFacilityRoundPdfBlob(
   // grup D + Hasil Temuan + Keterangan Kolom + tanda tangan; halaman
   // lanjutan ceklis tetap berkop logo.
   pageTopHeader = drawLogosOnlyHeader;
-  const findingsByItem = new Map<string, typeof findings>();
-  for (const f of findings) {
-    if (!f.checklistItemId) continue;
-    const list = findingsByItem.get(f.checklistItemId) ?? [];
-    list.push(f);
-    findingsByItem.set(f.checklistItemId, list);
-  }
   // Penomoran persis formulir contoh, termasuk nomor ganda 7 dan 8.
   const displayGroupNo = (groupTitle: string, groupNo: string): string => {
     if (groupTitle === 'Lingkungan Tempat kerja') return '7';
@@ -479,18 +488,10 @@ export async function buildFacilityRoundPdfBlob(
           ans === 'Tidak' ? '✓' : '',
           ans === 'NA' ? '✓' : '',
           entry?.lokasiArea || floor,
-          // Kolom KETERANGAN: kosong bila sesuai; terisi keterangan
-          // temuan bila butir ini mempunyai temuan.
-          (findingsByItem.get(tpl.id) ?? []).length > 0
-            ? (findingsByItem.get(tpl.id) ?? [])
-                .map((f) => {
-                  const loc = f.location.trim();
-                  return loc && !f.caption.toLowerCase().includes(loc.toLowerCase())
-                    ? `${f.caption.trim()} di ${loc}`
-                    : f.caption.trim();
-                })
-                .join('; ')
-            : entry?.keterangan ?? '',
+          // Kolom KETERANGAN dikosongkan seperti formulir contoh:
+          // temuan ditandai lewat jawaban Ya/Tidak dan dirinci pada
+          // kotak Hasil Temuan / Kondisilainnya.
+          '',
         ],
         indent: isAlarm ? (tpl.subCode === 'a.' ? 0 : 14) : isSubSub ? 28 : tpl.subCode ? 14 : 0,
       });
@@ -512,8 +513,8 @@ export async function buildFacilityRoundPdfBlob(
       widths: [30, 205, 34, 40, 30, 95, 120].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
       rows,
       fontSize: 8.5,
-      padY: 1.4,
-      lineFactor: 1.15,
+      padY: 1.0,
+      lineFactor: 1.1,
       align: ['center', 'left', 'center', 'center', 'center', 'left', 'left'],
       headerGroup: { label: 'JAWABAN', from: 2, to: 4 },
     });
@@ -525,22 +526,28 @@ export async function buildFacilityRoundPdfBlob(
     const findingText = (f: (typeof findings)[number], i: number): string => {
       const caption = f.caption.trim();
       const loc = f.location.trim();
+      // Lokasi spesifik ditambahkan seperti contoh; nama lantai ronde
+      // sendiri tidak diulang di tiap temuan.
       const withLoc =
-        loc && !caption.toLowerCase().includes(loc.toLowerCase()) ? `${caption} di ${loc}` : caption;
+        loc && loc !== floor && !caption.toLowerCase().includes(loc.toLowerCase())
+          ? `${caption} di ${loc}`
+          : caption;
       return `${i + 1}. ${withLoc}`;
     };
     const twoCols = findings.length >= 7;
     const colW = twoCols ? (AVAILABLE - 16) / 2 : AVAILABLE - 12;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    const wrapFinding = (f: (typeof findings)[number], i: number): string[] =>
-      doc.splitTextToSize(pdfText(findingText(f, i)), colW) as string[];
+    const wrapFinding = (f: (typeof findings)[number], i: number, w = colW): string[] =>
+      doc.splitTextToSize(pdfText(findingText(f, i)), w) as string[];
     const half = Math.ceil(findings.length / 2);
     const leftItems = twoCols ? findings.slice(0, half) : findings;
     const rightItems = twoCols ? findings.slice(half) : [];
     const leftLines = leftItems.flatMap((f, i) => wrapFinding(f, i));
-    const rightLines = rightItems.flatMap((f, i) => wrapFinding(f, half + i));
-    const lineH = 11.5;
+    // Kolom kanan digeser 10pt dari kolom kiri: lebar bungkusnya
+    // dikurangi agar teks tidak menyentuh garis kotak.
+    const rightLines = rightItems.flatMap((f, i) => wrapFinding(f, half + i, colW - 10));
+    const lineH = 11;
     const titleH = 16;
     let li = 0;
     let ri = 0;
@@ -624,7 +631,7 @@ export async function buildFacilityRoundPdfBlob(
   // tangan pendamping/perwakilan unit dengan nama dalam kurung
   // (tanpa nama terketik), kanan "Pelaksana Inspeksi K3" dengan
   // tanggal di atas tanda tangan dan nama dalam kurung.
-  ensureSpace(100);
+  ensureSpace(84);
   {
     const blockX = MARGIN + AVAILABLE * 0.34;
     const colW = AVAILABLE * 0.33;
@@ -634,19 +641,19 @@ export async function buildFacilityRoundPdfBlob(
     doc.setTextColor(...BLACK);
     doc.text('Pelaksana Inspeksi K3', blockX + colW + colW / 2, y, { align: 'center' });
     doc.setFontSize(9);
-    doc.text(pdfText(formatDateNumeric(data.gambaranUmum.tanggalInspeksi)), blockX + colW + colW / 2, y + 22, {
+    doc.text(pdfText(formatDateNumeric(data.gambaranUmum.tanggalInspeksi)), blockX + colW + colW / 2, y + 20, {
       align: 'center',
     });
-    doc.text('( ........................ )', blockX + colW / 2, y + 72, { align: 'center' });
-    doc.text(`( ${pdfText(pelaksana)} )`, blockX + colW + colW / 2, y + 72, { align: 'center' });
-    y += 92;
+    doc.text('( ........................ )', blockX + colW / 2, y + 58, { align: 'center' });
+    doc.text(`( ${pdfText(pelaksana)} )`, blockX + colW + colW / 2, y + 58, { align: 'center' });
+    y += 76;
   }
   pageTopHeader = null;
 
   // ===== 2. Formulir Notulen (FRM/MHG/QRM/003-00) =====
   newPage();
   footerCode = data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00';
-  drawFormHeader(['FORMULIR NOTULEN']);
+  drawFormHeader(['FORMULIR NOTULEN'], { k3Logo: false });
   {
     const labelW = AVAILABLE * 0.25;
     const headRows: Array<[string, string]> = [
@@ -660,7 +667,7 @@ export async function buildFacilityRoundPdfBlob(
     doc.setFontSize(9.5);
     for (const [label, value] of headRows) {
       const valueLines = doc.splitTextToSize(pdfText(value), AVAILABLE - labelW - 10) as string[];
-      const rowH = Math.max(valueLines.length * 12 + 7, 19);
+      const rowH = Math.max(valueLines.length * 11 + 5, 17);
       ensureSpace(rowH + 2);
       doc.setDrawColor(...GRID);
       doc.setLineWidth(0.5);
@@ -680,7 +687,7 @@ export async function buildFacilityRoundPdfBlob(
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...BLACK);
     doc.text('Peserta/Hadir : (Absen Terlampir)', MARGIN + 5, y + 13);
-    y += 19 + 10;
+    y += 19 + 6;
   }
   // Tabel isi notulen seperti contoh: 5 topik a–e pengawasan program
   // MFK. Isi tersusun otomatis dari temuan dan dapat diedit HSE;
@@ -704,12 +711,16 @@ export async function buildFacilityRoundPdfBlob(
     rows: notulenRows,
     fontSize: 9.5,
     font: 'times',
+    padY: 1.5,
+    lineFactor: 1.12,
     boldCols: [1],
     align: ['center', 'left', 'left', 'left', 'left'],
   });
-  // Tanda tangan notulen seperti contoh.
-  ensureSpace(100);
-  y += 10;
+  // Tanda tangan notulen menempel sesudah tabel seperti contoh:
+  // hanya pindah halaman bila ruang tersisa benar-benar tidak cukup
+  // untuk blok tanda tangan (±70pt).
+  ensureSpace(66);
+  y += 6;
   {
     const colW = AVAILABLE / 2;
     doc.setFont('helvetica', 'bold');
@@ -718,19 +729,19 @@ export async function buildFacilityRoundPdfBlob(
     doc.text('Notulen,', MARGIN + colW / 2, y, { align: 'center' });
     doc.text('Mengetahui,', MARGIN + colW + colW / 2, y, { align: 'center' });
     doc.setFont('helvetica', 'normal');
-    doc.text(`( ${pdfText(data.notulen?.notulen || meta.preparedBy)} )`, MARGIN + colW / 2, y + 58, {
+    doc.text(`( ${pdfText(data.notulen?.notulen || meta.preparedBy)} )`, MARGIN + colW / 2, y + 46, {
       align: 'center',
     });
-    doc.text(`( ${pdfText(data.notulen?.pimpinan || 'Dedi Handoko')} )`, MARGIN + colW + colW / 2, y + 58, {
+    doc.text(`( ${pdfText(data.notulen?.pimpinan || 'Dedi Handoko')} )`, MARGIN + colW + colW / 2, y + 46, {
       align: 'center',
     });
-    y += 82;
+    y += 66;
   }
 
   // ===== 3. Daftar Hadir (FRM/MHG/HCT/021-00) =====
   newPage();
   footerCode = data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00';
-  drawFormHeader(['DAFTAR HADIR']);
+  drawFormHeader(['DAFTAR HADIR'], { k3Logo: false });
   colonFields(
     [
       { label: 'Topik', value: data.daftarHadir?.topik || 'Facility Tour', boldLabel: true },
@@ -774,7 +785,7 @@ export async function buildFacilityRoundPdfBlob(
   // ===== 4. Dokumentasi Facility Tour =====
   newPage();
   footerCode = '';
-  drawFormHeader(['DOKUMENTASI FACILITY TOUR']);
+  drawFormHeader(['DOKUMENTASI FACILITY TOUR'], { logos: false });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(...BLACK);

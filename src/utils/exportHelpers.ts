@@ -243,6 +243,12 @@ export interface PrintableReportData {
   rows: string[][];
   filenameBase: string;
   signatories?: ReportSignatory[];
+  /**
+   * Sembunyikan catatan/bagian Pengesahan (kotak "Catatan Pengesahan
+   * & Arsip Digital HSE" pada template Verifikasi). Dipakai laporan
+   * Ronde Fasilitas: tanda tangannya berada di dalam formulir contoh.
+   */
+  hidePengesahan?: boolean;
 }
 
 export interface ReportExportOptions {
@@ -598,7 +604,7 @@ export async function downloadExcelReport(
   }
 
   // 8. Verification / Lampiran Box (when templateStyle === 'lampiran')
-  if (templateStyle === 'lampiran') {
+  if (templateStyle === 'lampiran' && !report.hidePengesahan) {
     rowIdx += 2;
     const boxTitleRow = rowIdx;
     const boxBodyRow = rowIdx + 1;
@@ -1116,7 +1122,7 @@ export function buildOfficialDocumentMarkup(
       : '';
 
   const verificationBoxHtml =
-    templateStyle === 'lampiran'
+    templateStyle === 'lampiran' && !report.hidePengesahan
       ? `<table class="verify-box">
           <tr>
             <td>
@@ -3766,7 +3772,6 @@ export function buildFacilityTourDetailReport(
     for (const tpl of secItems) {
       const entry = entryMap.get(tpl.id);
       const ans = entry?.answer ?? tpl.safeAnswer;
-      const compliant = isFacilityTourAnswerCompliant(tpl, ans);
       const label = tpl.subCode
         ? `${tpl.groupTitle} — ${tpl.subCode} ${tpl.conditionLabel}`
         : tpl.conditionLabel;
@@ -3777,7 +3782,9 @@ export function buildFacilityTourDetailReport(
         ans === 'Tidak' ? '✓' : '',
         ans === 'NA' ? '✓' : '',
         entry?.lokasiArea || data.gambaranUmum.namaSatkerRuangan || '-',
-        entry?.keterangan || (ans === 'NA' ? 'Tidak diterapkan' : compliant ? 'Sesuai' : 'Temuan ketidaksesuaian'),
+        // KETERANGAN dikosongkan seperti formulir contoh; temuan
+        // dirinci pada bagian Hasil Temuan.
+        '',
       ]);
     }
   }
@@ -3862,6 +3869,9 @@ export function buildFacilityTourDetailReport(
     summaryMetrics: [],
     headers: ['NO', 'KONDISI / URAIAN', 'YA', 'TIDAK', 'NA', 'LOKASI / AREA / PIC', 'KETERANGAN'],
     rows,
+    // Tanpa bagian Pengesahan: tanda tangan di bawah adalah tanda
+    // tangan formulir contoh (perwakilan unit & pelaksana inspeksi).
+    hidePengesahan: true,
     signatories: [
       {
         heading: 'Mengetahui / Perwakilan Unit,',

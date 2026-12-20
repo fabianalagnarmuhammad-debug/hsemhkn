@@ -232,12 +232,16 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             </div>
             <div className="md:col-span-5">
               <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Template Dokumen</p>
-              <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800">
+              <div className={`grid ${report.hidePengesahan ? 'grid-cols-2' : 'grid-cols-3'} gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800`}>
                 {(
                   [
                     { id: 'lengkap', label: 'Lengkap' },
                     { id: 'ringkas', label: 'Ringkas' },
-                    { id: 'lampiran', label: 'Verifikasi' },
+                    // Laporan tanpa Pengesahan (mis. Ronde Fasilitas)
+                    // tidak menawarkan template Verifikasi.
+                    ...(report.hidePengesahan
+                      ? []
+                      : [{ id: 'lampiran', label: 'Verifikasi' } as const]),
                   ] as const
                 ).map((tpl) => (
                   <button
@@ -359,7 +363,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
               )}
             </div>
 
-            {templateStyle === 'lampiran' && (
+            {templateStyle === 'lampiran' && !report.hidePengesahan && (
               <div
                 data-pdf-block="verification"
                 className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700 space-y-1"
