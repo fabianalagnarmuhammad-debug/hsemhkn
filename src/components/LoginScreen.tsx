@@ -89,10 +89,10 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
   return (
     <div
       ref={loginRootRef}
-      className="min-h-dvh md:h-dvh md:overflow-hidden bg-[#EDF3FA] dark:bg-[#08101C] flex flex-col md:flex-row transition-colors overflow-x-hidden"
+      className="min-h-dvh bg-[#EDF3FA] dark:bg-[#08101C] flex flex-col md:flex-row transition-colors overflow-x-hidden"
     >
       {/* Left Architectural Hospital Showcase in Mayapada Blue & Green */}
-      <section className="relative md:w-[48%] lg:w-[50%] xl:w-[52%] md:h-full bg-[#002E5D] overflow-hidden md:overflow-y-auto flex flex-col justify-between p-5 sm:p-6 md:p-7 lg:p-9 xl:p-10 shrink-0">
+      <section className="relative md:w-[48%] lg:w-[50%] xl:w-[52%] md:min-h-dvh bg-[#002E5D] overflow-hidden flex flex-col justify-between gap-5 p-5 pb-8 sm:p-6 sm:pb-9 md:p-7 md:pb-10 lg:p-9 lg:pb-12 xl:p-10 xl:pb-14 shrink-0">
         {/* Background Mayapada Hospital Exterior Photography */}
         {!imgError ? (
           <img
@@ -125,6 +125,16 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
           </defs>
           <rect width="100%" height="100%" fill="url(#mhkn-arch-grid)" />
         </svg>
+
+        {/* Soft Blend Into Login Panel (desktop: right edge fade; mobile: bottom edge fade) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#EDF3FA] dark:to-[#08101C] pointer-events-none md:inset-x-auto md:inset-y-0 md:right-0 md:h-auto md:w-28 md:bg-gradient-to-r md:from-transparent md:via-[#EDF3FA]/35 md:to-[#EDF3FA] md:dark:via-[#08101C]/35 md:dark:to-[#08101C]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-px bg-white/25 pointer-events-none md:inset-x-auto md:inset-y-0 md:right-0 md:h-auto md:w-px md:bg-white/20"
+        />
 
         {/* Soft Ambient Light Orbs (Brand Green & Sky Blue) */}
         <div
@@ -210,7 +220,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
       </section>
 
       {/* Right Atmospheric iOS Glassmorphism Direct Entry Panel */}
-      <section className="relative flex-1 md:h-full md:overflow-y-auto flex flex-col justify-between px-5 py-4 sm:px-7 sm:py-5 lg:px-10 lg:py-6 ios-mesh-bg">
+      <section className="relative flex-1 md:sticky md:top-0 md:h-dvh md:overflow-y-auto flex flex-col justify-between px-5 py-4 sm:px-7 sm:py-5 lg:px-10 lg:py-6 ios-mesh-bg shadow-[0_-18px_40px_-24px_rgba(0,32,68,0.35)] md:shadow-[-24px_0_48px_-28px_rgba(0,32,68,0.35)]">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
             Unit Health Safety Environment · MHKN
