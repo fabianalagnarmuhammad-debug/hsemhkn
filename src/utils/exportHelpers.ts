@@ -3801,7 +3801,10 @@ export function buildFacilityTourDetailReport(
         ans === 'Ya' ? '✓' : '',
         ans === 'Tidak' ? '✓' : '',
         ans === 'NA' ? '✓' : '',
-        findingLocationsByItem.get(tpl.id)?.join(', ') || entry?.lokasiArea || rondeFloor,
+        // Kolom lokasi berisi nama ruangan/area temuan; tanpa
+        // lokasi spesifik dikosongkan (bukan nama lantai).
+        findingLocationsByItem.get(tpl.id)?.join(', ') ||
+          (entry?.lokasiArea && entry.lokasiArea !== rondeFloor ? entry.lokasiArea : ''),
         // KETERANGAN dikosongkan seperti formulir contoh; temuan
         // dirinci pada bagian Hasil Temuan.
         '',

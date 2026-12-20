@@ -37,6 +37,7 @@ import type {
 
 /** Pilihan lantai/area ronde mingguan (satu lantai per ronde). */
 export const RONDE_FLOOR_OPTIONS: string[] = [
+  'Lantai Basement',
   'Lantai 1',
   'Lantai 2',
   'Lantai 3',
