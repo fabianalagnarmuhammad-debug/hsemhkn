@@ -37,21 +37,17 @@ import type {
 
 /** Pilihan lantai/area ronde mingguan (satu lantai per ronde). */
 export const RONDE_FLOOR_OPTIONS: string[] = [
-  'Lantai Basement',
   'Lantai 1',
   'Lantai 2',
   'Lantai 3',
-  'Lantai 4',
   'Lantai 5',
   'Lantai 6',
   'Lantai 7',
   'Lantai 8',
   'Lantai 9',
-  'Lantai 10',
-  'Lantai 11',
-  'Lantai 12',
   'Rooftop',
-  'Area Luar Gedung',
+  'Lantai 6 Binakarsa',
+  'Lantai 15 Binakarsa',
 ];
 
 export const RONDE_FINDING_STATUS_OPTIONS: string[] = [

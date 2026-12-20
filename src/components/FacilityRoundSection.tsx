@@ -312,7 +312,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     const [formOpen, setFormOpen] = useState(false);
     const [step, setStep] = useState<Step>(1);
     const [formData, setFormData] = useState<FacilityTourFormData>(() =>
-      createDefaultFacilityTourData('Lantai Basement', new Date().toISOString().slice(0, 10), user.name)
+      createDefaultFacilityTourData('Lantai 1', new Date().toISOString().slice(0, 10), user.name)
     );
     const [photos, setPhotos] = useState<FacilityTourPhoto[]>([]);
     const [customFloor, setCustomFloor] = useState('');
@@ -411,8 +411,13 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       if (!draft) return;
       setFormData(draft.formData);
       setPhotos(draft.photos?.length ? draft.photos : draft.formData.documentationPhotos ?? []);
-      setCustomFloor(draft.customFloor || '');
-      setUseCustomFloor(Boolean(draft.useCustomFloor));
+      // Draf lama bisa berlantai di luar daftar pilihan sekarang
+      // (mis. Lantai Basement): tampilkan sebagai isian tulis sendiri
+      // agar nilainya tetap terbaca dan tidak hilang.
+      const draftFloor = draft.formData.gambaranUmum.namaSatkerRuangan || '';
+      const floorOutsideOptions = Boolean(draftFloor) && !RONDE_FLOOR_OPTIONS.includes(draftFloor);
+      setCustomFloor(draft.customFloor || (floorOutsideOptions ? draftFloor : ''));
+      setUseCustomFloor(Boolean(draft.useCustomFloor) || floorOutsideOptions);
       setStep(draft.step);
       setDraftSavedAt(draft.savedAt);
       setDraftSaveWarning(
@@ -451,7 +456,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       setDraftSavedAt(null);
       setDraftSaveWarning('');
       const today = new Date().toISOString().slice(0, 10);
-      const base = createDefaultFacilityTourData('Lantai Basement', today, user.name);
+      const base = createDefaultFacilityTourData('Lantai 1', today, user.name);
       setFormData(syncFacilityTourFromFindings(base, [], [], { regenerateNotulen: true }));
       setPhotos([]);
       setCustomFloor('');
