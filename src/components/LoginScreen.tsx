@@ -126,14 +126,14 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
           <rect width="100%" height="100%" fill="url(#mhkn-arch-grid)" />
         </svg>
 
-        {/* Soft Blend Into Login Panel (desktop: right edge fade; mobile: bottom edge fade) */}
+        {/* Solid Brand Divider Into Login Panel (desktop: vertical; mobile: horizontal) */}
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#EDF3FA] dark:to-[#08101C] pointer-events-none md:inset-x-auto md:inset-y-0 md:right-0 md:h-auto md:w-28 md:bg-gradient-to-r md:from-transparent md:via-[#EDF3FA]/35 md:to-[#EDF3FA] md:dark:via-[#08101C]/35 md:dark:to-[#08101C]"
+          className="absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#0054A6] via-[#0078C8] to-[#00A651] shadow-[0_2px_10px_rgba(0,120,200,0.35)] pointer-events-none md:inset-x-auto md:inset-y-0 md:right-0 md:h-auto md:w-[3px] md:bg-gradient-to-b md:shadow-[-2px_0_12px_rgba(0,120,200,0.35)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-px bg-white/25 pointer-events-none md:inset-x-auto md:inset-y-0 md:right-0 md:h-auto md:w-px md:bg-white/20"
+          className="absolute inset-x-0 bottom-[3px] h-px bg-white/30 pointer-events-none md:inset-x-auto md:inset-y-0 md:right-[3px] md:h-auto md:w-px"
         />
 
         {/* Soft Ambient Light Orbs (Brand Green & Sky Blue) */}
