@@ -6,12 +6,12 @@
  *      Umum, tabel A–D (NO | KONDISI | JAWABAN Ya/Tidak/NA |
  *      Lokasi/Area /Ruang | KETERANGAN), Hasil Temuan / Kondisi
  *      lainnya, Keterangan Kolom, tanda tangan pelaksana.
- *   2. Dokumentasi Facility Tour (kolase foto 3 per baris + caption).
- *   3. Daftar Hadir (FRM/MHG/HCT/021-00) — halaman siap cetak untuk
- *      absensi basah: 25 baris, kolom tanda tangan kosong.
- *   4. Notulen (FRM/MHG/QRM/003-00) — tabel kepala formulir, isi
+ *   2. Notulen (FRM/MHG/QRM/003-00) — tabel kepala formulir, isi
  *      notulen, topik MFK a)–e) bila dipakai, tanda tangan Notulen
  *      dan Mengetahui.
+ *   3. Daftar Hadir (FRM/MHG/HCT/021-00) — halaman siap cetak untuk
+ *      absensi basah: 25 baris, kolom tanda tangan kosong.
+ *   4. Dokumentasi Facility Tour (kolase foto 3 per baris + caption).
  *   5. Pengesahan dokumen (tanda tangan horizontal).
  *
  * Modul dimuat dinamis dari komponen ronde agar jspdf tetap di chunk
@@ -356,7 +356,7 @@ export async function buildFacilityRoundPdfBlob(
       const count = data.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()).length ?? 0;
       return count > 0 ? `${count} orang` : 'absensi basah (hard copy)';
     })()} · Temuan: ${findings.length} · Kepatuhan Ceklis: ${comp.compliant}/${comp.applicable} (${comp.pct}%) · Perlu Tindak Lanjut: ${comp.nonCompliant} butir`,
-    `Dokumen ini berisi: (1) Ceklis Inspeksi ${data.docCode}, (2) Dokumentasi temuan, (3) Daftar Hadir ${data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00'}, (4) Notulen ${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'}. Ceklis dan notulen disusun otomatis dari dokumentasi temuan staf.`,
+    `Dokumen ini berisi: (1) Ceklis Inspeksi ${data.docCode}, (2) Notulen ${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'}, (3) Daftar Hadir ${data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00'}, (4) Dokumentasi temuan. Ceklis dan notulen disusun otomatis dari dokumentasi temuan staf.`,
   ]);
 
   // ===== 1. Ceklis Inspeksi (mengikuti formulir MHKN/K3/032/2025-00) =====
@@ -531,9 +531,112 @@ export async function buildFacilityRoundPdfBlob(
     }
   );
 
-  // ===== 2. Dokumentasi Facility Tour (kolase 3 per baris) =====
+  // ===== 2. Notulen (mengikuti formulir FRM/MHG/QRM/003-00) =====
   newPage();
-  sectionHeading('2. Dokumentasi Facility Tour');
+  sectionHeading(`2. Notulen Ronde Fasilitas (${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'})`);
+  // Tabel kepala formulir notulen seperti contoh.
+  const notulenHeadRows: Array<[string, string]> = [
+    ['Hari/Tanggal', formatDateId(data.notulen?.hariTanggal || data.gambaranUmum.tanggalInspeksi)],
+    ['Jam', data.notulen?.jam || '-'],
+    ['Tempat', data.notulen?.tempat || floor],
+    ['Agenda', data.notulen?.agenda || `Inspeksi Keselamatan di Ruangan/Instalasi ${floor} (Pengawasan Program MFK)`],
+    ['Pimpinan', data.notulen?.pimpinan || '-'],
+    ['Notulen', data.notulen?.notulen || '-'],
+    ['Peserta/Hadir', '(Absen Terlampir)'],
+  ];
+  {
+    const labelW = 130;
+    const valueW = AVAILABLE - labelW;
+    for (const [label, value] of notulenHeadRows) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      const valueLines = doc.splitTextToSize(pdfText(value), valueW - 8) as string[];
+      const rowH = Math.max(valueLines.length * 11 + 6, 17);
+      ensureSpace(rowH + 2);
+      doc.setFillColor(...SECTION_BG);
+      doc.rect(MARGIN, y, labelW, rowH, 'F');
+      doc.setDrawColor(...GRID);
+      doc.setLineWidth(0.4);
+      doc.rect(MARGIN, y, AVAILABLE, rowH, 'S');
+      doc.line(MARGIN + labelW, y, MARGIN + labelW, y + rowH);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...BLUE_DARK);
+      doc.text(pdfText(label), MARGIN + 4, y + 12);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...TEXT);
+      doc.text(valueLines, MARGIN + labelW + 4, y + 12);
+      y += rowH;
+    }
+    y += 10;
+  }
+  // Isi notulen bebas (ringkasan ronde + temuan + tindak lanjut).
+  // Data lama tanpa isiNotulen diturunkan dari temuannya.
+  const isiNotulen =
+    data.notulen?.isiNotulen?.trim() || buildAutoNotulenText(findings, data);
+  infoLines(isiNotulen.split('\n'));
+  // Topik MFK 1-5 (a-e) hanya tampil bila opsi topik dipakai HSE.
+  if (notulenUsesMfkTopics(data.notulen) && (data.notulen?.rows.length ?? 0) > 0) {
+    drawTable({
+      headers: ['No', 'Topik/Issue', 'Keterangan/Action Plan', 'PIC', 'Ket'],
+      widths: [26, 132, 222, 72, 71].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
+      rows: (data.notulen?.rows ?? []).map((row) => ({
+        cells: [String(row.no), row.topikIssue, row.keteranganActionPlan || '-', row.pic || '-', row.ket || '-'],
+      })),
+      fontSize: 8,
+      align: ['center', 'left', 'left', 'left', 'left'],
+    });
+  }
+  // Tanda tangan notulen seperti contoh: Notulen (kiri), Mengetahui (kanan).
+  ensureSpace(110);
+  drawTwoSigners(
+    { heading: 'Notulen,', name: `( ${data.notulen?.notulen || meta.preparedBy} )`, role: '' },
+    { heading: 'Mengetahui,', name: `( ${data.notulen?.pimpinan || 'Dedi Handoko'} )`, role: '' }
+  );
+
+  // ===== 3. Daftar Hadir (halaman siap cetak untuk absensi basah) =====
+  // Mengikuti formulir contoh FRM/MHG/HCT/021-00: kolom No | NIK |
+  // Nama Lengkap | Posisi Jabatan | Divisi/Departemen | Jam Hadir |
+  // Tanda Tangan, 25 baris. Daftar hadir dilakukan di akhir ronde
+  // secara hard copy; nama yang sudah diketik HSE ikut tercetak dan
+  // kolom tanda tangan tetap kosong untuk tanda tangan basah.
+  newPage();
+  sectionHeading(`3. Daftar Hadir Facility Tour (${data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00'})`);
+  infoLines([
+    `Topik: ${data.daftarHadir?.topik || 'Facility Tour'}`,
+    `Dept/Unit: ${data.daftarHadir?.deptUnit || 'FMSGA'}`,
+    `Pembicara: ${data.daftarHadir?.pembicara || data.notulen?.pimpinan || '-'}`,
+    `Tanggal: ${formatDateId(data.daftarHadir?.tanggal || data.gambaranUmum.tanggalInspeksi)}`,
+    `Tempat: ${data.daftarHadir?.tempat || floor}`,
+    'Daftar hadir diisi dan ditandatangani secara basah (hard copy) pada akhir ronde. Nama yang sudah diketahui tercetak; kolom tanda tangan dikosongkan untuk tanda tangan basah.',
+  ]);
+  const typedAttendees = (data.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim());
+  const ATTENDANCE_MIN_ROWS = 25;
+  const attendanceRowCount = Math.max(ATTENDANCE_MIN_ROWS, typedAttendees.length + 5);
+  drawTable({
+    headers: ['No.', 'NIK', 'Nama Lengkap', 'Posisi Jabatan', 'Divisi/Departemen', 'Jam Hadir', 'Tanda Tangan'],
+    widths: [26, 54, 120, 88, 88, 48, 99].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
+    rows: Array.from({ length: attendanceRowCount }, (_, i) => {
+      const a = typedAttendees[i];
+      return {
+        cells: [
+          String(i + 1),
+          a ? a.nik || '' : '',
+          a ? a.namaLengkap : '',
+          a ? a.posisiJabatan || '' : '',
+          a ? a.divisiDepartemen || '' : '',
+          a ? a.jamHadir || '' : '',
+          '',
+        ],
+      };
+    }),
+    fontSize: 8,
+    rowMinHeight: 24,
+    align: ['center', 'left', 'left', 'left', 'left', 'center', 'left'],
+  });
+
+  // ===== 4. Dokumentasi Facility Tour (kolase 3 per baris) =====
+  newPage();
+  sectionHeading('4. Dokumentasi Facility Tour');
   infoLines([
     `Tanggal Dokumentasi: ${formatDateId(data.documentationDate || data.gambaranUmum.tanggalInspeksi)} · ${floor}`,
   ]);
@@ -619,109 +722,6 @@ export async function buildFacilityRoundPdfBlob(
       y += rowH + 8;
     }
   }
-
-  // ===== 3. Daftar Hadir (halaman siap cetak untuk absensi basah) =====
-  // Mengikuti formulir contoh FRM/MHG/HCT/021-00: kolom No | NIK |
-  // Nama Lengkap | Posisi Jabatan | Divisi/Departemen | Jam Hadir |
-  // Tanda Tangan, 25 baris. Daftar hadir dilakukan di akhir ronde
-  // secara hard copy; nama yang sudah diketik HSE ikut tercetak dan
-  // kolom tanda tangan tetap kosong untuk tanda tangan basah.
-  newPage();
-  sectionHeading(`3. Daftar Hadir Facility Tour (${data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00'})`);
-  infoLines([
-    `Topik: ${data.daftarHadir?.topik || 'Facility Tour'}`,
-    `Dept/Unit: ${data.daftarHadir?.deptUnit || 'FMSGA'}`,
-    `Pembicara: ${data.daftarHadir?.pembicara || data.notulen?.pimpinan || '-'}`,
-    `Tanggal: ${formatDateId(data.daftarHadir?.tanggal || data.gambaranUmum.tanggalInspeksi)}`,
-    `Tempat: ${data.daftarHadir?.tempat || floor}`,
-    'Daftar hadir diisi dan ditandatangani secara basah (hard copy) pada akhir ronde. Nama yang sudah diketahui tercetak; kolom tanda tangan dikosongkan untuk tanda tangan basah.',
-  ]);
-  const typedAttendees = (data.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim());
-  const ATTENDANCE_MIN_ROWS = 25;
-  const attendanceRowCount = Math.max(ATTENDANCE_MIN_ROWS, typedAttendees.length + 5);
-  drawTable({
-    headers: ['No.', 'NIK', 'Nama Lengkap', 'Posisi Jabatan', 'Divisi/Departemen', 'Jam Hadir', 'Tanda Tangan'],
-    widths: [26, 54, 120, 88, 88, 48, 99].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
-    rows: Array.from({ length: attendanceRowCount }, (_, i) => {
-      const a = typedAttendees[i];
-      return {
-        cells: [
-          String(i + 1),
-          a ? a.nik || '' : '',
-          a ? a.namaLengkap : '',
-          a ? a.posisiJabatan || '' : '',
-          a ? a.divisiDepartemen || '' : '',
-          a ? a.jamHadir || '' : '',
-          '',
-        ],
-      };
-    }),
-    fontSize: 8,
-    rowMinHeight: 24,
-    align: ['center', 'left', 'left', 'left', 'left', 'center', 'left'],
-  });
-
-  // ===== 4. Notulen (mengikuti formulir FRM/MHG/QRM/003-00) =====
-  newPage();
-  sectionHeading(`4. Notulen Ronde Fasilitas (${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'})`);
-  // Tabel kepala formulir notulen seperti contoh.
-  const notulenHeadRows: Array<[string, string]> = [
-    ['Hari/Tanggal', formatDateId(data.notulen?.hariTanggal || data.gambaranUmum.tanggalInspeksi)],
-    ['Jam', data.notulen?.jam || '-'],
-    ['Tempat', data.notulen?.tempat || floor],
-    ['Agenda', data.notulen?.agenda || `Inspeksi Keselamatan di Ruangan/Instalasi ${floor} (Pengawasan Program MFK)`],
-    ['Pimpinan', data.notulen?.pimpinan || '-'],
-    ['Notulen', data.notulen?.notulen || '-'],
-    ['Peserta/Hadir', '(Absen Terlampir)'],
-  ];
-  {
-    const labelW = 130;
-    const valueW = AVAILABLE - labelW;
-    for (const [label, value] of notulenHeadRows) {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      const valueLines = doc.splitTextToSize(pdfText(value), valueW - 8) as string[];
-      const rowH = Math.max(valueLines.length * 11 + 6, 17);
-      ensureSpace(rowH + 2);
-      doc.setFillColor(...SECTION_BG);
-      doc.rect(MARGIN, y, labelW, rowH, 'F');
-      doc.setDrawColor(...GRID);
-      doc.setLineWidth(0.4);
-      doc.rect(MARGIN, y, AVAILABLE, rowH, 'S');
-      doc.line(MARGIN + labelW, y, MARGIN + labelW, y + rowH);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(...BLUE_DARK);
-      doc.text(pdfText(label), MARGIN + 4, y + 12);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(...TEXT);
-      doc.text(valueLines, MARGIN + labelW + 4, y + 12);
-      y += rowH;
-    }
-    y += 10;
-  }
-  // Isi notulen bebas (ringkasan ronde + temuan + tindak lanjut).
-  // Data lama tanpa isiNotulen diturunkan dari temuannya.
-  const isiNotulen =
-    data.notulen?.isiNotulen?.trim() || buildAutoNotulenText(findings, data);
-  infoLines(isiNotulen.split('\n'));
-  // Topik MFK 1-5 (a-e) hanya tampil bila opsi topik dipakai HSE.
-  if (notulenUsesMfkTopics(data.notulen) && (data.notulen?.rows.length ?? 0) > 0) {
-    drawTable({
-      headers: ['No', 'Topik/Issue', 'Keterangan/Action Plan', 'PIC', 'Ket'],
-      widths: [26, 132, 222, 72, 71].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
-      rows: (data.notulen?.rows ?? []).map((row) => ({
-        cells: [String(row.no), row.topikIssue, row.keteranganActionPlan || '-', row.pic || '-', row.ket || '-'],
-      })),
-      fontSize: 8,
-      align: ['center', 'left', 'left', 'left', 'left'],
-    });
-  }
-  // Tanda tangan notulen seperti contoh: Notulen (kiri), Mengetahui (kanan).
-  ensureSpace(110);
-  drawTwoSigners(
-    { heading: 'Notulen,', name: `( ${data.notulen?.notulen || meta.preparedBy} )`, role: '' },
-    { heading: 'Mengetahui,', name: `( ${data.notulen?.pimpinan || 'Dedi Handoko'} )`, role: '' }
-  );
 
   // ===== 5. Pengesahan =====
   newPage();
