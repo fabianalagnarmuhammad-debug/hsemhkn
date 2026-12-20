@@ -219,6 +219,122 @@ async function compressPhotoToDataUrl(file: File, maxDim = 1024, quality = 0.8):
   });
 }
 
+/**
+ * Pad tanda tangan digital Pembuat Ceklis: gambar dengan jari/mouse,
+ * hasil tersimpan sebagai data URL PNG bersama ronde.
+ */
+function PembuatCeklisSignaturePad({
+  value,
+  onChange,
+  isDark,
+}: {
+  value?: string;
+  onChange: (dataUrl: string) => void;
+  isDark: boolean;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawingRef = useRef(false);
+  const lastRef = useRef<{ x: number; y: number } | null>(null);
+
+  const setupCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    canvas.width = Math.max(Math.round(rect.width * ratio), 300);
+    canvas.height = Math.max(Math.round(120 * ratio), 120);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111827';
+    if (value) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, rect.width, 120);
+      img.src = value;
+    }
+    // Hanya siapkan kanvas sekali saat tampil; nilai awal digambar di atas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    setupCanvas();
+  }, [setupCanvas]);
+
+  const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const commit = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    onChange(canvas.toDataURL('image/png'));
+  };
+
+  const clear = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    onChange('');
+  };
+
+  return (
+    <div>
+      <canvas
+        ref={canvasRef}
+        className={`w-full h-[120px] rounded-lg border touch-none cursor-crosshair ${
+          isDark ? 'bg-white border-slate-700' : 'bg-white border-slate-300'
+        }`}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drawingRef.current = true;
+          lastRef.current = pos(e);
+        }}
+        onPointerMove={(e) => {
+          if (!drawingRef.current) return;
+          const ctx = canvasRef.current?.getContext('2d');
+          if (!ctx || !lastRef.current) return;
+          const p = pos(e);
+          ctx.beginPath();
+          ctx.moveTo(lastRef.current.x, lastRef.current.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          lastRef.current = p;
+        }}
+        onPointerUp={() => {
+          drawingRef.current = false;
+          lastRef.current = null;
+          commit();
+        }}
+        onPointerCancel={() => {
+          drawingRef.current = false;
+          lastRef.current = null;
+        }}
+        aria-label="Pad tanda tangan digital Pembuat Ceklis"
+      />
+      <div className="flex flex-wrap items-center gap-2 mt-2">
+        <button
+          type="button"
+          onClick={clear}
+          className="min-h-[32px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer"
+        >
+          Hapus Tanda Tangan
+        </button>
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          {value ? 'Tanda tangan tersimpan — tampil pada dokumen ekspor.' : 'Gambar tanda tangan di kotak putih di atas.'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, FacilityRoundSectionProps>(
   function FacilityRoundSection({ user, theme, records, onCreateRecord, onDeleteRecord, onUpdateRecord, onVerifyRecord, onOpenPrintReport }, ref) {
     const isDark = theme === 'dark';
@@ -2058,6 +2174,33 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                             })}
                         </div>
                       )}
+                    </section>
+
+                    <section>
+                      <h4 className="text-sm font-bold mb-1">Penandatangan Notulen — Pembuat Ceklis</h4>
+                      <p className={`text-[11px] mb-2 ${subtleText}`}>
+                        Nama Pembuat Ceklis diisi sebelum ronde disimpan/dikirim. Tanda tangan digitalnya tampil pada
+                        dokumen ekspor; penandatangan lain: Unit Head FMS (Selamet Efendi), Unit Head GA (Uly
+                        Puspitasari), dan Unit Head HSE (Dedi Handoko). Bila belum ditandatangani, slotnya tampil
+                        sebagai garis kosong untuk tanda tangan basah.
+                      </p>
+                      <label className={labelCls}>Nama Pembuat Ceklis</label>
+                      <input
+                        type="text"
+                        value={formData.pembuatCeklis ?? ''}
+                        onChange={(e) =>
+                          setFormData((prev) => ({ ...prev, pembuatCeklis: e.target.value }))
+                        }
+                        placeholder="Nama pembuat ceklis"
+                        className={`w-full px-3 py-2 rounded-lg border text-xs outline-none mb-3 ${inputSurface}`}
+                      />
+                      <PembuatCeklisSignaturePad
+                        value={formData.pembuatCeklisSignature}
+                        onChange={(dataUrl) =>
+                          setFormData((prev) => ({ ...prev, pembuatCeklisSignature: dataUrl }))
+                        }
+                        isDark={isDark}
+                      />
                     </section>
                   </div>
                 )}
