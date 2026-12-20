@@ -3894,7 +3894,7 @@ export function buildFacilityTourDetailReport(
     hidePengesahan: true,
     signatories: [
       { heading: 'Unit Head FMS,', name: 'Selamet Efendi', role: 'FMSGA' },
-      { heading: 'Unit Head GA,', name: 'Uly Puspitasari', role: 'General Affair' },
+      { heading: 'Unit Head GA,', name: 'Uly Puspita Sari', role: 'General Affair' },
       { heading: 'Unit Head HSE,', name: 'Dedi Handoko', role: 'Health Safety Environment' },
     ],
   };

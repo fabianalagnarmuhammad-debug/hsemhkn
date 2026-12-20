@@ -653,7 +653,7 @@ export async function buildFacilityRoundPdfBlob(
   {
     const signers: Array<{ role: string; name: string }> = [
       { role: 'Unit Head FMS', name: 'Selamet Efendi' },
-      { role: 'Unit Head GA', name: 'Uly Puspitasari' },
+      { role: 'Unit Head GA', name: 'Uly Puspita Sari' },
       { role: 'Unit Head HSE', name: 'Dedi Handoko' },
     ];
     const colW = AVAILABLE / signers.length;
@@ -753,7 +753,7 @@ export async function buildFacilityRoundPdfBlob(
     const signers: Array<{ role: string; name: string; signature?: string }> = [
       { role: 'Pembuat Ceklis', name: pembuatName, signature: data.pembuatCeklisSignature },
       { role: 'Unit Head FMS', name: 'Selamet Efendi' },
-      { role: 'Unit Head GA', name: 'Uly Puspitasari' },
+      { role: 'Unit Head GA', name: 'Uly Puspita Sari' },
       { role: 'Unit Head HSE', name: 'Dedi Handoko' },
     ];
     const colW = AVAILABLE / signers.length;
