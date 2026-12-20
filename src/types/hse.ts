@@ -148,6 +148,30 @@ export interface FacilityTourMinutesData {
   rows: FacilityTourMinutesRow[];
 }
 
+/**
+ * Satu temuan ronde fasilitas: foto + caption temuan + lokasi spesifik.
+ * Ceklis inspeksi dan notulen disusun otomatis dari daftar temuan ini
+ * (lihat data/facilityRoundAuto.ts). Foto disimpan sekali di
+ * documentationPhotos dan dirujuk lewat photoId agar penyimpanan lokal
+ * tidak menggandakan data gambar.
+ */
+export interface FacilityTourFinding {
+  id: string;
+  /** Caption / judul temuan, mis. "Dinding retak di dekat pintu lift bed". */
+  caption: string;
+  /** Lokasi spesifik temuan di dalam lantai/area ronde. */
+  location: string;
+  /** Butir ceklis terkait (id template), kosong = temuan umum di luar ceklis. */
+  checklistItemId?: string;
+  /** Rujukan ke FacilityTourPhoto.id pada documentationPhotos. */
+  photoId?: string;
+  photoFileName?: string;
+  /** Rencana tindak lanjut perbaikan temuan ini. */
+  tindakLanjut?: string;
+  pic?: string;
+  status?: string;
+}
+
 export interface FacilityTourFormData {
   docCode: string; // MHKN/K3/032/2025-00
   gambaranUmum: FacilityTourGeneralInfo;
@@ -157,6 +181,10 @@ export interface FacilityTourFormData {
   documentationPhotos?: FacilityTourPhoto[];
   daftarHadir?: FacilityTourAttendanceData;
   notulen?: FacilityTourMinutesData;
+  /** Temuan terstruktur (alur baru: foto + caption). Data lama tanpa field ini diturunkan dari ceklis/foto. */
+  findings?: FacilityTourFinding[];
+  /** True bila teks notulen sudah diedit manual oleh HSE (tidak ditimpa susunan otomatis). */
+  notulenEditedManually?: boolean;
 }
 
 export type TenantAuditMark = 'S' | 'TS' | 'NA' | '';

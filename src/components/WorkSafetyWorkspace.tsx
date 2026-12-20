@@ -8,6 +8,7 @@ import {
   type ExportSheetData,
 } from '../utils/exportAllData';
 import { catalogFlow } from '../utils/exportFlows';
+import { buildFacilityRoundSheets } from '../utils/facilityRoundSheets';
 import {
   buildYearOptions,
   filterByYear,
@@ -189,6 +190,7 @@ export function WorkSafetyWorkspace({
       preparedBy: user.name,
       sheets: [
         ...buildRecordSheets(yearScopedModuleRecords),
+        ...buildFacilityRoundSheets(yearScopedModuleRecords.filter(isRondeFasilitasRecord)),
         objectsToSheet('Tenant', tenants as unknown as Record<string, unknown>[]),
         objectsToSheet(
           'Kotak P3K',
@@ -241,6 +243,9 @@ export function WorkSafetyWorkspace({
     } as const;
     const [label, pred] = pillarMap[activePillar];
     const sheets: ExportSheetData[] = buildRecordSheets(yearScopedModuleRecords.filter(pred));
+    if (activePillar === 'ronde_fasilitas') {
+      sheets.push(...buildFacilityRoundSheets(yearScopedModuleRecords.filter(pred)));
+    }
     if (activePillar === 'inspeksi_tenant') {
       sheets.push(objectsToSheet('Tenant', tenants as unknown as Record<string, unknown>[]));
     }
