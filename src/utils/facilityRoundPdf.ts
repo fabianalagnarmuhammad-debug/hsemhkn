@@ -413,7 +413,7 @@ export async function buildFacilityRoundPdfBlob(
   doc.setTextColor(...BLACK);
   doc.text('A. GAMBARAN UMUM', MARGIN, y);
   y += 16;
-  const petugas = (v?: string) => (v?.trim() ? `${v.trim()} orang` : 'orang');
+  const petugas = (v?: string) => (v?.trim() ? v.trim() : '');
   colonFields(
     [
       { label: '1. Nama Satker / Ruangan', value: floor, indent: 14 },

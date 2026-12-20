@@ -3857,7 +3857,7 @@ export function buildFacilityTourDetailReport(
     metaLines: [
       `No. Formulir : ${data.docCode} · Kode : ${record.code} · Tanggal Inspeksi : ${data.gambaranUmum.tanggalInspeksi || record.date}`,
       `Satker / Ruangan : ${data.gambaranUmum.namaSatkerRuangan} · Jenis Pelayanan : ${data.gambaranUmum.jenisPelayanan || '-'}`,
-      `Petugas Medis : ${data.gambaranUmum.jumlahPetugasMedis || '-'} org · Non Medis : ${data.gambaranUmum.jumlahPetugasNonMedis || '-'} org · Kapasitas Pasien : ${data.gambaranUmum.kapasitasPasien || '-'} org`,
+      `Petugas Medis : ${data.gambaranUmum.jumlahPetugasMedis || '-'} · Non Medis : ${data.gambaranUmum.jumlahPetugasNonMedis || '-'} · Kapasitas Pasien : ${data.gambaranUmum.kapasitasPasien || '-'}`,
       `Kepatuhan Ceklis : ${comp.compliant}/${comp.applicable} (${comp.pct}%) · Temuan Ceklis : ${comp.nonCompliant} · NA : ${comp.naCount} · Temuan Lainnya : ${data.temuanLainnya.length}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
