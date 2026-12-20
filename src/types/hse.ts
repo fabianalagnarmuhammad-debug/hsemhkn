@@ -145,6 +145,17 @@ export interface FacilityTourMinutesData {
   agenda: string;
   pimpinan: string;
   notulen: string;
+  /**
+   * Isi notulen bebas: ringkasan ronde + daftar temuan + tindak lanjut,
+   * tersusun otomatis dari temuan dan dapat diedit bebas oleh HSE.
+   * Inilah isi notulen bawaan; topik MFK 1–5 hanya opsi tambahan.
+   */
+  isiNotulen?: string;
+  /**
+   * True bila HSE memakai topik MFK 1–5 (rows) pada notulen.
+   * Data lama tanpa field ini dianggap memakai topik bila rows terisi.
+   */
+  useMfkTopics?: boolean;
   rows: FacilityTourMinutesRow[];
 }
 

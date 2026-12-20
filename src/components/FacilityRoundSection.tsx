@@ -1,6 +1,8 @@
 import {
   Fragment,
   forwardRef,
+  useCallback,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -38,12 +40,17 @@ import {
 import {
   RONDE_FINDING_STATUS_OPTIONS,
   RONDE_FLOOR_OPTIONS,
+  buildAutoNotulenRows,
+  buildAutoNotulenText,
+  buildMfkTopicRow,
   checklistItemLabel,
   deriveFindingsFromLegacy,
   matchFindingToChecklistItem,
+  notulenUsesMfkTopics,
   suggestTindakLanjut,
   syncFacilityTourFromFindings,
 } from '../data/facilityRoundAuto';
+import { MFK_MINUTES_DEFAULT_TOPICS } from '../data/facilityTourConfig';
 import { RONDE_FASILITAS_SUBCATEGORY, isRondeFasilitasRecord } from '../data/workSafetyConfig';
 import type {
   FacilityTourAttendee,
@@ -90,6 +97,81 @@ interface PhotoAnalysisResult {
   recommendedAction: string;
   suggestedPic: string;
   checklistUpdates: Array<{ itemId: string; isCompliant: boolean }>;
+}
+
+// ===== Draf otomatis ronde berjalan (localStorage) =====
+// Ronde berlangsung 2–3 jam; draf disimpan setiap perubahan agar dapat
+// dilanjutkan persis seperti terakhir bila tab tertutup atau HP terkunci.
+const RONDE_DRAFT_KEY = 'mhkn_hse_ronde_fasilitas_draft_v1';
+
+interface RondeDraft {
+  savedAt: string;
+  step: Step;
+  formData: FacilityTourFormData;
+  photos: FacilityTourPhoto[];
+  customFloor: string;
+  useCustomFloor: boolean;
+  /** True bila draf terpaksa disimpan tanpa foto (penyimpanan penuh). */
+  photosDropped?: boolean;
+}
+
+function readRondeDraft(): RondeDraft | null {
+  try {
+    const raw = window.localStorage.getItem(RONDE_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as RondeDraft;
+    if (!parsed || typeof parsed !== 'object' || !parsed.formData?.gambaranUmum) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeRondeDraft(
+  draft: RondeDraft
+): { ok: true; savedAt: string; photosDropped: boolean } | { ok: false } {
+  try {
+    window.localStorage.setItem(RONDE_DRAFT_KEY, JSON.stringify(draft));
+    return { ok: true, savedAt: draft.savedAt, photosDropped: false };
+  } catch {
+    // Penyimpanan penuh (foto besar): simpan draf tanpa foto agar teks
+    // temuan, lantai, dan peserta tetap aman.
+    try {
+      const slim: RondeDraft = {
+        ...draft,
+        photos: [],
+        formData: { ...draft.formData, documentationPhotos: [] },
+        photosDropped: true,
+      };
+      window.localStorage.setItem(RONDE_DRAFT_KEY, JSON.stringify(slim));
+      return { ok: true, savedAt: draft.savedAt, photosDropped: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+}
+
+function clearRondeDraft(): void {
+  try {
+    window.localStorage.removeItem(RONDE_DRAFT_KEY);
+  } catch {
+    // Abaikan: draf lama akan tertimpa simpan berikutnya.
+  }
+}
+
+function formatDraftTime(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '-';
+  const date = parsed.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
+  const time = parsed
+    .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' })
+    .replace(':', '.');
+  return `${date} pukul ${time} WIB`;
 }
 
 function uid(prefix: string): string {
@@ -220,6 +302,18 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       };
     }, [scopedRecords, floorOptions.length]);
 
+    // ===== Draf otomatis ronde berjalan =====
+    // Ronde berlangsung 2–3 jam dengan temuan bertahap: setiap perubahan
+    // langsung disimpan ke localStorage agar draf dapat dilanjutkan
+    // persis seperti terakhir bila tab tertutup / halaman dimuat ulang.
+    const [savedDraft, setSavedDraft] = useState<RondeDraft | null>(() => readRondeDraft());
+    const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+    const [draftSaveWarning, setDraftSaveWarning] = useState('');
+    const draftTouchedRef = useRef(false);
+    const markDraftTouched = () => {
+      draftTouchedRef.current = true;
+    };
+
     // ===== Form ronde baru (3 langkah) =====
     const [formOpen, setFormOpen] = useState(false);
     const [step, setStep] = useState<Step>(1);
@@ -236,13 +330,103 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     const [aiBusyFindingId, setAiBusyFindingId] = useState<string | null>(null);
     const [aiFindingMessage, setAiFindingMessage] = useState<Record<string, string>>({});
     const [aiNotulenBusy, setAiNotulenBusy] = useState(false);
+    const [mfkTopicToAdd, setMfkTopicToAdd] = useState('');
     const [aiNotulenMessage, setAiNotulenMessage] = useState('');
     const photoInputRef = useRef<HTMLInputElement | null>(null);
 
     const findings = formData.findings ?? [];
+
+    const persistDraft = useCallback(() => {
+      if (!draftTouchedRef.current) return;
+      const draft: RondeDraft = {
+        savedAt: new Date().toISOString(),
+        step,
+        formData,
+        photos,
+        customFloor,
+        useCustomFloor,
+      };
+      const result = writeRondeDraft(draft);
+      if (result.ok) {
+        setDraftSavedAt(result.savedAt);
+        setSavedDraft({ ...draft, savedAt: result.savedAt, photosDropped: result.photosDropped });
+        setDraftSaveWarning(
+          result.photosDropped
+            ? 'Penyimpanan browser hampir penuh: draf tersimpan tanpa foto. Unduh/simpan ronde ini segera agar foto tidak hilang.'
+            : ''
+        );
+      } else {
+        setDraftSaveWarning(
+          'Draf tidak dapat disimpan otomatis (penyimpanan browser penuh). Jangan tutup halaman ini sebelum ronde disimpan.'
+        );
+      }
+    }, [formData, photos, step, customFloor, useCustomFloor]);
+
+    const persistDraftRef = useRef(persistDraft);
+    persistDraftRef.current = persistDraft;
+
+    // Simpan draf setiap perubahan (jeda singkat agar tidak menulis per ketikan).
+    useEffect(() => {
+      if (!formOpen) return;
+      const timer = window.setTimeout(() => persistDraftRef.current(), 500);
+      return () => window.clearTimeout(timer);
+    }, [formOpen, formData, photos, step, customFloor, useCustomFloor]);
+
+    // Simpan segera saat tab disembunyikan (HP terkunci) atau halaman ditutup.
+    useEffect(() => {
+      const flush = () => persistDraftRef.current();
+      const onVisibility = () => {
+        if (document.visibilityState === 'hidden') flush();
+      };
+      window.addEventListener('beforeunload', flush);
+      document.addEventListener('visibilitychange', onVisibility);
+      return () => {
+        window.removeEventListener('beforeunload', flush);
+        document.removeEventListener('visibilitychange', onVisibility);
+      };
+    }, []);
+
+    const resumeDraft = () => {
+      const draft = savedDraft ?? readRondeDraft();
+      if (!draft) return;
+      setFormData(draft.formData);
+      setPhotos(draft.photos?.length ? draft.photos : draft.formData.documentationPhotos ?? []);
+      setCustomFloor(draft.customFloor || '');
+      setUseCustomFloor(Boolean(draft.useCustomFloor));
+      setStep(draft.step);
+      setDraftSavedAt(draft.savedAt);
+      setDraftSaveWarning(
+        draft.photosDropped
+          ? 'Draf ini tersimpan tanpa foto karena penyimpanan browser penuh saat itu. Foto temuan perlu ditambahkan kembali.'
+          : ''
+      );
+      draftTouchedRef.current = true;
+      setFormError('');
+      setShowAllChecklist(false);
+      setFormOpen(true);
+    };
+
+    const discardDraft = () => {
+      clearRondeDraft();
+      setSavedDraft(null);
+      setDraftSavedAt(null);
+      setDraftSaveWarning('');
+      draftTouchedRef.current = false;
+    };
+
     const formCompliance = useMemo(() => computeFacilityTourCompliance(formData.items), [formData.items]);
 
     const openCreateModal = () => {
+      if (savedDraft) {
+        const proceed = window.confirm(
+          'Ada draf ronde yang belum selesai. Memulai ronde baru akan menghapus draf tersebut. Lanjutkan?'
+        );
+        if (!proceed) return;
+        discardDraft();
+      }
+      draftTouchedRef.current = false;
+      setDraftSavedAt(null);
+      setDraftSaveWarning('');
       const today = new Date().toISOString().slice(0, 10);
       const base = createDefaultFacilityTourData('Lantai Basement', today, user.name);
       setFormData(syncFacilityTourFromFindings(base, [], [], { regenerateNotulen: true }));
@@ -264,11 +448,13 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     useImperativeHandle(ref, () => ({ openCreateModal, openExportReport }));
 
     const applyFindings = (nextFindings: FacilityTourFinding[], nextPhotos: FacilityTourPhoto[]) => {
+      markDraftTouched();
       setPhotos(nextPhotos);
       setFormData((prev) => syncFacilityTourFromFindings(prev, nextFindings, nextPhotos));
     };
 
     const updateGeneral = (patch: Partial<FacilityTourFormData['gambaranUmum']>) => {
+      markDraftTouched();
       setFormData((prev) => {
         const next: FacilityTourFormData = {
           ...prev,
@@ -299,6 +485,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     };
 
     const updateAttendee = (id: string, patch: Partial<FacilityTourAttendee>) => {
+      markDraftTouched();
       setFormData((prev) =>
         prev.daftarHadir
           ? {
@@ -313,6 +500,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     };
 
     const addAttendee = () => {
+      markDraftTouched();
       setFormData((prev) =>
         prev.daftarHadir
           ? {
@@ -330,6 +518,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     };
 
     const removeAttendee = (id: string) => {
+      markDraftTouched();
       setFormData((prev) =>
         prev.daftarHadir
           ? { ...prev, daftarHadir: { ...prev.daftarHadir, attendees: prev.daftarHadir.attendees.filter((a) => a.id !== id) } }
@@ -470,6 +659,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     };
 
     const updateNotulenRow = (rowNo: number, patch: Partial<{ keteranganActionPlan: string; pic: string; ket: string }>) => {
+      markDraftTouched();
       setFormData((prev) =>
         prev.notulen
           ? {
@@ -481,6 +671,63 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
               },
             }
           : prev
+      );
+    };
+
+    const updateNotulenText = (text: string) => {
+      markDraftTouched();
+      setFormData((prev) =>
+        prev.notulen
+          ? { ...prev, notulenEditedManually: true, notulen: { ...prev.notulen, isiNotulen: text } }
+          : prev
+      );
+    };
+
+    const defaultNotulenPic = () =>
+      formData.notulen?.rows[0]?.pic || '1. Selamet Efendi\n2. Dedi Handoko\n3. Uli Puspita Sari';
+
+    /** Opsi topik MFK 1–5: tambahkan satu topik (teks otomatis dari temuan). */
+    const addMfkTopic = (no: number) => {
+      markDraftTouched();
+      const row = buildMfkTopicRow(no, findings, formData, defaultNotulenPic());
+      if (!row) return;
+      setFormData((prev) =>
+        prev.notulen
+          ? {
+              ...prev,
+              notulen: {
+                ...prev.notulen,
+                useMfkTopics: true,
+                rows: [...prev.notulen.rows.filter((r) => r.no !== no), row].sort((a, b) => a.no - b.no),
+              },
+            }
+          : prev
+      );
+    };
+
+    /** Opsi topik MFK 1–5: tambahkan kelima topik sekaligus. */
+    const addAllMfkTopics = () => {
+      markDraftTouched();
+      const rows = buildAutoNotulenRows(findings, formData, defaultNotulenPic());
+      setFormData((prev) =>
+        prev.notulen ? { ...prev, notulen: { ...prev.notulen, useMfkTopics: true, rows } } : prev
+      );
+    };
+
+    const removeMfkTopic = (no: number) => {
+      markDraftTouched();
+      setFormData((prev) => {
+        if (!prev.notulen) return prev;
+        const rows = prev.notulen.rows.filter((r) => r.no !== no);
+        return { ...prev, notulen: { ...prev.notulen, rows, useMfkTopics: rows.length > 0 } };
+      });
+    };
+
+    /** Sembunyikan topik MFK dari notulen (isi topik tersimpan, tidak diekspor). */
+    const hideMfkTopics = () => {
+      markDraftTouched();
+      setFormData((prev) =>
+        prev.notulen ? { ...prev, notulen: { ...prev.notulen, useMfkTopics: false } } : prev
       );
     };
 
@@ -640,6 +887,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
           const { downloadFacilityRoundPdf } = await import('../utils/facilityRoundPdf');
           await downloadFacilityRoundPdf(dataToSave, { preparedBy: user.name, status: buildSavePayload(dataToSave).status });
         }
+        discardDraft();
         setFormOpen(false);
       } catch (err) {
         setFormError(err instanceof Error ? err.message : 'Gagal menyimpan ronde fasilitas.');
@@ -714,6 +962,17 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       }).filter((row) => showAllChecklist || !row.compliant || row.ans === 'NA');
     }, [formData.items, showAllChecklist]);
 
+    // Kolom menempel (No + Kondisi/Uraian) untuk tabel ceklis yang digeser
+    // horizontal di HP: latar harus solid dan z-index di atas kolom yang
+    // bergeser agar judul kolom tidak saling menimpa.
+    const checklistHeadBg = isDark ? 'bg-slate-900' : 'bg-[#F4F9FD]';
+    const stickyNoHeadCls = `sticky left-0 z-20 w-16 min-w-16 ${checklistHeadBg}`;
+    const stickyKondisiHeadCls = `sticky left-16 z-20 w-[220px] min-w-[220px] shadow-[10px_0_10px_-10px_rgba(0,0,0,0.35)] ${checklistHeadBg}`;
+    const stickyNoCellCls = (compliant: boolean) =>
+      `sticky left-0 z-10 w-16 min-w-16 ${compliant ? (isDark ? 'bg-[#0F1E34]' : 'bg-white') : isDark ? 'bg-amber-950' : 'bg-amber-50'}`;
+    const stickyKondisiCellCls = (compliant: boolean) =>
+      `sticky left-16 z-10 w-[220px] min-w-[220px] shadow-[10px_0_10px_-10px_rgba(0,0,0,0.35)] ${compliant ? (isDark ? 'bg-[#0F1E34]' : 'bg-white') : isDark ? 'bg-amber-950' : 'bg-amber-50'}`;
+
     const renderChecklistTable = (
       data: FacilityTourFormData,
       opts: { onlyFindings?: boolean } = {}
@@ -721,16 +980,25 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       const entryMap = new Map(data.items.map((e) => [e.id, e]));
       return (
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[680px] text-xs">
+          <table className="w-full text-left border-collapse min-w-[816px] text-xs">
+            <colgroup>
+              <col className="w-16" />
+              <col className="w-[220px]" />
+              <col className="w-12" />
+              <col className="w-14" />
+              <col className="w-12" />
+              <col className="w-[170px]" />
+              <col className="w-[210px]" />
+            </colgroup>
             <thead>
-              <tr className={isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-[#F4F9FD] text-[#003B73]'}>
-                <th className="py-2 px-3">No</th>
-                <th className="py-2 px-3">Kondisi / Uraian</th>
-                <th className="py-2 px-2 text-center">Ya</th>
-                <th className="py-2 px-2 text-center">Tidak</th>
-                <th className="py-2 px-2 text-center">NA</th>
-                <th className="py-2 px-3">Lokasi / Area</th>
-                <th className="py-2 px-3">Keterangan</th>
+              <tr className={isDark ? 'bg-slate-900 text-slate-300' : 'bg-[#F4F9FD] text-[#003B73]'}>
+                <th className={`py-2 px-3 leading-tight ${stickyNoHeadCls}`}>No</th>
+                <th className={`py-2 px-3 leading-tight break-words ${stickyKondisiHeadCls}`}>Kondisi / Uraian</th>
+                <th className="py-2 px-2 text-center leading-tight">Ya</th>
+                <th className="py-2 px-2 text-center leading-tight">Tidak</th>
+                <th className="py-2 px-2 text-center leading-tight">NA</th>
+                <th className="py-2 px-3 leading-tight break-words">Lokasi / Area</th>
+                <th className="py-2 px-3 leading-tight break-words">Keterangan</th>
               </tr>
             </thead>
             <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-[#EDF3F9]'}>
@@ -752,8 +1020,8 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                     </tr>
                     {rows.map(({ tpl, entry, ans, compliant }) => (
                       <tr key={tpl.id} className={!compliant ? (isDark ? 'bg-amber-950/30' : 'bg-amber-50') : ''}>
-                        <td className="py-2 px-3 whitespace-nowrap">{`${tpl.groupNo}${tpl.subCode ? ` ${tpl.subCode}` : ''}`}</td>
-                        <td className="py-2 px-3">{tpl.subCode ? `${tpl.groupTitle} — ${tpl.conditionLabel}` : tpl.conditionLabel}</td>
+                        <td className={`py-2 px-3 whitespace-nowrap ${stickyNoCellCls(compliant)}`}>{`${tpl.groupNo}${tpl.subCode ? ` ${tpl.subCode}` : ''}`}</td>
+                        <td className={`py-2 px-3 break-words ${stickyKondisiCellCls(compliant)}`}>{tpl.subCode ? `${tpl.groupTitle} — ${tpl.conditionLabel}` : tpl.conditionLabel}</td>
                         <td className="py-2 px-2 text-center">{ans === 'Ya' ? '✓' : ''}</td>
                         <td className="py-2 px-2 text-center">{ans === 'Tidak' ? '✓' : ''}</td>
                         <td className="py-2 px-2 text-center">{ans === 'NA' ? '✓' : ''}</td>
@@ -819,6 +1087,46 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
             </div>
           </div>
         </div>
+
+        {/* Draf ronde belum selesai */}
+        {savedDraft && !formOpen && (
+          <div
+            className={`rounded-xl border px-5 py-4 ${isDark ? 'bg-amber-950/40 border-amber-800/70 text-amber-100' : 'bg-amber-50 border-amber-300 text-amber-900'}`}
+            role="status"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold">Draf Ronde Belum Selesai</p>
+                <p className="text-xs mt-1">
+                  {savedDraft.formData.gambaranUmum.namaSatkerRuangan || 'Lantai belum dipilih'} ·{' '}
+                  {formatDateId(savedDraft.formData.gambaranUmum.tanggalInspeksi)} ·{' '}
+                  {(savedDraft.formData.findings ?? []).length} temuan · tersimpan otomatis{' '}
+                  {formatDraftTime(savedDraft.savedAt)}
+                  {savedDraft.photosDropped ? ' (tanpa foto — penyimpanan browser penuh saat itu)' : ''}
+                </p>
+                <p className="text-[11px] mt-0.5 opacity-80">
+                  Draf tersimpan di browser ini. Lanjutkan untuk meneruskan ronde persis seperti terakhir.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={resumeDraft}
+                  className="min-h-[40px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  Lanjutkan Draf
+                </button>
+                <button
+                  type="button"
+                  onClick={discardDraft}
+                  className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer whitespace-nowrap ${isDark ? 'border-amber-700 bg-slate-900 text-amber-100' : 'border-amber-300 bg-white text-amber-800'}`}
+                >
+                  Hapus Draf
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Ringkasan */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -979,6 +1287,13 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                 <div className="min-w-0">
                   <h3 className="text-base font-bold">Ronde Fasilitas Baru</h3>
                   <p className={`text-xs mt-0.5 ${subtleText}`}>Foto temuan + caption saja — ceklis dan notulen tersusun otomatis.</p>
+                  <p className={`text-[11px] mt-1 ${draftSaveWarning ? 'text-amber-600 dark:text-amber-400 font-semibold' : subtleText}`} role="status">
+                    {draftSaveWarning
+                      ? draftSaveWarning
+                      : draftSavedAt
+                        ? `Draf tersimpan otomatis · ${formatDraftTime(draftSavedAt)}`
+                        : 'Draf tersimpan otomatis di browser ini saat kamu mengisi.'}
+                  </p>
                   <div className="flex flex-wrap gap-1.5 mt-3">
                     {([
                       { id: 1 as Step, label: '1. Mulai Ronde' },
@@ -1342,23 +1657,32 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         </p>
                       ) : (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left border-collapse min-w-[680px] text-xs">
+                          <table className="w-full text-left border-collapse min-w-[816px] text-xs">
+                            <colgroup>
+                              <col className="w-16" />
+                              <col className="w-[220px]" />
+                              <col className="w-12" />
+                              <col className="w-14" />
+                              <col className="w-12" />
+                              <col className="w-[170px]" />
+                              <col className="w-[210px]" />
+                            </colgroup>
                             <thead>
-                              <tr className={isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-[#F4F9FD] text-[#003B73]'}>
-                                <th className="py-2 px-3">No</th>
-                                <th className="py-2 px-3">Kondisi / Uraian</th>
-                                <th className="py-2 px-2 text-center">Ya</th>
-                                <th className="py-2 px-2 text-center">Tidak</th>
-                                <th className="py-2 px-2 text-center">NA</th>
-                                <th className="py-2 px-3">Lokasi / Area</th>
-                                <th className="py-2 px-3">Keterangan</th>
+                              <tr className={isDark ? 'bg-slate-900 text-slate-300' : 'bg-[#F4F9FD] text-[#003B73]'}>
+                                <th className={`py-2 px-3 leading-tight ${stickyNoHeadCls}`}>No</th>
+                                <th className={`py-2 px-3 leading-tight break-words ${stickyKondisiHeadCls}`}>Kondisi / Uraian</th>
+                                <th className="py-2 px-2 text-center leading-tight">Ya</th>
+                                <th className="py-2 px-2 text-center leading-tight">Tidak</th>
+                                <th className="py-2 px-2 text-center leading-tight">NA</th>
+                                <th className="py-2 px-3 leading-tight break-words">Lokasi / Area</th>
+                                <th className="py-2 px-3 leading-tight break-words">Keterangan</th>
                               </tr>
                             </thead>
                             <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-[#EDF3F9]'}>
                               {checklistPreviewRows.map(({ tpl, entry, ans, compliant }) => (
                                 <tr key={tpl.id} className={!compliant ? (isDark ? 'bg-amber-950/30' : 'bg-amber-50') : ''}>
-                                  <td className="py-2 px-3 whitespace-nowrap">{`${tpl.section}.${tpl.groupNo}${tpl.subCode ? ` ${tpl.subCode}` : ''}`}</td>
-                                  <td className="py-2 px-3">{tpl.subCode ? `${tpl.groupTitle} — ${tpl.conditionLabel}` : tpl.conditionLabel}</td>
+                                  <td className={`py-2 px-3 whitespace-nowrap ${stickyNoCellCls(compliant)}`}>{`${tpl.section}.${tpl.groupNo}${tpl.subCode ? ` ${tpl.subCode}` : ''}`}</td>
+                                  <td className={`py-2 px-3 break-words ${stickyKondisiCellCls(compliant)}`}>{tpl.subCode ? `${tpl.groupTitle} — ${tpl.conditionLabel}` : tpl.conditionLabel}</td>
                                   <td className="py-2 px-2 text-center">{ans === 'Ya' ? '✓' : ''}</td>
                                   <td className="py-2 px-2 text-center">{ans === 'Tidak' ? '✓' : ''}</td>
                                   <td className="py-2 px-2 text-center">{ans === 'NA' ? '✓' : ''}</td>
@@ -1382,6 +1706,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                           <button type="button" onClick={regenerateNotulen} className="min-h-[32px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
                             Susun Ulang dari Temuan
                           </button>
+                          {notulenUsesMfkTopics(formData.notulen) && (
                           <button
                             type="button"
                             disabled={aiNotulenBusy}
@@ -1391,19 +1716,49 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                             {aiNotulenBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                             Rapikan dengan AI
                           </button>
+                          )}
                         </div>
                       </div>
                       <p className={`text-[11px] mb-2 ${subtleText}`}>
-                        Teks notulen tersusun otomatis dari temuan dan dapat diedit sebelum disimpan/diekspor.
+                        Isi notulen tersusun otomatis dari temuan (ringkasan ronde, daftar temuan, tindak lanjut) dan dapat diedit bebas sebelum disimpan/diekspor.
                         {formData.notulenEditedManually ? ' Notulen ini sudah diedit manual dan tidak ditimpa otomatis.' : ''}
                       </p>
                       {aiNotulenMessage && <p className={`text-[11px] mb-2 ${subtleText}`}>{aiNotulenMessage}</p>}
-                      <div className="space-y-3">
-                        {(formData.notulen?.rows ?? []).map((row) => (
+                      <label className={labelCls}>Isi Notulen</label>
+                      <textarea
+                        value={formData.notulen?.isiNotulen ?? buildAutoNotulenText(findings, formData)}
+                        onChange={(e) => updateNotulenText(e.target.value)}
+                        rows={8}
+                        className={`w-full px-3 py-2 rounded-lg border text-xs outline-none resize-y ${inputSurface}`}
+                      />
+                      <div className="mt-3">
+                        {notulenUsesMfkTopics(formData.notulen) ? (
+                          <>
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                              <p className="text-xs font-bold">Topik Pengawasan Program MFK</p>
+                              <button
+                                type="button"
+                                onClick={hideMfkTopics}
+                                className="min-h-[32px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer"
+                              >
+                                Sembunyikan Topik MFK
+                              </button>
+                            </div>
+                            <div className="space-y-3">
+                              {(formData.notulen?.rows ?? []).map((row) => (
                           <div key={row.id} className={`rounded-lg border p-3 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
-                            <p className="text-xs font-bold">
-                              {row.no}. {row.topikIssue}
-                            </p>
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-xs font-bold">
+                                {row.no}. {row.topikIssue}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => removeMfkTopic(row.no)}
+                                className="shrink-0 min-h-[28px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer"
+                              >
+                                Hapus Topik
+                              </button>
+                            </div>
                             <label className={labelCls}>Keterangan / Action Plan</label>
                             <textarea
                               value={row.keteranganActionPlan}
@@ -1433,6 +1788,80 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                             </div>
                           </div>
                         ))}
+                            </div>
+                            {MFK_MINUTES_DEFAULT_TOPICS.some(
+                              (t) => !(formData.notulen?.rows ?? []).some((r) => r.no === t.no)
+                            ) && (
+                              <div className="flex flex-wrap items-center gap-2 mt-3">
+                                <select
+                                  value={mfkTopicToAdd}
+                                  onChange={(e) => setMfkTopicToAdd(e.target.value)}
+                                  className={`h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+                                  aria-label="Pilih topik MFK yang mau ditambahkan"
+                                >
+                                  <option value="">Pilih topik MFK…</option>
+                                  {MFK_MINUTES_DEFAULT_TOPICS.filter(
+                                    (t) => !(formData.notulen?.rows ?? []).some((r) => r.no === t.no)
+                                  ).map((t) => (
+                                    <option key={t.no} value={t.no}>
+                                      {t.no}. {t.topikIssue}
+                                    </option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  disabled={!mfkTopicToAdd}
+                                  onClick={() => {
+                                    addMfkTopic(Number(mfkTopicToAdd));
+                                    setMfkTopicToAdd('');
+                                  }}
+                                  className="min-h-[36px] px-3 rounded-lg border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                                >
+                                  Tambah Topik
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className={`rounded-lg border p-3 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
+                            <p className={`text-[11px] mb-2 ${subtleText}`}>
+                              Topik pengawasan program MFK 1–5 bersifat opsional dan tidak ditampilkan secara bawaan. Tambahkan bila HSE memerlukannya; topik yang ditambahkan ikut tampil pada PDF gabungan.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <select
+                                value={mfkTopicToAdd}
+                                onChange={(e) => setMfkTopicToAdd(e.target.value)}
+                                className={`h-9 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+                                aria-label="Pilih topik MFK yang mau ditambahkan"
+                              >
+                                <option value="">Pilih topik MFK…</option>
+                                {MFK_MINUTES_DEFAULT_TOPICS.map((t) => (
+                                  <option key={t.no} value={t.no}>
+                                    {t.no}. {t.topikIssue}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={!mfkTopicToAdd}
+                                onClick={() => {
+                                  addMfkTopic(Number(mfkTopicToAdd));
+                                  setMfkTopicToAdd('');
+                                }}
+                                className="min-h-[36px] px-3 rounded-lg border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                              >
+                                Tambah Topik MFK
+                              </button>
+                              <button
+                                type="button"
+                                onClick={addAllMfkTopics}
+                                className="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer"
+                              >
+                                Tambah Semua Topik 1–5
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </section>
 
@@ -1584,8 +2013,30 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         Teks notulen dapat disesuaikan di sini sebelum mengunduh PDF gabungan. Penyesuaian pada pratinjau ini
                         hanya berlaku untuk berkas PDF yang diunduh; data tersimpan tidak berubah.
                       </p>
+                      <label className={labelCls}>Isi Notulen</label>
+                      <textarea
+                        value={
+                          (detailNotulenDraft ?? inspectData).notulen?.isiNotulen ??
+                          buildAutoNotulenText(inspectFindings, inspectData)
+                        }
+                        onChange={(e) => {
+                          const base = detailNotulenDraft ?? inspectData;
+                          setDetailNotulenDraft({
+                            ...base,
+                            notulen: base.notulen ? { ...base.notulen, isiNotulen: e.target.value } : base.notulen,
+                          });
+                        }}
+                        rows={8}
+                        className={`w-full px-3 py-2 rounded-lg border text-xs outline-none resize-y ${inputSurface}`}
+                      />
+                      {notulenUsesMfkTopics((detailNotulenDraft ?? inspectData).notulen) && (
+                        <p className="text-xs font-bold mt-4 mb-2">Topik Pengawasan Program MFK</p>
+                      )}
                       <div className="space-y-3">
-                        {(detailNotulenDraft ?? inspectData).notulen?.rows.map((row) => (
+                        {(notulenUsesMfkTopics((detailNotulenDraft ?? inspectData).notulen)
+                          ? (detailNotulenDraft ?? inspectData).notulen?.rows ?? []
+                          : []
+                        ).map((row) => (
                           <div key={row.id} className={`rounded-lg border p-3 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
                             <p className="text-xs font-bold">
                               {row.no}. {row.topikIssue}

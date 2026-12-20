@@ -11,7 +11,12 @@ import {
   isFacilityTourAnswerCompliant,
   resolveFacilityTourData,
 } from '../data/facilityTourConfig';
-import { checklistItemLabel, deriveFindingsFromLegacy } from '../data/facilityRoundAuto';
+import {
+  buildAutoNotulenText,
+  checklistItemLabel,
+  deriveFindingsFromLegacy,
+  notulenUsesMfkTopics,
+} from '../data/facilityRoundAuto';
 import type { ExportSheetData } from './exportAllData';
 import type { HseRecord } from '../types/hse';
 
@@ -138,20 +143,35 @@ export function buildFacilityRoundSheets(records: HseRecord[]): ExportSheetData[
   const minutesSheet: ExportSheetData = {
     name: 'Notulen Ronde Fasilitas',
     headers: ['Kode Ronde', 'Tanggal', 'Lantai / Area', 'No', 'Topik / Issue', 'Keterangan / Action Plan', 'PIC', 'Ket'],
-    rows: prepared.flatMap(({ rec, data }) =>
-      (data.notulen?.rows ?? []).map((row) => [
+    rows: prepared.flatMap(({ rec, data, findings }) => {
+      const base = [
         rec.code,
         data.notulen?.hariTanggal || data.gambaranUmum.tanggalInspeksi || rec.date,
         data.notulen?.tempat || data.gambaranUmum.namaSatkerRuangan,
-        row.no,
-        row.topikIssue,
-        row.keteranganActionPlan || '-',
-        row.pic || '-',
-        row.ket || '-',
-      ])
-    ),
+      ];
+      const isiRow = [
+        ...base,
+        '-',
+        'Isi Notulen Ronde',
+        data.notulen?.isiNotulen?.trim() || buildAutoNotulenText(findings, data),
+        data.notulen?.notulen || '-',
+        '-',
+      ];
+      // Topik MFK 1–5 hanya masuk ekspor bila opsi topik dipakai HSE.
+      const topicRows = notulenUsesMfkTopics(data.notulen)
+        ? (data.notulen?.rows ?? []).map((row) => [
+            ...base,
+            row.no,
+            row.topikIssue,
+            row.keteranganActionPlan || '-',
+            row.pic || '-',
+            row.ket || '-',
+          ])
+        : [];
+      return [isiRow, ...topicRows];
+    }),
     columnWidths: [14, 12, 24, 8, 44, 72, 24, 20],
-    note: 'Notulen pengawasan program MFK (FRM/MHG/QRM/003-00), tersusun otomatis dari temuan ronde dan dapat diedit HSE sebelum ekspor PDF gabungan.',
+    note: 'Notulen ronde fasilitas (FRM/MHG/QRM/003-00): isi notulen bebas tersusun otomatis dari temuan dan dapat diedit HSE; topik MFK 1–5 hanya tampil bila opsi topik dipakai.',
   };
 
   return [summarySheet, findingsSheet, checklistSheet, attendanceSheet, minutesSheet];

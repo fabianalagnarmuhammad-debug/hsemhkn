@@ -17,7 +17,12 @@ import {
   computeFacilityTourCompliance,
   isFacilityTourAnswerCompliant,
 } from '../data/facilityTourConfig';
-import { checklistItemLabel, deriveFindingsFromLegacy } from '../data/facilityRoundAuto';
+import {
+  buildAutoNotulenText,
+  checklistItemLabel,
+  deriveFindingsFromLegacy,
+  notulenUsesMfkTopics,
+} from '../data/facilityRoundAuto';
 import { loadMayapadaLogoPng, triggerDownload } from './exportAllData';
 import type { FacilityTourFormData } from '../types/hse';
 
@@ -406,20 +411,29 @@ export async function buildFacilityRoundPdfBlob(
 
   // ===== 2. Notulen =====
   newPage();
-  sectionHeading(`2. Notulen Pengawasan Program MFK (${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'})`);
+  sectionHeading(`2. Notulen Ronde Fasilitas (${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'})`);
   infoLines([
     `Hari / Tanggal : ${formatDateId(data.notulen?.hariTanggal || data.gambaranUmum.tanggalInspeksi)}  -  Jam : ${data.notulen?.jam || '-'}  -  Tempat : ${data.notulen?.tempat || floor}`,
     `Agenda : ${data.notulen?.agenda || `Inspeksi Keselamatan di Ruangan/Instalasi ${floor} (Pengawasan Program MFK)`}`,
     `Pimpinan : ${data.notulen?.pimpinan || '-'}  -  Notulen : ${data.notulen?.notulen || '-'}`,
   ]);
-  drawTable({
-    headers: ['NO', 'TOPIK / ISSUE', 'KETERANGAN / ACTION PLAN', 'PIC', 'KET'],
-    widths: [26, 132, 222, 72, 71].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
-    rows: (data.notulen?.rows ?? []).map((row) => ({
-      cells: [String(row.no), row.topikIssue, row.keteranganActionPlan || '-', row.pic || '-', row.ket || '-'],
-    })),
-    fontSize: 8,
-  });
+  // Isi notulen bebas (ringkasan ronde + temuan + tindak lanjut).
+  // Data lama tanpa isiNotulen diturunkan dari temuannya.
+  const isiNotulen =
+    data.notulen?.isiNotulen?.trim() || buildAutoNotulenText(findings, data);
+  infoLines(isiNotulen.split('\n'));
+  // Topik MFK 1–5 hanya tampil bila opsi topik dipakai HSE.
+  if (notulenUsesMfkTopics(data.notulen) && (data.notulen?.rows.length ?? 0) > 0) {
+    sectionHeading('Topik Pengawasan Program MFK');
+    drawTable({
+      headers: ['NO', 'TOPIK / ISSUE', 'KETERANGAN / ACTION PLAN', 'PIC', 'KET'],
+      widths: [26, 132, 222, 72, 71].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
+      rows: (data.notulen?.rows ?? []).map((row) => ({
+        cells: [String(row.no), row.topikIssue, row.keteranganActionPlan || '-', row.pic || '-', row.ket || '-'],
+      })),
+      fontSize: 8,
+    });
+  }
 
   // ===== 3. Daftar Hadir =====
   sectionHeading(`3. Daftar Hadir Facility Tour (${data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00'})`);
