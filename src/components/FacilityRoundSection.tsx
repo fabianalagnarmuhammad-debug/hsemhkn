@@ -20,6 +20,7 @@ import {
   ListChecks,
   Loader2,
   MapPin,
+  Pencil,
   Plus,
   Printer,
   Search,
@@ -96,6 +97,14 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 // Ronde berlangsung 2–3 jam; draf disimpan setiap perubahan agar dapat
 // dilanjutkan persis seperti terakhir bila tab tertutup atau HP terkunci.
 const RONDE_DRAFT_KEY = 'mhkn_hse_ronde_fasilitas_draft_v1';
+// Draf edit ronde tersimpan memakai kunci terpisah per record agar tidak
+// tertukar dengan draf ronde baru dan dapat dilanjutkan bila tab tertutup
+// di tengah edit.
+const RONDE_EDIT_DRAFT_PREFIX = 'mhkn_hse_ronde_fasilitas_edit_draft_v1:';
+
+function rondeEditDraftKey(recordId: string): string {
+  return `${RONDE_EDIT_DRAFT_PREFIX}${recordId}`;
+}
 
 interface RondeDraft {
   savedAt: string;
@@ -104,13 +113,16 @@ interface RondeDraft {
   photos: FacilityTourPhoto[];
   customFloor: string;
   useCustomFloor: boolean;
+  /** Terisi bila draf ini adalah draf edit ronde tersimpan. */
+  editingRecordId?: string;
+  editingRecordCode?: string;
   /** True bila draf terpaksa disimpan tanpa foto (penyimpanan penuh). */
   photosDropped?: boolean;
 }
 
-function readRondeDraft(): RondeDraft | null {
+function readRondeDraftFrom(key: string): RondeDraft | null {
   try {
-    const raw = window.localStorage.getItem(RONDE_DRAFT_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as RondeDraft;
     if (!parsed || typeof parsed !== 'object' || !parsed.formData?.gambaranUmum) return null;
@@ -120,11 +132,16 @@ function readRondeDraft(): RondeDraft | null {
   }
 }
 
-function writeRondeDraft(
+function readRondeDraft(): RondeDraft | null {
+  return readRondeDraftFrom(RONDE_DRAFT_KEY);
+}
+
+function writeRondeDraftTo(
+  key: string,
   draft: RondeDraft
 ): { ok: true; savedAt: string; photosDropped: boolean } | { ok: false } {
   try {
-    window.localStorage.setItem(RONDE_DRAFT_KEY, JSON.stringify(draft));
+    window.localStorage.setItem(key, JSON.stringify(draft));
     return { ok: true, savedAt: draft.savedAt, photosDropped: false };
   } catch {
     // Penyimpanan penuh (foto besar): simpan draf tanpa foto agar teks
@@ -136,7 +153,7 @@ function writeRondeDraft(
         formData: { ...draft.formData, documentationPhotos: [] },
         photosDropped: true,
       };
-      window.localStorage.setItem(RONDE_DRAFT_KEY, JSON.stringify(slim));
+      window.localStorage.setItem(key, JSON.stringify(slim));
       return { ok: true, savedAt: draft.savedAt, photosDropped: true };
     } catch {
       return { ok: false };
@@ -144,11 +161,37 @@ function writeRondeDraft(
   }
 }
 
-function clearRondeDraft(): void {
+function writeRondeDraft(
+  draft: RondeDraft
+): { ok: true; savedAt: string; photosDropped: boolean } | { ok: false } {
+  return writeRondeDraftTo(RONDE_DRAFT_KEY, draft);
+}
+
+function clearRondeDraftKey(key: string): void {
   try {
-    window.localStorage.removeItem(RONDE_DRAFT_KEY);
+    window.localStorage.removeItem(key);
   } catch {
     // Abaikan: draf lama akan tertimpa simpan berikutnya.
+  }
+}
+
+function clearRondeDraft(): void {
+  clearRondeDraftKey(RONDE_DRAFT_KEY);
+}
+
+/** Seluruh draf edit ronde tersimpan yang masih ada di browser ini. */
+function listRondeEditDrafts(): RondeDraft[] {
+  try {
+    const drafts: RondeDraft[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith(RONDE_EDIT_DRAFT_PREFIX)) continue;
+      const draft = readRondeDraftFrom(key);
+      if (draft?.editingRecordId) drafts.push(draft);
+    }
+    return drafts.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  } catch {
+    return [];
   }
 }
 
@@ -416,7 +459,12 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     // langsung disimpan ke localStorage agar draf dapat dilanjutkan
     // persis seperti terakhir bila tab tertutup / halaman dimuat ulang.
     const [savedDraft, setSavedDraft] = useState<RondeDraft | null>(() => readRondeDraft());
+    const [savedEditDrafts, setSavedEditDrafts] = useState<RondeDraft[]>(() => listRondeEditDrafts());
+    const [editDraftDeleteTarget, setEditDraftDeleteTarget] = useState<RondeDraft | null>(null);
     const [draftDeleteMode, setDraftDeleteMode] = useState<'discard' | 'create' | null>(null);
+    // Mode edit ronde tersimpan: null = membuat ronde baru.
+    const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+    const [editingRecordCode, setEditingRecordCode] = useState('');
     const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
     const [draftSaveWarning, setDraftSaveWarning] = useState('');
     const draftTouchedRef = useRef(false);
@@ -481,11 +529,20 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
         photos,
         customFloor,
         useCustomFloor,
+        ...(editingRecordId ? { editingRecordId, editingRecordCode } : {}),
       };
-      const result = writeRondeDraft(draft);
+      // Draf edit tersimpan terpisah per ronde agar tidak tertukar
+      // dengan draf ronde baru.
+      const result = editingRecordId
+        ? writeRondeDraftTo(rondeEditDraftKey(editingRecordId), draft)
+        : writeRondeDraft(draft);
       if (result.ok) {
         setDraftSavedAt(result.savedAt);
-        setSavedDraft({ ...draft, savedAt: result.savedAt, photosDropped: result.photosDropped });
+        if (editingRecordId) {
+          setSavedEditDrafts(listRondeEditDrafts());
+        } else {
+          setSavedDraft({ ...draft, savedAt: result.savedAt, photosDropped: result.photosDropped });
+        }
         setDraftSaveWarning(
           result.photosDropped
             ? 'Penyimpanan browser hampir penuh: draf tersimpan tanpa foto. Unduh/simpan ronde ini segera agar foto tidak hilang.'
@@ -496,7 +553,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
           'Draf tidak dapat disimpan otomatis (penyimpanan browser penuh). Jangan tutup halaman ini sebelum ronde disimpan.'
         );
       }
-    }, [formData, photos, step, customFloor, useCustomFloor]);
+    }, [formData, photos, step, customFloor, useCustomFloor, editingRecordId, editingRecordCode]);
 
     const persistDraftRef = useRef(persistDraft);
     persistDraftRef.current = persistDraft;
@@ -522,9 +579,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       };
     }, []);
 
-    const resumeDraft = () => {
-      const draft = savedDraft ?? readRondeDraft();
-      if (!draft) return;
+    const loadDraftIntoForm = (draft: RondeDraft) => {
       setFormData(draft.formData);
       setPhotos(draft.photos?.length ? draft.photos : draft.formData.documentationPhotos ?? []);
       // Draf lama bisa berlantai di luar daftar pilihan sekarang
@@ -545,6 +600,56 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       setFormError('');
       setShowAllChecklist(false);
       setFormOpen(true);
+    };
+
+    const resumeDraft = () => {
+      const draft = savedDraft ?? readRondeDraft();
+      if (!draft) return;
+      setEditingRecordId(null);
+      setEditingRecordCode('');
+      loadDraftIntoForm(draft);
+    };
+
+    // Buka kembali formulir 3 langkah terisi data ronde tersimpan.
+    // Bila ada draf edit ronde ini, draf itulah yang dilanjutkan.
+    const openEdit = (rec: HseRecord) => {
+      const editDraft = readRondeDraftFrom(rondeEditDraftKey(rec.id));
+      setEditingRecordId(rec.id);
+      setEditingRecordCode(rec.code);
+      setInspectRecord(null);
+      if (editDraft) {
+        loadDraftIntoForm(editDraft);
+        return;
+      }
+      const data = resolveFacilityTourData(rec);
+      const loadedFindings = deriveFindingsFromLegacy(data);
+      setFormData({ ...data, findings: loadedFindings });
+      setPhotos(data.documentationPhotos ?? []);
+      const floor = data.gambaranUmum.namaSatkerRuangan || '';
+      const floorOutsideOptions = Boolean(floor) && !RONDE_FLOOR_OPTIONS.includes(floor);
+      setCustomFloor(floorOutsideOptions ? floor : '');
+      setUseCustomFloor(floorOutsideOptions);
+      setStep(1);
+      setDraftSavedAt(null);
+      setDraftSaveWarning('');
+      draftTouchedRef.current = false;
+      setFormError('');
+      setShowAllChecklist(false);
+      setExpandedFindingId(null);
+      setNotulenMessage('');
+      setFormOpen(true);
+    };
+
+    const resumeEditDraft = (draft: RondeDraft) => {
+      if (!draft.editingRecordId) return;
+      setEditingRecordId(draft.editingRecordId);
+      setEditingRecordCode(draft.editingRecordCode ?? '');
+      loadDraftIntoForm(draft);
+    };
+
+    const discardEditDraft = (recordId: string) => {
+      clearRondeDraftKey(rondeEditDraftKey(recordId));
+      setSavedEditDrafts(listRondeEditDrafts());
     };
 
     const discardDraft = () => {
@@ -568,6 +673,8 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     };
 
     const startNewRound = () => {
+      setEditingRecordId(null);
+      setEditingRecordCode('');
       draftTouchedRef.current = false;
       setDraftSavedAt(null);
       setDraftSaveWarning('');
@@ -1015,12 +1122,42 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
           tindakLanjut: f.tindakLanjut?.trim() ? f.tindakLanjut : suggestTindakLanjut(f),
         }));
         const dataToSave = syncFacilityTourFromFindings(formData, findingsToSave, photos);
-        await onCreateRecord(buildSavePayload(dataToSave));
+        const payload = buildSavePayload(dataToSave);
+        if (editingRecordId) {
+          // Perbarui ronde yang sama: kode ronde tetap, ceklis/notulen/
+          // status/kepatuhan dihitung ulang dari data hasil edit.
+          await onUpdateRecord(editingRecordId, {
+            title: payload.title,
+            reportTitle: payload.reportTitle,
+            location: payload.location,
+            date: payload.date,
+            pic: payload.pic,
+            riskLevel: payload.riskLevel,
+            status: payload.status,
+            documentRef: payload.documentRef,
+            rcaSummary: payload.rcaSummary,
+            checklist: payload.checklist,
+            facilityTourData: payload.facilityTourData,
+            notes: payload.notes,
+          });
+        } else {
+          await onCreateRecord(payload);
+        }
         if (exportAfterSave) {
           const { downloadFacilityRoundPdf } = await import('../utils/facilityRoundPdf');
-          await downloadFacilityRoundPdf(dataToSave, { preparedBy: user.name, status: buildSavePayload(dataToSave).status });
+          await downloadFacilityRoundPdf(dataToSave, {
+            code: editingRecordId ? editingRecordCode : undefined,
+            preparedBy: user.name,
+            status: payload.status,
+          });
         }
-        discardDraft();
+        if (editingRecordId) {
+          discardEditDraft(editingRecordId);
+          setEditingRecordId(null);
+          setEditingRecordCode('');
+        } else {
+          discardDraft();
+        }
         setFormOpen(false);
       } catch (err) {
         setFormError(err instanceof Error ? err.message : 'Gagal menyimpan ronde fasilitas.');
@@ -1077,6 +1214,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
         // Foto dan temuan ronde tersimpan di dalam record-nya, jadi
         // menghapus record sekaligus membersihkan foto/temuan terkait.
         await onDeleteRecord(deleteRoundTarget.id);
+        discardEditDraft(deleteRoundTarget.id);
         if (inspectRecord?.id === deleteRoundTarget.id) setInspectRecord(null);
         setDeleteRoundTarget(null);
       } catch (err) {
@@ -1357,6 +1495,52 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
           </div>
         )}
 
+        {/* Draf edit ronde tersimpan belum selesai */}
+        {!formOpen &&
+          savedEditDrafts
+            .filter((d) => d.editingRecordId && scopedRecords.some((r) => r.id === d.editingRecordId))
+            .map((d) => (
+              <div
+                key={d.editingRecordId}
+                className={`rounded-xl border px-5 py-4 ${isDark ? 'bg-sky-950/40 border-sky-800/70 text-sky-100' : 'bg-sky-50 border-sky-300 text-sky-900'}`}
+                role="status"
+              >
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold">Draf Edit Ronde Belum Selesai</p>
+                    <p className="text-xs mt-1">
+                      {d.editingRecordCode} · {d.formData.gambaranUmum.namaSatkerRuangan || 'Lantai belum dipilih'} ·{' '}
+                      {formatDateId(d.formData.gambaranUmum.tanggalInspeksi)} · {(d.formData.findings ?? []).length} temuan ·
+                      tersimpan otomatis {formatDraftTime(d.savedAt)}
+                      {d.photosDropped ? ' (tanpa foto — penyimpanan browser penuh saat itu)' : ''}
+                    </p>
+                    <p className="text-[11px] mt-0.5 opacity-80">
+                      Perubahan edit belum tersimpan ke ronde. Lanjutkan edit untuk meneruskannya, atau hapus draf edit
+                      untuk membatalkan perubahan.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => resumeEditDraft(d)}
+                      className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Lanjutkan Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditDraftDeleteTarget(d)}
+                      className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${isDark ? 'border-sky-700 bg-slate-900 text-sky-100' : 'border-sky-300 bg-white text-sky-800'}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Hapus Draf Edit
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+
         {/* Ringkasan */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {[
@@ -1504,6 +1688,14 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         </button>
                         <button
                           type="button"
+                          onClick={() => openEdit(rec)}
+                          className="min-h-[38px] px-3 rounded-lg border border-[#00A651]/40 dark:border-emerald-500/40 text-[#008C44] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit Ronde</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setDeleteRoundTarget(rec)}
                           className="min-h-[38px] px-3 rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
@@ -1521,15 +1713,21 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
 
         {/* ===== Modal ronde baru ===== */}
         {formOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Ronde fasilitas baru">
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={editingRecordId ? `Edit ronde fasilitas ${editingRecordCode}` : 'Ronde fasilitas baru'}>
             <form
               onSubmit={(e) => handleSubmit(e, false)}
               className={`w-full max-w-5xl max-h-[96dvh] sm:max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border shadow-2xl ${cardSurface}`}
             >
               <div className={`sticky top-0 z-10 px-5 py-4 border-b flex items-start justify-between gap-3 ${isDark ? 'bg-[#0F1E34] border-slate-800' : 'bg-white border-[#EDF3F9]'}`}>
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold">Ronde Fasilitas Baru</h3>
-                  <p className={`text-xs mt-0.5 ${subtleText}`}>Foto temuan + caption saja — ceklis dan notulen tersusun otomatis.</p>
+                  <h3 className="text-base font-bold">
+                    {editingRecordId ? `Edit Ronde ${editingRecordCode}` : 'Ronde Fasilitas Baru'}
+                  </h3>
+                  <p className={`text-xs mt-0.5 ${subtleText}`}>
+                    {editingRecordId
+                      ? 'Ubah data ronde tersimpan — kode ronde tetap sama, ceklis dan notulen dihitung ulang saat disimpan.'
+                      : 'Foto temuan + caption saja — ceklis dan notulen tersusun otomatis.'}
+                  </p>
                   <p className={`text-[11px] mt-1 ${draftSaveWarning ? 'text-amber-600 dark:text-amber-400 font-semibold' : subtleText}`} role="status">
                     {draftSaveWarning
                       ? draftSaveWarning
@@ -2187,17 +2385,19 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                       <input
                         type="text"
                         value={formData.pembuatCeklis ?? ''}
-                        onChange={(e) =>
-                          setFormData((prev) => ({ ...prev, pembuatCeklis: e.target.value }))
-                        }
+                        onChange={(e) => {
+                          markDraftTouched();
+                          setFormData((prev) => ({ ...prev, pembuatCeklis: e.target.value }));
+                        }}
                         placeholder="Nama pembuat ceklis"
                         className={`w-full px-3 py-2 rounded-lg border text-xs outline-none mb-3 ${inputSurface}`}
                       />
                       <PembuatCeklisSignaturePad
                         value={formData.pembuatCeklisSignature}
-                        onChange={(dataUrl) =>
-                          setFormData((prev) => ({ ...prev, pembuatCeklisSignature: dataUrl }))
-                        }
+                        onChange={(dataUrl) => {
+                          markDraftTouched();
+                          setFormData((prev) => ({ ...prev, pembuatCeklisSignature: dataUrl }));
+                        }}
                         isDark={isDark}
                       />
                     </section>
@@ -2247,7 +2447,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         disabled={submitting}
                         className="min-h-[40px] px-4 rounded-lg border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 text-xs font-semibold cursor-pointer disabled:opacity-60"
                       >
-                        {submitting ? 'Menyimpan...' : 'Simpan Ronde'}
+                        {submitting ? 'Menyimpan...' : editingRecordId ? 'Simpan Perubahan' : 'Simpan Ronde'}
                       </button>
                       <button
                         type="button"
@@ -2256,7 +2456,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         className="min-h-[40px] px-5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <FileDown className="w-4 h-4" />
-                        Simpan &amp; Ekspor PDF Gabungan
+                        {editingRecordId ? 'Simpan Perubahan & Ekspor PDF' : 'Simpan & Ekspor PDF Gabungan'}
                       </button>
                     </>
                   )}
@@ -2522,6 +2722,13 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                   </button>
                   <button
                     type="button"
+                    onClick={() => openEdit(inspectRecord)}
+                    className="min-h-[40px] px-4 rounded-lg border border-[#00A651]/40 dark:border-emerald-500/40 text-[#008C44] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Pencil className="w-4 h-4" /> Edit Ronde
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setDeleteRoundTarget(inspectRecord)}
                     className="min-h-[40px] px-4 rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
@@ -2582,6 +2789,24 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
           deleting={deletingDetailFinding}
           onCancel={() => setDeleteDetailFindingTarget(null)}
           onConfirm={handleConfirmDeleteDetailFinding}
+        />
+        <ConfirmDeleteModal
+          open={editDraftDeleteTarget !== null}
+          itemName={
+            editDraftDeleteTarget
+              ? `Draf edit ronde ${editDraftDeleteTarget.editingRecordCode ?? ''}`
+              : 'Draf edit ronde'
+          }
+          itemDetail={
+            editDraftDeleteTarget
+              ? `${editDraftDeleteTarget.formData.gambaranUmum.namaSatkerRuangan} · ${formatDateId(editDraftDeleteTarget.formData.gambaranUmum.tanggalInspeksi)} · ${(editDraftDeleteTarget.formData.findings ?? []).length} temuan · perubahan edit yang belum tersimpan akan hilang, data ronde tersimpan tidak berubah`
+              : undefined
+          }
+          onCancel={() => setEditDraftDeleteTarget(null)}
+          onConfirm={() => {
+            if (editDraftDeleteTarget?.editingRecordId) discardEditDraft(editDraftDeleteTarget.editingRecordId);
+            setEditDraftDeleteTarget(null);
+          }}
         />
         <ConfirmDeleteModal
           open={draftDeleteMode !== null}
