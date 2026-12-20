@@ -322,6 +322,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     const [exportingPdf, setExportingPdf] = useState(false);
     const [showAllChecklist, setShowAllChecklist] = useState(false);
     const [expandedFindingId, setExpandedFindingId] = useState<string | null>(null);
+    const [attendanceOpen, setAttendanceOpen] = useState(false);
     const [detailExpandedFindingId, setDetailExpandedFindingId] = useState<string | null>(null);
     const [mfkTopicToAdd, setMfkTopicToAdd] = useState('');
     const [notulenMessage, setNotulenMessage] = useState('');
@@ -553,6 +554,101 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       );
     };
 
+    // Editor daftar hadir dipakai di langkah 1, 2, dan 3: peserta dapat
+    // diketik kapan saja selama ronde, tidak wajib untuk memulai ronde,
+    // dan halaman PDF selalu siap cetak untuk tanda tangan basah.
+    const namedAttendeeCount =
+      formData.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()).length ?? 0;
+
+    const renderAttendanceEditor = () => (
+      <>
+        <p className={`text-[11px] mb-2 ${subtleText}`}>
+          Nama peserta dapat diketik sejak awal atau selama ronde berlangsung, atau dibiarkan kosong —
+          PDF gabungan selalu menyediakan halaman daftar hadir siap cetak (25 baris) untuk diisi dan
+          ditandatangani basah. Nama yang diketik akan tercetak; kolom tanda tangan selalu kosong
+          untuk absensi basah. Daftar hadir tidak wajib diisi untuk memulai ronde.
+        </p>
+        {(formData.daftarHadir?.attendees ?? []).length === 0 ? (
+          <p className={`text-xs rounded-lg border p-3 ${isDark ? 'border-slate-800' : 'border-[#EDF3F9]'}`}>
+            Belum ada nama peserta diketik. Ketuk “Tambah Peserta” untuk mengetik nama sekarang, atau
+            biarkan kosong — halaman daftar hadir pada PDF akan tercetak kosong (25 baris) untuk diisi
+            dan ditandatangani basah.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {(formData.daftarHadir?.attendees ?? []).map((att, idx) => (
+              <div key={att.id} className={`rounded-lg border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <p className="text-xs font-bold">Peserta {idx + 1}</p>
+                  <button type="button" onClick={() => removeAttendee(att.id)} aria-label={`Hapus peserta ${idx + 1}`} className="min-h-[32px] min-w-[32px] rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center cursor-pointer">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Nama Lengkap</label>
+                    <input type="text" value={att.namaLengkap} onChange={(e) => updateAttendee(att.id, { namaLengkap: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>NIK</label>
+                    <input type="text" value={att.nik} onChange={(e) => updateAttendee(att.id, { nik: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Posisi / Jabatan</label>
+                    <input type="text" value={att.posisiJabatan} onChange={(e) => updateAttendee(att.id, { posisiJabatan: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Divisi</label>
+                    <input type="text" value={att.divisiDepartemen} onChange={(e) => updateAttendee(att.id, { divisiDepartemen: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Jam Hadir</label>
+                    <input type="text" value={att.jamHadir} onChange={(e) => updateAttendee(att.id, { jamHadir: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </>
+    );
+
+    const renderAttendancePanel = (stepLabel: string) => (
+      <div className={`rounded-lg border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
+        <button
+          type="button"
+          onClick={() => setAttendanceOpen((v) => !v)}
+          aria-expanded={attendanceOpen}
+          className="w-full flex flex-wrap items-center justify-between gap-2 cursor-pointer text-left"
+        >
+          <span className="text-sm font-bold inline-flex items-center gap-1.5">
+            <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
+            Daftar Hadir (Opsional) — Dapat Diisi Sekarang atau di Akhir
+          </span>
+          <span className={`text-[11px] font-semibold inline-flex items-center gap-1 ${subtleText}`}>
+            {namedAttendeeCount > 0 ? `${namedAttendeeCount} peserta terketik` : 'Belum ada nama'}
+            <ChevronDown className={`w-4 h-4 transition-transform ${attendanceOpen ? 'rotate-180' : ''}`} />
+          </span>
+        </button>
+        <p className={`text-[11px] mt-1.5 ${subtleText}`}>
+          {stepLabel} Ronde tetap dapat dimulai dan dilanjutkan tanpa mengisi daftar hadir. Nama yang
+          diketik di sini langsung tersimpan sebagai draf dan tercetak pada PDF; tanda tangan tetap
+          dilakukan basah pada halaman daftar hadir.
+        </p>
+        {attendanceOpen && (
+          <div className="mt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-bold">Daftar Hadir ({formData.daftarHadir?.docCode})</p>
+              <button type="button" onClick={addAttendee} className="min-h-[34px] px-3 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+                <Plus className="w-3.5 h-3.5" /> Tambah Peserta
+              </button>
+            </div>
+            {renderAttendanceEditor()}
+          </div>
+        )}
+      </div>
+    );
+
     const updateFinding = (id: string, patch: Partial<FacilityTourFinding>) => {
       const next = findings.map((f) => {
         if (f.id !== id) return f;
@@ -733,7 +829,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
           setStep(1);
           return false;
         }
-        // Daftar hadir dilakukan di akhir ronde secara basah (hard copy),
+        // Daftar hadir dapat diisi sejak awal ronde; tanda tangan dilakukan secara basah (hard copy),
         // jadi peserta tidak wajib diisi untuk memulai ronde.
       }
       if (target >= 3) {
@@ -1426,19 +1522,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                       </div>
                     </div>
 
-                    <div className={`rounded-lg border p-3.5 text-xs ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
-                      <p className="font-bold inline-flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
-                        Daftar Hadir: Absensi Basah di Akhir Ronde
-                      </p>
-                      <p className={`mt-1.5 ${subtleText}`}>
-                        Peserta tidak perlu diisi di awal. Daftar hadir dilakukan di akhir ronde secara hard copy
-                        (tanda tangan basah): PDF gabungan selalu menyediakan halaman daftar hadir siap cetak
-                        dengan baris tanda tangan kosong. Bila nama peserta sudah diketahui, nama dapat diketik
-                        pada langkah 3 (Dokumen Otomatis) agar tercetak — kolom tanda tangannya tetap kosong
-                        untuk absensi basah.
-                      </p>
-                    </div>
+                    {renderAttendancePanel('Isi daftar hadir sejak awal ronde bila peserta sudah berkumpul.')}
                   </div>
                 )}
 
@@ -1484,6 +1568,8 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         </p>
                       )}
                     </div>
+
+                    {renderAttendancePanel('Peserta yang baru datang dapat ditambahkan kapan saja selama ronde berlangsung.')}
 
                     {findings.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5" aria-label="Ringkasan temuan per butir ceklis">
@@ -1759,7 +1845,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                                   <td className="py-2 px-2 text-center">{ans === 'Tidak' ? '✓' : ''}</td>
                                   <td className="py-2 px-2 text-center">{ans === 'NA' ? '✓' : ''}</td>
                                   <td className="py-2 px-3">{entry?.lokasiArea || formData.gambaranUmum.namaSatkerRuangan}</td>
-                                  <td className="py-2 px-3">{entry?.keterangan || (compliant ? 'Sesuai' : 'Temuan ketidaksesuaian')}</td>
+                                  <td className="py-2 px-3">{entry?.keterangan || ''}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -1781,17 +1867,22 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         </div>
                       </div>
                       <p className={`text-[11px] mb-2 ${subtleText}`}>
-                        Isi notulen tersusun otomatis dari temuan (ringkasan ronde, daftar temuan, tindak lanjut) dan dapat diedit bebas sebelum disimpan/diekspor.
+                        Notulen tercetak sebagai tabel 5 topik pengawasan program MFK (a–e) seperti formulir contoh.
+                        Isi tiap topik tersusun otomatis dari temuan dan dapat diedit sebelum disimpan/diekspor.
                         {formData.notulenEditedManually ? ' Notulen ini sudah diedit manual dan tidak ditimpa otomatis.' : ''}
                       </p>
                       {notulenMessage && <p className={`text-[11px] mb-2 ${subtleText}`}>{notulenMessage}</p>}
-                      <label className={labelCls}>Isi Notulen</label>
-                      <textarea
-                        value={formData.notulen?.isiNotulen ?? buildAutoNotulenText(findings, formData)}
-                        onChange={(e) => updateNotulenText(e.target.value)}
-                        rows={8}
-                        className={`w-full px-3 py-2 rounded-lg border text-xs outline-none resize-y ${inputSurface}`}
-                      />
+                      {!notulenUsesMfkTopics(formData.notulen) && (
+                        <>
+                          <label className={labelCls}>Isi Notulen</label>
+                          <textarea
+                            value={formData.notulen?.isiNotulen ?? buildAutoNotulenText(findings, formData)}
+                            onChange={(e) => updateNotulenText(e.target.value)}
+                            rows={8}
+                            className={`w-full px-3 py-2 rounded-lg border text-xs outline-none resize-y ${inputSurface}`}
+                          />
+                        </>
+                      )}
                       <div className="mt-3">
                         {notulenUsesMfkTopics(formData.notulen) ? (
                           <>
@@ -1936,49 +2027,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                           <Plus className="w-3.5 h-3.5" /> Tambah Peserta
                         </button>
                       </div>
-                      <p className={`text-[11px] mb-2 ${subtleText}`}>
-                        Daftar hadir dilakukan di akhir ronde secara basah (hard copy). Nama peserta boleh diketik
-                        di sini bila sudah diketahui agar tercetak pada PDF, atau dibiarkan kosong — PDF gabungan
-                        selalu menyediakan halaman daftar hadir siap cetak dengan baris tanda tangan kosong
-                        (25 baris) untuk absensi basah. Kolom tanda tangan selalu kosong untuk ditandatangani basah.
-                      </p>
-                      {(formData.daftarHadir?.attendees ?? []).length === 0 ? (
-                        <p className={`text-xs rounded-lg border p-3 ${isDark ? 'border-slate-800' : 'border-[#EDF3F9]'}`}>
-                          Belum ada nama peserta diketik. Halaman daftar hadir pada PDF akan tercetak kosong
-                          (25 baris) untuk diisi dan ditandatangani basah di akhir ronde.
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          {(formData.daftarHadir?.attendees ?? []).map((att, idx) => (
-                            <div key={att.id} className={`rounded-lg border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-[#EDF3F9] bg-[#F7FBFF]'}`}>
-                              <div className="flex items-center justify-between gap-2 mb-3">
-                                <p className="text-xs font-bold">Peserta {idx + 1}</p>
-                                <button type="button" onClick={() => removeAttendee(att.id)} aria-label={`Hapus peserta ${idx + 1}`} className="min-h-[32px] min-w-[32px] rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center cursor-pointer">
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="sm:col-span-2">
-                                  <label className={labelCls}>Nama Lengkap</label>
-                                  <input type="text" value={att.namaLengkap} onChange={(e) => updateAttendee(att.id, { namaLengkap: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                                </div>
-                                <div>
-                                  <label className={labelCls}>Posisi / Jabatan</label>
-                                  <input type="text" value={att.posisiJabatan} onChange={(e) => updateAttendee(att.id, { posisiJabatan: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                                </div>
-                                <div>
-                                  <label className={labelCls}>Divisi</label>
-                                  <input type="text" value={att.divisiDepartemen} onChange={(e) => updateAttendee(att.id, { divisiDepartemen: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                                </div>
-                                <div>
-                                  <label className={labelCls}>Jam Hadir</label>
-                                  <input type="text" value={att.jamHadir} onChange={(e) => updateAttendee(att.id, { jamHadir: e.target.value })} className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`} />
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      {renderAttendanceEditor()}
                     </section>
 
                     <section>
@@ -2237,7 +2286,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                       <h4 className="text-sm font-bold mb-2">Daftar Hadir ({inspectData.daftarHadir?.docCode})</h4>
                       {(inspectData.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim()).length === 0 ? (
                         <p className={`text-xs rounded-lg border p-3 ${isDark ? 'border-slate-800' : 'border-[#EDF3F9]'}`}>
-                          Absensi dilakukan secara basah (hard copy) di akhir ronde. Halaman daftar hadir pada
+                          Absensi dilakukan secara basah (hard copy). Halaman daftar hadir pada
                           PDF gabungan tercetak kosong (25 baris) untuk diisi dan ditandatangani basah.
                         </p>
                       ) : (

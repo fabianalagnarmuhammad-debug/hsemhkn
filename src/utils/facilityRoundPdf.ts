@@ -1,18 +1,20 @@
 /**
- * Dokumen gabungan Ronde Fasilitas dalam satu berkas PDF, mengikuti
- * contoh dokumen ronde Agustus 2026 (Ceklist ronde fasilitas bulan
- * Agustus 2026) dan format kop "Pratinjau & Export":
- *   1. Ceklis Inspeksi Keselamatan (MHKN/K3/032/2025-00) — Gambaran
- *      Umum, tabel A–D (NO | KONDISI | JAWABAN Ya/Tidak/NA |
- *      Lokasi/Area /Ruang | KETERANGAN), Hasil Temuan / Kondisi
- *      lainnya, Keterangan Kolom, tanda tangan pelaksana.
- *   2. Notulen (FRM/MHG/QRM/003-00) — tabel kepala formulir, isi
- *      notulen, topik MFK a)–e) bila dipakai, tanda tangan Notulen
- *      dan Mengetahui.
- *   3. Daftar Hadir (FRM/MHG/HCT/021-00) — halaman siap cetak untuk
- *      absensi basah: 25 baris, kolom tanda tangan kosong.
- *   4. Dokumentasi Facility Tour (kolase foto 3 per baris + caption).
- *   5. Pengesahan dokumen (tanda tangan horizontal).
+ * Dokumen gabungan Ronde Fasilitas dalam satu berkas PDF. Format tiap
+ * bagian disamakan dengan contoh dokumen ronde Agustus 2026
+ * (Ceklist ronde fasilitas bulan Agustus 2026): formulir hitam-putih
+ * bergaris penuh, kop logo, judul formulir di tengah, kaki halaman
+ * berisi kode formulir. Urutan bagian mengikuti revisi pengguna:
+ *   1. Formulir Inspeksi Keselamatan di Ruangan/Instalasi
+ *      (MHKN/K3/032/2025-00) — A. Gambaran Umum, tabel A–D
+ *      (NO | KONDISI | JAWABAN Ya/Tidak/NA | Lokasi/Area /Ruang |
+ *      KETERANGAN), kotak Hasil Temuan / Kondisi lainnya,
+ *      Keterangan Kolom, tanda tangan Pelaksana Inspeksi K3.
+ *   2. Formulir Notulen (FRM/MHG/QRM/003-00) — tabel kepala formulir,
+ *      tabel No | Topik/Issue | Keterangan/Action Plan | PIC | Ket,
+ *      tanda tangan Notulen dan Mengetahui.
+ *   3. Daftar Hadir (FRM/MHG/HCT/021-00) — 25 baris, kolom tanda
+ *      tangan kosong untuk absensi basah.
+ *   4. Dokumentasi Facility Tour (kolase foto 3 per baris tanpa caption).
  *
  * Modul dimuat dinamis dari komponen ronde agar jspdf tetap di chunk
  * terpisah.
@@ -24,12 +26,11 @@ import {
   isFacilityTourAnswerCompliant,
 } from '../data/facilityTourConfig';
 import {
+  buildAutoNotulenRows,
   buildAutoNotulenText,
-  checklistItemLabel,
   deriveFindingsFromLegacy,
-  notulenUsesMfkTopics,
 } from '../data/facilityRoundAuto';
-import { loadMayapadaLogoPng, triggerDownload } from './exportAllData';
+import { loadK3LogoPng, loadMayapadaLogoPng, triggerDownload } from './exportAllData';
 import type { FacilityTourFormData } from '../types/hse';
 
 export interface FacilityRoundPdfMeta {
@@ -40,20 +41,20 @@ export interface FacilityRoundPdfMeta {
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
-const MARGIN = 36;
+const MARGIN = 34; // ±12 mm, mengikuti formulir contoh
 const FOOTER_H = 22;
 
-const BLUE: [number, number, number] = [0, 84, 166];
-const BLUE_DARK: [number, number, number] = [0, 59, 115];
-const BLUE_LIGHT: [number, number, number] = [220, 233, 245];
-const GREEN: [number, number, number] = [0, 166, 81];
-const TEXT: [number, number, number] = [30, 41, 59];
-const MUTED: [number, number, number] = [71, 85, 105];
-const SUBTLE: [number, number, number] = [100, 116, 139];
-const ZEBRA: [number, number, number] = [244, 248, 252];
-const GRID: [number, number, number] = [203, 213, 225];
-const AMBER_BG: [number, number, number] = [254, 243, 199];
-const SECTION_BG: [number, number, number] = [239, 246, 252];
+const BLACK: [number, number, number] = [0, 0, 0];
+const TEXT: [number, number, number] = [17, 24, 39];
+const GRID: [number, number, number] = [0, 0, 0];
+
+/** Judul grup ceklis persis formulir contoh. */
+const SECTION_TITLES: Record<string, string> = {
+  A: 'A. KONDISI FISIK GEDUNG,SARANA DAN PRASARANA /RUANGAN/INSTALASI',
+  B: 'B. SARANA PROTEKSI KEBAKARAN DAN KEDARURATAN',
+  C: 'C. SARANA PENUNJANG LAIN',
+  D: 'D. MATERIAL B3',
+};
 
 function pdfText(value: string): string {
   return value
@@ -63,20 +64,37 @@ function pdfText(value: string): string {
     .replace(/•/g, '-')
     .replace(/…/g, '...')
     .replace(/→/g, '>')
-    .replace(/✓/g, 'v')
     .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '?');
 }
 
-function formatDateId(iso?: string): string {
-  if (!iso) return '-';
+function parseIso(iso?: string): Date | null {
+  if (!iso) return null;
   const parsed = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/** "20 Desember 2026" (tanpa nama hari, seperti kepala notulen contoh). */
+function formatDateShortId(iso?: string): string {
+  const parsed = parseIso(iso);
+  if (!parsed) return iso || '-';
+  return parsed.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** "20/12/2026" (kepala daftar hadir & gambaran umum contoh). */
+function formatDateNumeric(iso?: string): string {
+  const parsed = parseIso(iso);
+  if (!parsed) return iso || '-';
+  const dd = String(parsed.getDate()).padStart(2, '0');
+  const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${parsed.getFullYear()}`;
+}
+
+/** "9/04/2026" (tanggal dokumentasi contoh). */
+function formatDateNumericShort(iso?: string): string {
+  const parsed = parseIso(iso);
+  if (!parsed) return iso || '-';
+  const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+  return `${parsed.getDate()}/${mm}/${parsed.getFullYear()}`;
 }
 
 function slugify(value: string): string {
@@ -92,6 +110,7 @@ export async function buildFacilityRoundPdfBlob(
 ): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const logo = await loadMayapadaLogoPng();
+  const k3Logo = await loadK3LogoPng();
   const findings = deriveFindingsFromLegacy(data);
   const comp = computeFacilityTourCompliance(data.items);
   const entryMap = new Map(data.items.map((e) => [e.id, e]));
@@ -108,129 +127,120 @@ export async function buildFacilityRoundPdfBlob(
   const AVAILABLE = PAGE_W - MARGIN * 2;
   const BOTTOM = PAGE_H - MARGIN - FOOTER_H;
   let y = MARGIN;
+  // Kaki halaman per bagian: kode formulir saja di kiri bawah,
+  // seperti contoh. Dokumentasi tanpa kaki.
+  let footerCode = '';
 
   const drawFooter = () => {
+    if (!footerCode) return;
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(...SUBTLE);
-    doc.text(pdfText(docTitle), MARGIN, PAGE_H - 12, { maxWidth: AVAILABLE - 100 });
-    doc.text(`Halaman ${doc.getCurrentPageInfo().pageNumber} dari {total_pages}`, PAGE_W - MARGIN, PAGE_H - 12, {
-      align: 'right',
-    });
+    doc.setFontSize(8);
+    doc.setTextColor(...BLACK);
+    doc.text(pdfText(footerCode), MARGIN, PAGE_H - 14);
   };
+
+  // Kop logo yang diulang pada halaman lanjutan bagian aktif
+  // (halaman ceklis 2–3 contoh tetap berkop logo).
+  let pageTopHeader: (() => void) | null = null;
 
   const newPage = () => {
     drawFooter();
     doc.addPage('a4', 'portrait');
     y = MARGIN;
+    if (pageTopHeader) pageTopHeader();
   };
 
   const ensureSpace = (needed: number) => {
     if (y + needed > BOTTOM) newPage();
   };
 
-  const drawLetterhead = () => {
-    let textX = MARGIN;
-    const kopH = 40;
+  /** Logo Mayapada kiri atas + logo K3 kanan atas seperti contoh. */
+  const drawLogos = (top: number) => {
     if (logo) {
       const logoW = 118;
       const logoH = (logoW * 191) / 640;
-      doc.addImage(logo.bytes, 'PNG', MARGIN, y, logoW, logoH);
-      textX = MARGIN + logoW + 14;
-      doc.setDrawColor(...GRID);
-      doc.setLineWidth(0.6);
-      doc.line(textX - 7, y + 2, textX - 7, y + kopH - 2);
+      doc.addImage(logo.bytes, 'PNG', MARGIN, top, logoW, logoH);
     }
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.setTextColor(...BLUE);
-    doc.text('MAYAPADA HOSPITAL KUNINGAN (MHKN)', textX, y + 12, { maxWidth: AVAILABLE });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(...TEXT);
-    doc.text('Unit Health Safety Environment (HSE)', textX, y + 25);
-    doc.setFontSize(7.5);
-    doc.setTextColor(...SUBTLE);
-    doc.text('Jl. H.R. Rasuna Said Kav. C-17, Karet Kuningan, Jakarta Selatan', textX, y + 36);
-    y += kopH + 6;
-    doc.setFillColor(...GREEN);
-    doc.rect(MARGIN, y, 64, 2.4, 'F');
-    doc.setDrawColor(...BLUE);
-    doc.setLineWidth(1.1);
-    doc.line(MARGIN, y + 5, PAGE_W - MARGIN, y + 5);
-    y += 16;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14.5);
-    doc.setTextColor(15, 23, 42);
-    const titleLines = doc.splitTextToSize(pdfText(docTitle.toUpperCase()), AVAILABLE) as string[];
-    doc.text(titleLines, MARGIN, y);
-    y += titleLines.length * 17 + 3;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...MUTED);
-    const generated = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-    const metaLine = `Tanggal Ronde: ${formatDateId(data.gambaranUmum.tanggalInspeksi)} · Diekspor: ${generated} · Oleh: ${meta.preparedBy}`;
-    const metaLines = doc.splitTextToSize(pdfText(metaLine), AVAILABLE) as string[];
-    doc.text(metaLines, MARGIN, y);
-    y += metaLines.length * 11 + 10;
+    if (k3Logo) {
+      const k3H = 44;
+      const k3W = k3H * (k3Logo.width / k3Logo.height || 1);
+      doc.addImage(k3Logo.bytes, 'PNG', PAGE_W - MARGIN - k3W, top, k3W, k3H);
+    }
   };
 
-  const sectionHeading = (text: string) => {
-    ensureSpace(34);
+  /** Kop formulir: logo Mayapada + logo K3, judul formulir kapital
+   *  tebal di tengah. */
+  const drawFormHeader = (titleLines: string[]) => {
+    const top = y;
+    drawLogos(top);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11.5);
-    doc.setTextColor(...BLUE_DARK);
-    const lines = doc.splitTextToSize(pdfText(text), AVAILABLE) as string[];
-    doc.text(lines, MARGIN, y);
-    y += lines.length * 14 + 2;
-    doc.setDrawColor(...BLUE);
-    doc.setLineWidth(1.1);
-    doc.line(MARGIN, y, PAGE_W - MARGIN, y);
-    y += 10;
+    doc.setFontSize(14.5);
+    doc.setTextColor(...BLACK);
+    titleLines.forEach((line, i) => {
+      doc.text(pdfText(line), PAGE_W / 2, top + 16 + i * 18, { align: 'center' });
+    });
+    y = top + Math.max(48, titleLines.length * 18 + 18);
   };
+
+  /** Kop logo saja untuk halaman lanjutan ceklis. */
+  const drawLogosOnlyHeader = () => {
+    drawLogos(y);
+    y += 48;
+  };
+
+  interface TableRow {
+    cells: string[];
+    /** Indensi teks kolom KONDISI (pt). */
+    indent?: number;
+    section?: boolean;
+  }
 
   interface TableSpec {
     headers: string[];
     widths: number[];
-    rows: Array<{ cells: string[]; highlight?: boolean; section?: boolean; group?: boolean }>;
+    rows: TableRow[];
     fontSize?: number;
-    /** Tinggi minimum baris (pt), mis. ruang tanda tangan basah. */
+    font?: 'helvetica' | 'times';
+    /** Kolom yang teksnya tebal (mis. Topik/Issue notulen). */
+    boldCols?: number[];
     rowMinHeight?: number;
-    /** Perataan teks per kolom (bawaan kiri). */
+    padY?: number;
+    lineFactor?: number;
     align?: Array<'left' | 'center'>;
-    /** Baris judul grup di atas header, mis. JAWABAN di atas Ya/Tidak/NA. */
     headerGroup?: { label: string; from: number; to: number };
   }
 
+  /** Tabel formulir hitam-putih: header putih, grid hitam penuh. */
   const drawTable = (spec: TableSpec) => {
-    const fontSize = spec.fontSize ?? 8;
-    const lineH = fontSize * 1.28;
+    const fontSize = spec.fontSize ?? 8.5;
+    const font = spec.font ?? 'helvetica';
+    const lineH = fontSize * (spec.lineFactor ?? 1.3);
     const padX = 3;
-    const padY = 2.5;
+    const padY = spec.padY ?? 3;
     const widths = spec.widths;
-    const wrapCell = (value: string, colIdx: number): string[] =>
-      doc.splitTextToSize(pdfText(value), Math.max(widths[colIdx] - padX * 2, 8)) as string[];
+    const wrapCell = (value: string, colIdx: number, indent = 0): string[] => {
+      if (value === '✓') return ['✓'];
+      doc.setFont(font, spec.boldCols?.includes(colIdx) ? 'bold' : 'normal');
+      doc.setFontSize(fontSize);
+      return doc.splitTextToSize(pdfText(value), Math.max(widths[colIdx] - padX * 2 - indent, 8)) as string[];
+    };
 
     const drawHeader = (top: number): number => {
-      const headerLines = spec.headers.map((header, i) => wrapCell(header, i));
+      doc.setFont(font, 'bold');
+      doc.setFontSize(fontSize);
+      const headerLines = spec.headers.map(
+        (header, i) =>
+          doc.splitTextToSize(pdfText(header), Math.max(widths[i] - padX * 2, 8)) as string[]
+      );
       const lines = Math.max(...headerLines.map((l) => l.length), 1);
       const mainHeight = lines * lineH + padY * 2;
       const groupHeight = spec.headerGroup ? lineH + padY * 2 : 0;
       const height = groupHeight + mainHeight;
-      doc.setFillColor(...BLUE_LIGHT);
-      doc.rect(MARGIN, top, AVAILABLE, height, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(fontSize);
-      doc.setTextColor(...BLUE_DARK);
+      doc.setTextColor(...BLACK);
       if (spec.headerGroup) {
         const gx = MARGIN + widths.slice(0, spec.headerGroup.from).reduce((s, w) => s + w, 0);
         const gw = widths.slice(spec.headerGroup.from, spec.headerGroup.to + 1).reduce((s, w) => s + w, 0);
         doc.text(pdfText(spec.headerGroup.label), gx + gw / 2, top + padY + fontSize, { align: 'center' });
-        doc.setDrawColor(...GRID);
-        doc.setLineWidth(0.4);
-        doc.line(gx, top + groupHeight, gx + gw, top + groupHeight);
-        doc.line(gx, top, gx, top + groupHeight);
-        doc.line(gx + gw, top, gx + gw, top + groupHeight);
       }
       let x = MARGIN;
       headerLines.forEach((linesForCol, i) => {
@@ -238,24 +248,38 @@ export async function buildFacilityRoundPdfBlob(
         x += widths[i];
       });
       doc.setDrawColor(...GRID);
-      doc.setLineWidth(0.4);
+      doc.setLineWidth(0.5);
       doc.rect(MARGIN, top, AVAILABLE, height, 'S');
-      // Garis vertikal antar kolom pada header.
       let vx = MARGIN;
       for (let i = 0; i < widths.length - 1; i += 1) {
         vx += widths[i];
-        doc.line(vx, top + groupHeight, vx, top + height);
+        const pos = i + 1;
+        const internalToGroup =
+          spec.headerGroup && pos > spec.headerGroup.from && pos <= spec.headerGroup.to;
+        doc.line(vx, internalToGroup ? top + groupHeight : top, vx, top + height);
       }
-      doc.setDrawColor(...BLUE);
-      doc.setLineWidth(1.1);
-      doc.line(MARGIN, top + height, MARGIN + AVAILABLE, top + height);
+      if (spec.headerGroup) {
+        const gx = MARGIN + widths.slice(0, spec.headerGroup.from).reduce((s, w) => s + w, 0);
+        const gw = widths.slice(spec.headerGroup.from, spec.headerGroup.to + 1).reduce((s, w) => s + w, 0);
+        doc.line(gx, top + groupHeight, gx + gw, top + groupHeight);
+      }
       return height;
+    };
+
+    const drawCheck = (cx: number, cy: number) => {
+      // Tanda centang digambar vektor seperti centang tulisan tangan
+      // pada formulir contoh (font helvetica jsPDF tidak memuat ✓).
+      doc.setDrawColor(...BLACK);
+      doc.setLineWidth(1.15);
+      doc.line(cx - 4.2, cy - 2.6, cx - 1.4, cy + 0.6);
+      doc.line(cx - 1.4, cy + 0.6, cx + 4.6, cy - 4.8);
+      doc.setLineWidth(0.5);
     };
 
     ensureSpace(40);
     y += drawHeader(y);
 
-    spec.rows.forEach((row, rowIdx) => {
+    spec.rows.forEach((row) => {
       if (row.section) {
         const lines = doc.splitTextToSize(pdfText(row.cells[0] ?? ''), AVAILABLE - padX * 2) as string[];
         const height = lines.length * lineH + padY * 2;
@@ -263,19 +287,20 @@ export async function buildFacilityRoundPdfBlob(
           newPage();
           y += drawHeader(y);
         }
-        doc.setFillColor(...SECTION_BG);
-        doc.rect(MARGIN, y, AVAILABLE, height, 'F');
-        doc.setFont('helvetica', 'bold');
+        doc.setFont(font, 'bold');
         doc.setFontSize(fontSize);
-        doc.setTextColor(...BLUE_DARK);
+        doc.setTextColor(...BLACK);
         doc.text(lines, MARGIN + padX, y + padY + fontSize);
         doc.setDrawColor(...GRID);
-        doc.setLineWidth(0.4);
+        doc.setLineWidth(0.5);
         doc.line(MARGIN, y + height, PAGE_W - MARGIN, y + height);
+        doc.line(MARGIN, y, MARGIN, y + height);
+        doc.line(PAGE_W - MARGIN, y, PAGE_W - MARGIN, y + height);
         y += height;
         return;
       }
-      const cellLines = spec.headers.map((_, i) => wrapCell(row.cells[i] ?? '', i));
+      const indent = row.indent ?? 0;
+      const cellLines = spec.headers.map((_, i) => wrapCell(row.cells[i] ?? '', i, i === 1 ? indent : 0));
       const totalLines = Math.max(...cellLines.map((l) => l.length), 1);
       let drawn = 0;
       let firstChunk = true;
@@ -292,36 +317,35 @@ export async function buildFacilityRoundPdfBlob(
           take * lineH + padY * 2,
           firstChunk && take === remaining ? (spec.rowMinHeight ?? 0) : 0
         );
-        if (row.highlight) {
-          doc.setFillColor(...AMBER_BG);
-          doc.rect(MARGIN, y, AVAILABLE, chunkH, 'F');
-        } else if (!row.group && rowIdx % 2 === 1 && firstChunk) {
-          doc.setFillColor(...ZEBRA);
-          doc.rect(MARGIN, y, AVAILABLE, chunkH, 'F');
-        }
-        doc.setFont('helvetica', row.group ? 'bold' : 'normal');
         doc.setFontSize(fontSize);
         doc.setTextColor(...TEXT);
         let x = MARGIN;
         cellLines.forEach((linesForCol, i) => {
           const slice = linesForCol.slice(drawn, drawn + take);
           if (slice.length > 0) {
-            if (spec.align?.[i] === 'center') {
-              doc.text(slice, x + widths[i] / 2, y + padY + fontSize, { align: 'center' });
+            if (slice.length === 1 && slice[0] === '✓') {
+              drawCheck(x + widths[i] / 2, y + padY + fontSize);
             } else {
-              doc.text(slice, x + padX, y + padY + fontSize);
+              doc.setFont(font, spec.boldCols?.includes(i) ? 'bold' : 'normal');
+              if (spec.align?.[i] === 'center') {
+                doc.text(slice, x + widths[i] / 2, y + padY + fontSize, { align: 'center' });
+              } else {
+                doc.text(slice, x + padX + (i === 1 ? indent : 0), y + padY + fontSize);
+              }
             }
           }
           x += widths[i];
         });
         doc.setDrawColor(...GRID);
-        doc.setLineWidth(0.4);
+        doc.setLineWidth(0.5);
         doc.line(MARGIN, y + chunkH, PAGE_W - MARGIN, y + chunkH);
         let vx = MARGIN;
+        doc.line(vx, y, vx, y + chunkH);
         for (let i = 0; i < widths.length - 1; i += 1) {
           vx += widths[i];
           doc.line(vx, y, vx, y + chunkH);
         }
+        doc.line(PAGE_W - MARGIN, y, PAGE_W - MARGIN, y + chunkH);
         y += chunkH;
         drawn += take;
         firstChunk = false;
@@ -334,57 +358,90 @@ export async function buildFacilityRoundPdfBlob(
     y += 8;
   };
 
-  const infoLines = (lines: string[]) => {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...TEXT);
-    for (const line of lines) {
-      const wrapped = doc.splitTextToSize(pdfText(line), AVAILABLE) as string[];
-      ensureSpace(wrapped.length * 11 + 2);
-      doc.text(wrapped, MARGIN, y);
-      y += wrapped.length * 11 + 2;
+  /** Baris label–titik dua sejajar–isian seperti kepala formulir contoh. */
+  const colonFields = (
+    fields: Array<{ label: string; value: string; indent?: number; boldLabel?: boolean; noColon?: boolean }>,
+    labelW: number,
+    fontSize = 9.5
+  ) => {
+    const lineH = fontSize * 1.35;
+    doc.setFontSize(fontSize);
+    for (const field of fields) {
+      const indent = field.indent ?? 0;
+      const labelLines = doc.splitTextToSize(pdfText(field.label), labelW - indent - 6) as string[];
+      const valueLines = field.value
+        ? (doc.splitTextToSize(pdfText(field.value), AVAILABLE - labelW - 10) as string[])
+        : [];
+      const rows = Math.max(labelLines.length, valueLines.length, 1);
+      ensureSpace(rows * lineH + 2);
+      doc.setFont('helvetica', field.boldLabel ? 'bold' : 'normal');
+      doc.setTextColor(...BLACK);
+      doc.text(labelLines, MARGIN + indent, y);
+      doc.setFont('helvetica', 'normal');
+      if (!field.noColon) doc.text(':', MARGIN + labelW, y);
+      if (valueLines.length > 0) {
+        doc.text(valueLines, MARGIN + labelW + 8, y);
+      }
+      y += rows * lineH;
     }
-    y += 4;
   };
 
-  // ===== Halaman 1: kop + ringkasan ronde =====
-  drawLetterhead();
-  infoLines([
-    `Lantai / Area Ronde: ${floor}${meta.code ? ` · Kode: ${meta.code}` : ''}${meta.status ? ` · Status: ${meta.status}` : ''}`,
-    `Pelaksana Inspeksi: ${data.gambaranUmum.pelaksanaInspeksi || '-'}`,
-    `Peserta Ronde: ${(() => {
-      const count = data.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()).length ?? 0;
-      return count > 0 ? `${count} orang` : 'absensi basah (hard copy)';
-    })()} · Temuan: ${findings.length} · Kepatuhan Ceklis: ${comp.compliant}/${comp.applicable} (${comp.pct}%) · Perlu Tindak Lanjut: ${comp.nonCompliant} butir`,
-    `Dokumen ini berisi: (1) Ceklis Inspeksi ${data.docCode}, (2) Notulen ${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'}, (3) Daftar Hadir ${data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00'}, (4) Dokumentasi temuan. Ceklis dan notulen disusun otomatis dari dokumentasi temuan staf.`,
-  ]);
+  // ===== 1. Formulir Inspeksi Keselamatan (MHKN/K3/032/2025-00) =====
+  footerCode = data.docCode || 'MHKN/K3/032/2025-00';
+  drawFormHeader(['FORMULIR INSPEKSI KESELAMATAN', 'DI RUANGAN/INSTALASI']);
 
-  // ===== 1. Ceklis Inspeksi (mengikuti formulir MHKN/K3/032/2025-00) =====
-  sectionHeading(`1. Ceklis Inspeksi Keselamatan di Ruangan/Instalasi (${data.docCode})`);
-  // A. Gambaran Umum sesuai formulir contoh Agustus 2026.
-  ensureSpace(90);
+  // A. Gambaran Umum sesuai formulir contoh.
+  ensureSpace(110);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...BLUE_DARK);
+  doc.setFontSize(10.5);
+  doc.setTextColor(...BLACK);
   doc.text('A. GAMBARAN UMUM', MARGIN, y);
-  y += 14;
-  infoLines([
-    `1. Nama Satker / Ruangan: ${floor}`,
-    `2. Jenis Pelayanan: ${data.gambaranUmum.jenisPelayanan || '-'}`,
-    `3. Jumlah Petugas: a. Medis: ${data.gambaranUmum.jumlahPetugasMedis || '-'} orang · b. Non Medis: ${data.gambaranUmum.jumlahPetugasNonMedis || '-'} orang`,
-    `4. Kapasitas Jumlah Pasien (Khusus R. Perawatan): ${data.gambaranUmum.kapasitasPasien || '-'} orang`,
-    `5. Tanggal Inspeksi: ${formatDateId(data.gambaranUmum.tanggalInspeksi)} · Baris berwarna kuning adalah butir dengan temuan (perlu tindak lanjut).`,
-  ]);
-  const checklistRows: TableSpec['rows'] = [];
+  y += 16;
+  const petugas = (v?: string) => (v?.trim() ? `${v.trim()} orang` : 'orang');
+  colonFields(
+    [
+      { label: '1. Nama Satker / Ruangan', value: floor, indent: 14 },
+      { label: '2. Jenis Pelayanan', value: data.gambaranUmum.jenisPelayanan || '', indent: 14 },
+      { label: '3. Jumlah Petugas', value: '', indent: 14, noColon: true },
+      { label: 'a. Medis', value: petugas(data.gambaranUmum.jumlahPetugasMedis), indent: 34 },
+      { label: 'b. Non Medis', value: petugas(data.gambaranUmum.jumlahPetugasNonMedis), indent: 34 },
+      {
+        label: '4. Kapasitas Jumlah Pasien\n(Khusus R. Perawatan)',
+        value: petugas(data.gambaranUmum.kapasitasPasien),
+        indent: 14,
+      },
+      { label: '5. Tanggal Inspeksi', value: formatDateNumeric(data.gambaranUmum.tanggalInspeksi), indent: 14 },
+    ],
+    250
+  );
+  y += 8;
+
+  // Tabel ceklis per grup A–D, judul grup di atas tabelnya. Halaman
+  // mengikuti contoh: halaman 1 grup A, halaman 2 grup B–C, halaman 3
+  // grup D + Hasil Temuan + Keterangan Kolom + tanda tangan; halaman
+  // lanjutan ceklis tetap berkop logo.
+  pageTopHeader = drawLogosOnlyHeader;
+  const findingsByItem = new Map<string, typeof findings>();
+  for (const f of findings) {
+    if (!f.checklistItemId) continue;
+    const list = findingsByItem.get(f.checklistItemId) ?? [];
+    list.push(f);
+    findingsByItem.set(f.checklistItemId, list);
+  }
+  // Penomoran persis formulir contoh, termasuk nomor ganda 7 dan 8.
+  const displayGroupNo = (groupTitle: string, groupNo: string): string => {
+    if (groupTitle === 'Lingkungan Tempat kerja') return '7';
+    if (groupTitle === 'Regu Keselamatan') return '8';
+    return groupNo;
+  };
   for (const sec of FACILITY_TOUR_SECTIONS) {
-    checklistRows.push({ cells: [sec.title], section: true });
+    const rows: TableRow[] = [];
     let lastGroupKey = '';
     for (const tpl of FACILITY_TOUR_TEMPLATE_ITEMS.filter((t) => t.section === sec.id)) {
       const entry = entryMap.get(tpl.id);
       const ans = entry?.answer ?? tpl.safeAnswer;
-      const compliant = isFacilityTourAnswerCompliant(tpl, ans);
-      if (tpl.subCode) {
-        // Baris grup (mis. "1 Lantai", "b. Kondisi Fisik Tabung :").
+      const isAlarm = tpl.groupTitle === 'Alarm Kebakaran';
+      if (tpl.subCode && !isAlarm) {
         const groupKey = `${tpl.groupNo}|${tpl.groupTitle}`;
         if (groupKey !== lastGroupKey) {
           lastGroupKey = groupKey;
@@ -392,230 +449,309 @@ export async function buildFacilityRoundPdfBlob(
           const groupLabel = isSubGroup
             ? `${tpl.groupTitle.split(' — ').slice(1).join(' — ')} :`
             : tpl.groupTitle;
-          checklistRows.push({
-            cells: [isSubGroup ? '' : tpl.groupNo, groupLabel, '', '', '', '', ''],
-            group: true,
+          rows.push({
+            cells: [isSubGroup ? '' : displayGroupNo(tpl.groupTitle, tpl.groupNo), groupLabel, '', '', '', '', ''],
+            indent: isSubGroup ? 14 : 0,
           });
         }
-      } else {
+      } else if (!tpl.subCode) {
         lastGroupKey = '';
       }
-      checklistRows.push({
+      const isSubSub = Boolean(tpl.subCode && /\d/.test(tpl.subCode));
+      // Alarm Kebakaran pada contoh tanpa huruf a/b.
+      const noCell = isAlarm
+        ? tpl.subCode === 'a.'
+          ? '5'
+          : ''
+        : tpl.subCode
+          ? ''
+          : displayGroupNo(tpl.groupTitle, tpl.groupNo);
+      const kondisiCell = isAlarm
+        ? tpl.conditionLabel
+        : tpl.subCode
+          ? `${tpl.subCode} ${tpl.conditionLabel}`
+          : tpl.conditionLabel;
+      rows.push({
         cells: [
-          tpl.subCode ?? tpl.groupNo,
-          tpl.conditionLabel,
-          ans === 'Ya' ? 'v' : '',
-          ans === 'Tidak' ? 'v' : '',
-          ans === 'NA' ? 'v' : '',
+          noCell,
+          kondisiCell,
+          ans === 'Ya' ? '✓' : '',
+          ans === 'Tidak' ? '✓' : '',
+          ans === 'NA' ? '✓' : '',
           entry?.lokasiArea || floor,
-          entry?.keterangan || (ans === 'NA' ? 'Tidak diterapkan' : compliant ? 'Sesuai' : 'Temuan ketidaksesuaian'),
+          // Kolom KETERANGAN: kosong bila sesuai; terisi keterangan
+          // temuan bila butir ini mempunyai temuan.
+          (findingsByItem.get(tpl.id) ?? []).length > 0
+            ? (findingsByItem.get(tpl.id) ?? [])
+                .map((f) => {
+                  const loc = f.location.trim();
+                  return loc && !f.caption.toLowerCase().includes(loc.toLowerCase())
+                    ? `${f.caption.trim()} di ${loc}`
+                    : f.caption.trim();
+                })
+                .join('; ')
+            : entry?.keterangan ?? '',
         ],
-        highlight: !compliant,
+        indent: isAlarm ? (tpl.subCode === 'a.' ? 0 : 14) : isSubSub ? 28 : tpl.subCode ? 14 : 0,
       });
     }
+    // Pemotongan halaman mengikuti contoh: grup B mulai halaman 2,
+    // grup D mulai halaman 3 (berkop logo).
+    if (sec.id === 'B' || sec.id === 'D') newPage();
+    else if (sec.id === 'C') y += 6;
+    // Judul grup tidak boleh yatim di dasar halaman.
+    ensureSpace(70);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...BLACK);
+    const titleLines = doc.splitTextToSize(pdfText(SECTION_TITLES[sec.id] ?? sec.title), AVAILABLE) as string[];
+    doc.text(titleLines, MARGIN, y);
+    y += titleLines.length * 13 + 4;
+    drawTable({
+      headers: ['NO', 'KONDISI', 'Ya', 'Tidak', 'NA', 'Lokasi/Area\n/Ruang', 'KETERANGAN'],
+      widths: [30, 205, 34, 40, 30, 95, 120].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
+      rows,
+      fontSize: 8.5,
+      padY: 1.4,
+      lineFactor: 1.15,
+      align: ['center', 'left', 'center', 'center', 'center', 'left', 'left'],
+      headerGroup: { label: 'JAWABAN', from: 2, to: 4 },
+    });
   }
-  drawTable({
-    headers: ['NO', 'KONDISI', 'Ya', 'Tidak', 'NA', 'LOKASI/AREA /RUANG', 'KETERANGAN'],
-    widths: [30, 182, 28, 36, 28, 95, 124].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
-    rows: checklistRows,
-    fontSize: 7.5,
-    align: ['center', 'left', 'center', 'center', 'center', 'left', 'left'],
-    headerGroup: { label: 'JAWABAN', from: 2, to: 4 },
-  });
 
-  // Hasil Temuan / Kondisi lainnya (daftar bernomor seperti contoh).
-  ensureSpace(40);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...BLUE_DARK);
-  doc.text('Hasil Temuan / Kondisi lainnya:', MARGIN, y);
-  y += 14;
-  if (findings.length === 0) {
-    infoLines(['Tidak ada temuan pada ronde ini — seluruh butir ceklis yang berlaku dalam kondisi sesuai.']);
-  } else {
-    for (const [i, f] of findings.entries()) {
+  // Kotak Hasil Temuan / Kondisi lainnya (daftar bernomor, dua kolom
+  // bila temuan banyak) seperti contoh.
+  {
+    const findingText = (f: (typeof findings)[number], i: number): string => {
+      const caption = f.caption.trim();
       const loc = f.location.trim();
-      const main = `${i + 1}. ${f.caption}${loc ? ` (${loc})` : ''}`;
-      const detail = [
-        `Butir ceklis: ${checklistItemLabel(f.checklistItemId)}`,
-        f.tindakLanjut ? `Tindak lanjut: ${f.tindakLanjut}` : null,
-        f.pic ? `PIC: ${f.pic}` : null,
-        `Status: ${f.status || 'On Progress Perbaikan'}`,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      ensureSpace(26);
+      const withLoc =
+        loc && !caption.toLowerCase().includes(loc.toLowerCase()) ? `${caption} di ${loc}` : caption;
+      return `${i + 1}. ${withLoc}`;
+    };
+    const twoCols = findings.length >= 7;
+    const colW = twoCols ? (AVAILABLE - 16) / 2 : AVAILABLE - 12;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    const wrapFinding = (f: (typeof findings)[number], i: number): string[] =>
+      doc.splitTextToSize(pdfText(findingText(f, i)), colW) as string[];
+    const half = Math.ceil(findings.length / 2);
+    const leftItems = twoCols ? findings.slice(0, half) : findings;
+    const rightItems = twoCols ? findings.slice(half) : [];
+    const leftLines = leftItems.flatMap((f, i) => wrapFinding(f, i));
+    const rightLines = rightItems.flatMap((f, i) => wrapFinding(f, half + i));
+    const lineH = 11.5;
+    const titleH = 16;
+    let li = 0;
+    let ri = 0;
+    let firstBox = true;
+    if (findings.length === 0) {
+      ensureSpace(titleH + lineH + 12);
+      const boxH = titleH + lineH + 10;
+      doc.setDrawColor(...GRID);
+      doc.setLineWidth(0.5);
+      doc.rect(MARGIN, y, AVAILABLE, boxH, 'S');
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(...TEXT);
-      const mainLines = doc.splitTextToSize(pdfText(main), AVAILABLE) as string[];
-      doc.text(mainLines, MARGIN, y);
-      y += mainLines.length * 11;
-      doc.setFontSize(7.5);
-      doc.setTextColor(...MUTED);
-      const detailLines = doc.splitTextToSize(pdfText(detail), AVAILABLE - 14) as string[];
-      doc.text(detailLines, MARGIN + 14, y);
-      y += detailLines.length * 10 + 4;
+      doc.setFontSize(9.5);
+      doc.setTextColor(...BLACK);
+      doc.text('Hasil Temuan / Kondisilainnya :', MARGIN + 6, y + 13);
+      doc.setFontSize(9);
+      doc.text('Tidak ada temuan pada ronde ini.', MARGIN + 6, y + titleH + 11);
+      y += boxH + 10;
+    } else {
+      while (li < leftLines.length || ri < rightLines.length) {
+        const headH = firstBox ? titleH : 6;
+        const fit = Math.floor((BOTTOM - y - headH - 8) / lineH);
+        if (fit < 1) {
+          newPage();
+          continue;
+        }
+        const takeL = Math.min(leftLines.length - li, fit);
+        const takeR = Math.min(rightLines.length - ri, fit);
+        const take = Math.max(takeL, takeR);
+        const boxH = headH + take * lineH + 8;
+        doc.setDrawColor(...GRID);
+        doc.setLineWidth(0.5);
+        doc.rect(MARGIN, y, AVAILABLE, boxH, 'S');
+        doc.setTextColor(...BLACK);
+        if (firstBox) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          doc.text('Hasil Temuan / Kondisilainnya :', MARGIN + 6, y + 13);
+        }
+        doc.setFontSize(9);
+        if (takeL > 0) doc.text(leftLines.slice(li, li + takeL), MARGIN + 6, y + headH + 10);
+        if (takeR > 0) doc.text(rightLines.slice(ri, ri + takeR), MARGIN + 6 + colW + 10, y + headH + 10);
+        li += takeL;
+        ri += takeR;
+        y += boxH + 10;
+        firstBox = false;
+        if (li < leftLines.length || ri < rightLines.length) newPage();
+      }
     }
-    y += 4;
   }
 
   // Keterangan Kolom sesuai formulir contoh.
-  ensureSpace(80);
-  doc.setFont('helvetica', 'bold');
+  ensureSpace(90);
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(...BLUE_DARK);
-  doc.text('Keterangan Kolom:', MARGIN, y);
+  doc.setTextColor(...BLACK);
+  doc.text('Keterangan Kolom :', MARGIN, y);
   y += 14;
-  const columnNotes: Array<[string, string]> = [
-    ['Kondisi', 'Adalah keadaan yang ada di lapangan baik itu di area kerja maupun ruangan.'],
+  colonFields(
     [
-      'Jawaban',
-      'Adalah hasil observasi yang dilakukan pada area tersebut baik itu ya atau tidak atau NA (Not Acceptable) tidak dapat diterapkan.',
+      { label: 'Kondisi', value: 'Adalah keadaan yang ada di lapangan baik itu di area kerja maupun ruangan' },
+      {
+        label: 'Jawaban',
+        value:
+          'Adalah hasil observasi yang dilakukan pada area tersebut baik itu ya atau tidak atau NA (Not Acceptable) tidak dapat diterapkan.',
+      },
+      {
+        label: 'Lokasi/Area/Ruang',
+        value: 'Adalah tempat yang dilakukan observasi dan didapati temuan ketidaksesuaian',
+      },
+      {
+        label: 'Keterangan',
+        value: 'Adalah hal-hal yang perlu dijelaskan lebih lanjut terhadap kondisi temuan ketidaksesuaian',
+      },
     ],
-    ['Lokasi/Area/Ruang', 'Adalah tempat yang dilakukan observasi dan didapati temuan ketidaksesuaian.'],
-    ['Keterangan', 'Adalah hal-hal yang perlu dijelaskan lebih lanjut terhadap kondisi temuan ketidaksesuaian.'],
-  ];
-  for (const [label, text] of columnNotes) {
-    const wrapped = doc.splitTextToSize(pdfText(`${label}: ${text}`), AVAILABLE) as string[];
-    ensureSpace(wrapped.length * 11 + 2);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...TEXT);
-    doc.text(wrapped, MARGIN, y);
-    y += wrapped.length * 11 + 2;
-  }
-  y += 6;
-
-  // Tanda tangan ceklis (2 penandatangan berjajar, seperti contoh:
-  // perwakilan unit di kiri — garis kosong untuk tanda tangan basah,
-  // nama tidak lagi diketik — Pelaksana Inspeksi K3 di kanan + tanggal).
-  ensureSpace(110);
-  const drawTwoSigners = (
-    left: { heading: string; name: string; role: string; dateText?: string },
-    right: { heading: string; name: string; role: string; dateText?: string }
-  ) => {
-    const colW = AVAILABLE / 2;
-    const draw = (sig: typeof left, x: number) => {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(...MUTED);
-      doc.text(pdfText(sig.heading), x + colW / 2, y, { align: 'center' });
-      const lineY = y + 52;
-      if (sig.dateText) {
-        doc.setFontSize(8);
-        doc.text(pdfText(sig.dateText), x + colW / 2, lineY - 8, { align: 'center' });
-      }
-      doc.setDrawColor(148, 163, 184);
-      doc.setLineWidth(0.7);
-      doc.line(x + 24, lineY, x + colW - 24, lineY);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text(pdfText(sig.name), x + colW / 2, lineY + 13, { align: 'center' });
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(...SUBTLE);
-      doc.text(pdfText(sig.role), x + colW / 2, lineY + 25, { align: 'center' });
-    };
-    draw(left, MARGIN);
-    draw(right, MARGIN + colW);
-    y += 92;
-  };
-  drawTwoSigners(
-    { heading: 'Mengetahui / Perwakilan Unit,', name: '', role: 'Unit / GA / FMSGA' },
-    {
-      heading: 'Pelaksana Inspeksi K3,',
-      name: data.gambaranUmum.pelaksanaInspeksi || meta.preparedBy,
-      role: 'Tim HSE / K3 MHKN',
-      dateText: formatDateId(data.gambaranUmum.tanggalInspeksi),
-    }
+    118,
+    9
   );
+  y += 10;
 
-  // ===== 2. Notulen (mengikuti formulir FRM/MHG/QRM/003-00) =====
-  newPage();
-  sectionHeading(`2. Notulen Ronde Fasilitas (${data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00'})`);
-  // Tabel kepala formulir notulen seperti contoh.
-  const notulenHeadRows: Array<[string, string]> = [
-    ['Hari/Tanggal', formatDateId(data.notulen?.hariTanggal || data.gambaranUmum.tanggalInspeksi)],
-    ['Jam', data.notulen?.jam || '-'],
-    ['Tempat', data.notulen?.tempat || floor],
-    ['Agenda', data.notulen?.agenda || `Inspeksi Keselamatan di Ruangan/Instalasi ${floor} (Pengawasan Program MFK)`],
-    ['Pimpinan', data.notulen?.pimpinan || '-'],
-    ['Notulen', data.notulen?.notulen || '-'],
-    ['Peserta/Hadir', '(Absen Terlampir)'],
-  ];
+  // Tanda tangan ceklis di kanan bawah seperti contoh: kiri tanda
+  // tangan pendamping/perwakilan unit dengan nama dalam kurung
+  // (tanpa nama terketik), kanan "Pelaksana Inspeksi K3" dengan
+  // tanggal di atas tanda tangan dan nama dalam kurung.
+  ensureSpace(100);
   {
-    const labelW = 130;
-    const valueW = AVAILABLE - labelW;
-    for (const [label, value] of notulenHeadRows) {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      const valueLines = doc.splitTextToSize(pdfText(value), valueW - 8) as string[];
-      const rowH = Math.max(valueLines.length * 11 + 6, 17);
+    const blockX = MARGIN + AVAILABLE * 0.34;
+    const colW = AVAILABLE * 0.33;
+    const pelaksana = data.gambaranUmum.pelaksanaInspeksi || meta.preparedBy;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...BLACK);
+    doc.text('Pelaksana Inspeksi K3', blockX + colW + colW / 2, y, { align: 'center' });
+    doc.setFontSize(9);
+    doc.text(pdfText(formatDateNumeric(data.gambaranUmum.tanggalInspeksi)), blockX + colW + colW / 2, y + 22, {
+      align: 'center',
+    });
+    doc.text('( ........................ )', blockX + colW / 2, y + 72, { align: 'center' });
+    doc.text(`( ${pdfText(pelaksana)} )`, blockX + colW + colW / 2, y + 72, { align: 'center' });
+    y += 92;
+  }
+  pageTopHeader = null;
+
+  // ===== 2. Formulir Notulen (FRM/MHG/QRM/003-00) =====
+  newPage();
+  footerCode = data.notulen?.docCode ?? 'FRM/MHG/QRM/003-00';
+  drawFormHeader(['FORMULIR NOTULEN']);
+  {
+    const labelW = AVAILABLE * 0.25;
+    const headRows: Array<[string, string]> = [
+      ['Hari/Tanggal', formatDateShortId(data.notulen?.hariTanggal || data.gambaranUmum.tanggalInspeksi)],
+      ['Jam', data.notulen?.jam || '-'],
+      ['Tempat', data.notulen?.tempat || floor],
+      ['Agenda', data.notulen?.agenda || `Inspeksi Keselamatan di Ruangan/Instalasi ${floor} (Pengawasan Program MFK)`],
+      ['Pimpinan', data.notulen?.pimpinan || '-'],
+      ['Notulen', data.notulen?.notulen || '-'],
+    ];
+    doc.setFontSize(9.5);
+    for (const [label, value] of headRows) {
+      const valueLines = doc.splitTextToSize(pdfText(value), AVAILABLE - labelW - 10) as string[];
+      const rowH = Math.max(valueLines.length * 12 + 7, 19);
       ensureSpace(rowH + 2);
-      doc.setFillColor(...SECTION_BG);
-      doc.rect(MARGIN, y, labelW, rowH, 'F');
       doc.setDrawColor(...GRID);
-      doc.setLineWidth(0.4);
+      doc.setLineWidth(0.5);
       doc.rect(MARGIN, y, AVAILABLE, rowH, 'S');
       doc.line(MARGIN + labelW, y, MARGIN + labelW, y + rowH);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(...BLUE_DARK);
-      doc.text(pdfText(label), MARGIN + 4, y + 12);
+      doc.setTextColor(...BLACK);
+      doc.text(pdfText(label), MARGIN + 5, y + 13);
       doc.setFont('helvetica', 'normal');
-      doc.setTextColor(...TEXT);
-      doc.text(valueLines, MARGIN + labelW + 4, y + 12);
+      doc.text(valueLines, MARGIN + labelW + 5, y + 13);
       y += rowH;
     }
-    y += 10;
+    ensureSpace(21);
+    doc.setDrawColor(...GRID);
+    doc.setLineWidth(0.5);
+    doc.rect(MARGIN, y, AVAILABLE, 19, 'S');
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...BLACK);
+    doc.text('Peserta/Hadir : (Absen Terlampir)', MARGIN + 5, y + 13);
+    y += 19 + 10;
   }
-  // Isi notulen bebas (ringkasan ronde + temuan + tindak lanjut).
-  // Data lama tanpa isiNotulen diturunkan dari temuannya.
-  const isiNotulen =
-    data.notulen?.isiNotulen?.trim() || buildAutoNotulenText(findings, data);
-  infoLines(isiNotulen.split('\n'));
-  // Topik MFK 1-5 (a-e) hanya tampil bila opsi topik dipakai HSE.
-  if (notulenUsesMfkTopics(data.notulen) && (data.notulen?.rows.length ?? 0) > 0) {
-    drawTable({
-      headers: ['No', 'Topik/Issue', 'Keterangan/Action Plan', 'PIC', 'Ket'],
-      widths: [26, 132, 222, 72, 71].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
-      rows: (data.notulen?.rows ?? []).map((row) => ({
-        cells: [String(row.no), row.topikIssue, row.keteranganActionPlan || '-', row.pic || '-', row.ket || '-'],
-      })),
-      fontSize: 8,
-      align: ['center', 'left', 'left', 'left', 'left'],
+  // Tabel isi notulen seperti contoh: 5 topik a–e pengawasan program
+  // MFK. Isi tersusun otomatis dari temuan dan dapat diedit HSE;
+  // notulen lama yang diedit bebas dipertahankan pada topik a.
+  const defaultPicList = '1. Selamet Efendi\n2. Dedi Handoko\n3. Uli Puspita Sari';
+  const storedRows = data.notulen?.rows ?? [];
+  let topicRows =
+    storedRows.length > 0 ? storedRows : buildAutoNotulenRows(findings, data, defaultPicList);
+  const manualFreeText = data.notulenEditedManually ? data.notulen?.isiNotulen?.trim() : '';
+  if (storedRows.length === 0 && manualFreeText) {
+    topicRows = topicRows.map((row, i) =>
+      i === 0 ? { ...row, keteranganActionPlan: manualFreeText } : row
+    );
+  }
+  const notulenRows: TableRow[] = topicRows.map((row) => ({
+    cells: [String(row.no), row.topikIssue, row.keteranganActionPlan || '-', row.pic || '-', row.ket || '-'],
+  }));
+  drawTable({
+    headers: ['No', 'Topik/Issue', 'Keterangan/Action Plan', 'PIC', 'Ket'],
+    widths: [27, 91, 294, 64, 59].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
+    rows: notulenRows,
+    fontSize: 9.5,
+    font: 'times',
+    boldCols: [1],
+    align: ['center', 'left', 'left', 'left', 'left'],
+  });
+  // Tanda tangan notulen seperti contoh.
+  ensureSpace(100);
+  y += 10;
+  {
+    const colW = AVAILABLE / 2;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...BLACK);
+    doc.text('Notulen,', MARGIN + colW / 2, y, { align: 'center' });
+    doc.text('Mengetahui,', MARGIN + colW + colW / 2, y, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.text(`( ${pdfText(data.notulen?.notulen || meta.preparedBy)} )`, MARGIN + colW / 2, y + 58, {
+      align: 'center',
     });
+    doc.text(`( ${pdfText(data.notulen?.pimpinan || 'Dedi Handoko')} )`, MARGIN + colW + colW / 2, y + 58, {
+      align: 'center',
+    });
+    y += 82;
   }
-  // Tanda tangan notulen seperti contoh: Notulen (kiri), Mengetahui (kanan).
-  ensureSpace(110);
-  drawTwoSigners(
-    { heading: 'Notulen,', name: `( ${data.notulen?.notulen || meta.preparedBy} )`, role: '' },
-    { heading: 'Mengetahui,', name: `( ${data.notulen?.pimpinan || 'Dedi Handoko'} )`, role: '' }
-  );
 
-  // ===== 3. Daftar Hadir (halaman siap cetak untuk absensi basah) =====
-  // Mengikuti formulir contoh FRM/MHG/HCT/021-00: kolom No | NIK |
-  // Nama Lengkap | Posisi Jabatan | Divisi/Departemen | Jam Hadir |
-  // Tanda Tangan, 25 baris. Daftar hadir dilakukan di akhir ronde
-  // secara hard copy; nama yang sudah diketik HSE ikut tercetak dan
-  // kolom tanda tangan tetap kosong untuk tanda tangan basah.
+  // ===== 3. Daftar Hadir (FRM/MHG/HCT/021-00) =====
   newPage();
-  sectionHeading(`3. Daftar Hadir Facility Tour (${data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00'})`);
-  infoLines([
-    `Topik: ${data.daftarHadir?.topik || 'Facility Tour'}`,
-    `Dept/Unit: ${data.daftarHadir?.deptUnit || 'FMSGA'}`,
-    `Pembicara: ${data.daftarHadir?.pembicara || data.notulen?.pimpinan || '-'}`,
-    `Tanggal: ${formatDateId(data.daftarHadir?.tanggal || data.gambaranUmum.tanggalInspeksi)}`,
-    `Tempat: ${data.daftarHadir?.tempat || floor}`,
-    'Daftar hadir diisi dan ditandatangani secara basah (hard copy) pada akhir ronde. Nama yang sudah diketahui tercetak; kolom tanda tangan dikosongkan untuk tanda tangan basah.',
-  ]);
+  footerCode = data.daftarHadir?.docCode ?? 'FRM/MHG/HCT/021-00';
+  drawFormHeader(['DAFTAR HADIR']);
+  colonFields(
+    [
+      { label: 'Topik', value: data.daftarHadir?.topik || 'Facility Tour', boldLabel: true },
+      { label: 'Dept/Unit', value: data.daftarHadir?.deptUnit || 'FMSGA', boldLabel: true },
+      { label: 'Pembicara', value: data.daftarHadir?.pembicara || '', boldLabel: true },
+      {
+        label: 'Tanggal',
+        value: formatDateNumeric(data.daftarHadir?.tanggal || data.gambaranUmum.tanggalInspeksi),
+        boldLabel: true,
+      },
+      { label: 'Tempat', value: data.daftarHadir?.tempat || floor, boldLabel: true },
+    ],
+    90
+  );
+  y += 8;
   const typedAttendees = (data.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim());
   const ATTENDANCE_MIN_ROWS = 25;
   const attendanceRowCount = Math.max(ATTENDANCE_MIN_ROWS, typedAttendees.length + 5);
   drawTable({
     headers: ['No.', 'NIK', 'Nama Lengkap', 'Posisi Jabatan', 'Divisi/Departemen', 'Jam Hadir', 'Tanda Tangan'],
-    widths: [26, 54, 120, 88, 88, 48, 99].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
+    widths: [32, 48, 112, 91, 101, 59, 91].map((w, i, arr) => (w / arr.reduce((s, v) => s + v, 0)) * AVAILABLE),
     rows: Array.from({ length: attendanceRowCount }, (_, i) => {
       const a = typedAttendees[i];
       return {
@@ -630,17 +766,20 @@ export async function buildFacilityRoundPdfBlob(
         ],
       };
     }),
-    fontSize: 8,
+    fontSize: 8.5,
     rowMinHeight: 24,
     align: ['center', 'left', 'left', 'left', 'left', 'center', 'left'],
   });
 
-  // ===== 4. Dokumentasi Facility Tour (kolase 3 per baris) =====
+  // ===== 4. Dokumentasi Facility Tour =====
   newPage();
-  sectionHeading('4. Dokumentasi Facility Tour');
-  infoLines([
-    `Tanggal Dokumentasi: ${formatDateId(data.documentationDate || data.gambaranUmum.tanggalInspeksi)} · ${floor}`,
-  ]);
+  footerCode = '';
+  drawFormHeader(['DOKUMENTASI FACILITY TOUR']);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...BLACK);
+  doc.text(formatDateNumericShort(data.documentationDate || data.gambaranUmum.tanggalInspeksi), MARGIN, y);
+  y += 16;
   const docPhotos = findings
     .map((f, i) => ({ finding: f, index: i, photo: f.photoId ? photoById.get(f.photoId) : undefined }))
     .filter((entry) => entry.photo?.dataUrl);
@@ -648,125 +787,76 @@ export async function buildFacilityRoundPdfBlob(
     (p) => p.dataUrl && !docPhotos.some((d) => d.photo?.id === p.id)
   );
   if (docPhotos.length === 0 && orphanPhotos.length === 0) {
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(9);
-    doc.setTextColor(...SUBTLE);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...BLACK);
     doc.text('Tidak ada foto dokumentasi pada ronde ini.', MARGIN, y + 4);
     y += 20;
   } else {
-    const gap = 12;
+    // Kolase seperti contoh: foto 3 per baris tanpa caption; foto
+    // dokumentasi umum (tanpa temuan, mis. foto kelompok) lebar penuh
+    // di bawahnya.
+    const gap = 8;
     const cellW = (AVAILABLE - gap * 2) / 3;
-    const maxImgH = 150;
-    interface CollageCell {
-      title: string;
-      caption: string;
-      dataUrl: string;
-    }
-    const cells: CollageCell[] = [
-      ...docPhotos.map(({ finding, index, photo }) => ({
-        title: `Temuan ${index + 1}`,
-        caption: `${finding.caption}${finding.location ? ` - ${finding.location}` : ''} (${checklistItemLabel(finding.checklistItemId)})`,
-        dataUrl: photo!.dataUrl,
-      })),
-      ...orphanPhotos.map((photo, i) => ({
-        title: `Dokumentasi ${docPhotos.length + i + 1}`,
-        caption: photo.caption || 'Dokumentasi ronde fasilitas',
-        dataUrl: photo.dataUrl,
-      })),
-    ];
-
-    const measureCell = (cell: CollageCell): { imgH: number; captionLines: string[]; totalH: number } => {
-      let imgH = maxImgH;
+    const maxImgH = 165;
+    const drawPhoto = (dataUrl: string, x: number, top: number, w: number, maxH: number): number => {
+      let imgH = maxH;
       try {
-        const props = doc.getImageProperties(cell.dataUrl);
+        const props = doc.getImageProperties(dataUrl);
         if (props.width > 0 && props.height > 0) {
-          imgH = Math.min(maxImgH, (cellW * props.height) / props.width);
+          imgH = Math.min(maxH, (w * props.height) / props.width);
         }
+        const format = props.fileType === 'PNG' ? 'PNG' : 'JPEG';
+        doc.addImage(dataUrl, format, x, top, w, imgH);
       } catch {
-        imgH = maxImgH;
-      }
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      const captionLines = doc.splitTextToSize(pdfText(cell.caption), cellW) as string[];
-      return { imgH, captionLines, totalH: 12 + imgH + 4 + captionLines.length * 9.5 + 6 };
-    };
-
-    for (let i = 0; i < cells.length; i += 3) {
-      const rowCells = cells.slice(i, i + 3);
-      const measures = rowCells.map(measureCell);
-      const rowH = Math.max(...measures.map((m) => m.totalH));
-      if (y + rowH > BOTTOM) newPage();
-      rowCells.forEach((cell, colIdx) => {
-        const x = MARGIN + colIdx * (cellW + gap);
-        const m = measures[colIdx];
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(...BLUE_DARK);
-        doc.text(pdfText(cell.title), x, y + 9);
-        try {
-          const props = doc.getImageProperties(cell.dataUrl);
-          const format = props.fileType === 'PNG' ? 'PNG' : 'JPEG';
-          doc.addImage(cell.dataUrl, format, x, y + 12, cellW, m.imgH);
-        } catch {
-          doc.setDrawColor(...GRID);
-          doc.rect(x, y + 12, cellW, m.imgH, 'S');
-          doc.setFont('helvetica', 'italic');
-          doc.setFontSize(7.5);
-          doc.setTextColor(...SUBTLE);
-          doc.text('Foto tidak dapat ditampilkan', x + cellW / 2, y + 12 + m.imgH / 2, { align: 'center' });
-        }
-        doc.setFont('helvetica', 'normal');
+        doc.setDrawColor(...GRID);
+        doc.setLineWidth(0.5);
+        doc.rect(x, top, w, imgH, 'S');
+        doc.setFont('helvetica', 'italic');
         doc.setFontSize(7.5);
-        doc.setTextColor(...TEXT);
-        doc.text(m.captionLines, x, y + 12 + m.imgH + 11);
+        doc.setTextColor(...BLACK);
+        doc.text('Foto tidak dapat ditampilkan', x + w / 2, top + imgH / 2, { align: 'center' });
+      }
+      return imgH;
+    };
+    const gridPhotos = docPhotos.map(({ photo }) => photo!.dataUrl);
+    for (let i = 0; i < gridPhotos.length; i += 3) {
+      const rowPhotos = gridPhotos.slice(i, i + 3);
+      const heights = rowPhotos.map((dataUrl) => {
+        try {
+          const props = doc.getImageProperties(dataUrl);
+          return props.width > 0 && props.height > 0
+            ? Math.min(maxImgH, (cellW * props.height) / props.width)
+            : maxImgH;
+        } catch {
+          return maxImgH;
+        }
+      });
+      const rowH = Math.max(...heights);
+      if (y + rowH > BOTTOM) newPage();
+      rowPhotos.forEach((dataUrl, colIdx) => {
+        drawPhoto(dataUrl, MARGIN + colIdx * (cellW + gap), y, cellW, maxImgH);
       });
       y += rowH + 8;
     }
+    for (const photo of orphanPhotos) {
+      const wideW = AVAILABLE * 0.92;
+      let wideH = 240;
+      try {
+        const props = doc.getImageProperties(photo.dataUrl);
+        if (props.width > 0 && props.height > 0) {
+          wideH = Math.min(260, (wideW * props.height) / props.width);
+        }
+      } catch {
+        wideH = 240;
+      }
+      if (y + wideH > BOTTOM) newPage();
+      drawPhoto(photo.dataUrl, MARGIN + (AVAILABLE - wideW) / 2, y, wideW, 260);
+      y += wideH + 8;
+    }
   }
 
-  // ===== 5. Pengesahan =====
-  newPage();
-  sectionHeading('5. Pengesahan Dokumen');
-  const signatories = [
-    { role: 'Dibuat Oleh', name: 'Dedi Handoko', title: 'Unit Head HSE' },
-    { role: 'Diketahui Oleh', name: 'Suwari', title: 'Kadept FMSGA' },
-    { role: 'DiReview Oleh', name: 'Dwi Novrita Maulidia', title: 'Kadept PSQRM' },
-    { role: 'Disetujui Oleh', name: 'dr. Daesy Sugesty Muktiyani, MARS', title: 'Hospital Director' },
-  ];
-  y += 16;
-  const colGap = 26;
-  const colW = (AVAILABLE - colGap * 3) / 4;
-  const lineInset = 10;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  const nameLinesAll = signatories.map(
-    (sig) => doc.splitTextToSize(pdfText(sig.name), colW - lineInset * 2) as string[]
-  );
-  const maxNameLines = Math.max(...nameLinesAll.map((l) => l.length), 1);
-  signatories.forEach((sig, i) => {
-    const x = MARGIN + (colW + colGap) * i;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(...MUTED);
-    const roleLines = doc.splitTextToSize(pdfText(`${sig.role}:`), colW - lineInset * 2) as string[];
-    doc.text(roleLines, x + colW / 2, y, { align: 'center' });
-    const lineY = y + 58;
-    doc.setDrawColor(148, 163, 184);
-    doc.setLineWidth(0.7);
-    doc.line(x + lineInset, lineY, x + colW - lineInset, lineY);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(15, 23, 42);
-    doc.text(nameLinesAll[i], x + colW / 2, lineY + 13, { align: 'center' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(...SUBTLE);
-    const titleLines = doc.splitTextToSize(pdfText(sig.title), colW - lineInset * 2) as string[];
-    doc.text(titleLines, x + colW / 2, lineY + 13 + maxNameLines * 10 + 3, { align: 'center' });
-  });
-
   drawFooter();
-  doc.putTotalPages('{total_pages}');
   return doc.output('blob');
 }
 

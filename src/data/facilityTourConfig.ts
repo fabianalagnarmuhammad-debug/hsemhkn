@@ -101,7 +101,7 @@ export const FACILITY_TOUR_TEMPLATE_ITEMS: FacilityTourTemplateItem[] = [
     groupNo: '2',
     groupTitle: 'Dinding',
     subCode: 'c.',
-    conditionLabel: 'Ada kebocoran / Rembesan',
+    conditionLabel: 'Ada kebocoran/Rembesan',
     safeAnswer: 'Tidak',
   },
   {
@@ -225,7 +225,7 @@ export const FACILITY_TOUR_TEMPLATE_ITEMS: FacilityTourTemplateItem[] = [
     id: 'ft-a-8a',
     section: 'A',
     groupNo: '8',
-    groupTitle: 'Lingkungan Tempat Kerja',
+    groupTitle: 'Lingkungan Tempat kerja',
     subCode: 'a.',
     conditionLabel: 'Bersih',
     safeAnswer: 'Ya',
@@ -234,7 +234,7 @@ export const FACILITY_TOUR_TEMPLATE_ITEMS: FacilityTourTemplateItem[] = [
     id: 'ft-a-8b',
     section: 'A',
     groupNo: '8',
-    groupTitle: 'Lingkungan Tempat Kerja',
+    groupTitle: 'Lingkungan Tempat kerja',
     subCode: 'b.',
     conditionLabel: 'Ringkas, Rapih, Resik, Rawat, Rajin (5R diterapkan)',
     safeAnswer: 'Ya',
@@ -497,7 +497,7 @@ export const FACILITY_TOUR_TEMPLATE_ITEMS: FacilityTourTemplateItem[] = [
     id: 'ft-c-5a',
     section: 'C',
     groupNo: '5',
-    groupTitle: 'Tempat Sampah',
+    groupTitle: 'Tempat sampah',
     subCode: 'a.',
     conditionLabel: 'Tersedia sesuai jenis sampah',
     safeAnswer: 'Ya',
@@ -506,7 +506,7 @@ export const FACILITY_TOUR_TEMPLATE_ITEMS: FacilityTourTemplateItem[] = [
     id: 'ft-c-5b',
     section: 'C',
     groupNo: '5',
-    groupTitle: 'Tempat Sampah',
+    groupTitle: 'Tempat sampah',
     subCode: 'b.',
     conditionLabel: 'Pembuangan sampah sesuai jenisnya',
     safeAnswer: 'Ya',
@@ -757,7 +757,7 @@ export function createDefaultFacilityTourData(
       pembicara: '',
       tanggal: tanggalInspeksi,
       tempat: namaSatkerRuangan,
-      // Daftar hadir dilakukan di akhir ronde secara basah (hard copy);
+      // Daftar hadir dapat diisi sejak awal ronde; tanda tangan dilakukan secara basah (hard copy);
       // nama peserta tidak lagi diisi di awal dan boleh diketik pada
       // langkah terakhir bila sudah diketahui.
       attendees: [],
@@ -770,11 +770,12 @@ export function createDefaultFacilityTourData(
       agenda: `Inspeksi Keselamatan di Ruangan/Instalasi ${namaSatkerRuangan} (Pengawasan Program MFK)`,
       pimpinan: 'Dedi Handoko',
       notulen: pelaksanaInspeksi || 'Dhea Rosana',
-      // Bawaan: notulen bebas terisi otomatis dari temuan; topik MFK 1–5
-      // hanya ditambahkan bila HSE memilih opsi "Tambah Topik MFK".
+      // Bawaan: notulen tercetak sebagai tabel 5 topik pengawasan
+      // program MFK (a–e) seperti formulir contoh; isi tiap topik
+      // tersusun otomatis dari temuan dan dapat diedit HSE.
       isiNotulen: '',
-      useMfkTopics: false,
-      rows: [],
+      useMfkTopics: true,
+      rows: createDefaultMinutesRows(),
     },
   };
 }

@@ -24,6 +24,7 @@ import {
   MFK_MINUTES_DEFAULT_TOPICS,
   computeFacilityTourCompliance,
   formatFacilityTourItemFullLabel,
+  isFacilityTourAnswerCompliant,
   type FacilityTourTemplateItem,
 } from './facilityTourConfig';
 import type {
@@ -287,10 +288,9 @@ export function buildAutoNotulenRows(
 ): FacilityTourMinutesRow[] {
   const floor = data.gambaranUmum.namaSatkerRuangan || 'area ronde';
   const comp = computeFacilityTourCompliance(data.items);
-  const picOf = (list: FacilityTourFinding[]): string => {
-    const pics = Array.from(new Set(list.map((f) => f.pic?.trim()).filter(Boolean))) as string[];
-    return pics.length > 0 ? pics.map((p, i) => `${i + 1}. ${p}`).join('\n') : defaultPic;
-  };
+  // PIC tercetak sebagai daftar nama penanggung jawab seperti contoh;
+  // HSE dapat mengeditnya per topik sebelum ekspor.
+  const picOf = (_list: FacilityTourFinding[]): string => defaultPic;
   const statusOf = (list: FacilityTourFinding[], fallback: string): string => {
     const statuses = list.map((f) => f.status?.trim()).filter(Boolean) as string[];
     return (
@@ -304,41 +304,67 @@ export function buildAutoNotulenRows(
   const educationFindings = findingsMatching(findings, EDUCATION_KEYWORDS);
   const monitoringFindings = findingsMatching(findings, MONITORING_KEYWORDS);
   const riskFindings = findingsMatching(findings, RISK_KEYWORDS);
-  const physicalFindings = findings.filter(
-    (f) => f.checklistItemId?.startsWith('ft-a-') || f.checklistItemId?.startsWith('ft-c-') || f.checklistItemId?.startsWith('ft-d-')
-  );
+  const plainFindingLine = (finding: FacilityTourFinding, index: number): string => {
+    const caption = finding.caption.trim();
+    const loc = finding.location.trim();
+    const withLoc =
+      loc && !caption.toLowerCase().includes(loc.toLowerCase()) ? `${caption} di ${loc}` : caption;
+    return `${index + 1}. ${withLoc}.`;
+  };
 
-  const row1List = physicalFindings.length > 0 ? physicalFindings : findings;
+  const row1List = findings;
+  const tanggalInsp = data.gambaranUmum.tanggalInspeksi
+    ? (() => {
+        const d = new Date(`${data.gambaranUmum.tanggalInspeksi}T00:00:00`);
+        if (Number.isNaN(d.getTime())) return data.gambaranUmum.tanggalInspeksi;
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        return `${dd}/${mm}/${d.getFullYear()}`;
+      })()
+    : '';
   const row1Text =
     findings.length === 0
       ? `Ronde fasilitas di ${floor} tidak menemukan temuan fisik sarana, prasarana, dan fasilitas ruangan. Seluruh ${comp.applicable} indikator ceklis yang berlaku dalam kondisi sesuai standar (${comp.pct}%).`
-      : `Berdasarkan dokumentasi temuan ronde fasilitas di ${floor}, dicatat ${findings.length} temuan yang memerlukan tindak lanjut perbaikan:\n${row1List.map(findingLine).join('\n')}`;
+      : `Berdasarkan Formulir Inspeksi Keselamatan di Ruangan/Instalasi ${floor}${tanggalInsp ? ` tanggal ${tanggalInsp}` : ''}, dicatat temuan fisik sarana, prasarana, dan fasilitas ruangan yang memerlukan tindak lanjut perbaikan:\n${row1List.map(plainFindingLine).join('\n')}`;
 
-  const nonCompLines = comp.nonCompliantItems.map(({ template, entry }, i) => {
-    const loc = entry.lokasiArea || floor;
-    const note = entry.keterangan ? `: ${entry.keterangan}` : '';
-    const locSuffix = loc && !entry.keterangan.includes(loc) ? ` (${loc})` : '';
-    return `${i + 1}. ${template.groupTitle} — ${template.conditionLabel}${note}${locSuffix}`;
-  });
+  const compliantLabels = (section: string): string[] =>
+    FACILITY_TOUR_TEMPLATE_ITEMS.filter((tpl) => tpl.section === section)
+      .filter((tpl) => {
+        const entry = data.items.find((e) => e.id === tpl.id);
+        return isFacilityTourAnswerCompliant(tpl, entry?.answer ?? tpl.safeAnswer);
+      })
+      .map((tpl) => tpl.conditionLabel);
+  const joinLabels = (labels: string[]): string =>
+    labels.length > 0 ? labels.join('; ') : 'tidak ada butir yang sesuai';
+  const nonCompText =
+    comp.nonCompliantItems.length > 0
+      ? comp.nonCompliantItems
+          .map(({ template, entry }) => {
+            const loc = entry.lokasiArea || floor;
+            return `${template.groupTitle} — ${template.conditionLabel}${loc ? ` (${loc})` : ''}`;
+          })
+          .join('; ')
+      : 'tidak ditemukan ketidaksesuaian pada tabel ceklis';
   const generalFindings = findings.filter((f) => !f.checklistItemId);
   const row2Parts: string[] = [
-    `Kepatuhan ceklis inspeksi A–D: ${comp.compliant}/${comp.applicable} indikator sesuai (${comp.pct}%), ${comp.nonCompliant} indikator perlu tindak lanjut, ${comp.naCount} NA.`,
+    `1. Kondisi fisik & kelistrikan ${floor}: ${joinLabels(compliantLabels('A'))}.`,
+    `2. Catatan ketidaksesuaian pada tabel ceklis fisik ${floor}: ${nonCompText}.`,
+    `3. Pemantauan administrasi B3: ${joinLabels(compliantLabels('D'))}.`,
+    `4. Sarana proteksi kebakaran & kedaruratan ${floor}: ${joinLabels(compliantLabels('B'))}.`,
+    `5. Sarana penunjang & B3 ${floor}: ${joinLabels(compliantLabels('C'))}.`,
   ];
-  if (nonCompLines.length > 0) {
-    row2Parts.push(`Indikator perlu tindak lanjut:\n${nonCompLines.join('\n')}`);
-  }
   if (generalFindings.length > 0) {
     row2Parts.push(
       `Temuan lapangan di luar butir ceklis:\n${generalFindings.map(findingLine).join('\n')}`
     );
   }
-  if (findings.length === 0) {
-    row2Parts.push('Pengawasan program keselamatan fasilitas berjalan konsisten; pemantauan dilanjutkan sesuai jadwal ronde mingguan berikutnya.');
-  }
+  row2Parts.push(
+    `Kepatuhan ceklis inspeksi A–D: ${comp.compliant}/${comp.applicable} indikator sesuai (${comp.pct}%), ${comp.nonCompliant} indikator perlu tindak lanjut, ${comp.naCount} NA.`
+  );
 
   const row3Text =
     educationFindings.length > 0
-      ? `Berdasarkan observasi lapangan saat ronde di ${floor}, ditemukan kebutuhan edukasi staf:\n${educationFindings.map(findingLine).join('\n')}\nDiperlukan sosialisasi dan edukasi kembali kepada staf terkait.`
+      ? `Berdasarkan hasil temuan wawancara/observasi lapangan pada saat inspeksi di ${floor}, ditemukan kebutuhan edukasi staf:\n${educationFindings.map(findingLine).join('\n')}\nDiperlukan sosialisasi dan edukasi kembali kepada staf terkait kode kedaruratan rumah sakit.`
       : `Staf yang ditemui saat ronde di ${floor} memahami prosedur keselamatan dan kode kedaruratan rumah sakit. Edukasi staf dilanjutkan melalui safety briefing berkala.`;
 
   const row4Text =
@@ -346,9 +372,23 @@ export function buildAutoNotulenRows(
       ? `Hasil pengawasan pengujian dan pemantauan program di ${floor}:\n${monitoringFindings.map(findingLine).join('\n')}`
       : `Kartu pemantauan dan checklist berkala di ${floor} terisi dan ter-update. Pengujian fungsi sarana proteksi kebakaran (alarm, tekanan APAR, kelengkapan hidran, sprinkler, detektor) menunjukkan kondisi berfungsi baik, kecuali pada butir yang tercatat sebagai temuan.`;
 
+  const MOISTURE_KEYWORDS = ['bocor', 'kebocoran', 'berjamur', 'jamur', 'lembap', 'lembab', 'serangga', 'laba', 'vektor', 'rembes'];
+  const moistureFindings = findingsMatching(findings, MOISTURE_KEYWORDS);
+  const structuralFindings = riskFindings.filter((f) => !moistureFindings.includes(f));
+  const row5Parts: string[] = [];
+  if (structuralFindings.length > 0) {
+    row5Parts.push(
+      `1. Ditemukan risiko keselamatan struktur dan kelistrikan di ${floor}:\n${structuralFindings.map(findingLine).join('\n')}`
+    );
+  }
+  if (moistureFindings.length > 0) {
+    row5Parts.push(
+      `${row5Parts.length + 1}. Ditemukan masalah kelembapan, kebocoran, dan vektor lingkungan:\n${moistureFindings.map(findingLine).join('\n')}`
+    );
+  }
   const row5Text =
-    riskFindings.length > 0
-      ? `Penilaian ulang risiko fasilitas di ${floor} menemukan risiko yang memerlukan pengendalian:\n${riskFindings.map(findingLine).join('\n')}\nProgram manajemen risiko fasilitas dievaluasi dan direvisi sesuai temuan tersebut.`
+    row5Parts.length > 0
+      ? `${row5Parts.join('\n')}\nProgram manajemen risiko fasilitas dievaluasi dan direvisi sesuai temuan tersebut.`
       : `Tidak ditemukan risiko keselamatan baru yang memerlukan revisi program manajemen risiko fasilitas di ${floor}. Penilaian ulang dilakukan berkala sesuai jadwal ronde mingguan.`;
 
   const texts = [row1Text, row2Parts.join('\n'), row3Text, row4Text, row5Text];
@@ -391,7 +431,7 @@ export function buildAutoNotulenText(
   const attendees = (data.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim());
   const lines: string[] = [];
   lines.push(
-    `Ronde fasilitas di ${floor} telah dilaksanakan${attendees.length > 0 ? ` dan diikuti ${attendees.length} peserta` : ''}. Kepatuhan ceklis inspeksi: ${comp.compliant}/${comp.applicable} indikator sesuai (${comp.pct}%), ${comp.nonCompliant} indikator perlu tindak lanjut${comp.naCount > 0 ? `, ${comp.naCount} NA` : ''}.${attendees.length === 0 ? ' Daftar hadir peserta dilakukan secara basah (hard copy) pada akhir ronde dan dilampirkan pada dokumen ini.' : ''}`
+    `Ronde fasilitas di ${floor} telah dilaksanakan${attendees.length > 0 ? ` dan diikuti ${attendees.length} peserta` : ''}. Kepatuhan ceklis inspeksi: ${comp.compliant}/${comp.applicable} indikator sesuai (${comp.pct}%), ${comp.nonCompliant} indikator perlu tindak lanjut${comp.naCount > 0 ? `, ${comp.naCount} NA` : ''}.${attendees.length === 0 ? ' Daftar hadir peserta dapat diisi sejak awal ronde; tanda tangan dilakukan secara basah (hard copy) dan dilampirkan pada dokumen ini.' : ''}`
   );
   if (findings.length === 0) {
     lines.push('');
