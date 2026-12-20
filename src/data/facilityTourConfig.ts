@@ -757,32 +757,10 @@ export function createDefaultFacilityTourData(
       pembicara: '',
       tanggal: tanggalInspeksi,
       tempat: namaSatkerRuangan,
-      attendees: [
-        {
-          id: 'att-1',
-          nik: '',
-          namaLengkap: 'Dedi Handoko',
-          posisiJabatan: 'HSE',
-          divisiDepartemen: 'FMSGA',
-          jamHadir: '14.00',
-        },
-        {
-          id: 'att-2',
-          nik: '',
-          namaLengkap: 'M Fabian A',
-          posisiJabatan: 'K3',
-          divisiDepartemen: 'FMSGA',
-          jamHadir: '14.00',
-        },
-        {
-          id: 'att-3',
-          nik: '',
-          namaLengkap: pelaksanaInspeksi || 'Dhea Rosana',
-          posisiJabatan: 'Sanitarian',
-          divisiDepartemen: 'FMSGA',
-          jamHadir: '14.00',
-        },
-      ],
+      // Daftar hadir dilakukan di akhir ronde secara basah (hard copy);
+      // nama peserta tidak lagi diisi di awal dan boleh diketik pada
+      // langkah terakhir bila sudah diketahui.
+      attendees: [],
     },
     notulen: {
       docCode: FACILITY_TOUR_MINUTES_DOC_CODE,

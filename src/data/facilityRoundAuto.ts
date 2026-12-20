@@ -391,7 +391,7 @@ export function buildAutoNotulenText(
   const attendees = (data.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim());
   const lines: string[] = [];
   lines.push(
-    `Ronde fasilitas di ${floor} telah dilaksanakan${attendees.length > 0 ? ` dan diikuti ${attendees.length} peserta` : ''}. Kepatuhan ceklis inspeksi: ${comp.compliant}/${comp.applicable} indikator sesuai (${comp.pct}%), ${comp.nonCompliant} indikator perlu tindak lanjut${comp.naCount > 0 ? `, ${comp.naCount} NA` : ''}.`
+    `Ronde fasilitas di ${floor} telah dilaksanakan${attendees.length > 0 ? ` dan diikuti ${attendees.length} peserta` : ''}. Kepatuhan ceklis inspeksi: ${comp.compliant}/${comp.applicable} indikator sesuai (${comp.pct}%), ${comp.nonCompliant} indikator perlu tindak lanjut${comp.naCount > 0 ? `, ${comp.naCount} NA` : ''}.${attendees.length === 0 ? ' Daftar hadir peserta dilakukan secara basah (hard copy) pada akhir ronde dan dilampirkan pada dokumen ini.' : ''}`
   );
   if (findings.length === 0) {
     lines.push('');
