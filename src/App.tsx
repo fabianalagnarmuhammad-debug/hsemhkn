@@ -1024,6 +1024,25 @@ export default function App() {
     if (data.notification) showToast(data.notification);
   };
 
+  const handleUpdateRecord = async (recordId: string, payload: Record<string, unknown>) => {
+    if (!token) throw new Error('Sesi berakhir.');
+    const res = await apiFetch(`/api/records/${encodeURIComponent(recordId)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal memperbarui data.');
+    }
+    if (data.record) {
+      setRecords((prev) => prev.map((r) => (r.id === recordId ? data.record : r)));
+    }
+  };
+
   const handleMarkAllRead = async () => {
     if (!token || !user) return;
     setNotifications((prev) =>
@@ -2711,6 +2730,8 @@ export default function App() {
               onUpdateApdItem={handleUpdateApdItem}
               onDeleteApdItem={handleDeleteApdItem}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
+              onUpdateRecord={handleUpdateRecord}
               onAddRecord={(moduleId, defaultSubCategory) =>
                 setRecordModalState({ open: true, moduleId, defaultSubCategory })
               }

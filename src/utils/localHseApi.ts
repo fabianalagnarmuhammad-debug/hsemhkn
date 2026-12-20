@@ -1739,6 +1739,39 @@ export async function handleLocalApiRequest(
     return jsonResponse({ ok: true, notification });
   }
 
+  // Perbarui sebagian isi record (dipakai Ronde Fasilitas untuk menghapus
+  // temuan dari ronde tersimpan: facilityTourData + field turunannya
+  // disinkronkan ulang oleh klien). Hanya field isi yang boleh diubah;
+  // id/kode/modul/pembuat tidak dapat diganti lewat jalur ini.
+  const recordUpdateMatch = pathname.match(/^\/api\/records\/([^/]+)$/);
+  if (recordUpdateMatch && method === 'PATCH') {
+    const recordId = decodeURIComponent(recordUpdateMatch[1]);
+    const idx = store.records.findIndex((r) => r.id === recordId);
+    if (idx === -1) return jsonResponse({ error: 'Catatan HSE tidak ditemukan.' }, 404);
+    const allowedFields = [
+      'title',
+      'reportTitle',
+      'location',
+      'date',
+      'pic',
+      'riskLevel',
+      'status',
+      'documentRef',
+      'rcaSummary',
+      'checklist',
+      'facilityTourData',
+      'notes',
+    ] as const;
+    const patch: Record<string, unknown> = {};
+    for (const field of allowedFields) {
+      if (field in body) patch[field] = body[field];
+    }
+    const updated = { ...store.records[idx], ...patch } as HseRecord;
+    store.records[idx] = updated;
+    persistStore(store);
+    return jsonResponse({ record: updated });
+  }
+
   const recordVerifyMatch = pathname.match(/^\/api\/records\/([^/]+)\/verify$/);
   if (recordVerifyMatch && method === 'PATCH') {
     const recordId = decodeURIComponent(recordVerifyMatch[1]);

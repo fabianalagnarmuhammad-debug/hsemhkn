@@ -68,6 +68,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface FacilityRoundSectionHandle {
   openCreateModal: () => void;
@@ -79,6 +80,8 @@ interface FacilityRoundSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord: (recordId: string) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -229,7 +232,7 @@ async function compressPhotoToDataUrl(file: File, maxDim = 1024, quality = 0.8):
 }
 
 export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, FacilityRoundSectionProps>(
-  function FacilityRoundSection({ user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport }, ref) {
+  function FacilityRoundSection({ user, theme, records, onCreateRecord, onDeleteRecord, onUpdateRecord, onVerifyRecord, onOpenPrintReport }, ref) {
     const isDark = theme === 'dark';
     const canVerify = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
 
@@ -309,6 +312,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     // langsung disimpan ke localStorage agar draf dapat dilanjutkan
     // persis seperti terakhir bila tab tertutup / halaman dimuat ulang.
     const [savedDraft, setSavedDraft] = useState<RondeDraft | null>(() => readRondeDraft());
+    const [draftDeleteMode, setDraftDeleteMode] = useState<'discard' | 'create' | null>(null);
     const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
     const [draftSaveWarning, setDraftSaveWarning] = useState('');
     const draftTouchedRef = useRef(false);
@@ -448,12 +452,15 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
 
     const openCreateModal = () => {
       if (savedDraft) {
-        const proceed = window.confirm(
-          'Ada draf ronde yang belum selesai. Memulai ronde baru akan menghapus draf tersebut. Lanjutkan?'
-        );
-        if (!proceed) return;
-        discardDraft();
+        // Draf lama terhapus bila ronde baru dimulai: minta konfirmasi
+        // lewat pop-up peringatan yang sama seperti penghapusan lain.
+        setDraftDeleteMode('create');
+        return;
       }
+      startNewRound();
+    };
+
+    const startNewRound = () => {
       draftTouchedRef.current = false;
       setDraftSavedAt(null);
       setDraftSaveWarning('');
@@ -958,6 +965,101 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
     const [verifying, setVerifying] = useState(false);
     const [detailNotulenDraft, setDetailNotulenDraft] = useState<FacilityTourFormData | null>(null);
 
+    // ===== Hapus data (ronde tersimpan, temuan, draf) =====
+    // Semua penghapusan memakai pop-up peringatan ConfirmDeleteModal yang
+    // sama dengan bagian lain: nama data + tombol Batal/Hapus.
+    const [deleteRoundTarget, setDeleteRoundTarget] = useState<HseRecord | null>(null);
+    const [deletingRound, setDeletingRound] = useState(false);
+    const [roundDeleteError, setRoundDeleteError] = useState('');
+    const [deleteFindingTarget, setDeleteFindingTarget] = useState<FacilityTourFinding | null>(null);
+    const [deleteDetailFindingTarget, setDeleteDetailFindingTarget] = useState<FacilityTourFinding | null>(null);
+    const [deletingDetailFinding, setDeletingDetailFinding] = useState(false);
+    const [detailFindingDeleteError, setDetailFindingDeleteError] = useState('');
+
+    const roundDeleteName = (rec: HseRecord): string => {
+      const data = resolveFacilityTourData(rec);
+      return `${rec.code} — ${data.gambaranUmum.namaSatkerRuangan || rec.location}`;
+    };
+
+    const roundDeleteDetail = (rec: HseRecord): string => {
+      const data = resolveFacilityTourData(rec);
+      const findingCount = deriveFindingsFromLegacy(data).length;
+      const photoCount = (data.documentationPhotos ?? []).filter((p) => p.dataUrl).length;
+      return `${formatDateId(data.gambaranUmum.tanggalInspeksi || rec.date)} · ${findingCount} temuan · ${photoCount} foto ikut terhapus`;
+    };
+
+    const handleConfirmDeleteRound = async () => {
+      if (!deleteRoundTarget) return;
+      setDeletingRound(true);
+      setRoundDeleteError('');
+      try {
+        // Foto dan temuan ronde tersimpan di dalam record-nya, jadi
+        // menghapus record sekaligus membersihkan foto/temuan terkait.
+        await onDeleteRecord(deleteRoundTarget.id);
+        if (inspectRecord?.id === deleteRoundTarget.id) setInspectRecord(null);
+        setDeleteRoundTarget(null);
+      } catch (err) {
+        setRoundDeleteError(err instanceof Error ? err.message : 'Gagal menghapus ronde fasilitas.');
+      } finally {
+        setDeletingRound(false);
+      }
+    };
+
+    const handleConfirmDeleteFinding = () => {
+      if (!deleteFindingTarget) return;
+      removeFinding(deleteFindingTarget.id);
+      setDeleteFindingTarget(null);
+    };
+
+    const handleConfirmDeleteDetailFinding = async () => {
+      if (!inspectRecord || !inspectData || !deleteDetailFindingTarget) return;
+      setDeletingDetailFinding(true);
+      setDetailFindingDeleteError('');
+      try {
+        const target = deleteDetailFindingTarget;
+        const nextFindings = inspectFindings.filter((f) => f.id !== target.id);
+        const nextPhotos = (inspectData.documentationPhotos ?? []).filter(
+          (p) => !target.photoId || p.id !== target.photoId
+        );
+        const nextData = syncFacilityTourFromFindings(inspectData, nextFindings, nextPhotos);
+        const payload = buildSavePayload(nextData);
+        await onUpdateRecord(inspectRecord.id, {
+          title: payload.title,
+          reportTitle: payload.reportTitle,
+          location: payload.location,
+          date: payload.date,
+          pic: payload.pic,
+          riskLevel: payload.riskLevel,
+          status: payload.status,
+          documentRef: payload.documentRef,
+          rcaSummary: payload.rcaSummary,
+          checklist: payload.checklist,
+          facilityTourData: payload.facilityTourData,
+          notes: payload.notes,
+        });
+        setInspectRecord((prev) =>
+          prev
+            ? {
+                ...prev,
+                title: payload.title,
+                location: payload.location,
+                date: payload.date,
+                pic: payload.pic,
+                status: payload.status as RecordStatus,
+                facilityTourData: nextData,
+              }
+            : prev
+        );
+        setDetailNotulenDraft(null);
+        if (detailExpandedFindingId === target.id) setDetailExpandedFindingId(null);
+        setDeleteDetailFindingTarget(null);
+      } catch (err) {
+        setDetailFindingDeleteError(err instanceof Error ? err.message : 'Gagal menghapus temuan.');
+      } finally {
+        setDeletingDetailFinding(false);
+      }
+    };
+
     const inspectData = useMemo(
       () => (inspectRecord ? resolveFacilityTourData(inspectRecord) : null),
       [inspectRecord]
@@ -1163,9 +1265,10 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                 </button>
                 <button
                   type="button"
-                  onClick={discardDraft}
-                  className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer whitespace-nowrap ${isDark ? 'border-amber-700 bg-slate-900 text-amber-100' : 'border-amber-300 bg-white text-amber-800'}`}
+                  onClick={() => setDraftDeleteMode('discard')}
+                  className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${isDark ? 'border-amber-700 bg-slate-900 text-amber-100' : 'border-amber-300 bg-white text-amber-800'}`}
                 >
+                  <Trash2 className="w-3.5 h-3.5" />
                   Hapus Draf
                 </button>
               </div>
@@ -1227,6 +1330,12 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
             <option value="Selesai">Selesai</option>
           </select>
         </div>
+
+        {roundDeleteError && (
+          <div className="rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-800 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:text-red-300" role="alert">
+            {roundDeleteError}
+          </div>
+        )}
 
         {/* Riwayat per lantai */}
         {groupedByFloor.length === 0 ? (
@@ -1311,6 +1420,14 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         >
                           <Printer className="w-3.5 h-3.5" />
                           <span>Pratinjau &amp; Export</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteRoundTarget(rec)}
+                          className="min-h-[38px] px-3 rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Hapus Ronde</span>
                         </button>
                       </div>
                     </article>
@@ -1705,7 +1822,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                                     )}
                                     <button
                                       type="button"
-                                      onClick={() => removeFinding(finding.id)}
+                                      onClick={() => setDeleteFindingTarget(finding)}
                                       className="min-h-[34px] px-3 rounded-lg border border-red-200 text-red-600 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" /> Hapus Temuan
@@ -2160,6 +2277,11 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
               <div className="px-5 py-4 space-y-5">
                 {detailTab === 'temuan' && (
                   <div className="space-y-3">
+                    {detailFindingDeleteError && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-800 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:text-red-300" role="alert">
+                        {detailFindingDeleteError}
+                      </div>
+                    )}
                     {inspectFindings.length === 0 ? (
                       <p className={`text-xs ${subtleText}`}>Ronde ini tidak mencatat temuan — seluruh butir ceklis sesuai.</p>
                     ) : (
@@ -2202,6 +2324,13 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                                   <p className={`text-[11px] mt-1 ${subtleText}`}>
                                     PIC: {f.pic || '-'} · Status: {f.status || 'On Progress Perbaikan'}
                                   </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeleteDetailFindingTarget(f)}
+                                    className="mt-2.5 min-h-[34px] px-3 rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" /> Hapus Temuan
+                                  </button>
                                 </div>
                               </div>
                             )}
@@ -2358,9 +2487,18 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
               </div>
 
               <div className={`sticky bottom-0 px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 ${isDark ? 'bg-[#0F1E34] border-slate-800' : 'bg-white border-[#EDF3F9]'}`}>
-                <button type="button" onClick={() => setInspectRecord(null)} className="min-h-[40px] px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">
-                  Tutup
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setInspectRecord(null)} className="min-h-[40px] px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">
+                    Tutup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteRoundTarget(inspectRecord)}
+                    className="min-h-[40px] px-4 rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" /> Hapus Ronde
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -2383,6 +2521,59 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
             </div>
           </div>
         )}
+
+        {/* ===== Pop-up peringatan hapus data ===== */}
+        <ConfirmDeleteModal
+          open={deleteRoundTarget !== null}
+          itemName={deleteRoundTarget ? roundDeleteName(deleteRoundTarget) : ''}
+          itemDetail={deleteRoundTarget ? roundDeleteDetail(deleteRoundTarget) : undefined}
+          deleting={deletingRound}
+          onCancel={() => setDeleteRoundTarget(null)}
+          onConfirm={handleConfirmDeleteRound}
+        />
+        <ConfirmDeleteModal
+          open={deleteFindingTarget !== null}
+          itemName={deleteFindingTarget ? deleteFindingTarget.caption.trim() || 'Temuan tanpa caption' : ''}
+          itemDetail={
+            deleteFindingTarget
+              ? `${deleteFindingTarget.location || formData.gambaranUmum.namaSatkerRuangan}${deleteFindingTarget.photoId ? ' · foto temuan ikut terhapus' : ''}`
+              : undefined
+          }
+          onCancel={() => setDeleteFindingTarget(null)}
+          onConfirm={handleConfirmDeleteFinding}
+        />
+        <ConfirmDeleteModal
+          open={deleteDetailFindingTarget !== null}
+          itemName={deleteDetailFindingTarget ? deleteDetailFindingTarget.caption.trim() || 'Temuan tanpa caption' : ''}
+          itemDetail={
+            deleteDetailFindingTarget
+              ? `${deleteDetailFindingTarget.location || inspectData?.gambaranUmum.namaSatkerRuangan || ''}${deleteDetailFindingTarget.photoId ? ' · foto temuan ikut terhapus' : ''} · ceklis dan notulen ronde disesuaikan ulang`
+              : undefined
+          }
+          deleting={deletingDetailFinding}
+          onCancel={() => setDeleteDetailFindingTarget(null)}
+          onConfirm={handleConfirmDeleteDetailFinding}
+        />
+        <ConfirmDeleteModal
+          open={draftDeleteMode !== null}
+          itemName={
+            savedDraft
+              ? `Draf ronde ${savedDraft.formData.gambaranUmum.namaSatkerRuangan || 'belum dipilih lantainya'}`
+              : 'Draf ronde'
+          }
+          itemDetail={
+            savedDraft
+              ? `${formatDateId(savedDraft.formData.gambaranUmum.tanggalInspeksi)} · ${(savedDraft.formData.findings ?? []).length} temuan · tersimpan otomatis ${formatDraftTime(savedDraft.savedAt)}`
+              : undefined
+          }
+          onCancel={() => setDraftDeleteMode(null)}
+          onConfirm={() => {
+            const mode = draftDeleteMode;
+            setDraftDeleteMode(null);
+            discardDraft();
+            if (mode === 'create') startNewRound();
+          }}
+        />
       </div>
     );
   }

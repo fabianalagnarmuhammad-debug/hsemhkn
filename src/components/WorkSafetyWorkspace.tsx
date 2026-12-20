@@ -105,6 +105,8 @@ interface WorkSafetyWorkspaceProps {
   onUpdateApdItem: (id: string, payload: Partial<ApdInventoryItem>) => Promise<void>;
   onDeleteApdItem: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord: (recordId: string) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onAddRecord?: (moduleId: ModuleId, defaultSubCategory?: string) => void;
   /**
    * Deep-link record Daftar Area Berisiko diteruskan ke Perpustakaan
@@ -139,6 +141,8 @@ export function WorkSafetyWorkspace({
   onUpdateApdItem,
   onDeleteApdItem,
   onCreateRecord,
+  onDeleteRecord,
+  onUpdateRecord,
   onRedirectRiskAreaRecord,
   onVerifyRecord,
   onOpenPrintReport,
@@ -526,6 +530,8 @@ export function WorkSafetyWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
+          onUpdateRecord={onUpdateRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
