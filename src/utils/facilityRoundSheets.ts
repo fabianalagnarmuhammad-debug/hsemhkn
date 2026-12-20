@@ -34,7 +34,6 @@ export function buildFacilityRoundSheets(records: HseRecord[]): ExportSheetData[
       'Tanggal Ronde',
       'Lantai / Area',
       'Pelaksana Inspeksi',
-      'Perwakilan Unit',
       'Jumlah Temuan',
       'Kepatuhan Ceklis',
       'Butir Perlu Tindak Lanjut',
@@ -46,14 +45,13 @@ export function buildFacilityRoundSheets(records: HseRecord[]): ExportSheetData[
       data.gambaranUmum.tanggalInspeksi || rec.date,
       data.gambaranUmum.namaSatkerRuangan || rec.location,
       data.gambaranUmum.pelaksanaInspeksi || rec.pic,
-      data.gambaranUmum.perwakilanUnit || '-',
       findings.length,
       `${comp.compliant}/${comp.applicable} (${comp.pct}%)`,
       comp.nonCompliant,
       data.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()).length ?? 0,
       rec.status,
     ]),
-    columnWidths: [14, 14, 26, 22, 20, 12, 18, 16, 12, 18],
+    columnWidths: [14, 14, 26, 22, 12, 18, 16, 12, 18],
     note: 'Ringkasan ronde fasilitas mingguan per lantai. Ceklis dan notulen tersusun otomatis dari dokumentasi temuan staf.',
   };
 

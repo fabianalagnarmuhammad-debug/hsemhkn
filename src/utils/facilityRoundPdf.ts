@@ -351,7 +351,7 @@ export async function buildFacilityRoundPdfBlob(
   drawLetterhead();
   infoLines([
     `Lantai / Area Ronde: ${floor}${meta.code ? ` · Kode: ${meta.code}` : ''}${meta.status ? ` · Status: ${meta.status}` : ''}`,
-    `Pelaksana Inspeksi: ${data.gambaranUmum.pelaksanaInspeksi || '-'} · Perwakilan Unit: ${data.gambaranUmum.perwakilanUnit || '-'}`,
+    `Pelaksana Inspeksi: ${data.gambaranUmum.pelaksanaInspeksi || '-'}`,
     `Peserta Ronde: ${(() => {
       const count = data.daftarHadir?.attendees.filter((a) => a.namaLengkap.trim()).length ?? 0;
       return count > 0 ? `${count} orang` : 'absensi basah (hard copy)';
@@ -488,7 +488,8 @@ export async function buildFacilityRoundPdfBlob(
   y += 6;
 
   // Tanda tangan ceklis (2 penandatangan berjajar, seperti contoh:
-  // perwakilan unit di kiri, Pelaksana Inspeksi K3 di kanan + tanggal).
+  // perwakilan unit di kiri — garis kosong untuk tanda tangan basah,
+  // nama tidak lagi diketik — Pelaksana Inspeksi K3 di kanan + tanggal).
   ensureSpace(110);
   const drawTwoSigners = (
     left: { heading: string; name: string; role: string; dateText?: string },
@@ -522,7 +523,7 @@ export async function buildFacilityRoundPdfBlob(
     y += 92;
   };
   drawTwoSigners(
-    { heading: 'Mengetahui / Perwakilan Unit,', name: data.gambaranUmum.perwakilanUnit || '-', role: 'Unit / GA / FMSGA' },
+    { heading: 'Mengetahui / Perwakilan Unit,', name: '', role: 'Unit / GA / FMSGA' },
     {
       heading: 'Pelaksana Inspeksi K3,',
       name: data.gambaranUmum.pelaksanaInspeksi || meta.preparedBy,
