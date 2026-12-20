@@ -225,6 +225,42 @@ export async function loadMayapadaLogoPng(): Promise<{
   return logoCache;
 }
 
+let k3LogoCache: { base64: string; bytes: Uint8Array; width: number; height: number } | null | undefined;
+
+/**
+ * Logo K3 (roda gigi) untuk kop formulir ceklis Ronde Fasilitas,
+ * mengikuti contoh formulir Agustus 2026. Berkas sumbernya
+ * public/assets/logo-k3-transparent.png. Mengembalikan null bila
+ * logo gagal dimuat (kop tetap tampil tanpa logo K3).
+ */
+export async function loadK3LogoPng(): Promise<{
+  base64: string;
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+} | null> {
+  if (k3LogoCache !== undefined) return k3LogoCache;
+  try {
+    const response = await fetch('/assets/logo-k3-transparent.png');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const buffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    const base64 = btoa(binary);
+    const size = await new Promise<{ width: number; height: number }>((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ width: img.naturalWidth || 1, height: img.naturalHeight || 1 });
+      img.onerror = () => resolve({ width: 1, height: 1 });
+      img.src = `data:image/png;base64,${base64}`;
+    });
+    k3LogoCache = { base64, bytes, width: size.width, height: size.height };
+  } catch {
+    k3LogoCache = null;
+  }
+  return k3LogoCache;
+}
+
 /**
  * Urutan sheet untuk dokumen PDF/Word: Rekapitulasi lebih dulu, lalu sheet
  * data dan per subbagian (Excel mempertahankan urutan aslinya).

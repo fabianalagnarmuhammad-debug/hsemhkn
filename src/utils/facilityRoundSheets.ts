@@ -135,7 +135,7 @@ export function buildFacilityRoundSheets(records: HseRecord[]): ExportSheetData[
         ])
     ),
     columnWidths: [14, 12, 24, 8, 14, 28, 22, 22, 12],
-    note: 'Daftar hadir peserta ronde fasilitas (FRM/MHG/HCT/021-00). Absensi dilakukan secara basah (hard copy) di akhir ronde; nama yang tercantum adalah nama yang diketik HSE pada langkah terakhir, tanda tangan basah pada halaman daftar hadir PDF gabungan.',
+    note: 'Daftar hadir peserta ronde fasilitas (FRM/MHG/HCT/021-00). Nama peserta dapat diketik sejak awal atau selama ronde; tanda tangan dilakukan secara basah (hard copy) pada halaman daftar hadir PDF gabungan.',
   };
 
   const minutesSheet: ExportSheetData = {
