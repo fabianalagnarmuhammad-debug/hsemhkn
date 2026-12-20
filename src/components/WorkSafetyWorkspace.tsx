@@ -266,6 +266,9 @@ export function WorkSafetyWorkspace({
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets,
+      // Ronde Fasilitas: tanpa halaman Pengesahan — tanda tangan
+      // berada di dalam formulir contoh (ceklis & notulen).
+      hidePengesahan: activePillar === 'ronde_fasilitas',
     }, format);
   };
 

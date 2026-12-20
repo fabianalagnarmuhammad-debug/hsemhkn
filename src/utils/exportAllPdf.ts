@@ -482,7 +482,7 @@ export async function buildExportPdfBlob(
     void h;
     drawFooter();
   };
-  renderSignatures();
+  if (!options.hidePengesahan) renderSignatures();
 
   doc.putTotalPages('{total_pages}');
   return doc.output('blob');

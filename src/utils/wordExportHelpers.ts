@@ -661,7 +661,7 @@ export async function buildGeneralReportDocxDocument(
   }
 
   // 6. Optional Lampiran Verifikasi Box
-  if (templateStyle === 'lampiran') {
+  if (templateStyle === 'lampiran' && !report.hidePengesahan) {
     children.push(
       new Paragraph({ spacing: { before: 100, after: 0 }, children: [] }),
       new Table({
