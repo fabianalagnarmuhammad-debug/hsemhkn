@@ -792,7 +792,11 @@ export function createDefaultFacilityTourData(
       agenda: `Inspeksi Keselamatan di Ruangan/Instalasi ${namaSatkerRuangan} (Pengawasan Program MFK)`,
       pimpinan: 'Dedi Handoko',
       notulen: pelaksanaInspeksi || 'Dhea Rosana',
-      rows: createDefaultMinutesRows(),
+      // Bawaan: notulen bebas terisi otomatis dari temuan; topik MFK 1–5
+      // hanya ditambahkan bila HSE memilih opsi "Tambah Topik MFK".
+      isiNotulen: '',
+      useMfkTopics: false,
+      rows: [],
     },
   };
 }

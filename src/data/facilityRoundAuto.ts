@@ -366,6 +366,67 @@ export function buildAutoNotulenRows(
 }
 
 /**
+ * Apakah notulen memakai topik MFK 1–5. Data lama tanpa flag
+ * useMfkTopics dianggap memakai topik bila rows-nya terisi,
+ * agar notulen ronde lama tetap terbaca seperti semula.
+ */
+export function notulenUsesMfkTopics(
+  notulen: FacilityTourFormData['notulen'] | undefined
+): boolean {
+  if (!notulen) return false;
+  return notulen.useMfkTopics ?? (notulen.rows?.length ?? 0) > 0;
+}
+
+/**
+ * Susun isi notulen bebas dari temuan: ringkasan ronde, daftar temuan
+ * beserta tindak lanjutnya, dan penutup. Inilah isi notulen bawaan
+ * (tanpa topik MFK 1–5); HSE dapat mengeditnya bebas.
+ */
+export function buildAutoNotulenText(
+  findings: FacilityTourFinding[],
+  data: Pick<FacilityTourFormData, 'gambaranUmum' | 'items' | 'daftarHadir'>
+): string {
+  const floor = data.gambaranUmum.namaSatkerRuangan || 'area ronde';
+  const comp = computeFacilityTourCompliance(data.items);
+  const attendees = (data.daftarHadir?.attendees ?? []).filter((a) => a.namaLengkap.trim());
+  const lines: string[] = [];
+  lines.push(
+    `Ronde fasilitas di ${floor} telah dilaksanakan${attendees.length > 0 ? ` dan diikuti ${attendees.length} peserta` : ''}. Kepatuhan ceklis inspeksi: ${comp.compliant}/${comp.applicable} indikator sesuai (${comp.pct}%), ${comp.nonCompliant} indikator perlu tindak lanjut${comp.naCount > 0 ? `, ${comp.naCount} NA` : ''}.`
+  );
+  if (findings.length === 0) {
+    lines.push('');
+    lines.push(
+      'Selama ronde tidak ditemukan temuan yang memerlukan tindak lanjut perbaikan. Seluruh indikator ceklis yang berlaku dalam kondisi sesuai standar, dan pemantauan dilanjutkan sesuai jadwal ronde mingguan berikutnya.'
+    );
+  } else {
+    lines.push('');
+    lines.push(`Temuan ronde (${findings.length} temuan):`);
+    lines.push(findings.map(findingLine).join('\n'));
+    const withAction = findings.filter((f) => f.tindakLanjut?.trim());
+    lines.push('');
+    lines.push(
+      withAction.length > 0
+        ? 'Tindak lanjut perbaikan dilaksanakan sesuai rencana pada tiap temuan di atas dan dipantau pada ronde berikutnya.'
+        : 'Tindak lanjut perbaikan atas temuan di atas dikoordinasikan dengan unit terkait dan dipantau pada ronde berikutnya.'
+    );
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Satu baris topik MFK (1–5) dengan teks otomatis dari temuan,
+ * dipakai saat HSE menambahkan topik MFK ke notulen.
+ */
+export function buildMfkTopicRow(
+  no: number,
+  findings: FacilityTourFinding[],
+  data: Pick<FacilityTourFormData, 'gambaranUmum' | 'items' | 'daftarHadir'>,
+  defaultPic: string
+): FacilityTourMinutesRow | undefined {
+  return buildAutoNotulenRows(findings, data, defaultPic).find((row) => row.no === no);
+}
+
+/**
  * Turunkan daftar temuan terstruktur dari data ronde lama
  * (butir ceklis tidak sesuai + temuanLainnya + foto dokumentasi),
  * agar ronde yang tersimpan sebelum alur baru tetap terbaca utuh.
@@ -463,12 +524,25 @@ export function syncFacilityTourFromFindings(
   const shouldRegenerateNotulen = options.regenerateNotulen || !data.notulenEditedManually;
   const defaultPic =
     data.notulen?.rows[0]?.pic || '1. Selamet Efendi\n2. Dedi Handoko\n3. Uli Puspita Sari';
+  const useMfkTopics = notulenUsesMfkTopics(data.notulen);
   const notulen = data.notulen
     ? {
         ...data.notulen,
-        rows: shouldRegenerateNotulen
-          ? buildAutoNotulenRows(findings, { ...data, items }, defaultPic)
-          : data.notulen.rows,
+        useMfkTopics,
+        // Isi notulen bebas selalu tersusun dari temuan (kecuali sudah diedit manual).
+        isiNotulen: shouldRegenerateNotulen
+          ? buildAutoNotulenText(findings, { ...data, items })
+          : data.notulen.isiNotulen,
+        // Topik MFK 1–5 hanya disegarkan bila opsi topik memang dipakai,
+        // dan hanya untuk nomor topik yang sedang dipakai HSE.
+        rows:
+          shouldRegenerateNotulen && useMfkTopics
+            ? (() => {
+                const fresh = buildAutoNotulenRows(findings, { ...data, items }, defaultPic);
+                const activeNos = new Set(data.notulen.rows.map((r) => r.no));
+                return activeNos.size > 0 ? fresh.filter((row) => activeNos.has(row.no)) : fresh;
+              })()
+            : data.notulen.rows,
       }
     : data.notulen;
   return {
