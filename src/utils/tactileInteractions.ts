@@ -63,7 +63,7 @@ function isDarkTextLightSurface(btn: HTMLButtonElement): boolean {
 function isSaveActionButton(btn: HTMLButtonElement): boolean {
   if (btn.type === 'submit') return true;
   const label = (btn.getAttribute('aria-label') || btn.textContent || '').toLowerCase();
-  return /\b(simpan|kirim|catat|unggah|terbitkan|verifikasi|setujui|selesai|impor|save|submit)\b/.test(
+  return /\b(simpan|kirim|catat|unggah|terbitkan|verifikasi|setujui|selesai|import|save|submit)\b/.test(
     label
   );
 }

@@ -164,7 +164,7 @@ function describeApiMutation(
   }
   if (cleanUrl.includes('/import')) {
     return {
-      title: 'Impor Data Berhasil',
+      title: 'Import Data Berhasil',
       message: 'Seluruh baris inventaris berhasil dimuat ke basis data.',
     };
   }

@@ -513,12 +513,12 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
         const importedCount = await onImportSumato(parsedUnits);
         setFeedback({
           type: 'ok',
-          text: `Berhasil mengimpor ${importedCount} unit APAR Sumato baru dari "${file.name}".`,
+          text: `Berhasil meng-import ${importedCount} unit APAR Sumato baru dari "${file.name}".`,
         });
       } catch (err) {
         setFeedback({
           type: 'err',
-          text: err instanceof Error ? err.message : 'Gagal mengimpor file inventaris APAR Sumato.',
+          text: err instanceof Error ? err.message : 'Gagal meng-import file inventaris APAR Sumato.',
         });
       } finally {
         setImporting(false);

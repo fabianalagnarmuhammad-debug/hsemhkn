@@ -1171,7 +1171,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor file inventaris APAR.');
+      throw new Error(data.error || 'Gagal meng-import file inventaris APAR.');
     }
     if (Array.isArray(data.units)) {
       setAparUnits((prev) => {
@@ -1331,7 +1331,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor file inventaris Hydrant.');
+      throw new Error(data.error || 'Gagal meng-import file inventaris Hydrant.');
     }
     if (Array.isArray(data.units)) {
       setHydrantUnits((prev) => {
@@ -1915,7 +1915,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor file inventaris APAR Sumato.');
+      throw new Error(data.error || 'Gagal meng-import file inventaris APAR Sumato.');
     }
     if (Array.isArray(data.units)) {
       setSumatoUnits((prev) => {
@@ -1994,7 +1994,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor file log book sampah domestik.');
+      throw new Error(data.error || 'Gagal meng-import file log book sampah domestik.');
     }
     if (Array.isArray(data.entries)) {
       setDomesticWaste((prev) => {
@@ -2073,7 +2073,7 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Gagal mengimpor data logbook limbah B3.');
+      throw new Error(data.error || 'Gagal meng-import data logbook limbah B3.');
     }
     if (Array.isArray(data.entries)) {
       setB3WasteLogbook((prev) => {

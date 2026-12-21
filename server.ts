@@ -5054,7 +5054,7 @@ async function startServer() {
   app.post('/api/apar/import', requireAuth, (req: AuthedRequest, res: Response) => {
     const rows = Array.isArray(req.body?.units) ? req.body.units : [];
     if (rows.length === 0) {
-      res.status(400).json({ error: 'Tidak ada baris APAR valid untuk diimpor.' });
+      res.status(400).json({ error: 'Tidak ada baris APAR valid untuk di-import.' });
       return;
     }
     const list = (hseStore.aparUnits ??= []);
@@ -5382,7 +5382,7 @@ async function startServer() {
   app.post('/api/hydrant/import', requireAuth, (req: AuthedRequest, res: Response) => {
     const rows = Array.isArray(req.body?.units) ? req.body.units : [];
     if (rows.length === 0) {
-      res.status(400).json({ error: 'Tidak ada baris Hydrant valid untuk diimpor.' });
+      res.status(400).json({ error: 'Tidak ada baris Hydrant valid untuk di-import.' });
       return;
     }
     const list = (hseStore.hydrantUnits ??= []);
@@ -5547,7 +5547,7 @@ async function startServer() {
   app.post('/api/sumato/import', requireAuth, (req: AuthedRequest, res: Response) => {
     const rows = Array.isArray(req.body?.units) ? req.body.units : [];
     if (rows.length === 0) {
-      res.status(400).json({ error: 'Tidak ada baris APAR Sumato valid untuk diimpor.' });
+      res.status(400).json({ error: 'Tidak ada baris APAR Sumato valid untuk di-import.' });
       return;
     }
     const list = (hseStore.sumatoUnits ??= []);
@@ -7473,7 +7473,7 @@ async function startServer() {
   app.post('/api/domestic-waste/import', requireAuth, (req: AuthedRequest, res: Response) => {
     const rows = Array.isArray(req.body?.entries) ? req.body.entries : [];
     if (rows.length === 0) {
-      res.status(400).json({ error: 'Tidak ada baris valid untuk diimpor dari file Excel sampah domestik.' });
+      res.status(400).json({ error: 'Tidak ada baris valid untuk di-import dari file Excel sampah domestik.' });
       return;
     }
 

@@ -1425,7 +1425,7 @@ export function DomesticWasteWorkspace({
       const importedCount = await onImportEntries(allParsed);
       setBannerFeedback({
         type: 'ok',
-        text: `Berhasil mengimpor ${importedCount} baris log book sampah domestik dari ${file.name}.`,
+        text: `Berhasil meng-import ${importedCount} baris log book sampah domestik dari ${file.name}.`,
       });
     } catch (err) {
       setBannerFeedback({
@@ -1433,7 +1433,7 @@ export function DomesticWasteWorkspace({
         text:
           err instanceof Error
             ? err.message
-            : 'Gagal mengimpor file Excel sampah domestik.',
+            : 'Gagal meng-import file Excel sampah domestik.',
       });
     } finally {
       setImporting(false);
@@ -1477,7 +1477,7 @@ export function DomesticWasteWorkspace({
             className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-            <span>{importing ? 'Mengimpor...' : 'Impor Excel (.XLSX)'}</span>
+            <span>{importing ? 'Meng-import...' : 'Import Excel (.XLSX)'}</span>
           </button>
 
           <YearSelect id="sampah-domestik-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />

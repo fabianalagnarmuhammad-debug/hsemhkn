@@ -890,7 +890,7 @@ export function B3WasteLogbookSection({
         const importedCount = await onImportEntries(parsedEntries);
         setBanner({
           type: 'ok',
-          text: `Berhasil mengimpor ${importedCount} baris data limbah B3 dari "${file.name}".`,
+          text: `Berhasil meng-import ${importedCount} baris data limbah B3 dari "${file.name}".`,
         });
       }
     } catch (err) {
@@ -1134,7 +1134,7 @@ export function B3WasteLogbookSection({
               }`}
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>{importing ? 'Mengimpor...' : 'Impor CSV / Excel'}</span>
+              <span>{importing ? 'Meng-import...' : 'Import CSV / Excel'}</span>
             </button>
 
             <button
