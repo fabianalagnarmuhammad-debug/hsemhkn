@@ -1111,149 +1111,141 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           )}
 
           {hasWorkbook && (<>
-          {/* 4 Executive KPI Metrics */}
+          {/* 4 Executive KPI Metrics — gaya kartu berwarna alur Laporan Komite K3 */}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div
-              className={`rounded-lg border p-3.5 ${
-                isDark
-                  ? 'border-slate-800 bg-slate-950/50'
-                  : 'border-slate-200 bg-slate-50/70'
-              }`}
-            >
-              <p
-                className={`text-[11px] font-semibold uppercase tracking-wider ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                Hazard Specific Relative Risk
-              </p>
-              <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold tabular-nums text-[#0054A6] dark:text-sky-400">
-                  {summary.totalRelativeRiskPct}%
-                </span>
-                <span
-                  className={`font-mono text-xs tabular-nums ${
-                    isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                >
-                  ({formatDecimal2(summary.totalRelativeRisk)})
-                </span>
+            <div className="min-w-0 rounded-2xl border overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md border-sky-200/90 dark:border-sky-800/70 bg-gradient-to-b from-sky-50/95 via-white to-sky-50/40 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E]">
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#38BDF8]" />
+              <div className="p-4 flex-1 flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-sky-300">
+                    Hazard Specific Relative Risk
+                  </p>
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#0EA5E9] text-white shadow-sm flex items-center justify-center shrink-0">
+                    <Gauge className="w-4.5 h-4.5" />
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-bold tabular-nums text-[#0054A6] dark:text-sky-300">
+                    {summary.totalRelativeRiskPct}%
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    ({formatDecimal2(summary.totalRelativeRisk)})
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-sky-100 dark:bg-sky-900/50 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#38BDF8]"
+                    style={{ width: `${Math.min(100, Math.max(0, summary.totalRelativeRiskPct))}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-slate-700 dark:text-slate-300">
+                  Total {fmsOrder.length} program FMS · {summary.totalEvents} peristiwa aktif
+                </p>
               </div>
-              <p
-                className={`mt-1 text-xs ${
-                  isDark ? 'text-slate-400' : 'text-slate-600'
-                }`}
-              >
-                Total {fmsOrder.length} program FMS · {summary.totalEvents} peristiwa aktif
-              </p>
             </div>
 
-            <div
-              className={`rounded-lg border p-3.5 ${
-                isDark
-                  ? 'border-slate-800 bg-slate-950/50'
-                  : 'border-slate-200 bg-slate-50/70'
-              }`}
-            >
-              <p
-                className={`text-[11px] font-semibold uppercase tracking-wider ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                Rata-Rata Probability
-              </p>
-              <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
-                  {formatDecimal2(summary.totalProbability)}
-                </span>
-                <span
-                  className={`font-mono text-xs tabular-nums ${
-                    isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                >
-                  ({Math.round(summary.totalProbability * 100)}%)
-                </span>
+            <div className="min-w-0 rounded-2xl border overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md border-amber-200/90 dark:border-amber-800/65 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/35 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E]">
+              <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400" />
+              <div className="p-4 flex-1 flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                    Rata-Rata Probability
+                  </p>
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm flex items-center justify-center shrink-0">
+                    <BarChart3 className="w-4.5 h-4.5" />
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                    {formatDecimal2(summary.totalProbability)}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    ({Math.round(summary.totalProbability * 100)}%)
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-amber-100 dark:bg-amber-900/50 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400"
+                    style={{ width: `${Math.min(100, Math.max(0, Math.round(summary.totalProbability * 100)))}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-slate-700 dark:text-slate-300">
+                  Skala probabilitas 0.00 – 1.00 (FMS 5 – 12)
+                </p>
               </div>
-              <p
-                className={`mt-1 text-xs ${
-                  isDark ? 'text-slate-400' : 'text-slate-600'
-                }`}
-              >
-                Skala probabilitas 0.00 – 1.00 (FMS 5 – 12)
-              </p>
             </div>
 
-            <div
-              className={`rounded-lg border p-3.5 ${
-                isDark
-                  ? 'border-slate-800 bg-slate-950/50'
-                  : 'border-slate-200 bg-slate-50/70'
-              }`}
-            >
-              <p
-                className={`text-[11px] font-semibold uppercase tracking-wider ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                Rata-Rata Severity
-              </p>
-              <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold tabular-nums text-red-700 dark:text-red-400">
-                  {formatDecimal2(summary.totalSeverity)}
-                </span>
-                <span
-                  className={`font-mono text-xs tabular-nums ${
-                    isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                >
-                  ({Math.round(summary.totalSeverity * 100)}%)
-                </span>
+            <div className="min-w-0 rounded-2xl border overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md border-red-200/90 dark:border-red-800/65 bg-gradient-to-b from-red-50/95 via-white to-orange-50/35 dark:from-red-950/45 dark:via-[#241418] dark:to-[#111C2E]">
+              <div className="h-1.5 w-full bg-gradient-to-r from-red-600 via-orange-500 to-red-400" />
+              <div className="p-4 flex-1 flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">
+                    Rata-Rata Severity
+                  </p>
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-orange-500 text-white shadow-sm flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-4.5 h-4.5" />
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-bold tabular-nums text-red-700 dark:text-red-400">
+                    {formatDecimal2(summary.totalSeverity)}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    ({Math.round(summary.totalSeverity * 100)}%)
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-red-100 dark:bg-red-900/50 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-red-600 via-orange-500 to-red-400"
+                    style={{ width: `${Math.min(100, Math.max(0, Math.round(summary.totalSeverity * 100)))}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-slate-700 dark:text-slate-300">
+                  Gabungan dampak & kerentanan kesiapsiagaan
+                </p>
               </div>
-              <p
-                className={`mt-1 text-xs ${
-                  isDark ? 'text-slate-400' : 'text-slate-600'
-                }`}
-              >
-                Gabungan dampak & kerentanan kesiapsiagaan
-              </p>
             </div>
 
             <button
               type="button"
               onClick={() => handleJumpToFms(summary.highestCategory.fmsId)}
-              className={`rounded-lg border p-3.5 text-left transition-colors ${
-                isDark
-                  ? 'border-slate-800 bg-slate-950/50 hover:border-slate-700'
-                  : 'border-slate-200 bg-slate-50/70 hover:border-slate-300'
-              }`}
+              className="min-w-0 rounded-2xl border overflow-hidden flex flex-col text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 border-red-300/90 dark:border-red-700/70 bg-gradient-to-b from-red-100/80 via-white to-rose-50/40 dark:from-red-900/50 dark:via-[#2A1218] dark:to-[#111C2E]"
             >
-              <p
-                className={`text-[11px] font-semibold uppercase tracking-wider ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                Prioritas Tertinggi
-              </p>
-              <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
-                  {fmsMeta[summary.highestCategory.fmsId].code}
-                </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-slate-700 dark:text-slate-200">
-                  {summary.highestCategory.relativeRiskPct}%
-                </span>
+              <div className="h-1.5 w-full bg-gradient-to-r from-red-700 via-red-500 to-rose-400" />
+              <div className="p-4 flex-1 flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">
+                    Prioritas Tertinggi
+                  </p>
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-700 to-rose-500 text-white shadow-sm flex items-center justify-center shrink-0">
+                    <Trophy className="w-4.5 h-4.5" />
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
+                    {fmsMeta[summary.highestCategory.fmsId].code}
+                  </span>
+                  <span className="font-mono text-sm font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                    {summary.highestCategory.relativeRiskPct}%
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-red-100 dark:bg-red-900/50 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-red-700 via-red-500 to-rose-400"
+                    style={{ width: `${Math.min(100, Math.max(0, summary.highestCategory.relativeRiskPct))}%` }}
+                  />
+                </div>
+                <p
+                  className="mt-2 truncate text-xs text-slate-700 dark:text-slate-300"
+                  title={summary.highestEvent?.event}
+                >
+                  Top 1: {summary.highestEvent?.event ?? '-'} (
+                  <span className="font-mono tabular-nums font-semibold">
+                    {summary.highestEvent?.riskPct ?? 0}%
+                  </span>
+                  )
+                </p>
               </div>
-              <p
-                className={`mt-1 truncate text-xs ${
-                  isDark ? 'text-slate-400' : 'text-slate-600'
-                }`}
-                title={summary.highestEvent?.event}
-              >
-                Top 1: {summary.highestEvent?.event ?? '-'} (
-                <span className="font-mono tabular-nums font-semibold">
-                  {summary.highestEvent?.riskPct ?? 0}%
-                </span>
-                )
-              </p>
             </button>
           </div>
 
