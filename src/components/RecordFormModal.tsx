@@ -1,5 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FileUp, Paperclip, Save, Trash2, X } from 'lucide-react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import { HOSPITAL_LOCATIONS, MODULE_MAP } from '../data/flowchartCatalog';
 import type {
   KomiteK3Stage,
@@ -22,6 +30,84 @@ interface RecordFormModalProps {
   user: SessionUser;
   onClose: () => void;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
+}
+
+// ===== Draf otomatis formulir data modul (localStorage) =====
+// Seluruh isian formulir tambah data modul — termasuk unggah Laporan
+// Komite K3 (moduleId k3_laporan_p2k3) — tersimpan otomatis setiap
+// perubahan, per modul + sub-alur awal + mode. Modal ini saat ini hanya
+// mode tambah data baru, sehingga segmen mode selalu "baru"; bila kelak
+// ada mode edit, segmen itu diisi id data yang diedit.
+function recordDraftKey(moduleId: ModuleId, subCategory: string): string {
+  return `mhkn_hse_record_draft_v1:${moduleId}:${subCategory}:baru`;
+}
+
+interface RecordFormDraftData {
+  subCategory: string;
+  reportTitle: string;
+  title: string;
+  location: string;
+  date: string;
+  dueDate: string;
+  status: RecordStatus;
+  komiteK3Stage: KomiteK3Stage;
+  riskLevel: RiskLevel;
+  numericValue: string;
+  secondaryValue: string;
+  documentRef: string;
+  rcaSummary: string;
+  notes: string;
+  /** Lampiran hanya tersimpan dalam draf bila berupa gambar (dataUrl). */
+  attachment: ReportAttachment | null;
+  /**
+   * Nama lampiran yang tidak ikut tersimpan dalam draf (berkas non-gambar
+   * seperti PDF laporan Komite K3, atau gambar yang terpaksa dilepas
+   * karena penyimpanan penuh): berkasnya perlu dipilih ulang.
+   */
+  droppedAttachmentName?: string;
+  checklist: { id: string; label: string; checked: boolean }[];
+  semesterYear: number;
+}
+
+function slimRecordDraft(data: RecordFormDraftData): RecordFormDraftData {
+  return {
+    ...data,
+    attachment: null,
+    droppedAttachmentName: data.droppedAttachmentName ?? data.attachment?.fileName,
+  };
+}
+
+/** Susun ulang draf dengan urutan kunci tetap agar sidik jari konsisten. */
+function normalizeRecordDraft(
+  data: RecordFormDraftData,
+  validSubCategory: string
+): RecordFormDraftData {
+  const attachment = data.attachment?.dataUrl ? data.attachment : null;
+  return {
+    subCategory: validSubCategory,
+    reportTitle: data.reportTitle ?? '',
+    title: data.title ?? '',
+    location: data.location ?? HOSPITAL_LOCATIONS[0],
+    date: data.date ?? new Date().toISOString().slice(0, 10),
+    dueDate: data.dueDate ?? '',
+    status: data.status ?? 'Sesuai',
+    komiteK3Stage: data.komiteK3Stage ?? 'penyusunan',
+    riskLevel: data.riskLevel ?? 'Rendah',
+    numericValue: data.numericValue ?? '',
+    secondaryValue: data.secondaryValue ?? '',
+    documentRef: data.documentRef ?? '',
+    rcaSummary: data.rcaSummary ?? '',
+    notes: data.notes ?? '',
+    attachment,
+    droppedAttachmentName: attachment
+      ? undefined
+      : (data.droppedAttachmentName ?? data.attachment?.fileName),
+    checklist: Array.isArray(data.checklist) ? data.checklist : [],
+    semesterYear:
+      typeof data.semesterYear === 'number'
+        ? data.semesterYear
+        : Math.max(2026, new Date().getFullYear()),
+  };
 }
 
 const ALLOWED_ATTACHMENT_TYPES = new Set([
@@ -65,6 +151,13 @@ export function RecordFormModal({
   const [checklist, setChecklist] = useState<{ id: string; label: string; checked: boolean }[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Draf otomatis formulir berjalan
+  const [draftKey, setDraftKey] = useState('');
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<RecordFormDraftData> | null>(null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
+  const [attachmentRepickName, setAttachmentRepickName] = useState<string | null>(null);
 
   const isKomiteK3 = moduleId === 'k3_laporan_p2k3';
   const currentYear = Math.max(2026, new Date().getFullYear());
@@ -74,46 +167,181 @@ export function RecordFormModal({
   );
   const [semesterYear, setSemesterYear] = useState<number>(currentYear);
 
+  // ===== Draf otomatis formulir data modul =====
+  const currentDraftData = (): RecordFormDraftData => ({
+    subCategory,
+    reportTitle,
+    title,
+    location,
+    date,
+    dueDate,
+    status,
+    komiteK3Stage,
+    riskLevel,
+    numericValue,
+    secondaryValue,
+    documentRef,
+    rcaSummary,
+    notes,
+    attachment: attachment?.dataUrl ? attachment : null,
+    droppedAttachmentName: attachment?.dataUrl
+      ? undefined
+      : (attachment?.fileName ?? attachmentRepickName ?? undefined),
+    checklist,
+    semesterYear,
+  });
+
+  const draftFingerprint = useMemo(
+    () => JSON.stringify(currentDraftData()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      subCategory,
+      reportTitle,
+      title,
+      location,
+      date,
+      dueDate,
+      status,
+      komiteK3Stage,
+      riskLevel,
+      numericValue,
+      secondaryValue,
+      documentRef,
+      rcaSummary,
+      notes,
+      attachment,
+      attachmentRepickName,
+      checklist,
+      semesterYear,
+    ]
+  );
+
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<RecordFormDraftData>({
+    key: draftKey,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: open && Boolean(mod) && draftKey !== '' && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: currentDraftData,
+    slim: slimRecordDraft,
+    onSaved: (savedAt, photosDropped) =>
+      setSavedDraft({ savedAt, photosDropped, data: currentDraftData() }),
+  });
+
+  const applyDraftData = (data: RecordFormDraftData) => {
+    setSubCategory(data.subCategory);
+    setReportTitle(data.reportTitle);
+    setTitle(data.title);
+    setLocation(data.location);
+    setDate(data.date);
+    setDueDate(data.dueDate);
+    setStatus(data.status);
+    setKomiteK3Stage(data.komiteK3Stage);
+    setRiskLevel(data.riskLevel);
+    setNumericValue(data.numericValue);
+    setSecondaryValue(data.secondaryValue);
+    setDocumentRef(data.documentRef);
+    setRcaSummary(data.rcaSummary);
+    setNotes(data.notes);
+    setAttachment(data.attachment);
+    setChecklist(data.checklist);
+    setSemesterYear(data.semesterYear);
+  };
+
   useEffect(() => {
-    if (!mod || !open) return;
+    if (!mod || !moduleId || !open) return;
     const initialSub = defaultSubCategory || mod.subFlows[0]?.id || mod.title;
-    setSubCategory(initialSub);
     const sf = mod.subFlows.find((s) => s.id === initialSub) ?? mod.subFlows[0];
-    setChecklist(
-      (sf?.defaultChecklist ?? []).map((label, idx) => ({
+    const yr = Math.max(2026, new Date().getFullYear());
+    const initialTitle = defaultTitle || '';
+    const isK3 = moduleId === 'k3_laporan_p2k3';
+    const initial: RecordFormDraftData = {
+      subCategory: initialSub,
+      reportTitle: isK3
+        ? initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} Tahun ${yr}`
+        : initialTitle || `Laporan ${mod.title} — ${sf?.label ?? ''}`.trim(),
+      title: isK3
+        ? initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} ${yr}`
+        : initialTitle,
+      location: isK3 ? 'Mayapada Hospital Kuningan' : defaultLocation || HOSPITAL_LOCATIONS[0],
+      date: new Date().toISOString().slice(0, 10),
+      dueDate: '',
+      status: isK3
+        ? komiteK3StatusForStage('penyusunan')
+        : mod.isP2K3Reminder
+          ? 'Menunggu Verifikasi'
+          : 'Sesuai',
+      komiteK3Stage: 'penyusunan',
+      riskLevel: 'Rendah',
+      numericValue: '',
+      secondaryValue: '',
+      documentRef: '',
+      rcaSummary: '',
+      notes: '',
+      attachment: null,
+      checklist: (sf?.defaultChecklist ?? []).map((label, idx) => ({
         id: `c-${idx + 1}`,
         label,
         checked: true,
-      }))
-    );
-    const yr = Math.max(2026, new Date().getFullYear());
-    setSemesterYear(yr);
-    const initialTitle = defaultTitle || '';
-    if (moduleId === 'k3_laporan_p2k3') {
-      setReportTitle(initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} Tahun ${yr}`);
-      setTitle(initialTitle || `Laporan Komite K3 ${sf?.label ?? 'Semester I'} ${yr}`);
-      setLocation('Mayapada Hospital Kuningan');
-      setKomiteK3Stage('penyusunan');
-      setStatus(komiteK3StatusForStage('penyusunan'));
-    } else {
-      setReportTitle(initialTitle || `Laporan ${mod.title} — ${sf?.label ?? ''}`.trim());
-      setTitle(initialTitle);
-      setLocation(defaultLocation || HOSPITAL_LOCATIONS[0]);
-      setStatus(mod.isP2K3Reminder ? 'Menunggu Verifikasi' : 'Sesuai');
-    }
-    setDueDate('');
-    setNumericValue('');
-    setSecondaryValue('');
-    setDocumentRef('');
-    setRcaSummary('');
-    setNotes('');
-    setAttachment(null);
+      })),
+      semesterYear: yr,
+    };
+    applyDraftData(initial);
+    setAttachmentRepickName(null);
     setError(null);
+    const key = recordDraftKey(moduleId, initialSub);
+    setDraftKey(key);
+    resetDraftTouched();
+    setInitialFingerprint(JSON.stringify(initial));
+    const existingDraft = readFormDraft<RecordFormDraftData>(key);
+    setSavedDraft(existingDraft);
+    setDraftBannerVisible(Boolean(existingDraft));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mod, moduleId, defaultSubCategory, defaultLocation, defaultTitle, open]);
+
+  const resumeDraft = () => {
+    if (!savedDraft || !mod) return;
+    const validSub = mod.subFlows.some((s) => s.id === savedDraft.data.subCategory)
+      ? savedDraft.data.subCategory
+      : defaultSubCategory || mod.subFlows[0]?.id || savedDraft.data.subCategory;
+    const normalized = normalizeRecordDraft(savedDraft.data, validSub);
+    applyDraftData(normalized);
+    setAttachmentRepickName(normalized.droppedAttachmentName ?? null);
+    setInitialFingerprint(JSON.stringify(normalized));
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setError(null);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(draftKey);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
 
   if (!open || !mod || !moduleId) return null;
 
   const activeSubFlow = mod.subFlows.find((s) => s.id === subCategory) ?? mod.subFlows[0];
+
+  const savedDraftDetail = savedDraft
+    ? [
+        savedDraft.data.reportTitle.trim()
+          ? `Judul: ${savedDraft.data.reportTitle.trim()}.`
+          : '',
+        savedDraft.data.droppedAttachmentName
+          ? `Berkas lampiran “${savedDraft.data.droppedAttachmentName}” perlu dipilih ulang karena berkas tersebut tidak tersimpan dalam draf.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined
+    : undefined;
 
   const handleSubChange = (nextSub: string) => {
     setSubCategory(nextSub);
@@ -162,6 +390,7 @@ export function RecordFormModal({
         uploadedAt: new Date().toISOString(),
         dataUrl: file.type.startsWith('image/') ? dataUrl : undefined,
       });
+      setAttachmentRepickName(null);
       setError(null);
     };
     reader.readAsDataURL(file);
@@ -199,6 +428,10 @@ export function RecordFormModal({
         attachment: attachment ?? undefined,
         checklist: isKomiteK3 ? [] : checklist,
       });
+      // Data berhasil disimpan: draf isian ini tidak diperlukan lagi.
+      clearFormDraft(draftKey);
+      setSavedDraft(null);
+      resetDraftTouched();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan data HSE.');
@@ -233,6 +466,22 @@ export function RecordFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[calc(100dvh-10rem)] overflow-y-auto">
+          {draftBannerVisible && savedDraft && (
+            <DraftResumeBanner
+              title={
+                isKomiteK3
+                  ? 'Draf Unggah Laporan Komite K3 Belum Selesai'
+                  : `Draf Laporan ${mod.title} Belum Selesai`
+              }
+              savedAt={savedDraft.savedAt}
+              photosDropped={savedDraft.photosDropped}
+              detail={savedDraftDetail}
+              onResume={resumeDraft}
+              onDiscard={() => setDraftDiscardOpen(true)}
+            />
+          )}
+          <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
+
           {/* Live Official Mayapada Report Header Preview */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -471,6 +720,13 @@ export function RecordFormModal({
                 </button>
               </div>
             )}
+            {attachmentRepickName && !attachment && (
+              <p className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                Draf dipulihkan tanpa berkas lampiran “{attachmentRepickName}”. Berkas tersebut
+                tidak tersimpan dalam draf — pilih ulang berkasnya bila laporan ini memerlukan
+                lampiran.
+              </p>
+            )}
           </div>
 
           {(activeSubFlow?.metricLabel || mod.hasDocumentRef || mod.isP2K3Reminder) && (
@@ -615,6 +871,20 @@ export function RecordFormModal({
           </div>
         </form>
       </div>
+
+      <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName={
+          isKomiteK3 ? 'Draf unggah Laporan Komite K3' : `Draf laporan ${mod.title}`
+        }
+        itemDetail={
+          savedDraft?.data.reportTitle.trim()
+            ? `Judul: ${savedDraft.data.reportTitle.trim()}`
+            : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
+      />
     </div>
   );
 }

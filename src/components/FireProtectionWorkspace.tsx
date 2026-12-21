@@ -24,6 +24,14 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import { YearSelect } from './YearSelect';
 import {
   AlertTriangle,
@@ -447,6 +455,34 @@ function createDefaultMonthForm(
     evidencePhotoUrl: undefined,
     evidencePhotoName: undefined,
     catatan: '',
+  };
+}
+
+// ===== Draf otomatis ceklis APAR (localStorage) =====
+// Isian kartu pemeriksaan bulanan (jawaban per item, foto bukti, paraf dan
+// tanda tangan pemeriksa) tersimpan otomatis per unit + tahun + bulan agar
+// pengisian di lapangan dapat dilanjutkan persis seperti terakhir bila
+// pengguna keluar dari web app di tengah pengisian. Draf terhapus setelah
+// inspeksi berhasil disimpan; kunci ceklis tanggal 1 dan koreksi Admin
+// tidak berubah.
+interface AparDraftData {
+  monthForm: Omit<AparMonthlyInspection, 'updatedAt'>;
+  wizardStep: ChecklistWizardStep;
+}
+
+function aparDraftKey(unitId: string, year: number, month: AparMonthKey): string {
+  return `mhkn_hse_ceklis_apar_draft_v1:${unitId}:${year}:${month}`;
+}
+
+function slimAparDraft(data: AparDraftData): AparDraftData {
+  return {
+    ...data,
+    monthForm: {
+      ...data.monthForm,
+      evidencePhotoUrl: undefined,
+      evidencePhotoName: undefined,
+      signatureDataUrl: undefined,
+    },
   };
 }
 
@@ -959,6 +995,12 @@ export function FireProtectionWorkspace({
   const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(() => getCurrentMonthKey());
   const [aparWizardStep, setAparWizardStep] = useState<ChecklistWizardStep>(1);
   const [monthForm, setMonthForm] = useState<Omit<AparMonthlyInspection, 'updatedAt'> | null>(null);
+  // Draf otomatis ceklis APAR berjalan (per unit + tahun + bulan)
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<AparDraftData> | null>(null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
+  const [loadedDraftKey, setLoadedDraftKey] = useState('mhkn_hse_ceklis_apar_draft_v1:none');
   const [savingInspection, setSavingInspection] = useState(false);
   const [inspectionToast, setInspectionToast] = useState<string | null>(null);
   const [inspectionError, setInspectionError] = useState<string | null>(null);
@@ -1020,19 +1062,104 @@ export function FireProtectionWorkspace({
     );
   }, [activeCardUnit, aparUnits, selectedYear]);
 
+  // ===== Draf otomatis ceklis APAR =====
+  const draftFingerprint = useMemo(
+    () => (monthForm ? JSON.stringify(monthForm) : ''),
+    [monthForm]
+  );
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<AparDraftData>({
+    key: loadedDraftKey,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: Boolean(activeCardUnit && monthForm) && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: () => ({
+      monthForm: monthForm as Omit<AparMonthlyInspection, 'updatedAt'>,
+      wizardStep: aparWizardStep,
+    }),
+    slim: slimAparDraft,
+    onSaved: (savedAt, photosDropped) => {
+      const data = draftFlushRef.current.data;
+      if (data) setSavedDraft({ savedAt, photosDropped, data });
+    },
+  });
+  // Konteks draf yang sedang dimuat di formulir; dipakai untuk flush saat
+  // berpindah unit/periode atau komponen ditutup sebelum jeda autosave.
+  const draftFlushRef = useRef<{
+    key: string;
+    data: AparDraftData | null;
+    fingerprint: string;
+    initialFingerprint: string;
+  }>({ key: loadedDraftKey, data: null, fingerprint: '', initialFingerprint: '' });
+  if (monthForm) {
+    draftFlushRef.current = {
+      key: loadedDraftKey,
+      data: { monthForm, wizardStep: aparWizardStep },
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+    };
+  }
+  const flushCurrentDraft = () => {
+    const ctx = draftFlushRef.current;
+    if (ctx.data && ctx.fingerprint !== ctx.initialFingerprint) {
+      writeFormDraft(ctx.key, ctx.data, slimAparDraft);
+    }
+  };
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    setMonthForm(savedDraft.data.monthForm);
+    setAparWizardStep(savedDraft.data.wizardStep);
+    setInitialFingerprint(JSON.stringify(savedDraft.data.monthForm));
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setInspectionError(null);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(loadedDraftKey);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
+
   // Sync monthly inspection editor whenever unit or month changes
   useEffect(() => {
     if (activeCardUnit) {
-      setMonthForm(
-        createDefaultMonthForm(
-          yearCardUnit ?? { ...activeCardUnit, inspections: {} },
-          selectedMonth,
-          user.name
-        )
+      const key = aparDraftKey(activeCardUnit.id, selectedYear, selectedMonth);
+      const nextForm = createDefaultMonthForm(
+        yearCardUnit ?? { ...activeCardUnit, inspections: {} },
+        selectedMonth,
+        user.name
       );
+      setMonthForm(nextForm);
       setInspectionError(null);
       setAparWizardStep(1);
+      setLoadedDraftKey(key);
+      const fp = JSON.stringify(nextForm);
+      setInitialFingerprint(fp);
+      resetDraftTouched();
+      const existingDraft = readFormDraft<AparDraftData>(key);
+      if (existingDraft && JSON.stringify(existingDraft.data.monthForm) !== fp) {
+        setSavedDraft(existingDraft);
+        setDraftBannerVisible(true);
+      } else {
+        if (existingDraft) clearFormDraft(key);
+        setSavedDraft(null);
+        setDraftBannerVisible(false);
+      }
     }
+    return () => {
+      flushCurrentDraft();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCardUnit, yearCardUnit, selectedMonth, user.name]);
 
   // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
@@ -1491,6 +1618,14 @@ export function FireProtectionWorkspace({
         paraf: fullName,
         year: selectedYear,
       } as typeof monthForm & { year: number });
+      // Draf dibersihkan segera setelah data tersimpan, sebelum jejak
+      // koreksi dicatat, agar draf tidak tertulis kembali saat data unit
+      // diperbarui.
+      clearFormDraft(loadedDraftKey);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setInitialFingerprint(draftFingerprint);
+      resetDraftTouched();
       let correctionRecorded = false;
       if (correctionActive) {
         try {
@@ -3479,6 +3614,18 @@ export function FireProtectionWorkspace({
                     }}
                   />
 
+                  {draftBannerVisible && savedDraft && (
+                    <DraftResumeBanner
+                      title="Draf Ceklis APAR Belum Selesai"
+                      savedAt={savedDraft.savedAt}
+                      photosDropped={savedDraft.photosDropped}
+                      detail={`APAR ${activeCardUnit.nomor} · Bulan ${selectedMonth} ${selectedYear}.`}
+                      onResume={resumeDraft}
+                      onDiscard={() => setDraftDiscardOpen(true)}
+                    />
+                  )}
+                  <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
+
                   {monthlyLocked && (
                     <div
                       className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-[#003B73] dark:text-sky-200 flex items-start gap-2"
@@ -3561,15 +3708,32 @@ export function FireProtectionWorkspace({
                           value={selectedYear}
                           onChange={(e) => {
                             const yr = Number(e.target.value);
+                            flushCurrentDraft();
                             setSelectedYear(yr);
-                            setMonthForm((prev) =>
-                              prev
-                                ? {
-                                    ...prev,
-                                    tanggalInspeksi: replaceShortDateYear(prev.tanggalInspeksi, yr),
-                                  }
-                                : prev
-                            );
+                            if (monthForm) {
+                              const carried = {
+                                ...monthForm,
+                                tanggalInspeksi: replaceShortDateYear(monthForm.tanggalInspeksi, yr),
+                              };
+                              setMonthForm(carried);
+                              const key = aparDraftKey(activeCardUnit.id, yr, selectedMonth);
+                              setLoadedDraftKey(key);
+                              const fp = JSON.stringify(carried);
+                              setInitialFingerprint(fp);
+                              resetDraftTouched();
+                              const existingDraft = readFormDraft<AparDraftData>(key);
+                              if (
+                                existingDraft &&
+                                JSON.stringify(existingDraft.data.monthForm) !== fp
+                              ) {
+                                setSavedDraft(existingDraft);
+                                setDraftBannerVisible(true);
+                              } else {
+                                if (existingDraft) clearFormDraft(key);
+                                setSavedDraft(null);
+                                setDraftBannerVisible(false);
+                              }
+                            }
                           }}
                           className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
                         >
@@ -4552,6 +4716,18 @@ export function FireProtectionWorkspace({
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName="Draf ceklis APAR yang belum selesai"
+        itemDetail={
+          activeCardUnit
+            ? `APAR ${activeCardUnit.nomor} · Bulan ${selectedMonth} ${selectedYear}`
+            : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
+      />
 
       <ConfirmDeleteModal
         open={confirmDeleteApar && Boolean(editingUnit)}

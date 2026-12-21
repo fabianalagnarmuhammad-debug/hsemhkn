@@ -20,6 +20,13 @@ import {
 import { K3Emblem } from './K3Emblem';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DataVerificationControl } from './DataVerificationControl';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import {
   Area,
   AreaChart,
@@ -87,6 +94,18 @@ interface ModuleWorkspaceProps {
   ) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
+}
+
+// ===== Draf otomatis catatan verifikasi / tahap per data (localStorage) =====
+// Catatan pada panel detail — termasuk alasan perbaikan Laporan Komite K3
+// yang wajib diisi HC — tersimpan otomatis per data agar tidak hilang
+// bila panel ditutup atau halaman tertutup sebelum tindakan disimpan.
+function verifyNoteDraftKey(moduleId: ModuleId, recordId: string): string {
+  return `mhkn_hse_record_draft_v1:${moduleId}:verifikasi:${recordId}`;
+}
+
+interface VerifyNoteDraftData {
+  verifyNote: string;
 }
 
 /** Alur Laporan Komite K3: HSE menyusun → input Disnaker → unggah → HC verifikasi. */
@@ -254,6 +273,72 @@ export function ModuleWorkspace({
   const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Draf otomatis catatan verifikasi/tahap data yang sedang dibuka
+  const [savedVerifyDraft, setSavedVerifyDraft] =
+    useState<FormDraftEnvelope<VerifyNoteDraftData> | null>(null);
+  const [verifyDraftBannerVisible, setVerifyDraftBannerVisible] = useState(false);
+  const [verifyDraftDiscardOpen, setVerifyDraftDiscardOpen] = useState(false);
+  const [verifyInitialFingerprint, setVerifyInitialFingerprint] = useState(
+    JSON.stringify({ verifyNote: '' })
+  );
+
+  // ===== Draf otomatis catatan verifikasi/tahap =====
+  const inspectedId = inspectedRecord?.id ?? null;
+  const verifyDraftKey = inspectedId ? verifyNoteDraftKey(moduleId, inspectedId) : '';
+  const verifyDraftFingerprint = JSON.stringify({ verifyNote });
+
+  const {
+    savedAt: verifyDraftSavedAt,
+    warning: verifyDraftWarning,
+    resetTouched: resetVerifyDraftTouched,
+    setSavedAt: setVerifyDraftSavedAt,
+  } = useFormDraftAutosave<VerifyNoteDraftData>({
+    key: verifyDraftKey,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: Boolean(inspectedId) && verifyDraftKey !== '' && !verifyDraftBannerVisible,
+    fingerprint: verifyDraftFingerprint,
+    initialFingerprint: verifyInitialFingerprint,
+    buildDraft: () => ({ verifyNote }),
+    onSaved: (savedAt, photosDropped) =>
+      setSavedVerifyDraft({ savedAt, photosDropped, data: { verifyNote } }),
+  });
+
+  // Setiap data yang dibuka mulai dari catatan kosong; draf catatan data
+  // itu (bila ada) ditawarkan lewat banner, tidak tercampur antar-data.
+  useEffect(() => {
+    if (!inspectedId) {
+      setVerifyDraftBannerVisible(false);
+      return;
+    }
+    const existing = readFormDraft<VerifyNoteDraftData>(
+      verifyNoteDraftKey(moduleId, inspectedId)
+    );
+    const usable = existing && existing.data.verifyNote.trim() ? existing : null;
+    setSavedVerifyDraft(usable);
+    setVerifyDraftBannerVisible(Boolean(usable));
+    setVerifyNote('');
+    setVerifyInitialFingerprint(JSON.stringify({ verifyNote: '' }));
+    resetVerifyDraftTouched();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inspectedId, moduleId]);
+
+  const resumeVerifyDraft = () => {
+    if (!savedVerifyDraft) return;
+    setVerifyNote(savedVerifyDraft.data.verifyNote);
+    setVerifyInitialFingerprint(
+      JSON.stringify({ verifyNote: savedVerifyDraft.data.verifyNote })
+    );
+    setVerifyDraftSavedAt(savedVerifyDraft.savedAt);
+    setVerifyDraftBannerVisible(false);
+  };
+
+  const discardVerifyDraft = () => {
+    if (verifyDraftKey) clearFormDraft(verifyDraftKey);
+    setSavedVerifyDraft(null);
+    setVerifyDraftBannerVisible(false);
+    setVerifyDraftDiscardOpen(false);
+  };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget || !onDeleteRecord) return;
@@ -261,6 +346,7 @@ export function ModuleWorkspace({
     setDeleteError(null);
     try {
       await onDeleteRecord(deleteTarget.id);
+      clearFormDraft(verifyNoteDraftKey(moduleId, deleteTarget.id));
       if (inspectedRecord?.id === deleteTarget.id) setInspectedRecord(null);
       setDeleteTarget(null);
     } catch (err) {
@@ -390,6 +476,11 @@ export function ModuleWorkspace({
           verificationNote: verifyNote || prev.verificationNote,
         };
       });
+      // Tindakan berhasil disimpan: draf catatan data ini tidak diperlukan lagi.
+      clearFormDraft(verifyNoteDraftKey(moduleId, inspectedRecord.id));
+      setSavedVerifyDraft(null);
+      setVerifyInitialFingerprint(JSON.stringify({ verifyNote: '' }));
+      resetVerifyDraftTouched();
       setVerifyNote('');
     } catch (err) {
       setStageActionError(
@@ -1179,6 +1270,26 @@ export function ModuleWorkspace({
               )}
 
               {(user.role === 'ADMIN' || user.role === 'VERIFIKATOR') &&
+                verifyDraftBannerVisible &&
+                savedVerifyDraft && (
+                  <DraftResumeBanner
+                    title={
+                      isKomiteK3
+                        ? 'Draf Catatan Tahap Komite K3 Belum Selesai'
+                        : 'Draf Catatan Verifikasi Belum Selesai'
+                    }
+                    savedAt={savedVerifyDraft.savedAt}
+                    photosDropped={savedVerifyDraft.photosDropped}
+                    detail={`Data ${inspectedRecord.code}.`}
+                    onResume={resumeVerifyDraft}
+                    onDiscard={() => setVerifyDraftDiscardOpen(true)}
+                  />
+                )}
+              {(user.role === 'ADMIN' || user.role === 'VERIFIKATOR') && (
+                <DraftSavedMarker savedAt={verifyDraftSavedAt} warning={verifyDraftWarning} />
+              )}
+
+              {(user.role === 'ADMIN' || user.role === 'VERIFIKATOR') &&
                 (isKomiteK3 ? (
                   <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
                     <p className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -1338,6 +1449,16 @@ export function ModuleWorkspace({
         deleting={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <ConfirmDeleteModal
+        open={verifyDraftDiscardOpen}
+        itemName={
+          isKomiteK3 ? 'Draf catatan tahap Komite K3' : 'Draf catatan verifikasi'
+        }
+        itemDetail={inspectedRecord ? `Data ${inspectedRecord.code}` : undefined}
+        onCancel={() => setVerifyDraftDiscardOpen(false)}
+        onConfirm={discardVerifyDraft}
       />
     </div>
   );

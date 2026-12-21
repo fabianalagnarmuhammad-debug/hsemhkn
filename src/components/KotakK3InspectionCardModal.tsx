@@ -1,5 +1,14 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
-import { useEffect, useState } from 'react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -173,6 +182,42 @@ function markBadgeClass(mark?: KotakK3CheckMark): string {
   return 'bg-slate-50 text-slate-400 border-slate-200 dark:bg-slate-900 dark:text-slate-500 dark:border-slate-700';
 }
 
+// ===== Draf otomatis ceklis Kotak K3 (localStorage) =====
+// Isian kartu pemeriksaan (jawaban per item, paraf/nama dan jabatan
+// pemeriksa, tanda tangan digital, catatan) tersimpan otomatis per unit +
+// tahun + bulan agar pengisian di lapangan dapat dilanjutkan persis seperti
+// terakhir bila pengguna keluar dari web app di tengah pengisian. Draf
+// terhapus setelah kartu berhasil disimpan; kunci ceklis tanggal 1 dan
+// koreksi Admin tidak berubah.
+interface KotakK3DraftData {
+  tanggalInspeksi: string;
+  itemChecks: Record<string, KotakK3CheckMark>;
+  paraf: string;
+  inspectorTitle: string;
+  signatureDataUrl: string;
+  catatan: string;
+  wizardStep: ChecklistWizardStep;
+}
+
+function kotakK3DraftKey(unitId: string, year: number, month: AparMonthKey): string {
+  return `mhkn_hse_ceklis_kotak_k3_draft_v1:${unitId}:${year}:${month}`;
+}
+
+function kotakK3DraftFingerprint(data: KotakK3DraftData): string {
+  return JSON.stringify({
+    tanggalInspeksi: data.tanggalInspeksi,
+    itemChecks: data.itemChecks,
+    paraf: data.paraf,
+    inspectorTitle: data.inspectorTitle,
+    signatureDataUrl: data.signatureDataUrl,
+    catatan: data.catatan,
+  });
+}
+
+function slimKotakK3Draft(data: KotakK3DraftData): KotakK3DraftData {
+  return { ...data, signatureDataUrl: '' };
+}
+
 export function KotakK3InspectionCardModal({
   unit,
   user,
@@ -196,30 +241,139 @@ export function KotakK3InspectionCardModal({
   const [savedFlash, setSavedFlash] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Draf otomatis ceklis Kotak K3 berjalan (per unit + tahun + bulan)
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<KotakK3DraftData> | null>(null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
+  const [loadedDraftKey, setLoadedDraftKey] = useState('mhkn_hse_ceklis_kotak_k3_draft_v1:none');
+
+  const buildDraftData = (): KotakK3DraftData => ({
+    tanggalInspeksi,
+    itemChecks,
+    paraf,
+    inspectorTitle,
+    signatureDataUrl,
+    catatan,
+    wizardStep,
+  });
+  const draftFingerprint = kotakK3DraftFingerprint(buildDraftData());
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<KotakK3DraftData>({
+    key: loadedDraftKey,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: Boolean(unit) && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: buildDraftData,
+    slim: slimKotakK3Draft,
+    onSaved: (savedAt, photosDropped) => {
+      const data = draftFlushRef.current.data;
+      if (data) setSavedDraft({ savedAt, photosDropped, data });
+    },
+  });
+  // Konteks draf yang sedang dimuat di formulir; dipakai untuk flush saat
+  // berpindah unit/periode atau kartu ditutup sebelum jeda autosave.
+  const draftFlushRef = useRef<{
+    key: string;
+    data: KotakK3DraftData | null;
+    fingerprint: string;
+    initialFingerprint: string;
+  }>({ key: loadedDraftKey, data: null, fingerprint: '', initialFingerprint: '' });
+  if (unit) {
+    draftFlushRef.current = {
+      key: loadedDraftKey,
+      data: buildDraftData(),
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+    };
+  }
+  const flushCurrentDraft = () => {
+    const ctx = draftFlushRef.current;
+    if (ctx.data && ctx.fingerprint !== ctx.initialFingerprint) {
+      writeFormDraft(ctx.key, ctx.data, slimKotakK3Draft);
+    }
+  };
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const draft = savedDraft.data;
+    setTanggalInspeksi(draft.tanggalInspeksi);
+    setItemChecks(draft.itemChecks);
+    setParaf(draft.paraf);
+    setInspectorTitle(draft.inspectorTitle);
+    setSignatureDataUrl(draft.signatureDataUrl);
+    setCatatan(draft.catatan);
+    setWizardStep(draft.wizardStep);
+    setActiveTab('card');
+    setInitialFingerprint(kotakK3DraftFingerprint(draft));
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setError(null);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(loadedDraftKey);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
 
   useEffect(() => {
     if (!unit) return;
-    setSelectedYear(unit.year || new Date().getFullYear());
-    const existing =
-      selectedYear === (unit.year || new Date().getFullYear())
-        ? unit.inspections?.[selectedMonth]
-        : undefined;
+    const unitYear = unit.year || new Date().getFullYear();
+    setSelectedYear(unitYear);
+    const existing = selectedYear === unitYear ? unit.inspections?.[selectedMonth] : undefined;
     const nextChecks: Record<string, KotakK3CheckMark> = {};
     for (const item of KOTAK_K3_STANDARD_EQUIPMENT_LIST) {
       nextChecks[item.key] = existing?.itemChecks?.[item.key] || '';
     }
-    setItemChecks(nextChecks);
-    setTanggalInspeksi(existing?.tanggalInspeksi || new Date().toISOString().slice(0, 10));
-    setParaf(existing?.paraf || user.name);
-    setInspectorTitle(
-      signerTitleOrDefault(existing?.inspectorTitle, DEFAULT_KOTAK_K3_INSPECTOR_TITLE)
-    );
-    setSignatureDataUrl(existing?.signatureDataUrl || '');
-    setCatatan(existing?.catatan || '');
+    const nextData: KotakK3DraftData = {
+      tanggalInspeksi: existing?.tanggalInspeksi || new Date().toISOString().slice(0, 10),
+      itemChecks: nextChecks,
+      paraf: existing?.paraf || user.name,
+      inspectorTitle: signerTitleOrDefault(
+        existing?.inspectorTitle,
+        DEFAULT_KOTAK_K3_INSPECTOR_TITLE
+      ),
+      signatureDataUrl: existing?.signatureDataUrl || '',
+      catatan: existing?.catatan || '',
+      wizardStep: 1,
+    };
+    setItemChecks(nextData.itemChecks);
+    setTanggalInspeksi(nextData.tanggalInspeksi);
+    setParaf(nextData.paraf);
+    setInspectorTitle(nextData.inspectorTitle);
+    setSignatureDataUrl(nextData.signatureDataUrl);
+    setCatatan(nextData.catatan);
     setNotice(null);
     setError(null);
     setSavedFlash(false);
     setWizardStep(1);
+    const key = kotakK3DraftKey(unit.id, unitYear, selectedMonth);
+    setLoadedDraftKey(key);
+    const fp = kotakK3DraftFingerprint(nextData);
+    setInitialFingerprint(fp);
+    resetDraftTouched();
+    const existingDraft = readFormDraft<KotakK3DraftData>(key);
+    if (existingDraft && kotakK3DraftFingerprint(existingDraft.data) !== fp) {
+      setSavedDraft(existingDraft);
+      setDraftBannerVisible(true);
+    } else {
+      if (existingDraft) clearFormDraft(key);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+    }
+    return () => {
+      flushCurrentDraft();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit, selectedMonth, selectedYear, user.name]);
 
   // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
@@ -325,6 +479,14 @@ export function KotakK3InspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
+      // Draf dibersihkan segera setelah data tersimpan, sebelum jejak
+      // koreksi dicatat, agar draf tidak tertulis kembali saat data unit
+      // diperbarui.
+      clearFormDraft(loadedDraftKey);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setInitialFingerprint(draftFingerprint);
+      resetDraftTouched();
       let correctionRecorded = false;
       if (correctionActive) {
         try {
@@ -752,6 +914,18 @@ export function KotakK3InspectionCardModal({
                   stepLabels={['Item Ceklis', 'Tanggal & Catatan', 'Paraf & Simpan']}
                 />
 
+                {draftBannerVisible && savedDraft && (
+                  <DraftResumeBanner
+                    title="Draf Ceklis Kotak K3 Belum Selesai"
+                    savedAt={savedDraft.savedAt}
+                    photosDropped={savedDraft.photosDropped}
+                    detail={`Kotak K3 ${unit.nomor} · Bulan ${selectedMonth} ${selectedYear}.`}
+                    onResume={resumeDraft}
+                    onDiscard={() => setDraftDiscardOpen(true)}
+                  />
+                )}
+                <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
+
                 {monthlyLocked && (
                   <div
                     className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-[#003B73] dark:text-sky-200 flex items-start gap-2"
@@ -980,8 +1154,23 @@ export function KotakK3InspectionCardModal({
       </div>
   );
 
+  const draftDiscardModal = (
+    <ConfirmDeleteModal
+      open={draftDiscardOpen}
+      itemName="Draf ceklis Kotak K3 yang belum selesai"
+      itemDetail={`Kotak K3 ${unit.nomor} · Bulan ${selectedMonth} ${selectedYear}`}
+      onCancel={() => setDraftDiscardOpen(false)}
+      onConfirm={discardDraft}
+    />
+  );
+
   if (inlineMode) {
-    return cardContent;
+    return (
+      <>
+        {cardContent}
+        {draftDiscardModal}
+      </>
+    );
   }
 
   return (
@@ -992,6 +1181,7 @@ export function KotakK3InspectionCardModal({
       aria-label={`Kartu Pemeriksaan Emergency Box ${unit.nomor}`}
     >
       {cardContent}
+      {draftDiscardModal}
     </div>
   );
 }

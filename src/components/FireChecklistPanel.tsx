@@ -1,5 +1,14 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DataVerificationControl } from './DataVerificationControl';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import {
   AlertTriangle,
@@ -76,6 +85,34 @@ const STATUS_FILTERS: Array<'ALL' | RecordStatus> = [
 ];
 
 const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+
+// ===== Draf otomatis ceklis proteksi kebakaran (localStorage) =====
+// Isian formulir ceklis berkala (jawaban per item beserta catatan temuan,
+// tanggal, lokasi, PIC/pemeriksa, catatan, dan lampiran foto bukti)
+// tersimpan otomatis per jenis pemeriksaan agar pengisian di lapangan dapat
+// dilanjutkan persis seperti terakhir bila pengguna keluar dari web app di
+// tengah pengisian. Draf terhapus setelah data berhasil disimpan.
+interface FireDraftData {
+  date: string;
+  location: string;
+  documentRef: string;
+  pic: string;
+  checklist: ChecklistItem[];
+  notes: string;
+  attachment?: ReportAttachment;
+}
+
+function fireDraftKey(categoryKey: FireChecklistCategoryKey): string {
+  return `mhkn_hse_ceklis_kebakaran_draft_v1:${categoryKey}`;
+}
+
+function fireDraftFingerprint(data: FireDraftData): string {
+  return JSON.stringify(data);
+}
+
+function slimFireDraft(data: FireDraftData): FireDraftData {
+  return { ...data, attachment: undefined };
+}
 
 function formatDateId(isoDate: string): string {
   if (!isoDate) return '-';
@@ -173,6 +210,11 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
     const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
+    // Draf otomatis ceklis kebakaran berjalan (per jenis pemeriksaan)
+    const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<FireDraftData> | null>(null);
+    const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+    const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+    const [initialFingerprint, setInitialFingerprint] = useState('');
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     // Verification state
@@ -232,25 +274,129 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
 
     const formCompliance = useMemo(() => computeFireChecklistCompliance(checklist), [checklist]);
 
-    const openCreateModal = () => {
-      setFormCategoryKey(categoryKey);
-      setDate(new Date().toISOString().slice(0, 10));
-      setLocation(config.defaultLocations[0] ?? '');
-      setDocumentRef('');
-      setPic(user.name);
-      setChecklist(createDefaultFireChecklist(categoryKey));
-      setNotes('');
-      setAttachment(undefined);
+    // ===== Draf otomatis ceklis kebakaran =====
+    const buildDraftData = (): FireDraftData => ({
+      date,
+      location,
+      documentRef,
+      pic,
+      checklist,
+      notes,
+      attachment,
+    });
+    const draftFingerprint = fireDraftFingerprint(buildDraftData());
+    const {
+      savedAt: draftSavedAt,
+      warning: draftWarning,
+      resetTouched: resetDraftTouched,
+      setSavedAt: setDraftSavedAt,
+    } = useFormDraftAutosave<FireDraftData>({
+      key: fireDraftKey(formCategoryKey),
+      // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+      // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+      enabled: formOpen && !draftBannerVisible,
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+      buildDraft: buildDraftData,
+      slim: slimFireDraft,
+      onSaved: (savedAt, photosDropped) =>
+        setSavedDraft({ savedAt, photosDropped, data: buildDraftData() }),
+    });
+
+    const flushCurrentDraft = () => {
+      if (draftFingerprint !== initialFingerprint) {
+        writeFormDraft(fireDraftKey(formCategoryKey), buildDraftData(), slimFireDraft);
+      }
+    };
+
+    const checkDraftForCategory = (key: FireChecklistCategoryKey, fp: string) => {
+      const existingDraft = readFormDraft<FireDraftData>(fireDraftKey(key));
+      if (existingDraft && fireDraftFingerprint(existingDraft.data) !== fp) {
+        setSavedDraft(existingDraft);
+        setDraftBannerVisible(true);
+      } else {
+        if (existingDraft) clearFormDraft(fireDraftKey(key));
+        setSavedDraft(null);
+        setDraftBannerVisible(false);
+      }
+    };
+
+    const resumeDraft = () => {
+      if (!savedDraft) return;
+      const draft = savedDraft.data;
+      setDate(draft.date);
+      setLocation(draft.location);
+      setDocumentRef(draft.documentRef);
+      setPic(draft.pic);
+      setChecklist(draft.checklist);
+      setNotes(draft.notes);
+      setAttachment(draft.attachment);
+      setInitialFingerprint(fireDraftFingerprint(draft));
+      resetDraftTouched();
+      setDraftSavedAt(savedDraft.savedAt);
+      setDraftBannerVisible(false);
       setFormError('');
+    };
+
+    const discardDraft = () => {
+      clearFormDraft(fireDraftKey(formCategoryKey));
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setDraftDiscardOpen(false);
+    };
+
+    const handleCloseForm = () => {
+      flushCurrentDraft();
+      setFormOpen(false);
+    };
+
+    const openCreateModal = () => {
+      if (formOpen) flushCurrentDraft();
+      const nextData: FireDraftData = {
+        date: new Date().toISOString().slice(0, 10),
+        location: config.defaultLocations[0] ?? '',
+        documentRef: '',
+        pic: user.name,
+        checklist: createDefaultFireChecklist(categoryKey),
+        notes: '',
+        attachment: undefined,
+      };
+      setFormCategoryKey(categoryKey);
+      setDate(nextData.date);
+      setLocation(nextData.location);
+      setDocumentRef(nextData.documentRef);
+      setPic(nextData.pic);
+      setChecklist(nextData.checklist);
+      setNotes(nextData.notes);
+      setAttachment(nextData.attachment);
+      setFormError('');
+      const fp = fireDraftFingerprint(nextData);
+      setInitialFingerprint(fp);
+      resetDraftTouched();
+      checkDraftForCategory(categoryKey, fp);
       setFormOpen(true);
     };
 
     const handleFormCategoryChange = (next: FireChecklistCategoryKey) => {
+      flushCurrentDraft();
+      const nextData: FireDraftData = {
+        date,
+        location: FIRE_CHECKLIST_CONFIGS[next].defaultLocations[0] ?? '',
+        documentRef: '',
+        pic,
+        checklist: createDefaultFireChecklist(next),
+        notes,
+        attachment,
+      };
       setFormCategoryKey(next);
-      setLocation(FIRE_CHECKLIST_CONFIGS[next].defaultLocations[0] ?? '');
-      setDocumentRef('');
-      setChecklist(createDefaultFireChecklist(next));
+      setLocation(nextData.location);
+      setDocumentRef(nextData.documentRef);
+      setChecklist(nextData.checklist);
       setFormError('');
+      const fp = fireDraftFingerprint(nextData);
+      setInitialFingerprint(fp);
+      resetDraftTouched();
+      checkDraftForCategory(next, fp);
     };
 
     const openExportReport = () => {
@@ -353,6 +499,11 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
               : `Seluruh ${formCompliance.total} indikator ${formConfig.shortTitle} terpenuhi 100%.`),
           attachment,
         });
+        clearFormDraft(fireDraftKey(formCategoryKey));
+        setSavedDraft(null);
+        setDraftBannerVisible(false);
+        setInitialFingerprint(draftFingerprint);
+        resetDraftTouched();
         setFormOpen(false);
       } catch (err) {
         setFormError(err instanceof Error ? err.message : 'Gagal menyimpan checklist.');
@@ -743,7 +894,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                 </div>
                 <button
                   type="button"
-                  onClick={() => setFormOpen(false)}
+                  onClick={handleCloseForm}
                   aria-label="Tutup form"
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
@@ -758,6 +909,22 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                       {formError}
                     </div>
                   )}
+
+                  {draftBannerVisible && savedDraft && (
+                    <DraftResumeBanner
+                      title={`Draf Ceklis ${formConfig.shortTitle} Belum Selesai`}
+                      savedAt={savedDraft.savedAt}
+                      photosDropped={savedDraft.photosDropped}
+                      detail={
+                        savedDraft.data.location.trim()
+                          ? `Lokasi: ${savedDraft.data.location.trim()}.`
+                          : undefined
+                      }
+                      onResume={resumeDraft}
+                      onDiscard={() => setDraftDiscardOpen(true)}
+                    />
+                  )}
+                  <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
 
                   {isMerged && (
                     <div>
@@ -1036,7 +1203,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setFormOpen(false)}
+                      onClick={handleCloseForm}
                       className={`rounded-lg border px-4 py-2 text-xs font-semibold cursor-pointer ${
                         isDark
                           ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
@@ -1058,6 +1225,18 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
             </div>
           </div>
         )}
+
+        <ConfirmDeleteModal
+          open={draftDiscardOpen}
+          itemName={`Draf ceklis ${formConfig.shortTitle} yang belum selesai`}
+          itemDetail={
+            savedDraft?.data.location.trim()
+              ? `Lokasi: ${savedDraft.data.location.trim()}`
+              : undefined
+          }
+          onCancel={() => setDraftDiscardOpen(false)}
+          onConfirm={discardDraft}
+        />
 
         {/* Detail & Verification Modal */}
         {inspectRecord && (

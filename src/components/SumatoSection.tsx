@@ -1,4 +1,12 @@
 import { DataVerificationControl } from './DataVerificationControl';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import {
   forwardRef,
   useImperativeHandle,
@@ -242,6 +250,55 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
+    // Draf otomatis formulir unit Sumato (per mode + unit)
+    const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<SumatoFormState> | null>(null);
+    const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+    const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+    const [initialFingerprint, setInitialFingerprint] = useState('');
+    const draftKey =
+      modalMode === 'edit' && editingUnit
+        ? `mhkn_hse_sumato_draft_v1:edit:${editingUnit.id}`
+        : 'mhkn_hse_sumato_draft_v1:baru';
+    const draftFingerprint = useMemo(() => JSON.stringify(formState), [formState]);
+    const {
+      savedAt: draftSavedAt,
+      warning: draftWarning,
+      resetTouched: resetDraftTouched,
+      setSavedAt: setDraftSavedAt,
+    } = useFormDraftAutosave<SumatoFormState>({
+      key: draftKey,
+      enabled: modalMode !== 'closed' && !draftBannerVisible,
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+      buildDraft: () => formState,
+      onSaved: (savedAt, photosDropped) =>
+        setSavedDraft({ savedAt, photosDropped, data: formState }),
+    });
+
+    const openDraftFor = (key: string, initial: SumatoFormState) => {
+      resetDraftTouched();
+      setInitialFingerprint(JSON.stringify(initial));
+      const existing = readFormDraft<SumatoFormState>(key);
+      setSavedDraft(existing);
+      setDraftBannerVisible(Boolean(existing));
+    };
+
+    const resumeDraft = () => {
+      if (!savedDraft) return;
+      setFormState(savedDraft.data);
+      setInitialFingerprint(JSON.stringify(savedDraft.data));
+      resetDraftTouched();
+      setDraftSavedAt(savedDraft.savedAt);
+      setDraftBannerVisible(false);
+      setFormError(null);
+    };
+
+    const discardDraft = () => {
+      clearFormDraft(draftKey);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setDraftDiscardOpen(false);
+    };
 
     // Import feedback state
     const excelInputRef = useRef<HTMLInputElement | null>(null);
@@ -380,7 +437,9 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
     const openCreateModal = () => {
       const defaultFloor: SumatoFloorGroup = selectedFloor === 'ALL' ? 'BASEMENT' : selectedFloor;
       setEditingUnit(null);
-      setFormState(createEmptySumatoForm(defaultFloor));
+      const initial = createEmptySumatoForm(defaultFloor);
+      setFormState(initial);
+      openDraftFor('mhkn_hse_sumato_draft_v1:baru', initial);
       setFormError(null);
       setConfirmDelete(false);
       setModalMode('create');
@@ -388,7 +447,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
 
     const openEditModal = (unit: SumatoUnit) => {
       setEditingUnit(unit);
-      setFormState({
+      const initial: SumatoFormState = {
         nomor: unit.nomor,
         lantai: unit.lantai,
         posisi: unit.posisi,
@@ -398,7 +457,9 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
         expDate: unit.expDate || SUMATO_DEFAULT_EXP_DATE,
         pic: unit.pic || 'Dedi Handoko',
         keterangan: unit.keterangan ?? '',
-      });
+      };
+      setFormState(initial);
+      openDraftFor(`mhkn_hse_sumato_draft_v1:edit:${unit.id}`, initial);
       setFormError(null);
       setConfirmDelete(false);
       setModalMode('edit');
@@ -497,6 +558,9 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
           await onUpdateSumato(editingUnit.id, payload);
           setFeedback({ type: 'ok', text: `Data APAR Sumato ${nomor} berhasil diperbarui.` });
         }
+        clearFormDraft(draftKey);
+        setSavedDraft(null);
+        setDraftBannerVisible(false);
         setModalMode('closed');
         setEditingUnit(null);
       } catch (err) {
@@ -513,6 +577,8 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
       try {
         const deletedNomor = editingUnit.nomor;
         await onDeleteSumato(editingUnit.id);
+        clearFormDraft(draftKey);
+        setSavedDraft(null);
         setModalMode('closed');
         setEditingUnit(null);
         setConfirmDelete(false);
@@ -947,7 +1013,17 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
         )}
 
         {/* CREATE / EDIT APAR SUMATO MODAL */}
-        {modalMode !== 'closed' && (
+              <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName="Draf unit APAR Sumato yang belum selesai"
+        itemDetail={
+          savedDraft?.data.nomor.trim() ? `No. APAR Sumato: ${savedDraft.data.nomor.trim()}` : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
+      />
+
+      {modalMode !== 'closed' && (
           <div
             className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
             role="dialog"
@@ -980,6 +1056,21 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
               </div>
 
               <form onSubmit={handleSaveForm} className="p-5 space-y-4">
+                {draftBannerVisible && savedDraft && (
+                  <DraftResumeBanner
+                    title="Draf Unit Sumato Belum Selesai"
+                    savedAt={savedDraft.savedAt}
+                    photosDropped={savedDraft.photosDropped}
+                    detail={
+                      savedDraft.data.nomor.trim()
+                        ? `No. APAR Sumato: ${savedDraft.data.nomor.trim()}.`
+                        : undefined
+                    }
+                    onResume={resumeDraft}
+                    onDiscard={() => setDraftDiscardOpen(true)}
+                  />
+                )}
+                <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
                 {formError && (
                   <p className="text-xs font-medium text-[#003B73] dark:text-sky-200 bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 rounded-lg px-3.5 py-2.5">
                     {formError}

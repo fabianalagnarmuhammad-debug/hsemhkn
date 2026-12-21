@@ -1,4 +1,12 @@
 import { DataVerificationControl } from './DataVerificationControl';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import {
   CHECKLIST_MONTH_NAMES_ID,
   getDynamicChecklistYears,
@@ -90,6 +98,35 @@ interface TenantAuditSectionProps {
 
 type FormTab = 'checklist' | 'signoff';
 type DetailTab = 'checklist' | 'signoff';
+
+// ===== Draf otomatis audit tenant (localStorage) =====
+// Audit tenant berlangsung lama di lapangan; draf disimpan setiap
+// perubahan agar jawaban W1-W4, temuan, foto dokumentasi, rencana
+// tindak lanjut, paraf supervisi, dan catatan dapat dilanjutkan persis
+// seperti terakhir bila pengguna keluar dari web app di tengah pengisian.
+const TENANT_AUDIT_DRAFT_KEY = 'mhkn_hse_tenant_audit_draft_v1';
+
+interface TenantAuditDraftData {
+  formData: TenantAuditFormData;
+  attachment?: ReportAttachment;
+  formTab: FormTab;
+  sectionFilter: 'ALL' | TenantAuditSectionId;
+  customTenantMode: boolean;
+}
+
+function slimTenantAuditDraft(data: TenantAuditDraftData): TenantAuditDraftData {
+  return {
+    ...data,
+    attachment: undefined,
+    formData: {
+      ...data.formData,
+      items: data.formData.items.map((item) => ({
+        ...item,
+        dokumentasiTemuan: undefined,
+      })),
+    },
+  };
+}
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const MAX_FINDING_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -183,6 +220,8 @@ export const TenantAuditSection = forwardRef<
   );
 
   const [statusFilter, setStatusFilter] = useState<'ALL' | RecordStatus>('ALL');
+  const [yearFilter, setYearFilter] = useState<string>('ALL');
+  const [monthFilter, setMonthFilter] = useState<string>('ALL');
   const [selectedTenantFilter, setSelectedTenantFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -215,6 +254,13 @@ export const TenantAuditSection = forwardRef<
   const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  // Draf otomatis audit tenant berjalan
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<TenantAuditDraftData> | null>(
+    () => readFormDraft<TenantAuditDraftData>(TENANT_AUDIT_DRAFT_KEY)
+  );
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const findingPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const activePhotoItemIdRef = useRef<string | null>(null);
@@ -272,11 +318,23 @@ export const TenantAuditSection = forwardRef<
     return map;
   }, [tenants, scopedRecords]);
 
+  const availableYears = useMemo(() => {
+    const years = new Set<string>();
+    for (const rec of scopedRecords) {
+      const year = (rec.date ?? '').slice(0, 4);
+      if (/^\d{4}$/.test(year)) years.add(year);
+    }
+    years.add(String(new Date().getFullYear()));
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }, [scopedRecords]);
+
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const tenantKey = selectedTenantFilter.trim().toLowerCase();
     return scopedRecords.filter((rec) => {
       if (statusFilter !== 'ALL' && rec.status !== statusFilter) return false;
+      if (yearFilter !== 'ALL' && !(rec.date ?? '').startsWith(yearFilter)) return false;
+      if (monthFilter !== 'ALL' && (rec.date ?? '').slice(5, 7) !== monthFilter) return false;
       const ta = resolveTenantAuditData(rec);
       if (selectedTenantFilter !== 'ALL') {
         const matchesTenant =
@@ -300,7 +358,7 @@ export const TenantAuditSection = forwardRef<
         .toLowerCase()
         .includes(q);
     });
-  }, [scopedRecords, statusFilter, selectedTenantFilter, searchQuery]);
+  }, [scopedRecords, statusFilter, selectedTenantFilter, searchQuery, yearFilter, monthFilter]);
 
   const kpis = useMemo(() => {
     const total = scopedRecords.length;
@@ -324,6 +382,63 @@ export const TenantAuditSection = forwardRef<
     () => computeTenantAuditCompliance(formData.items),
     [formData.items]
   );
+
+  // ===== Draf otomatis audit tenant =====
+  const draftFingerprint = useMemo(
+    () => JSON.stringify({ formData, attachment }),
+    [formData, attachment]
+  );
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<TenantAuditDraftData>({
+    key: TENANT_AUDIT_DRAFT_KEY,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: formOpen && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: () => ({
+      formData,
+      attachment,
+      formTab,
+      sectionFilter,
+      customTenantMode,
+    }),
+    slim: slimTenantAuditDraft,
+    onSaved: (savedAt, photosDropped) =>
+      setSavedDraft({
+        savedAt,
+        photosDropped,
+        data: { formData, attachment, formTab, sectionFilter, customTenantMode },
+      }),
+  });
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const draft = savedDraft.data;
+    setFormData(draft.formData);
+    setAttachment(draft.attachment);
+    setFormTab(draft.formTab);
+    setSectionFilter(draft.sectionFilter);
+    setCustomTenantMode(draft.customTenantMode);
+    setInitialFingerprint(
+      JSON.stringify({ formData: draft.formData, attachment: draft.attachment })
+    );
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setFormError('');
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(TENANT_AUDIT_DRAFT_KEY);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
 
   const openCreateTenantModal = () => {
     setEditingTenant(null);
@@ -405,6 +520,11 @@ export const TenantAuditSection = forwardRef<
     setSectionFilter('ALL');
     setAttachment(undefined);
     setFormError('');
+    resetDraftTouched();
+    setInitialFingerprint(JSON.stringify({ formData: base, attachment: undefined }));
+    const existingDraft = readFormDraft<TenantAuditDraftData>(TENANT_AUDIT_DRAFT_KEY);
+    setSavedDraft(existingDraft);
+    setDraftBannerVisible(Boolean(existingDraft));
     setFormOpen(true);
   };
 
@@ -587,6 +707,9 @@ export const TenantAuditSection = forwardRef<
         attachment,
       });
 
+      clearFormDraft(TENANT_AUDIT_DRAFT_KEY);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
       setFormOpen(false);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal menyimpan ceklist audit tenant.');
@@ -980,6 +1103,34 @@ export const TenantAuditSection = forwardRef<
         </select>
 
         <select
+          value={yearFilter}
+          onChange={(e) => setYearFilter(e.target.value)}
+          aria-label="Filter tahun inspeksi tenant"
+          className={`h-9 px-3 rounded-lg border text-xs outline-none shrink-0 ${inputSurface}`}
+        >
+          <option value="ALL">Semua Tahun</option>
+          {availableYears.map((year) => (
+            <option key={year} value={year}>
+              {year}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={monthFilter}
+          onChange={(e) => setMonthFilter(e.target.value)}
+          aria-label="Filter bulan inspeksi tenant"
+          className={`h-9 px-3 rounded-lg border text-xs outline-none shrink-0 ${inputSurface}`}
+        >
+          <option value="ALL">Semua Bulan</option>
+          {CHECKLIST_MONTH_NAMES_ID.map((monthName, index) => (
+            <option key={monthName} value={String(index + 1).padStart(2, '0')}>
+              {monthName}
+            </option>
+          ))}
+        </select>
+
+        <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | RecordStatus)}
           aria-label="Filter status audit tenant"
@@ -1238,6 +1389,21 @@ export const TenantAuditSection = forwardRef<
 
             <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
               <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                {draftBannerVisible && savedDraft && (
+                  <DraftResumeBanner
+                    title="Draf Audit Tenant Belum Selesai"
+                    savedAt={savedDraft.savedAt}
+                    photosDropped={savedDraft.photosDropped}
+                    detail={
+                      savedDraft.data.formData.namaTenant.trim()
+                        ? `Tenant: ${savedDraft.data.formData.namaTenant.trim()}${savedDraft.data.formData.periodeAudit.trim() ? ` · Periode ${savedDraft.data.formData.periodeAudit.trim()}` : ''}.`
+                        : undefined
+                    }
+                    onResume={resumeDraft}
+                    onDiscard={() => setDraftDiscardOpen(true)}
+                  />
+                )}
+                <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
                 {formError && (
                   <div className="text-xs font-medium text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3.5 py-2.5 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -2624,6 +2790,18 @@ export const TenantAuditSection = forwardRef<
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName="Draf audit tenant yang belum selesai"
+        itemDetail={
+          savedDraft?.data.formData.namaTenant.trim()
+            ? `Tenant: ${savedDraft.data.formData.namaTenant.trim()}`
+            : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
+      />
 
       {/* ADD / EDIT TENANT MODAL */}
       {tenantModalOpen && (

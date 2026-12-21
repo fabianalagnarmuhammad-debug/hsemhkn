@@ -1,7 +1,15 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
 import { DataVerificationControl } from './DataVerificationControl';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
-import { useEffect, useMemo, useState } from 'react';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BriefcaseMedical,
@@ -152,6 +160,46 @@ export function KotakP3kBarcodeLabelModal({
   );
 }
 
+// ===== Draf otomatis ceklis Kotak P3K (localStorage) =====
+// Isian kartu pemeriksaan (jawaban per item, catatan item, nama/jabatan dan
+// tanda tangan pemeriksa) tersimpan otomatis per unit + tahun + bulan agar
+// pengisian di lapangan dapat dilanjutkan persis seperti terakhir bila
+// pengguna keluar dari web app di tengah pengisian. Draf terhapus setelah
+// ceklis berhasil disimpan; kunci ceklis tanggal 1 dan koreksi Admin tidak
+// berubah.
+interface KotakP3kDraftData {
+  tanggalDiperiksa: string;
+  itemChecks: Record<string, KotakP3kCheckMark>;
+  itemNotes: Record<string, string>;
+  kotakTertutup: 'Ya' | 'Tidak' | '';
+  pemeriksaName: string;
+  pemeriksaTitle: string;
+  signatureDataUrl: string;
+  catatan: string;
+  wizardStep: ChecklistWizardStep;
+}
+
+function kotakP3kDraftKey(unitId: string, year: number, month: AparMonthKey): string {
+  return `mhkn_hse_ceklis_kotak_p3k_draft_v1:${unitId}:${year}:${month}`;
+}
+
+function kotakP3kDraftFingerprint(data: KotakP3kDraftData): string {
+  return JSON.stringify({
+    tanggalDiperiksa: data.tanggalDiperiksa,
+    itemChecks: data.itemChecks,
+    itemNotes: data.itemNotes,
+    kotakTertutup: data.kotakTertutup,
+    pemeriksaName: data.pemeriksaName,
+    pemeriksaTitle: data.pemeriksaTitle,
+    signatureDataUrl: data.signatureDataUrl,
+    catatan: data.catatan,
+  });
+}
+
+function slimKotakP3kDraft(data: KotakP3kDraftData): KotakP3kDraftData {
+  return { ...data, signatureDataUrl: '' };
+}
+
 export function KotakP3kInspectionCardModal({
   unit,
   user,
@@ -183,31 +231,142 @@ export function KotakP3kInspectionCardModal({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Draf otomatis ceklis Kotak P3K berjalan (per unit + tahun + bulan)
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<KotakP3kDraftData> | null>(null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
+  const [loadedDraftKey, setLoadedDraftKey] = useState('mhkn_hse_ceklis_kotak_p3k_draft_v1:none');
+
+  const buildDraftData = (): KotakP3kDraftData => ({
+    tanggalDiperiksa,
+    itemChecks,
+    itemNotes,
+    kotakTertutup,
+    pemeriksaName,
+    pemeriksaTitle,
+    signatureDataUrl,
+    catatan,
+    wizardStep,
+  });
+  const draftFingerprint = kotakP3kDraftFingerprint(buildDraftData());
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<KotakP3kDraftData>({
+    key: loadedDraftKey,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: Boolean(unit) && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: buildDraftData,
+    slim: slimKotakP3kDraft,
+    onSaved: (savedAt, photosDropped) => {
+      const data = draftFlushRef.current.data;
+      if (data) setSavedDraft({ savedAt, photosDropped, data });
+    },
+  });
+  // Konteks draf yang sedang dimuat di formulir; dipakai untuk flush saat
+  // berpindah unit/periode atau kartu ditutup sebelum jeda autosave.
+  const draftFlushRef = useRef<{
+    key: string;
+    data: KotakP3kDraftData | null;
+    fingerprint: string;
+    initialFingerprint: string;
+  }>({ key: loadedDraftKey, data: null, fingerprint: '', initialFingerprint: '' });
+  if (unit) {
+    draftFlushRef.current = {
+      key: loadedDraftKey,
+      data: buildDraftData(),
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+    };
+  }
+  const flushCurrentDraft = () => {
+    const ctx = draftFlushRef.current;
+    if (ctx.data && ctx.fingerprint !== ctx.initialFingerprint) {
+      writeFormDraft(ctx.key, ctx.data, slimKotakP3kDraft);
+    }
+  };
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const draft = savedDraft.data;
+    setTanggalDiperiksa(draft.tanggalDiperiksa);
+    setItemChecks(draft.itemChecks);
+    setItemNotes(draft.itemNotes);
+    setKotakTertutup(draft.kotakTertutup);
+    setPemeriksaName(draft.pemeriksaName);
+    setPemeriksaTitle(draft.pemeriksaTitle);
+    setSignatureDataUrl(draft.signatureDataUrl);
+    setCatatan(draft.catatan);
+    setWizardStep(draft.wizardStep);
+    setInitialFingerprint(kotakP3kDraftFingerprint(draft));
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setError(null);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(loadedDraftKey);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
 
   useEffect(() => {
     if (!unit) return;
-    setSelectedYear(unit.year || new Date().getFullYear());
-    const existing =
-      selectedYear === (unit.year || new Date().getFullYear())
-        ? unit.inspections?.[selectedMonth]
-        : undefined;
+    const unitYear = unit.year || new Date().getFullYear();
+    setSelectedYear(unitYear);
+    const existing = selectedYear === unitYear ? unit.inspections?.[selectedMonth] : undefined;
     const nextChecks: Record<string, KotakP3kCheckMark> = {};
     for (const item of KOTAK_P3K_TYPE_A_ITEMS) {
       nextChecks[item.key] = existing?.itemChecks?.[item.key] || '';
     }
-    setItemChecks(nextChecks);
-    setItemNotes({ ...(existing?.itemNotes || {}) });
-    setTanggalDiperiksa(existing?.tanggalDiperiksa || new Date().toISOString().slice(0, 10));
-    setKotakTertutup(existing?.kotakTertutup || 'Ya');
-    setPemeriksaName(existing?.pemeriksaName || user.name);
-    setPemeriksaTitle(
-      signerTitleOrDefault(existing?.pemeriksaTitle, `PIC ${unit.unitRuangan}`)
-    );
-    setSignatureDataUrl(existing?.signatureDataUrl || '');
-    setCatatan(existing?.catatan || '');
+    const nextData: KotakP3kDraftData = {
+      tanggalDiperiksa: existing?.tanggalDiperiksa || new Date().toISOString().slice(0, 10),
+      itemChecks: nextChecks,
+      itemNotes: { ...(existing?.itemNotes || {}) },
+      kotakTertutup: existing?.kotakTertutup || 'Ya',
+      pemeriksaName: existing?.pemeriksaName || user.name,
+      pemeriksaTitle: signerTitleOrDefault(existing?.pemeriksaTitle, `PIC ${unit.unitRuangan}`),
+      signatureDataUrl: existing?.signatureDataUrl || '',
+      catatan: existing?.catatan || '',
+      wizardStep: 1,
+    };
+    setItemChecks(nextData.itemChecks);
+    setItemNotes(nextData.itemNotes);
+    setTanggalDiperiksa(nextData.tanggalDiperiksa);
+    setKotakTertutup(nextData.kotakTertutup);
+    setPemeriksaName(nextData.pemeriksaName);
+    setPemeriksaTitle(nextData.pemeriksaTitle);
+    setSignatureDataUrl(nextData.signatureDataUrl);
+    setCatatan(nextData.catatan);
     setNotice(null);
     setError(null);
     setWizardStep(1);
+    const key = kotakP3kDraftKey(unit.id, unitYear, selectedMonth);
+    setLoadedDraftKey(key);
+    const fp = kotakP3kDraftFingerprint(nextData);
+    setInitialFingerprint(fp);
+    resetDraftTouched();
+    const existingDraft = readFormDraft<KotakP3kDraftData>(key);
+    if (existingDraft && kotakP3kDraftFingerprint(existingDraft.data) !== fp) {
+      setSavedDraft(existingDraft);
+      setDraftBannerVisible(true);
+    } else {
+      if (existingDraft) clearFormDraft(key);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+    }
+    return () => {
+      flushCurrentDraft();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit, selectedMonth, selectedYear, user.name]);
 
   // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
@@ -302,6 +461,14 @@ export function KotakP3kInspectionCardModal({
         signatureDataUrl: signatureDataUrl || undefined,
         catatan: catatan.trim() || undefined,
       });
+      // Draf dibersihkan segera setelah data tersimpan, sebelum jejak
+      // koreksi dicatat, agar draf tidak tertulis kembali saat data unit
+      // diperbarui.
+      clearFormDraft(loadedDraftKey);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setInitialFingerprint(draftFingerprint);
+      resetDraftTouched();
       let correctionRecorded = false;
       if (correctionActive) {
         try {
@@ -395,6 +562,18 @@ export function KotakP3kInspectionCardModal({
             onSelectStep={setWizardStep}
             stepLabels={['Item Ceklis', 'Tanggal & Catatan', 'Paraf & Simpan']}
           />
+
+          {draftBannerVisible && savedDraft && (
+            <DraftResumeBanner
+              title="Draf Ceklis Kotak P3K Belum Selesai"
+              savedAt={savedDraft.savedAt}
+              photosDropped={savedDraft.photosDropped}
+              detail={`Kotak P3K ${unit.nomor} · Bulan ${selectedMonth} ${selectedYear}.`}
+              onResume={resumeDraft}
+              onDiscard={() => setDraftDiscardOpen(true)}
+            />
+          )}
+          <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
 
           {monthlyLocked && (
             <div
@@ -760,8 +939,23 @@ export function KotakP3kInspectionCardModal({
       </div>
   );
 
+  const draftDiscardModal = (
+    <ConfirmDeleteModal
+      open={draftDiscardOpen}
+      itemName="Draf ceklis Kotak P3K yang belum selesai"
+      itemDetail={`Kotak P3K ${unit.nomor} · Bulan ${selectedMonth} ${selectedYear}`}
+      onCancel={() => setDraftDiscardOpen(false)}
+      onConfirm={discardDraft}
+    />
+  );
+
   if (inlineMode) {
-    return cardContent;
+    return (
+      <>
+        {cardContent}
+        {draftDiscardModal}
+      </>
+    );
   }
 
   return (
@@ -772,6 +966,7 @@ export function KotakP3kInspectionCardModal({
       aria-label={`Ceklis Pemeriksaan Kotak P3K ${unit.nomor}`}
     >
       {cardContent}
+      {draftDiscardModal}
     </div>
   );
 }
