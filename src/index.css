@@ -22,11 +22,18 @@
     gap: 0.5rem;
     min-width: 0;
   }
-  @container (min-width: 64rem) {
+  @container (min-width: 72rem) {
     .page-header {
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+    }
+    /* The title block keeps a readable floor: action controls wrap below it
+       instead of squeezing the title into a narrow stack. */
+    .page-header > :first-child {
+      flex: 1 1 20rem;
+      min-width: min(20rem, 100%);
     }
     .page-header-start {
       align-items: flex-start;
@@ -35,6 +42,7 @@
       align-items: flex-end;
     }
     .page-header-actions {
+      flex: 0 1 auto;
       justify-content: flex-end;
     }
   }

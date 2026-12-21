@@ -353,6 +353,12 @@ export default function App() {
   }, []);
 
   const toggleDesktopSidebar = useCallback(() => {
+    // Below xl the sidebar is an overlay drawer, so toggling opens/closes
+    // the drawer instead of resizing the content area.
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setMobileMenuOpen((prev) => !prev);
+      return;
+    }
     setDesktopSidebarOpen((prev) => {
       const next = !prev;
       try {

@@ -654,7 +654,7 @@ export function AnalyticsDashboard({
           </div>
 
           {/* Live Dual Radial Gauges (Real Computed HSE & Checklist Data) */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-5 xl:gap-6 shrink-0 pt-2 xl:pt-0 border-t xl:border-t-0 border-white/15">
+          <div className="flex flex-wrap items-center gap-5 xl:gap-6 min-w-0 pt-2 xl:pt-0 border-t xl:border-t-0 border-white/15">
             <div className="flex items-center gap-3.5">
               <CircularGauge
                 value={summary.complianceRate}

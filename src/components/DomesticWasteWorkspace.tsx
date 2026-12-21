@@ -1453,7 +1453,7 @@ export function DomesticWasteWorkspace({
           </h2>
         </div>
 
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+        <div className="page-header-actions">
           <input
             ref={fileInputRef}
             type="file"
