@@ -118,6 +118,38 @@ interface TenantAuditDraftData {
   sectionFilter: 'ALL' | TenantAuditSectionId;
   customTenantMode: boolean;
   editingRecordId?: string | null;
+  visibleWeeks?: TenantAuditWeekKey[];
+}
+
+// Pilihan minggu yang ditampilkan pada tabel input audit tenant.
+// Kolom WEEK 1-4 bentuknya sama; pengguna dapat menampilkan satu
+// minggu, beberapa minggu, atau semuanya agar tabel tidak terlalu
+// panjang ke kanan. Pilihan ini hanya tampilan: data minggu yang
+// disembunyikan tetap tersimpan dan ikut terekspor.
+const TENANT_VISIBLE_WEEKS_KEY = 'mhkn_hse_tenant_visible_weeks_v1';
+const ALL_TENANT_WEEK_KEYS: TenantAuditWeekKey[] = ['w1', 'w2', 'w3', 'w4'];
+
+function normalizeVisibleWeeks(value: unknown): TenantAuditWeekKey[] {
+  if (!Array.isArray(value)) return [...ALL_TENANT_WEEK_KEYS];
+  const picked = ALL_TENANT_WEEK_KEYS.filter((k) => value.includes(k));
+  return picked.length > 0 ? picked : [...ALL_TENANT_WEEK_KEYS];
+}
+
+function readVisibleWeeksPref(): TenantAuditWeekKey[] {
+  try {
+    const raw = window.localStorage.getItem(TENANT_VISIBLE_WEEKS_KEY);
+    return normalizeVisibleWeeks(raw ? JSON.parse(raw) : null);
+  } catch {
+    return [...ALL_TENANT_WEEK_KEYS];
+  }
+}
+
+function storeVisibleWeeksPref(weeks: TenantAuditWeekKey[]) {
+  try {
+    window.localStorage.setItem(TENANT_VISIBLE_WEEKS_KEY, JSON.stringify(weeks));
+  } catch {
+    // Abaikan: pilihan tampil tetap berlaku selama sesi ini.
+  }
 }
 
 function slimTenantAuditDraft(data: TenantAuditDraftData): TenantAuditDraftData {
@@ -256,6 +288,75 @@ export const TenantAuditSection = forwardRef<
   const [editingRecordCode, setEditingRecordCode] = useState('');
   const [formTab, setFormTab] = useState<FormTab>('checklist');
   const [sectionFilter, setSectionFilter] = useState<'ALL' | TenantAuditSectionId>('ALL');
+  const [visibleWeeks, setVisibleWeeks] = useState<TenantAuditWeekKey[]>(() =>
+    readVisibleWeeksPref()
+  );
+  const visibleWeekDefs = TENANT_AUDIT_WEEKS.filter((wk) => visibleWeeks.includes(wk.key));
+
+  const applyVisibleWeeks = (next: TenantAuditWeekKey[]) => {
+    const normalized = normalizeVisibleWeeks(next);
+    setVisibleWeeks(normalized);
+    storeVisibleWeeksPref(normalized);
+  };
+
+  const toggleVisibleWeek = (week: TenantAuditWeekKey) => {
+    if (visibleWeeks.includes(week)) {
+      // Minimal satu minggu harus tetap tampil.
+      if (visibleWeeks.length <= 1) return;
+      applyVisibleWeeks(visibleWeeks.filter((k) => k !== week));
+    } else {
+      applyVisibleWeeks([...visibleWeeks, week]);
+    }
+  };
+
+  const renderWeekVisibilitySelector = () => (
+    <div
+      className={`rounded-lg border px-2.5 py-2 flex flex-wrap items-center gap-1.5 ${
+        isDark ? 'bg-slate-900 border-slate-800' : 'bg-[#F4F9FD] border-[#DCE7F3]'
+      }`}
+    >
+      <span className="text-[11px] font-bold text-[#0054A6] dark:text-sky-300 mr-0.5">
+        Tampilkan minggu:
+      </span>
+      {TENANT_AUDIT_WEEKS.map((wk) => {
+        const active = visibleWeeks.includes(wk.key);
+        return (
+          <button
+            key={wk.key}
+            type="button"
+            aria-pressed={active}
+            onClick={() => toggleVisibleWeek(wk.key)}
+            className={`h-8 px-2.5 rounded-md text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer ${
+              active
+                ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                : isDark
+                  ? 'border-slate-700 text-slate-400 hover:bg-slate-800'
+                  : 'border-[#CBDCEB] text-slate-500 hover:bg-white'
+            }`}
+          >
+            {active && <Check className="w-3.5 h-3.5" />}
+            {wk.label}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => applyVisibleWeeks([...ALL_TENANT_WEEK_KEYS])}
+        className={`h-8 px-2.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
+          visibleWeeks.length === ALL_TENANT_WEEK_KEYS.length
+            ? 'bg-[#008742] text-white border-[#008742]'
+            : isDark
+              ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+              : 'border-[#CBDCEB] text-slate-700 hover:bg-white'
+        }`}
+      >
+        Semua Minggu
+      </button>
+      <span className={`text-[10px] leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+        Minggu yang disembunyikan datanya tetap tersimpan dan ikut terekspor.
+      </span>
+    </div>
+  );
   const [formData, setFormData] = useState<TenantAuditFormData>(() =>
     createDefaultTenantAuditData()
   );
@@ -416,13 +517,14 @@ export const TenantAuditSection = forwardRef<
       sectionFilter,
       customTenantMode,
       editingRecordId,
+      visibleWeeks,
     }),
     slim: slimTenantAuditDraft,
     onSaved: (savedAt, photosDropped) =>
       setSavedDraft({
         savedAt,
         photosDropped,
-        data: { formData, attachment, formTab, sectionFilter, customTenantMode, editingRecordId },
+        data: { formData, attachment, formTab, sectionFilter, customTenantMode, editingRecordId, visibleWeeks },
       }),
   });
 
@@ -433,6 +535,7 @@ export const TenantAuditSection = forwardRef<
     setAttachment(draft.attachment);
     setFormTab(draft.formTab);
     setSectionFilter(draft.sectionFilter);
+    if (draft.visibleWeeks) applyVisibleWeeks(draft.visibleWeeks);
     setCustomTenantMode(draft.customTenantMode);
     setInitialFingerprint(
       JSON.stringify({ formData: draft.formData, attachment: draft.attachment })
@@ -1707,6 +1810,9 @@ export const TenantAuditSection = forwardRef<
                       </p>
                     </div>
 
+                    {/* Pilihan minggu yang ditampilkan */}
+                    {renderWeekVisibilitySelector()}
+
                     {/* Section Jump Filter */}
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -1795,12 +1901,15 @@ export const TenantAuditSection = forwardRef<
                             }}
                             className="overflow-x-auto pb-1 overscroll-x-contain"
                           >
-                            <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[1480px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
+                            <table
+                              className="w-full text-left border-separate border-spacing-0 table-fixed text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800"
+                              style={{ minWidth: 984 + visibleWeekDefs.length * 124 }}
+                            >
                               <colgroup>
                                 <col style={{ width: 44 }} />
                                 <col style={{ width: 150 }} />
                                 <col style={{ width: 240 }} />
-                                {TENANT_AUDIT_WEEKS.map((wk) => (
+                                {visibleWeekDefs.map((wk) => (
                                   <col key={wk.key} style={{ width: 124 }} />
                                 ))}
                                 <col style={{ width: 190 }} />
@@ -1830,7 +1939,7 @@ export const TenantAuditSection = forwardRef<
                                     Item
                                   </th>
                                   <th className="py-2 px-2.5 whitespace-normal break-words leading-tight align-middle">Definisi / Kriteria Sesuai (S)</th>
-                                  {TENANT_AUDIT_WEEKS.map((wk) => (
+                                  {visibleWeekDefs.map((wk) => (
                                     <th key={wk.key} className="py-2 px-1.5 text-center whitespace-normal break-words leading-tight align-middle">
                                       <div>{wk.label}</div>
                                       <div className="text-[9px] font-mono font-normal opacity-80">
@@ -1893,7 +2002,7 @@ export const TenantAuditSection = forwardRef<
                                       <td className={`py-2 px-2.5 text-[12px] leading-relaxed break-words whitespace-normal align-top ${subtleText}`}>
                                         {tpl.criterion}
                                       </td>
-                                      {TENANT_AUDIT_WEEKS.map((wk) => {
+                                      {visibleWeekDefs.map((wk) => {
                                         const val = entry[wk.key];
                                         return (
                                           <td key={wk.key} className="py-2 px-1 text-center whitespace-nowrap">
@@ -2055,11 +2164,15 @@ export const TenantAuditSection = forwardRef<
                       <h4 className="text-xs font-bold uppercase tracking-wide text-[#0054A6] dark:text-sky-300">
                         Paraf Penanggung Jawab Tenant &amp; Paraf Supervisi (Week 1–4)
                       </h4>
+                      {renderWeekVisibilitySelector()}
                       <div className="overflow-x-auto rounded-xl border border-[#DCE7F3] dark:border-slate-800">
-                        <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[600px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
+                        <table
+                          className="w-full text-left border-separate border-spacing-0 table-fixed text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800"
+                          style={{ minWidth: 200 + visibleWeekDefs.length * 150 }}
+                        >
                           <colgroup>
                             <col style={{ width: 200 }} />
-                            {TENANT_AUDIT_WEEKS.map((wk) => (
+                            {visibleWeekDefs.map((wk) => (
                               <col key={wk.key} />
                             ))}
                           </colgroup>
@@ -2072,7 +2185,7 @@ export const TenantAuditSection = forwardRef<
                               }`}
                             >
                               <th className={`py-2.5 px-3 sticky left-0 z-30 whitespace-normal break-words leading-tight ${isDark ? 'bg-slate-900' : 'bg-[#F4F9FD]'}`}>Pihak Supervisi</th>
-                              {TENANT_AUDIT_WEEKS.map((wk) => (
+                              {visibleWeekDefs.map((wk) => (
                                 <th key={wk.key} className="py-2.5 px-2 text-center">
                                   {wk.label}
                                 </th>
@@ -2090,7 +2203,7 @@ export const TenantAuditSection = forwardRef<
                             ).map((row) => (
                               <tr key={row.field}>
                                 <td className={`py-2 px-3 font-semibold break-words sticky left-0 z-20 border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] ${isDark ? 'bg-[#0F1E34]' : 'bg-white'}`}>{row.label}</td>
-                                {TENANT_AUDIT_WEEKS.map((wk) => (
+                                {visibleWeekDefs.map((wk) => (
                                   <td key={wk.key} className="py-2 px-2">
                                     <input
                                       type="text"
