@@ -16,9 +16,12 @@ import {
   Plus,
   Search,
   ShieldAlert,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { clearFormDraft } from '../utils/formDraft';
 import {
   CONSTRUCTION_LOCATIONS,
   CONTRACTOR_AUDIT_CATEGORIES,
@@ -52,13 +55,14 @@ interface ContractorAuditSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
 export const ContractorAuditSection = forwardRef<ContractorAuditHandle, ContractorAuditSectionProps>(
   function ContractorAuditSection(
-    { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+    { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
     ref
   ) {
     const isDark = theme === 'dark';
@@ -100,6 +104,30 @@ export const ContractorAuditSection = forwardRef<ContractorAuditHandle, Contract
     const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
     const [verifyNote, setVerifyNote] = useState('');
     const [verifying, setVerifying] = useState(false);
+
+    // Hapus data tersimpan (pop-up konfirmasi)
+    const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+
+    const handleConfirmDelete = async () => {
+      if (!deleteTarget || !onDeleteRecord) return;
+      setDeleting(true);
+      setDeleteError(null);
+      try {
+        await onDeleteRecord(deleteTarget.id);
+        clearFormDraft(
+          `mhkn_hse_record_draft_v1:${deleteTarget.moduleId}:verifikasi:${deleteTarget.id}`
+        );
+        if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+        setDeleteTarget(null);
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+        setDeleteTarget(null);
+      } finally {
+        setDeleting(false);
+      }
+    };
 
     const tableScrollRef = useRef<HTMLDivElement | null>(null);
     const slideTable = (dx: number) => {
@@ -455,6 +483,19 @@ export const ContractorAuditSection = forwardRef<ContractorAuditHandle, Contract
                               <FileDown className="w-3.5 h-3.5" />
                               Export
                             </button>
+                            {onDeleteRecord && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(rec);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-[11px] font-semibold cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -800,10 +841,45 @@ export const ContractorAuditSection = forwardRef<ContractorAuditHandle, Contract
                     </div>
                   </div>
                 )}
+
+                {onDeleteRecord && (
+                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(inspectRecord);
+                      }}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Hapus Data Ini
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         )}
+
+        {deleteError && (
+          <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+            {deleteError}
+          </p>
+        )}
+
+        <ConfirmDeleteModal
+          open={Boolean(deleteTarget)}
+          itemName={
+            deleteTarget
+              ? deleteTarget.pcraData?.projectName || deleteTarget.reportTitle || deleteTarget.title
+              : ''
+          }
+          itemDetail={deleteTarget ? deleteTarget.code : undefined}
+          deleting={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
       </div>
     );
   }

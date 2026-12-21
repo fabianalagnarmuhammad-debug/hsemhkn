@@ -49,6 +49,7 @@ interface WorkEnvironmentWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -64,6 +65,7 @@ export function WorkEnvironmentWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: WorkEnvironmentWorkspaceProps) {
@@ -444,6 +446,7 @@ export function WorkEnvironmentWorkspace({
           theme={theme}
           records={workEnvRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onStartRealizationForPlan={handleStartRealizationForPlan}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -454,6 +457,7 @@ export function WorkEnvironmentWorkspace({
           theme={theme}
           records={workEnvRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -464,6 +468,7 @@ export function WorkEnvironmentWorkspace({
           theme={theme}
           records={workEnvRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

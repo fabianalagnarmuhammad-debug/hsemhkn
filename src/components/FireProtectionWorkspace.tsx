@@ -4352,6 +4352,7 @@ export function FireProtectionWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -4404,6 +4405,7 @@ export function FireProtectionWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -4416,6 +4418,7 @@ export function FireProtectionWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -4431,6 +4434,7 @@ export function FireProtectionWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -4469,6 +4473,7 @@ export function FireProtectionWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -4503,6 +4508,7 @@ export function FireProtectionWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

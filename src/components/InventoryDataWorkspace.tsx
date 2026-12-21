@@ -85,6 +85,7 @@ interface InventoryDataWorkspaceProps {
   onSaveEyeWashInspection: (id: string, payload: EyeWashInspectionSavePayload) => Promise<void>;
   onDeleteEyeWash: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -108,6 +109,7 @@ export function InventoryDataWorkspace({
   onSaveEyeWashInspection,
   onDeleteEyeWash,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: InventoryDataWorkspaceProps) {
@@ -433,6 +435,7 @@ export function InventoryDataWorkspace({
             theme={theme}
             records={records}
             onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
             onVerifyRecord={onVerifyRecord}
             onStartChecklistForItem={handleStartChecklistForItem}
             onOpenPrintReport={onOpenPrintReport}
@@ -642,6 +645,7 @@ export function InventoryDataWorkspace({
               theme={theme}
               records={records}
               onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
               onVerifyRecord={onVerifyRecord}
               onStartChecklistForItem={handleStartChecklistForItem}
               onOpenPrintReport={onOpenPrintReport}
@@ -663,6 +667,7 @@ export function InventoryDataWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onStartChecklistForItem={handleStartChecklistForItem}
           onOpenPrintReport={onOpenPrintReport}
@@ -696,6 +701,7 @@ export function InventoryDataWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
           onOpenSpillKitCard={setInspectionCardRecord}

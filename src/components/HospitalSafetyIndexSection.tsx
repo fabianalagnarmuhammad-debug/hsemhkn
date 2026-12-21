@@ -71,6 +71,7 @@ import {
 import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface HospitalSafetyIndexHandle {
   openCreateModal: () => void;
@@ -193,6 +194,8 @@ export const HospitalSafetyIndexSection = forwardRef<
   const [editingTitle, setEditingTitle] = useState('');
   const [editingWeight, setEditingWeight] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteItemName, setDeleteItemName] = useState('');
+  const [deleteWorkbookOpen, setDeleteWorkbookOpen] = useState(false);
 
   // Reset 2026 confirmation
   const [confirmReset2026, setConfirmReset2026] = useState(false);
@@ -484,6 +487,18 @@ export const HospitalSafetyIndexSection = forwardRef<
     setToastMessage('Item penilaian HSI berhasil diperbarui.');
   };
 
+  const handleDeleteWorkbook = () => {
+    setWorkbooks((prev) => {
+      const next = { ...prev };
+      delete next[activeYear];
+      return next;
+    });
+    const remaining = workbookYears.filter((yr) => yr !== activeYear);
+    setActiveYear(remaining.includes(2026) ? 2026 : remaining[0] ?? 2026);
+    setDeleteWorkbookOpen(false);
+    setToastMessage(`Buku kerja HSI Tahun ${activeYear} dihapus.`);
+  };
+
   const handleDeleteItem = (itemId: string) => {
     updateActiveWorkbook((wb) => ({
       ...wb,
@@ -763,6 +778,21 @@ export const HospitalSafetyIndexSection = forwardRef<
               <CopyPlus className="h-3.5 w-3.5" />
               Tahun Baru
             </button>
+
+            {hasWorkbook && (
+              <button
+                type="button"
+                onClick={() => setDeleteWorkbookOpen(true)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                  isDark
+                    ? 'border-red-700/70 bg-red-950/40 text-red-300 hover:bg-red-950/70'
+                    : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                }`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Hapus Buku Kerja {activeYear}
+              </button>
+            )}
 
             {activeYear === 2026 &&
               (!confirmReset2026 ? (
@@ -2181,24 +2211,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                           </td>
 
                           <td className="px-2 py-3 text-center">
-                            {isDeleting ? (
-                              <div className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteItem(it.id)}
-                                  className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-red-700"
-                                >
-                                  Hapus
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  className="rounded px-1 py-0.5 text-[10px] text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
-                                >
-                                  Batal
-                                </button>
-                              </div>
-                            ) : (
                               <div className="inline-flex items-center gap-1">
                                 <button
                                   type="button"
@@ -2211,7 +2223,10 @@ export const HospitalSafetyIndexSection = forwardRef<
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setConfirmDeleteId(it.id)}
+                                  onClick={() => {
+                                    setConfirmDeleteId(it.id);
+                                    setDeleteItemName(`Item ${it.number} — ${it.title}`);
+                                  }}
                                   className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-red-100 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/60 dark:hover:text-red-400"
                                   title="Hapus item"
                                   aria-label={`Hapus item ${it.number}`}
@@ -2219,7 +2234,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               </div>
-                            )}
                           </td>
                         </tr>
                       );
@@ -3284,6 +3298,24 @@ export const HospitalSafetyIndexSection = forwardRef<
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={deleteWorkbookOpen}
+        itemName={`Buku kerja HSI Tahun ${activeYear}`}
+        itemDetail="Seluruh item dan penilaian tahun ini ikut terhapus"
+        onCancel={() => setDeleteWorkbookOpen(false)}
+        onConfirm={handleDeleteWorkbook}
+      />
+
+      <ConfirmDeleteModal
+        open={confirmDeleteId !== null}
+        itemName={deleteItemName || 'Item penilaian HSI'}
+        itemDetail="Item akan hilang dari daftar periksa HSI buku kerja ini"
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => {
+          if (confirmDeleteId) handleDeleteItem(confirmDeleteId);
+        }}
+      />
     </div>
   );
 });

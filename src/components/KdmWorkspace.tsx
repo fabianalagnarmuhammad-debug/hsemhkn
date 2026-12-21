@@ -42,6 +42,7 @@ interface KdmWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -57,6 +58,7 @@ export function KdmWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: KdmWorkspaceProps) {
@@ -365,6 +367,7 @@ export function KdmWorkspace({
           user={user}
           theme={theme}
           records={kdmRecords}
+          onDeleteRecord={onDeleteRecord}
           onStartChecklistForArea={handleStartChecklistForArea}
           onInspectRecord={handleInspectFromMonitoring}
           onOpenPrintReport={onOpenPrintReport}
@@ -376,6 +379,7 @@ export function KdmWorkspace({
           theme={theme}
           records={kdmRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

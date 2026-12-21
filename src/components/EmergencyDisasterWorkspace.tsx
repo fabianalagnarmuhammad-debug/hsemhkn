@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   Activity,
   Baby,
@@ -93,6 +94,7 @@ interface EmergencyDisasterWorkspaceProps {
   onUpdateItem: (id: string, payload: Partial<EvacuationEquipmentItem>) => Promise<void>;
   onDeleteItem: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onAddRecord?: (moduleId: ModuleId, defaultSubCategory?: string) => void;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -150,6 +152,7 @@ export function EmergencyDisasterWorkspace({
   onUpdateItem,
   onDeleteItem,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: EmergencyDisasterWorkspaceProps) {
@@ -346,6 +349,7 @@ export function EmergencyDisasterWorkspace({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteItemName, setDeleteItemName] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const isAdmin = user.role === 'ADMIN';
@@ -699,7 +703,7 @@ export function EmergencyDisasterWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
-          onVerifyRecord={onVerifyRecord}
+                    onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
           onEventCountChange={setHvaEventCount}
         />
@@ -711,6 +715,7 @@ export function EmergencyDisasterWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -722,7 +727,7 @@ export function EmergencyDisasterWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
-          onVerifyRecord={onVerifyRecord}
+                    onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
           onItemCountChange={setHsiItemCount}
         />
@@ -901,25 +906,6 @@ export function EmergencyDisasterWorkspace({
                             {floorGroupTotals.get(item.lantai) ?? item.jumlah}
                           </td>
                           <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                            {isDeletingThis ? (
-                              <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={deletingId === item.id}
-                                  onClick={() => handleConfirmDelete(item.id)}
-                                  className="px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
-                                >
-                                  Hapus
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
-                                >
-                                  Batal
-                                </button>
-                              </div>
-                            ) : (
                               <div className="inline-flex items-center gap-2">
                                 <button
                                   type="button"
@@ -933,7 +919,10 @@ export function EmergencyDisasterWorkspace({
                                 {isAdmin && (
                                   <button
                                     type="button"
-                                    onClick={() => setConfirmDeleteId(item.id)}
+                                    onClick={() => {
+                                      setConfirmDeleteId(item.id);
+                                      setDeleteItemName(`${item.jenis} — ${item.posisi}, ${item.lantai}`);
+                                    }}
                                     className="inline-flex items-center gap-1 text-red-600 dark:text-red-400 hover:underline font-semibold cursor-pointer"
                                     aria-label={`Hapus ${item.posisi}`}
                                   >
@@ -941,7 +930,6 @@ export function EmergencyDisasterWorkspace({
                                   </button>
                                 )}
                               </div>
-                            )}
                           </td>
                         </tr>
                       );
@@ -1160,6 +1148,16 @@ export function EmergencyDisasterWorkspace({
           </div>
         </div>
       )}
+      <ConfirmDeleteModal
+        open={confirmDeleteId !== null}
+        itemName={deleteItemName || 'Peralatan evakuasi'}
+        deleting={deletingId !== null}
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => {
+          if (confirmDeleteId) void handleConfirmDelete(confirmDeleteId);
+        }}
+      />
+
     </div>
   );
 }

@@ -164,6 +164,7 @@ interface DocumentsArchiveWorkspaceProps {
   theme?: ThemeMode;
   /** Buat record Daftar Area Berisiko dari Perpustakaan Dokumen. */
   onCreateRecord?: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   /** Verifikasi record Daftar Area Berisiko dari Perpustakaan Dokumen. */
   onVerifyRecord?: (
     recordId: string,
@@ -645,6 +646,7 @@ export function DocumentsArchiveWorkspace({
   onOpenPrintReport,
   theme,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   initialInspectRiskAreaId,
   onClearInitialInspectRiskArea,
@@ -1703,6 +1705,7 @@ export function DocumentsArchiveWorkspace({
             initialInspectRecordId={initialInspectRiskAreaId}
             onClearInitialInspect={onClearInitialInspectRiskArea}
             onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
             onVerifyRecord={onVerifyRecord}
             onOpenPrintReport={onOpenPrintReport ?? (() => undefined)}
           />

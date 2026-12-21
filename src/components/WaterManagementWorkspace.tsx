@@ -55,6 +55,7 @@ interface WaterManagementWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -70,6 +71,7 @@ export function WaterManagementWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: WaterManagementWorkspaceProps) {
@@ -563,6 +565,7 @@ export function WaterManagementWorkspace({
               theme={theme}
               records={waterRecords}
               onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
               onVerifyRecord={onVerifyRecord}
               onOpenPrintReport={onOpenPrintReport}
             />
@@ -573,6 +576,7 @@ export function WaterManagementWorkspace({
               theme={theme}
               records={waterRecords}
               onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
               onVerifyRecord={onVerifyRecord}
               onOpenPrintReport={onOpenPrintReport}
             />
@@ -587,6 +591,7 @@ export function WaterManagementWorkspace({
           user={user}
           theme={theme}
           records={waterRecords}
+          onDeleteRecord={onDeleteRecord}
           onInspectSourceRecord={handleInspectSourceFromMonitoring}
           onStartLabMeasurement={handleStartLabFromMonitoring}
           onOpenPrintReport={onOpenPrintReport}
@@ -601,6 +606,7 @@ export function WaterManagementWorkspace({
           theme={theme}
           records={waterRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

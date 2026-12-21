@@ -79,6 +79,7 @@ interface LimbahB3WorkspaceProps {
   onPickupB3Waste: (payload: B3PickupPayload) => Promise<void>;
   onOpenB3TpsScanMode?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -103,6 +104,7 @@ export function LimbahB3Workspace({
   onPickupB3Waste,
   onOpenB3TpsScanMode,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: LimbahB3WorkspaceProps) {
@@ -526,6 +528,7 @@ export function LimbahB3Workspace({
           records={b3Records}
           onStartChecklistForArea={handleStartChecklistForArea}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -536,6 +539,7 @@ export function LimbahB3Workspace({
           theme={theme}
           records={b3Records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

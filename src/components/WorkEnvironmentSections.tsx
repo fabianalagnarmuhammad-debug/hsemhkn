@@ -30,6 +30,7 @@ import {
   Search,
   ShieldAlert,
   Table2,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
@@ -68,6 +69,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface WorkEnvSectionHandle {
   openCreateModal: () => void;
@@ -200,6 +202,7 @@ interface WorkEnvPlanSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onStartRealizationForPlan: (planId: string) => void;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -213,6 +216,7 @@ export const WorkEnvPlanSection = forwardRef<
     theme,
     records,
     onCreateRecord,
+    onDeleteRecord,
     onStartRealizationForPlan,
     onOpenPrintReport,
   },
@@ -233,6 +237,9 @@ export const WorkEnvPlanSection = forwardRef<
   const [searchQuery, setSearchQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [inspectItem, setInspectItem] = useState<PlanComparisonItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Create form state
   const [targetYear, setTargetYear] = useState<number>(2026);
@@ -288,6 +295,21 @@ export const WorkEnvPlanSection = forwardRef<
 
   const handleExport = () => {
     onOpenPrintReport(buildWorkEnvPlanReport(records, user.name));
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectItem?.plan.id === deleteTarget.id) setInspectItem(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   useImperativeHandle(ref, () => ({
@@ -860,6 +882,19 @@ export const WorkEnvPlanSection = forwardRef<
                               <ClipboardCheck className="w-3.5 h-3.5" />
                               Catat Realisasi
                             </button>
+                            {onDeleteRecord && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(item.plan);
+                                }}
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1291,6 +1326,23 @@ export const WorkEnvPlanSection = forwardRef<
           </div>
         </div>
       )}
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={
+          deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+        }
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });
@@ -1304,6 +1356,7 @@ interface WorkEnvRealizationSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -1321,6 +1374,7 @@ export const WorkEnvRealizationSection = forwardRef<
     theme,
     records,
     onCreateRecord,
+    onDeleteRecord,
     onVerifyRecord,
     onOpenPrintReport,
   },
@@ -1366,6 +1420,9 @@ export const WorkEnvRealizationSection = forwardRef<
   const [createOpen, setCreateOpen] = useState(false);
   const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
   const [prefillBanner, setPrefillBanner] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Form state
   const [linkedPlanId, setLinkedPlanId] = useState<string>('');
@@ -1596,6 +1653,21 @@ export const WorkEnvRealizationSection = forwardRef<
       setInspectRecord(null);
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -2064,6 +2136,19 @@ export const WorkEnvRealizationSection = forwardRef<
                             <FileDown className="w-3.5 h-3.5" />
                             Export
                           </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(rec);
+                              }}
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Hapus
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2721,6 +2806,23 @@ export const WorkEnvRealizationSection = forwardRef<
           </div>
         </div>
       )}
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={
+          deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+        }
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });

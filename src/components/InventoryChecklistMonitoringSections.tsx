@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Eye,
+  Trash2,
   FileDown,
   Plus,
   Search,
@@ -64,6 +65,7 @@ interface InventoryChecklistSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
   onOpenSpillKitCard?: (spillKitRecord: HseRecord) => void;
@@ -109,6 +111,7 @@ export const InventoryChecklistSection = forwardRef<
     theme,
     records,
     onCreateRecord,
+    onDeleteRecord,
     onVerifyRecord,
     onOpenPrintReport,
     onOpenSpillKitCard,
@@ -155,6 +158,8 @@ export const InventoryChecklistSection = forwardRef<
 
   // Inspect modal
   const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
 
@@ -450,6 +455,20 @@ export const InventoryChecklistSection = forwardRef<
     }
   };
 
+  const handleDeleteRecord = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+      setDeleteTarget(null);
+    } catch {
+      // Pesan kegagalan tampil lewat toast global; pop-up tetap terbuka.
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleVerify = async (status: RecordStatus) => {
     if (!inspectRecord) return;
     setVerifying(true);
@@ -662,6 +681,17 @@ export const InventoryChecklistSection = forwardRef<
                             <FileDown className="w-3.5 h-3.5" />
                             Export
                           </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(rec)}
+                              aria-label={`Hapus checklist ${rec.code}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-700/70 bg-red-50 dark:bg-red-950/40 text-[11px] font-medium text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/70 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Hapus
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -946,6 +976,15 @@ export const InventoryChecklistSection = forwardRef<
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        itemName={deleteTarget ? `${deleteTarget.code} — ${deleteTarget.title}` : ''}
+        itemDetail={deleteTarget ? deleteTarget.location : undefined}
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteRecord}
+      />
 
       <ConfirmDeleteModal
         open={draftDiscardOpen}

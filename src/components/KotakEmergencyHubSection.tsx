@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DataVerificationControl } from './DataVerificationControl';
 import {
   AlertTriangle,
@@ -117,6 +118,31 @@ export const KotakEmergencyHubSection = forwardRef<
   const [savingInv, setSavingInv] = useState(false);
   const [invError, setInvError] = useState<string | null>(null);
   const [confirmDeleteInvId, setConfirmDeleteInvId] = useState<string | null>(null);
+  const [deleteInvName, setDeleteInvName] = useState('');
+  const [deletingInv, setDeletingInv] = useState(false);
+
+  const handleDeleteInv = async () => {
+    if (!confirmDeleteInvId) return;
+    setDeletingInv(true);
+    try {
+      await onDeleteApdItem(confirmDeleteInvId);
+      setConfirmDeleteInvId(null);
+      setFeedback({
+        type: 'ok',
+        text: `Item "${deleteInvName}" dihapus dari Inventaris Kotak Emergency.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Gagal menghapus item Inventaris Kotak Emergency.',
+      });
+    } finally {
+      setDeletingInv(false);
+    }
+  };
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const isAdmin = user.role === 'ADMIN';
@@ -480,51 +506,19 @@ export const KotakEmergencyHubSection = forwardRef<
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
 
-                              {isAdmin &&
-                                (confirmDeleteInvId === item.id ? (
-                                  <div className="inline-flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
-                                        try {
-                                          await onDeleteApdItem(item.id);
-                                          setConfirmDeleteInvId(null);
-                                          setFeedback({
-                                            type: 'ok',
-                                            text: `Item "${item.jenis}" dihapus dari Inventaris Kotak Emergency.`,
-                                          });
-                                        } catch (err) {
-                                          setFeedback({
-                                            type: 'err',
-                                            text:
-                                              err instanceof Error
-                                                ? err.message
-                                                : 'Gagal menghapus item Inventaris Kotak Emergency.',
-                                          });
-                                        }
-                                      }}
-                                      className="h-8 px-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
-                                    >
-                                      Hapus
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDeleteInvId(null)}
-                                      className="h-8 px-2 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer"
-                                    >
-                                      Batal
-                                    </button>
-                                  </div>
-                                ) : (
+                              {isAdmin && (
                                   <button
                                     type="button"
-                                    onClick={() => setConfirmDeleteInvId(item.id)}
+                                    onClick={() => {
+                                      setConfirmDeleteInvId(item.id);
+                                      setDeleteInvName(item.jenis);
+                                    }}
                                     aria-label={`Hapus ${item.jenis}`}
                                     className="h-8 w-8 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 inline-flex items-center justify-center cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
-                                ))}
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -700,6 +694,14 @@ export const KotakEmergencyHubSection = forwardRef<
           </div>
         </div>
       )}
+      <ConfirmDeleteModal
+        open={confirmDeleteInvId !== null}
+        itemName={deleteInvName || 'Item Inventaris Kotak Emergency'}
+        deleting={deletingInv}
+        onCancel={() => setConfirmDeleteInvId(null)}
+        onConfirm={handleDeleteInv}
+      />
+
     </div>
   );
 });

@@ -29,9 +29,12 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { clearFormDraft } from '../utils/formDraft';
 import {
   ENV_REPORT_AGENCIES_BY_PLATFORM,
   ENV_REPORT_DOC_TYPES_BY_PLATFORM,
@@ -73,6 +76,7 @@ interface EnvReportPlatformSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -105,6 +109,7 @@ export const EnvReportPlatformSection = forwardRef<
     theme,
     records,
     onCreateRecord,
+    onDeleteRecord,
     onVerifyRecord,
     onSendReminder,
     onOpenPrintReport,
@@ -166,6 +171,30 @@ export const EnvReportPlatformSection = forwardRef<
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+
+  // Hapus data tersimpan (pop-up konfirmasi)
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      clearFormDraft(
+        `mhkn_hse_record_draft_v1:${deleteTarget.moduleId}:verifikasi:${deleteTarget.id}`
+      );
+      if (selectedRecord?.id === deleteTarget.id) setSelectedRecord(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const platformRecords = useMemo(() => {
     return records
@@ -653,14 +682,29 @@ export const EnvReportPlatformSection = forwardRef<
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
                     {targetRec && (
-                      <button
-                        type="button"
-                        onClick={() => openDetail(targetRec)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        Lihat Arsip
-                      </button>
+                      <span className="inline-flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => openDetail(targetRec)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          Lihat Arsip
+                        </button>
+                        {onDeleteRecord && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(targetRec);
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Hapus
+                          </button>
+                        )}
+                      </span>
                     )}
                     <button
                       type="button"
@@ -958,6 +1002,20 @@ export const EnvReportPlatformSection = forwardRef<
                           >
                             <FileDown className="w-3.5 h-3.5" />
                           </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(rec);
+                              }}
+                              title="Hapus Data Laporan"
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-[11px] font-semibold cursor-pointer transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Hapus
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1633,11 +1691,42 @@ export const EnvReportPlatformSection = forwardRef<
                     </div>
                   </form>
                 )}
+
+                {onDeleteRecord && (
+                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(selectedRecord);
+                      }}
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Hapus Data Ini
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         );
       })()}
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={deleteTarget ? deleteTarget.code : undefined}
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });

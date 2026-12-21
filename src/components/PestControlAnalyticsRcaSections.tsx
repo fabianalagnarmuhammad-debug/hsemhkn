@@ -76,6 +76,7 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import type { PestRcaPrefill } from './PestControlSourceSections';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 const PEST_CHART_COLORS = [
   '#0054A6',
@@ -863,13 +864,14 @@ interface PestRcaSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
 export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
   function PestRcaSection(
-    { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+    { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
     ref
   ) {
     const isDark = theme === 'dark';
@@ -931,6 +933,9 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
     // Verification state
     const [verifyNote, setVerifyNote] = useState('');
     const [verifying, setVerifying] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     const openModalWithOptionalPrefill = (prefill?: PestRcaPrefill) => {
       const nowDate = new Date().toISOString().slice(0, 10);
@@ -1147,6 +1152,21 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
         setInspectRecord(null);
       } finally {
         setVerifying(false);
+      }
+    };
+
+    const handleConfirmDelete = async () => {
+      if (!deleteTarget || !onDeleteRecord) return;
+      setDeleting(true);
+      setDeleteError(null);
+      try {
+        await onDeleteRecord(deleteTarget.id);
+        if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+        setDeleteTarget(null);
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+      } finally {
+        setDeleting(false);
       }
     };
 
@@ -1407,6 +1427,19 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
                               <FileDown className="w-3.5 h-3.5" />
                               Export
                             </button>
+                            {onDeleteRecord && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(rec);
+                                }}
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -2179,6 +2212,23 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
             </div>
           </div>
         )}
+
+        {deleteError && (
+          <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+            {deleteError}
+          </p>
+        )}
+
+        <ConfirmDeleteModal
+          open={Boolean(deleteTarget)}
+          itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+          itemDetail={
+            deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+          }
+          deleting={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
       </div>
     );
   }

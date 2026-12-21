@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { APAR_MEDIA_TYPES } from '../data/aparSeed';
 import { APAR_SPARE_CONDITIONS } from '../data/aparSpareSeed';
 import type {
@@ -77,6 +78,8 @@ export function AparSpareSection({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteEntryName, setDeleteEntryName] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   const canManage = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
 
@@ -179,11 +182,14 @@ export function AparSpareSection({
   };
 
   const handleDelete = async (id: string) => {
+    setDeleting(true);
     try {
       await onDeleteEntry(id);
       setConfirmDeleteId(null);
     } catch {
       setConfirmDeleteId(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -387,24 +393,6 @@ export function AparSpareSection({
                   </td>
                   {canManage && (
                     <td className="py-2.5 px-3 text-right">
-                      {confirmDeleteId === entry.id ? (
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(entry.id)}
-                            className="px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold cursor-pointer"
-                          >
-                            Hapus
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] cursor-pointer"
-                          >
-                            Batal
-                          </button>
-                        </div>
-                      ) : (
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
@@ -416,14 +404,16 @@ export function AparSpareSection({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteId(entry.id)}
+                            onClick={() => {
+                              setConfirmDeleteId(entry.id);
+                              setDeleteEntryName(`Stok APAR cadangan ${entry.jenis} ${entry.kapasitasKg} kg`);
+                            }}
                             aria-label={`Hapus stok ${entry.jenis} ${entry.kapasitasKg} kg`}
                             className="p-1.5 rounded-md text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      )}
                     </td>
                   )}
                 </tr>
@@ -592,6 +582,16 @@ export function AparSpareSection({
           </div>
         </div>
       )}
+      <ConfirmDeleteModal
+        open={confirmDeleteId !== null}
+        itemName={deleteEntryName || 'Stok APAR cadangan'}
+        deleting={deleting}
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => {
+          if (confirmDeleteId) void handleDelete(confirmDeleteId);
+        }}
+      />
+
     </div>
   );
 }

@@ -67,6 +67,7 @@ import {
 import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface FsraAssessmentHandle {
   openCreateModal: () => void;
@@ -173,6 +174,9 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
     const [confirmResetOpen, setConfirmResetOpen] = useState(false);
     const [confirmDeleteItemId, setConfirmDeleteItemId] = useState<string | null>(null);
     const [confirmDeleteFindingId, setConfirmDeleteFindingId] = useState<string | null>(null);
+    const [deleteItemName, setDeleteItemName] = useState('');
+    const [deleteFindingName, setDeleteFindingName] = useState('');
+    const [deleteWorkbookOpen, setDeleteWorkbookOpen] = useState(false);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
     const showToast = (msg: string) => {
@@ -368,6 +372,18 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
         ...wb,
         items: wb.items.map((it) => (it.id === itemId ? { ...it, supportingNote } : it)),
       }));
+    };
+
+    const handleDeleteWorkbook = () => {
+      setWorkbooks((prev) => {
+        const next = { ...prev };
+        delete next[activeYear];
+        return next;
+      });
+      const remaining = workbookYears.filter((yr) => yr !== activeYear);
+      setActiveYear(remaining.includes(2026) ? 2026 : remaining[0] ?? 2026);
+      setDeleteWorkbookOpen(false);
+      showToast(`Buku kerja FSRA Tahun ${activeYear} dihapus.`);
     };
 
     const handleDeleteItem = (itemId: string) => {
@@ -694,6 +710,17 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                 <Plus className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
                 <span>Tahun Baru</span>
               </button>
+
+              {hasWorkbook && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteWorkbookOpen(true)}
+                  className="h-9 px-3 rounded-lg border border-red-200 dark:border-red-700/70 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Hapus Buku Kerja {activeYear}</span>
+                </button>
+              )}
 
               {activeYear === 2026 && (
                 <button
@@ -1446,24 +1473,6 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                                 />
                               </td>
                               <td className="py-3 pr-4 pl-2 align-top text-right whitespace-nowrap">
-                                {confirmDeleteItemId === item.id ? (
-                                  <div className="inline-flex flex-col items-end gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteItem(item.id)}
-                                      className="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
-                                    >
-                                      Hapus
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDeleteItemId(null)}
-                                      className="px-2 py-0.5 text-[11px] text-slate-500 hover:underline cursor-pointer"
-                                    >
-                                      Batal
-                                    </button>
-                                  </div>
-                                ) : (
                                   <div className="inline-flex items-center gap-1">
                                     <button
                                       type="button"
@@ -1475,14 +1484,16 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => setConfirmDeleteItemId(item.id)}
+                                      onClick={() => {
+                                        setConfirmDeleteItemId(item.id);
+                                        setDeleteItemName(item.question || item.id);
+                                      }}
                                       title="Hapus item"
                                       className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
-                                )}
                               </td>
                             </tr>
                           ))}
@@ -1597,24 +1608,6 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                           </button>
                         </td>
                         <td className="py-3 px-3 align-top text-right whitespace-nowrap">
-                          {confirmDeleteFindingId === finding.id ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteFinding(finding.id)}
-                                className="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
-                              >
-                                Hapus
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteFindingId(null)}
-                                className="text-[11px] text-slate-500 hover:underline cursor-pointer"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                          ) : (
                             <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
@@ -1626,14 +1619,16 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setConfirmDeleteFindingId(finding.id)}
+                                onClick={() => {
+                                  setConfirmDeleteFindingId(finding.id);
+                                  setDeleteFindingName(finding.rincianTemuan || finding.id);
+                                }}
                                 className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                                 title="Hapus temuan"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                          )}
                         </td>
                       </tr>
                     ))}
@@ -2206,6 +2201,34 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
             </div>
           </div>
         )}
+
+        <ConfirmDeleteModal
+          open={deleteWorkbookOpen}
+          itemName={`Buku kerja FSRA Tahun ${activeYear}`}
+          itemDetail="Seluruh item penilaian dan temuan tahun ini ikut terhapus"
+          onCancel={() => setDeleteWorkbookOpen(false)}
+          onConfirm={handleDeleteWorkbook}
+        />
+
+        <ConfirmDeleteModal
+          open={confirmDeleteItemId !== null}
+          itemName={deleteItemName || 'Item penilaian FSRA'}
+          itemDetail="Item akan hilang dari daftar penilaian FSRA"
+          onCancel={() => setConfirmDeleteItemId(null)}
+          onConfirm={() => {
+            if (confirmDeleteItemId) handleDeleteItem(confirmDeleteItemId);
+          }}
+        />
+
+        <ConfirmDeleteModal
+          open={confirmDeleteFindingId !== null}
+          itemName={deleteFindingName || 'Temuan FSRA'}
+          itemDetail="Temuan akan hilang dari Bagian 2 FSRA"
+          onCancel={() => setConfirmDeleteFindingId(null)}
+          onConfirm={() => {
+            if (confirmDeleteFindingId) handleDeleteFinding(confirmDeleteFindingId);
+          }}
+        />
       </div>
     );
   }
