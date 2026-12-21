@@ -653,8 +653,24 @@ export function AnalyticsDashboard({
             </div>
           </div>
 
-          {/* Live Dual Radial Gauges (Real Computed HSE & Checklist Data) */}
-          <div className="flex flex-wrap items-center gap-5 xl:gap-6 min-w-0 pt-2 xl:pt-0 border-t xl:border-t-0 border-white/15">
+          {/* Brand Logos + Live Dual Radial Gauges (Real Computed HSE & Checklist Data) */}
+          <div className="flex flex-col gap-4 min-w-0 pt-2 xl:pt-0 border-t xl:border-t-0 border-white/15">
+            <div className="flex items-center gap-4 xl:justify-end">
+              <img
+                src={`${import.meta.env.BASE_URL}logo-mayapada-putih.svg`}
+                alt="Mayapada Hospital"
+                className="h-9 sm:h-11 w-auto shrink-0 select-none"
+                draggable={false}
+              />
+              <span className="w-px h-8 sm:h-10 bg-white/25 shrink-0" aria-hidden="true" />
+              <img
+                src={`${import.meta.env.BASE_URL}logo-k3-putih.svg`}
+                alt="Logo K3"
+                className="h-9 sm:h-11 w-auto shrink-0 select-none"
+                draggable={false}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-5 xl:gap-6">
             <div className="flex items-center gap-3.5">
               <CircularGauge
                 value={summary.complianceRate}
@@ -691,6 +707,7 @@ export function AnalyticsDashboard({
                 </p>
                 <p className="text-[11px] text-sky-200/80">8 kategori ceklis aktif</p>
               </div>
+            </div>
             </div>
           </div>
         </div>
