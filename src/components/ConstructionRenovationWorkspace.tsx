@@ -246,7 +246,7 @@ export function ConstructionRenovationWorkspace({
       {/* Module Header */}
       <div className="page-header">
         <div className="space-y-1 min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+          <div className="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
             <ShieldCheck className="w-3.5 h-3.5 text-[#00A651]" />
             <span>K3 · MHKN</span>
           </div>
