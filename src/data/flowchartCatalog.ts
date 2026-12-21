@@ -534,11 +534,11 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     id: 'ling_inventaris',
     branch: 'LINGKUNGAN',
     order: 2,
-    title: 'Data Inventaris (B3, Spill Kit, Checklist & Pemantauan)',
+    title: 'Data Inventaris',
     shortTitle: 'Data Inventaris',
     description:
       'Pendataan inventaris B3 (Bahan Berbahaya & Beracun) dan Spill Kit yang terhubung langsung ke Checklist pemeriksaan berkala serta rekapitulasi Pemantauan terpusat.',
-    flowchartChain: ['Lingkungan', 'Data Inventaris (B3 & Spill Kit)'],
+    flowchartChain: ['Lingkungan', 'Data Inventaris'],
     defaultVerifierUnit: 'PPI',
     subFlows: [
       {

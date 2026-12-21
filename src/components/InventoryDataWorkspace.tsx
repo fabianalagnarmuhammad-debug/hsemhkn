@@ -473,7 +473,7 @@ export function InventoryDataWorkspace({
             <span>Lingkungan · MHKN</span>
           </div>
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Data Inventaris (B3, Spill Kit &amp; Eye Washer / Body Washer)
+            Data Inventaris
           </h1>
         </div>
 
