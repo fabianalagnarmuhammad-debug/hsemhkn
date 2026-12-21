@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ClipboardCheck,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -387,3 +386,4 @@ export function KdmWorkspace({
     </div>
   );
 }
+
