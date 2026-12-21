@@ -54,7 +54,6 @@ import {
   type HvaEventRow,
   type HvaFmsId,
   type HvaScoreValue,
-  type HvaSignatory,
   type HvaYearWorkbook,
   type JciMappingData,
   type JciMappingItem,
@@ -65,7 +64,6 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
-import { normalizeOfficialSignatoryTitle } from '../utils/signerTitles';
 import {
   buildRecapSheet,
   downloadExportWorkbook,
@@ -230,10 +228,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 
     // Instructions rubric FMS filter
     const [rubricFilterFms, setRubricFilterFms] = useState<'ALL' | HvaFmsId>('ALL');
-
-    // Signatories edit mode
-    const [editingSignatories, setEditingSignatories] = useState(false);
-    const [signatoriesDraft, setSignatoriesDraft] = useState<HvaSignatory[]>([]);
 
     // JCI mapping edit mode (Pemetaan Standar JCI 6th -> 7th)
     const [editingJci, setEditingJci] = useState(false);
@@ -702,89 +696,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       onOpenPrintReport(report);
     };
 
-    const handleStartEditSignatories = () => {
-      setSignatoriesDraft(currentWorkbook.signatories.map((s) => ({ ...s })));
-      setEditingSignatories(true);
-    };
-
-    const handleStartEditJci = (fromDraft?: JciMappingData) => {
-      const initial = cloneJciMapping(fromDraft ?? jciMapping);
-      setJciDraft(initial);
-      setJciInitialFingerprint(JSON.stringify(initial));
-      jciAutosave.resetTouched();
-      setEditingJci(true);
-    };
-
-    const handleCancelEditJci = () => {
-      setEditingJci(false);
-      setJciDraft(null);
-    };
-
-    const handleSaveJci = () => {
-      if (!jciDraft) return;
-      const cleanItems = (items: JciMappingItem[], side: 'L' | 'R') =>
-        items
-          .map((item, idx) => ({
-            ...item,
-            code: item.code.trim() || `FMS ${idx + 1}`,
-            label: item.label.trim() || 'Program',
-            id: item.id || `jci-${side.toLowerCase()}-${Date.now()}-${idx}`,
-          }))
-          .filter((item) => item.code && item.label);
-      const leftItems = cleanItems(jciDraft.leftItems, 'L');
-      const rightItems = cleanItems(jciDraft.rightItems, 'R');
-      if (leftItems.length === 0 || rightItems.length === 0) {
-        setToastMessage('Pemetaan JCI harus memiliki minimal satu program di tiap sisi.');
-        return;
-      }
-      const leftIds = new Set(leftItems.map((i) => i.id));
-      const rightIds = new Set(rightItems.map((i) => i.id));
-      const seenArrows = new Set<string>();
-      const arrows = jciDraft.arrows.filter((a) => {
-        if (!leftIds.has(a.fromId) || !rightIds.has(a.toId)) return false;
-        const key = `${a.fromId}->${a.toId}`;
-        if (seenArrows.has(key)) return false;
-        seenArrows.add(key);
-        return true;
-      });
-      updateActiveWorkbook((wb) => ({
-        ...wb,
-        jciMapping: {
-          leftTitle: jciDraft.leftTitle.trim() || DEFAULT_JCI_MAPPING.leftTitle,
-          rightTitle: jciDraft.rightTitle.trim() || DEFAULT_JCI_MAPPING.rightTitle,
-          leftItems,
-          rightItems,
-          arrows,
-        },
-      }));
-      clearFormDraft(jciDraftKey);
-      setPendingJciDraft(null);
-      setEditingJci(false);
-      setJciDraft(null);
-      setToastMessage('Pemetaan standar JCI berhasil diperbarui.');
-    };
-
-    const handleResetJciToDefault = () => {
-      const initial = cloneJciMapping(DEFAULT_JCI_MAPPING);
-      setJciDraft(initial);
-      setJciInitialFingerprint(JSON.stringify(initial));
-      setConfirmResetJci(false);
-      setToastMessage('Pemetaan JCI dikembalikan ke bawaan. Tekan Simpan untuk menerapkannya.');
-    };
-
-    const handleSaveSignatories = () => {
-      updateActiveWorkbook((wb) => ({
-        ...wb,
-        signatories: signatoriesDraft.map((s) => ({
-          roleLabel: s.roleLabel.trim() || 'Pejabat',
-          name: s.name.trim() || '-',
-          title: normalizeOfficialSignatoryTitle(s.title.trim()) || '-',
-        })),
-      }));
-      setEditingSignatories(false);
-      setToastMessage('Lembar pengesahan HVA berhasil diperbarui.');
-    };
-
     // Imperative handle for EmergencyDisasterWorkspace top action buttons
     useImperativeHandle(
       ref,
@@ -1178,7 +1089,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                 },
                 {
                   id: 'jci',
-                  label: 'Pemetaan JCI & Pengesahan',
+                  label: 'Pemetaan JCI',
                   icon: GitBranch,
                 },
               ] as const
@@ -3091,157 +3002,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
               onConfirm={handleResetJciToDefault}
             />
 
-            {/* Editable 4-Signatory Approval Sheet */}
-            <div
-              className={`rounded-xl border p-4 sm:p-5 ${
-                isDark
-                  ? 'border-slate-800 bg-slate-900'
-                  : 'border-slate-200 bg-white'
-              }`}
-            >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3
-                    className={`text-sm font-bold sm:text-base ${
-                      isDark ? 'text-slate-100' : 'text-slate-900'
-                    }`}
-                  >
-                    Lembar Pengesahan Dokumen HVA {activeYear}
-                  </h3>
-                  <p
-                    className={`text-xs ${
-                      isDark ? 'text-slate-400' : 'text-slate-500'
-                    }`}
-                  >
-                    Otomatis dicantumkan pada dokumen cetak dan export PDF laporan HVA.
-                  </p>
-                </div>
-
-                {!editingSignatories ? (
-                  <button
-                    type="button"
-                    onClick={handleStartEditSignatories}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      isDark
-                        ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    Ubah Pejabat Pengesahan
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSaveSignatories}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0054A6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00448A]"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      Simpan
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingSignatories(false)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                        isDark
-                          ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
-                          : 'border-slate-300 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      Batal
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {(editingSignatories
-                  ? signatoriesDraft
-                  : currentWorkbook.signatories
-                ).map((sig, idx) => (
-                  <div
-                    key={idx}
-                    className={`rounded-lg border p-4 ${
-                      isDark
-                        ? 'border-slate-800 bg-slate-950/50'
-                        : 'border-slate-200 bg-slate-50/70'
-                    }`}
-                  >
-                    {editingSignatories ? (
-                      <div className="space-y-2">
-                        <input
-                          type="text"
-                          value={sig.roleLabel}
-                          onChange={(e) =>
-                            setSignatoriesDraft((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, roleLabel: e.target.value } : item
-                              )
-                            )
-                          }
-                          placeholder="Label (mis. Dibuat Oleh)"
-                          className={`h-8 w-full rounded border px-2 text-xs font-semibold ${
-                            isDark
-                              ? 'border-slate-700 bg-slate-900 text-slate-200'
-                              : 'border-slate-300 bg-white text-slate-800'
-                          }`}
-                        />
-                        <input
-                          type="text"
-                          value={sig.name}
-                          onChange={(e) =>
-                            setSignatoriesDraft((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, name: e.target.value } : item
-                              )
-                            )
-                          }
-                          placeholder="Nama Lengkap & Gelar"
-                          className={`h-8 w-full rounded border px-2 text-xs ${
-                            isDark
-                              ? 'border-slate-700 bg-slate-900 text-slate-100'
-                              : 'border-slate-300 bg-white text-slate-900'
-                          }`}
-                        />
-                        <input
-                          type="text"
-                          value={sig.title}
-                          onChange={(e) =>
-                            setSignatoriesDraft((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, title: e.target.value } : item
-                              )
-                            )
-                          }
-                          placeholder="Jabatan"
-                          className={`h-8 w-full rounded border px-2 text-xs ${
-                            isDark
-                              ? 'border-slate-700 bg-slate-900 text-slate-300'
-                              : 'border-slate-300 bg-white text-slate-700'
-                          }`}
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex h-full flex-col justify-between text-center">
-                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          {sig.roleLabel}
-                        </div>
-                        <div className="my-7 border-b border-dashed border-slate-300 dark:border-slate-700" />
-                        <div>
-                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                            {sig.name}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            {sig.title}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         )}
 

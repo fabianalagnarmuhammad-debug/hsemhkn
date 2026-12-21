@@ -52,7 +52,6 @@ import {
   type HsiChecklistItem,
   type HsiModuleId,
   type HsiRating,
-  type HsiSignatory,
   type HsiYearWorkbook,
 } from '../data/hsiOfficial2026Data';
 import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
@@ -61,7 +60,6 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
-import { normalizeOfficialSignatoryTitle } from '../utils/signerTitles';
 import {
   buildRecapSheet,
   downloadExportWorkbook,
@@ -214,10 +212,6 @@ export const HospitalSafetyIndexSection = forwardRef<
     createEmptyItemDraft('module2')
   );
   const [itemFormError, setItemFormError] = useState<string | null>(null);
-
-  // Signatories editing
-  const [editingSignatories, setEditingSignatories] = useState(false);
-  const [signatoriesDraft, setSignatoriesDraft] = useState<HsiSignatory[]>([]);
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -687,24 +681,6 @@ export const HospitalSafetyIndexSection = forwardRef<
     onOpenPrintReport(report);
   };
 
-  const handleStartEditSignatories = () => {
-    setSignatoriesDraft(currentWorkbook.signatories.map((s) => ({ ...s })));
-    setEditingSignatories(true);
-  };
-
-  const handleSaveSignatories = () => {
-    updateActiveWorkbook((wb) => ({
-      ...wb,
-      signatories: signatoriesDraft.map((s) => ({
-        roleLabel: s.roleLabel.trim() || 'Pejabat:',
-        name: s.name.trim() || '-',
-        title: normalizeOfficialSignatoryTitle(s.title.trim()) || '-',
-      })),
-    }));
-    setEditingSignatories(false);
-    setToastMessage('Lembar pengesahan HSI berhasil diperbarui.');
-  };
-
   useImperativeHandle(
     ref,
     () => ({
@@ -1118,7 +1094,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               },
               {
                 id: 'approval',
-                label: 'Rekomendasi & Pengesahan',
+                label: 'Rekomendasi',
                 icon: ShieldCheck,
               },
             ] as const
@@ -2879,143 +2855,6 @@ export const HospitalSafetyIndexSection = forwardRef<
             </div>
           </div>
 
-          {/* Editable 4-Signatory Approval Sheet (Page 7) */}
-          <div
-            className={`rounded-xl border p-4 sm:p-5 ${
-              isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
-            }`}
-          >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
-                  Lembar Pengesahan Hospital Safety Index {activeYear}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Otomatis tercantum pada pratinjau cetak dan export PDF dokumen HSI.
-                </p>
-              </div>
-              {!editingSignatories ? (
-                <button
-                  type="button"
-                  onClick={handleStartEditSignatories}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    isDark
-                      ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  Ubah Pejabat Pengesahan
-                </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveSignatories}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0054A6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00448A]"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    Simpan
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingSignatories(false)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                      isDark
-                        ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
-                        : 'border-slate-300 text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    Batal
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {(editingSignatories
-                ? signatoriesDraft
-                : currentWorkbook.signatories
-              ).map((sig, idx) => (
-                <div
-                  key={idx}
-                  className={`rounded-lg border p-4 ${
-                    isDark
-                      ? 'border-slate-800 bg-slate-950/50'
-                      : 'border-slate-200 bg-slate-50/70'
-                  }`}
-                >
-                  {editingSignatories ? (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        value={sig.roleLabel}
-                        onChange={(e) =>
-                          setSignatoriesDraft((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, roleLabel: e.target.value } : item
-                            )
-                          )
-                        }
-                        className={`h-8 w-full rounded border px-2 text-xs font-semibold ${
-                          isDark
-                            ? 'border-slate-700 bg-slate-900 text-slate-200'
-                            : 'border-slate-300 bg-white text-slate-800'
-                        }`}
-                      />
-                      <input
-                        type="text"
-                        value={sig.name}
-                        onChange={(e) =>
-                          setSignatoriesDraft((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, name: e.target.value } : item
-                            )
-                          )
-                        }
-                        className={`h-8 w-full rounded border px-2 text-xs ${
-                          isDark
-                            ? 'border-slate-700 bg-slate-900 text-slate-100'
-                            : 'border-slate-300 bg-white text-slate-900'
-                        }`}
-                      />
-                      <input
-                        type="text"
-                        value={sig.title}
-                        onChange={(e) =>
-                          setSignatoriesDraft((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, title: e.target.value } : item
-                            )
-                          )
-                        }
-                        className={`h-8 w-full rounded border px-2 text-xs ${
-                          isDark
-                            ? 'border-slate-700 bg-slate-900 text-slate-300'
-                            : 'border-slate-300 bg-white text-slate-700'
-                        }`}
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex h-full flex-col justify-between text-center">
-                      <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        {sig.roleLabel}
-                      </div>
-                      <div className="my-7 border-b border-dashed border-slate-300 dark:border-slate-700" />
-                      <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                          {sig.name}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                          {sig.title}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
 
