@@ -20,6 +20,7 @@ import { MayapadaLogo } from './MayapadaLogo';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { TableShimmerSkeleton } from './SkeletonLoader';
 import { UserAvatar } from './UserAvatar';
+import { ExportRecipientManagement } from './ExportRecipientManagement';
 import { removeLogoBackground } from '../utils/logoBackgroundRemoval';
 import { apiFetch } from '../utils/toastBus';
 import { exportLocalBackup, importLocalBackup } from '../utils/localBackup';
@@ -545,6 +546,9 @@ export function AdminUserManagement({
           </div>
         )}
       </div>
+
+      {/* Kelola Penerima Antrean Verifikator (khusus Admin) */}
+      <ExportRecipientManagement user={currentUser} />
 
       {/* Institutional Logo Management Card */}
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

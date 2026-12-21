@@ -6,10 +6,9 @@ import {
   Download,
   FileSignature,
   Mail,
-  Pencil,
-  Plus,
   Trash2,
   UserCheck,
+  Users,
   XCircle,
 } from 'lucide-react';
 import { SignaturePad } from './SignaturePad';
@@ -23,7 +22,6 @@ import {
   loadExportRecipients,
   notifyVerifierByEmail,
   removeExportQueueEntry,
-  saveExportRecipients,
   updateExportQueueEntry,
   type EmailNotificationResult,
   type ExportQueueEntry,
@@ -71,7 +69,7 @@ function emailStatusOf(entry: ExportQueueEntry): EmailNotificationResult {
  *
  * Batas mode lokal: antrean tersimpan per perangkat/browser ini.
  */
-export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) {
+export function ExportVerificationQueue({ user: _user }: ExportVerificationQueueProps) {
   const [entries, setEntries] = useState<ExportQueueEntry[]>([]);
   const [recipients, setRecipients] = useState<ExportRecipient[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -81,13 +79,6 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ExportQueueEntry | null>(null);
-  const [showRecipients, setShowRecipients] = useState(false);
-  const [recipientDraft, setRecipientDraft] = useState<{
-    id?: string;
-    name: string;
-    title: string;
-    email: string;
-  }>({ name: '', title: '', email: '' });
   const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
   const [showNotifyGuide, setShowNotifyGuide] = useState(false);
   const [notifyBusyId, setNotifyBusyId] = useState<string | null>(null);
@@ -211,34 +202,6 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
     }
   };
 
-  const saveRecipient = () => {
-    const name = recipientDraft.name.trim();
-    const title = recipientDraft.title.trim();
-    const email = recipientDraft.email.trim();
-    if (!name || !title) return;
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Alamat email penerima tidak valid.');
-      return;
-    }
-    setError(null);
-    const next = recipientDraft.id
-      ? recipients.map((r) =>
-          r.id === recipientDraft.id ? { ...r, name, title, email: email || undefined } : r
-        )
-      : [
-          ...recipients,
-          {
-            id: `penerima-${Date.now().toString(36)}`,
-            name,
-            title,
-            email: email || undefined,
-          },
-        ];
-    saveExportRecipients(next);
-    setRecipients(next);
-    setRecipientDraft({ name: '', title: '', email: '' });
-  };
-
   const handleResendNotification = async (entry: ExportQueueEntry) => {
     setNotifyBusyId(entry.id);
     try {
@@ -269,7 +232,6 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
     }
     return [...groups.values()];
   })();
-  const isAdmin = user.role === 'ADMIN';
 
   return (
     <section className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
@@ -289,91 +251,37 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
             di perangkat/browser ini (mode lokal).
           </p>
         </div>
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={() => setShowRecipients((v) => !v)}
-            className="min-h-[38px] px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            Kelola Penerima
-          </button>
-        )}
       </div>
 
-      {showRecipients && isAdmin && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-3">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-            Daftar penerima tujuan antrean
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+        <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+          <Users className="w-4 h-4 text-[#0054A6] shrink-0" />
+          Daftar Penerima Tujuan
+        </p>
+        {recipients.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Belum ada penerima terdaftar.
           </p>
+        ) : (
           <ul className="space-y-1.5">
             {recipients.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2"
+                className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100"
               >
-                <span className="min-w-0 text-xs text-slate-800 dark:text-slate-100">
-                  <span className="font-semibold">{r.name}</span> — {r.title}
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                    {r.email ? r.email : 'Belum ada alamat email'}
-                  </span>
-                </span>
-                <span className="flex gap-1 shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`Ubah ${r.name}`}
-                    onClick={() => setRecipientDraft({ id: r.id, name: r.name, title: r.title, email: r.email ?? '' })}
-                    className="p-1.5 rounded-md text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Hapus ${r.name}`}
-                    onClick={() => {
-                      const next = recipients.filter((x) => x.id !== r.id);
-                      saveExportRecipients(next);
-                      setRecipients(next);
-                    }}
-                    className="p-1.5 rounded-md text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                <span className="font-semibold">{r.name}</span> — {r.title}
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                  {r.email ? r.email : 'Belum ada alamat email'}
                 </span>
               </li>
             ))}
           </ul>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              value={recipientDraft.name}
-              onChange={(e) => setRecipientDraft((d) => ({ ...d, name: e.target.value }))}
-              placeholder="Nama penerima"
-              className="flex-1 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs"
-            />
-            <input
-              value={recipientDraft.title}
-              onChange={(e) => setRecipientDraft((d) => ({ ...d, title: e.target.value }))}
-              placeholder="Jabatan"
-              className="flex-1 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs"
-            />
-            <input
-              type="email"
-              value={recipientDraft.email}
-              onChange={(e) => setRecipientDraft((d) => ({ ...d, email: e.target.value }))}
-              placeholder="Alamat email (untuk notifikasi)"
-              className="flex-1 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs"
-            />
-            <button
-              type="button"
-              onClick={saveRecipient}
-              className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {recipientDraft.id ? 'Simpan Perubahan' : 'Tambah Penerima'}
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Daftar ini dipakai sebagai pilihan "Ditujukan kepada" saat export. Penambahan, perubahan,
+          dan penghapusan penerima dilakukan Admin HSE melalui Kontrol Pengguna.
+        </p>
+      </div>
 
       <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-3">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -461,7 +369,7 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
             <li>Buka Vercel → proyek hsemhkn → Settings → Environment Variables.</li>
             <li>Tambahkan variabel <strong>RESEND_API_KEY</strong> berisi API key Resend (lingkungan Production).</li>
             <li>Tambahkan variabel <strong>NOTIFY_FROM_EMAIL</strong> berisi alamat pengirim terverifikasi, mis. "MHKN HSE &lt;noreply@hsemhkn.my.id&gt;".</li>
-            <li>Redeploy produksi, lalu isi alamat email tiap penerima pada Kelola Penerima di halaman ini.</li>
+            <li>Redeploy produksi, lalu isi alamat email tiap penerima pada Kelola Penerima di Kontrol Pengguna (khusus Admin).</li>
             <li>Uji dengan mengirim satu dokumen ke antrean: statusnya berubah menjadi "Email pemberitahuan terkirim".</li>
           </ol>
         )}
