@@ -16,6 +16,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   isDisasterDrillRecord,
   isHsiRecord,
@@ -621,49 +622,43 @@ export function EmergencyDisasterWorkspace({
 
   return (
     <div className="space-y-5 pb-20 md:pb-8">
-      {/* Header */}
-      <div className="page-header page-header-end">
-        <div>
-          <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-            K3
-          </p>
-          <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-0.5 page-header-title">
-            Penanganan Kedaruratan Bencana
-          </h2>
-        </div>
-
-        <div className="page-header-actions">
-          <YearSelect id="kedaruratan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
-          <MonthSelect id="kedaruratan-month-filter" value={monthFilter} onChange={setMonthFilter} />
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
-            Menampilkan {drillDisplayedCount} dari {drillYearScopedCount} data
-          </span>
-          <ExportAllButton onExport={handleExportAllData} label="Export Semua Data" />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
-          <button
-            type="button"
-            onClick={handleExportCurrent}
-            className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Pratinjau &amp; Export</span>
-          </button>
-
-          {showPrimaryAction && (
+            <ModuleHeaderCard
+        icon={Siren}
+        tone="orange"
+        groupLabel="K3 · MHKN"
+        title="Penanganan Kedaruratan Bencana"
+        actions={
+          <>
+            <YearSelect id="kedaruratan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <MonthSelect id="kedaruratan-month-filter" value={monthFilter} onChange={setMonthFilter} />
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
+              Menampilkan {drillDisplayedCount} dari {drillYearScopedCount} data
+            </span>
+            <ExportAllButton onExport={handleExportAllData} label="Export Semua Data" />
+            <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
             <button
               type="button"
-              onClick={handlePrimaryAction}
-              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handleExportCurrent}
+              className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>{primaryActionLabel}</span>
+              <Printer className="w-3.5 h-3.5" />
+              <span>Pratinjau &amp; Export</span>
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* Top-Level Sub-Navigation */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+            {showPrimaryAction && (
+              <button
+                type="button"
+                onClick={handlePrimaryAction}
+                className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{primaryActionLabel}</span>
+              </button>
+            )}
+
+          </>
+        }
+      >
         {[
           {
             id: 'hva' as const,
@@ -702,15 +697,15 @@ export function EmergencyDisasterWorkspace({
               onClick={() => setActivePillar(id)}
               className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-normal text-left max-w-full cursor-pointer ${
                 active
-                  ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
-                  : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                  ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                  : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-orange-500/60 hover:text-orange-600 dark:hover:text-orange-300'
               }`}
             >
               <span
                 className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
                   active
                     ? 'bg-white/20 text-white'
-                    : 'bg-[#EFF6FC] dark:bg-slate-800 text-[#0054A6] dark:text-sky-300'
+                    : 'bg-orange-50 dark:bg-slate-800 text-orange-600 dark:text-orange-300'
                 }`}
               >
                 {num}
@@ -729,7 +724,8 @@ export function EmergencyDisasterWorkspace({
             </button>
           );
         })}
-      </div>
+
+      </ModuleHeaderCard>
 
       {/* PILLAR 1: HVA INTERNAL & EKSTERNAL */}
       {activePillar === 'hva' ? (

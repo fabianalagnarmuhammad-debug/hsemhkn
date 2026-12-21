@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ClipboardCheck,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -15,7 +16,6 @@ import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
 import {
   ArrowRight,
-  CigaretteOff,
   ClipboardCheck,
   FileDown,
   Plus,
@@ -181,12 +181,12 @@ export function KdmWorkspace({
       <div className={`rounded-2xl border p-5 ${cardSurface}`}>
         <div className="page-header page-header-start">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <CigaretteOff className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <ClipboardCheck className="w-6 h-6" />
             </div>
             <div className="min-w-[8.5rem]">
-              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
-                Lingkungan · Mayapada Hospital Kuningan
+              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                Lingkungan · MHKN
               </div>
               <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
                 Kawasan Dilarang Merokok
@@ -234,7 +234,7 @@ export function KdmWorkspace({
             onClick={() => setActiveTab('monitoring')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'monitoring'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-teal-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -248,7 +248,7 @@ export function KdmWorkspace({
             onClick={() => setActiveTab('checklist')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'checklist'
-                ? 'bg-[#00A651] text-white'
+                ? 'bg-gradient-to-r from-teal-600 to-emerald-500 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

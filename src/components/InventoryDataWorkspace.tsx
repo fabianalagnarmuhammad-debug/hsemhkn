@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  FlaskConical,
   buildCountRecapSheet,
   buildRecordSheets,
   downloadExportWorkbook,
@@ -483,11 +484,11 @@ export function InventoryDataWorkspace({
       <div className={`rounded-2xl border p-5 ${cardSurface}`}>
         <div className="page-header page-header-start">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <PackageCheck className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-600 to-violet-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <FlaskConical className="w-6 h-6" />
             </div>
             <div className="min-w-[8.5rem]">
-              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
                 Lingkungan · MHKN
               </div>
               <h1 className="whitespace-nowrap text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
@@ -576,7 +577,7 @@ export function InventoryDataWorkspace({
             onClick={() => setActivePillar('b3')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activePillar === 'b3' || activePillar === 'spill_kit' || activePillar === 'eye_wash'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-purple-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -590,7 +591,7 @@ export function InventoryDataWorkspace({
             onClick={() => setActivePillar('checklist')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activePillar === 'checklist'
-                ? 'bg-[#00A651] text-white'
+                ? 'bg-gradient-to-r from-purple-600 to-violet-500 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -604,7 +605,7 @@ export function InventoryDataWorkspace({
             onClick={() => setActivePillar('monitoring')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activePillar === 'monitoring'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-purple-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -627,15 +628,15 @@ export function InventoryDataWorkspace({
                 onClick={() => setActivePillar(id)}
                 className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors text-left cursor-pointer ${
                   active
-                    ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
-                    : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                    ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                    : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-purple-500/60 hover:text-purple-600 dark:hover:text-purple-300'
                 }`}
               >
                 <span
                   className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
                     active
                       ? 'bg-white/20 text-white'
-                      : 'bg-[#EFF6FC] dark:bg-slate-800 text-[#0054A6] dark:text-sky-300'
+                      : 'bg-purple-50 dark:bg-slate-800 text-purple-600 dark:text-purple-300'
                   }`}
                 >
                   {num}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Droplets,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -270,11 +271,11 @@ export function WaterManagementWorkspace({
       <div className={`rounded-2xl border p-5 ${cardSurface}`}>
         <div className="page-header page-header-start">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Waves className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Droplets className="w-6 h-6" />
             </div>
             <div>
-              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
                 Lingkungan · MHKN
               </div>
               <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
@@ -326,7 +327,7 @@ export function WaterManagementWorkspace({
             }}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeStage === 'source' && sourceSubTab === 'wastewater'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-cyan-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -343,7 +344,7 @@ export function WaterManagementWorkspace({
             }}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeStage === 'source' && sourceSubTab === 'clean_ro'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-cyan-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -357,7 +358,7 @@ export function WaterManagementWorkspace({
             onClick={() => setActiveStage('monitoring')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeStage === 'monitoring'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-cyan-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -371,7 +372,7 @@ export function WaterManagementWorkspace({
             onClick={() => setActiveStage('measurement')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeStage === 'measurement'
-                ? 'bg-[#00A651] text-white'
+                ? 'bg-gradient-to-r from-cyan-600 to-sky-500 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

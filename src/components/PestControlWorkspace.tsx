@@ -262,11 +262,11 @@ export function PestControlWorkspace({
       <div className={`rounded-2xl border p-5 ${cardSurface}`}>
         <div className="page-header page-header-start">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-lime-600 to-green-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               <Bug className="w-6 h-6" />
             </div>
             <div>
-              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-lime-700 dark:text-lime-400">
                 Lingkungan · MHKN
               </div>
               <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
@@ -315,7 +315,7 @@ export function PestControlWorkspace({
             onClick={() => setActiveTab('complaint')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'complaint' || activeTab === 'finding'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-lime-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -329,7 +329,7 @@ export function PestControlWorkspace({
             onClick={() => setActiveTab('charts')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'charts'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-lime-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -343,7 +343,7 @@ export function PestControlWorkspace({
             onClick={() => setActiveTab('rca')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'rca'
-                ? 'bg-[#00A651] text-white'
+                ? 'bg-gradient-to-r from-lime-600 to-green-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

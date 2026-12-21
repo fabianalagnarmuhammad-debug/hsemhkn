@@ -76,6 +76,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
+import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   Bar,
   BarChart,
@@ -2041,116 +2042,112 @@ export function FireProtectionWorkspace({
       {/* Header */}
       {scanPriorityMode === null && (
       <>
-      <div className="page-header page-header-end">
-        <div>
-          <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-            K3
-          </p>
-          <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-0.5 page-header-title">
-            Proteksi Kebakaran
-          </h2>
-        </div>
-
-        <div className="page-header-actions">
-          {(isAparVisible || isHydrantVisible) && (
-            <button
-              type="button"
-              disabled={isHydrantVisible ? hydrantUnits.length === 0 : aparUnits.length === 0}
-              onClick={() => setBatchBarcodeCategory(isHydrantVisible ? 'hydrant' : 'apar')}
-              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-            >
-              <QrCode className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-              <span>
-                {isHydrantVisible
-                  ? `Export Semua Barcode (${hydrantUnits.length})`
-                  : `Export Semua Barcode (${aparUnits.length})`}
-              </span>
-            </button>
-          )}
-
-          {(isAparVisible || isHydrantVisible) && onOpenBarcodeScanner && (
-            <button
-              type="button"
-              onClick={onOpenBarcodeScanner}
-              className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Barcode className="w-4 h-4" />
-              <span>{isHydrantVisible ? 'Scan Barcode Hydrant' : 'Scan Barcode APAR'}</span>
-            </button>
-          )}
-
-          {isAparVisible && (
-            <>
-              <input
-                ref={excelInputRef}
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                onChange={handleExcelImport}
-                className="hidden"
-              />
+            <ModuleHeaderCard
+        icon={Flame}
+        tone="red"
+        groupLabel="K3 · MHKN"
+        title="Proteksi Kebakaran"
+        stripLayout="block"
+        actions={
+          <>
+            {(isAparVisible || isHydrantVisible) && (
               <button
                 type="button"
-                disabled={importing}
-                onClick={() => excelInputRef.current?.click()}
-                className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                disabled={isHydrantVisible ? hydrantUnits.length === 0 : aparUnits.length === 0}
+                onClick={() => setBatchBarcodeCategory(isHydrantVisible ? 'hydrant' : 'apar')}
+                className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:border-[#0054A6] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                <QrCode className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+                <span>
+                  {isHydrantVisible
+                    ? `Export Semua Barcode (${hydrantUnits.length})`
+                    : `Export Semua Barcode (${aparUnits.length})`}
+                </span>
+              </button>
+            )}
+
+            {(isAparVisible || isHydrantVisible) && onOpenBarcodeScanner && (
+              <button
+                type="button"
+                onClick={onOpenBarcodeScanner}
+                className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Barcode className="w-4 h-4" />
+                <span>{isHydrantVisible ? 'Scan Barcode Hydrant' : 'Scan Barcode APAR'}</span>
+              </button>
+            )}
+
+            {isAparVisible && (
+              <>
+                <input
+                  ref={excelInputRef}
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  onChange={handleExcelImport}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={importing}
+                  onClick={() => excelInputRef.current?.click()}
+                  className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#00A651]" />
+                  <span>{importing ? 'Meng-import...' : 'Import Excel (.XLSX)'}</span>
+                </button>
+              </>
+            )}
+
+            {isHydrantVisible && (
+              <button
+                type="button"
+                onClick={() => hydrantRef.current?.triggerExcelImport()}
+                className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-                <span>{importing ? 'Meng-import...' : 'Import Excel (.XLSX)'}</span>
+                <span>Import Excel (.XLSX)</span>
               </button>
-            </>
-          )}
+            )}
 
-          {isHydrantVisible && (
+            {isSumatoVisible && (
+              <button
+                type="button"
+                onClick={() => sumatoRef.current?.triggerExcelImport()}
+                className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#00A651]" />
+                <span>Import Excel (.XLSX)</span>
+              </button>
+            )}
+
+            <YearSelect id="proteksi-kebakaran-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} label="Tahun Data:" />
+            <MonthSelect id="proteksi-kebakaran-month-filter" value={monthFilter} onChange={setMonthFilter} />
+            <span className="text-xs font-semibold opacity-80 whitespace-nowrap">
+              Menampilkan {visibleRecords.length} dari {records.length} data
+            </span>
+            <ExportAllButton onExport={handleExportAllData} />
+            <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
             <button
               type="button"
-              onClick={() => hydrantRef.current?.triggerExcelImport()}
-              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handleExportCurrent}
+              className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-              <span>Import Excel (.XLSX)</span>
+              <Printer className="w-3.5 h-3.5" />
+              <span>Pratinjau &amp; Export</span>
             </button>
-          )}
 
-          {isSumatoVisible && (
             <button
               type="button"
-              onClick={() => sumatoRef.current?.triggerExcelImport()}
-              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handlePrimaryAction}
+              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-              <span>Import Excel (.XLSX)</span>
+              <Plus className="w-4 h-4" />
+              <span>{primaryActionLabel}</span>
             </button>
-          )}
 
-          <YearSelect id="proteksi-kebakaran-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} label="Tahun Data:" />
-          <MonthSelect id="proteksi-kebakaran-month-filter" value={monthFilter} onChange={setMonthFilter} />
-          <span className="text-xs font-semibold opacity-80 whitespace-nowrap">
-            Menampilkan {visibleRecords.length} dari {records.length} data
-          </span>
-          <ExportAllButton onExport={handleExportAllData} />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
-          <button
-            type="button"
-            onClick={handleExportCurrent}
-            className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Pratinjau &amp; Export</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handlePrimaryAction}
-            className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{primaryActionLabel}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Level 1: 7 Pillars of Fire Protection */}
-      <div className="space-y-2.5 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+          </>
+        }
+      >
         <div className="flex flex-wrap items-center gap-2">
           {[
             {
@@ -2218,15 +2215,15 @@ export function FireProtectionWorkspace({
                 onClick={() => handleSelectPillar(id)}
                 className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
-                    : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                    ? 'bg-red-600 text-white border-red-600 shadow-xs'
+                    : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-red-500/60 hover:text-red-600 dark:hover:text-red-300'
                 }`}
               >
                 <span
                   className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
                     active
                       ? 'bg-white/20 text-white'
-                      : 'bg-[#EFF6FC] dark:bg-slate-800 text-[#0054A6] dark:text-sky-300'
+                      : 'bg-red-50 dark:bg-slate-800 text-red-600 dark:text-red-300'
                   }`}
                 >
                   {num}
@@ -2267,8 +2264,8 @@ export function FireProtectionWorkspace({
                   onClick={() => handleSelectAktifTab(id)}
                   className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-[#00A651] text-white border-[#00A651]'
-                      : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-700 hover:border-[#00A651]/60'
+                      ? 'bg-red-600 text-white border-red-600'
+                      : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-700 hover:border-red-500/60'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -2307,8 +2304,8 @@ export function FireProtectionWorkspace({
                   onClick={() => setPasifTab(id)}
                   className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-[#00A651] text-white border-[#00A651]'
-                      : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-700 hover:border-[#00A651]/60'
+                      ? 'bg-red-600 text-white border-red-600'
+                      : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-700 hover:border-red-500/60'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -2360,8 +2357,8 @@ export function FireProtectionWorkspace({
                   onClick={() => handleSelectUjiTab(id)}
                   className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-[#00A651] text-white border-[#00A651]'
-                      : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-700 hover:border-[#00A651]/60'
+                      ? 'bg-red-600 text-white border-red-600'
+                      : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-700 hover:border-red-500/60'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -2380,7 +2377,8 @@ export function FireProtectionWorkspace({
             })}
           </div>
         )}
-      </div>
+
+      </ModuleHeaderCard>
       </>
       )}
 

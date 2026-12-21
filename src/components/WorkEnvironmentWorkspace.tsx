@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Wind,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -14,7 +15,6 @@ import {
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
 import {
-  Activity,
   ArrowRight,
   CalendarDays,
   ClipboardCheck,
@@ -183,12 +183,12 @@ export function WorkEnvironmentWorkspace({
       <div className={`rounded-2xl border p-5 ${cardSurface}`}>
         <div className="page-header page-header-start">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Activity className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Wind className="w-6 h-6" />
             </div>
             <div className="min-w-[8.5rem]">
-              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
-                Lingkungan · Jadwal Pelaksanaan &amp; Ergonomi · Mayapada Hospital Kuningan
+              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                Lingkungan · MHKN
               </div>
               <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
                 Pengukuran Lingkungan Kerja
@@ -240,7 +240,7 @@ export function WorkEnvironmentWorkspace({
             onClick={() => setActiveTab('plan')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'plan'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-sky-600 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -254,7 +254,7 @@ export function WorkEnvironmentWorkspace({
             onClick={() => setActiveTab('realization')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activeTab === 'realization'
-                ? 'bg-[#00A651] text-white'
+                ? 'bg-gradient-to-r from-sky-600 to-cyan-500 text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

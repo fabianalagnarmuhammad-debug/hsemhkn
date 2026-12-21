@@ -34,6 +34,7 @@ import {
   ScanLine,
   Store,
 } from 'lucide-react';
+import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   isInspeksiTenantRecord,
   isKotakP3kRecord,
@@ -393,58 +394,52 @@ export function WorkSafetyWorkspace({
         </div>
       ) : (
         <>
-      {/* Header */}
-      <div className="page-header page-header-end">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-            K3
-          </p>
-          <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-0.5 page-header-title">
-            Keselamatan Kerja
-          </h2>
-        </div>
+            <ModuleHeaderCard
+        icon={HardHat}
+        tone="amber"
+        groupLabel="K3 · MHKN"
+        title="Keselamatan Kerja"
+        actions={
+          <>
+            {hasSelfManagedToolbar ? (
+              onOpenBarcodeScanner && (
+                <button
+                  type="button"
+                  onClick={onOpenBarcodeScanner}
+                  className="min-h-[40px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ScanLine className="w-4 h-4" />
+                  <span>Scan Barcode QR</span>
+                </button>
+              )
+            ) : (
+              <>
+                <YearSelect id="keselamatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+                <ExportAllButton onExport={handleExportAllData} />
+                <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
+                <button
+                  type="button"
+                  onClick={handleExportCurrent}
+                  className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Pratinjau &amp; Export</span>
+                </button>
 
-        <div className="page-header-actions">
-          {hasSelfManagedToolbar ? (
-            onOpenBarcodeScanner && (
-              <button
-                type="button"
-                onClick={onOpenBarcodeScanner}
-                className="min-h-[40px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ScanLine className="w-4 h-4" />
-                <span>Scan Barcode QR</span>
-              </button>
-            )
-          ) : (
-            <>
-              <YearSelect id="keselamatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
-              <ExportAllButton onExport={handleExportAllData} />
-              <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
-              <button
-                type="button"
-                onClick={handleExportCurrent}
-                className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Pratinjau &amp; Export</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handlePrimaryAction}
+                  className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{primaryActionLabel}</span>
+                </button>
+              </>
+            )}
 
-              <button
-                type="button"
-                onClick={handlePrimaryAction}
-                className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{primaryActionLabel}</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* 5-Pillar Sub-Navigation */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+          </>
+        }
+      >
         {[
           {
             id: 'work_permit' as const,
@@ -490,15 +485,15 @@ export function WorkSafetyWorkspace({
               onClick={() => setActivePillar(id)}
               className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
-                  : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                  ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                  : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-amber-500/60 hover:text-amber-600 dark:hover:text-amber-300'
               }`}
             >
               <span
                 className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
                   active
                     ? 'bg-white/20 text-white'
-                    : 'bg-[#EFF6FC] dark:bg-slate-800 text-[#0054A6] dark:text-sky-300'
+                    : 'bg-amber-50 dark:bg-slate-800 text-amber-600 dark:text-amber-300'
                 }`}
               >
                 {num}
@@ -517,7 +512,8 @@ export function WorkSafetyWorkspace({
             </button>
           );
         })}
-      </div>
+
+      </ModuleHeaderCard>
         </>
       )}
 

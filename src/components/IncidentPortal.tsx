@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DataVerificationControl } from './DataVerificationControl';
 import {
+  ShieldAlert,
   buildDataVerificationSheet,
   verificationExportFields,
 } from '../utils/dataVerifications';
@@ -29,6 +30,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { ModuleHeaderCard } from './ModuleHeaderCard';
 import type {
   IncidentRecipientUnit,
   IncidentReport,
@@ -917,14 +919,14 @@ export function IncidentPortal({
           </span>
         </div>
 
-        <div className="page-header page-header-start">
-          <div className="max-w-3xl">
-            <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white page-header-title">
-              Pelaporan Insiden &amp; Statistik Kecelakaan Kerja {activePeriodLabel}
-            </h2>
-          </div>
-
-          <div className="page-header-actions">
+        <ModuleHeaderCard
+          bare
+          icon={ShieldAlert}
+        tone="amber"
+        groupLabel="K3 · MHKN"
+        title={<>Pelaporan Insiden &amp; Statistik Kecelakaan Kerja {activePeriodLabel}</>}
+        actions={
+          <>
             <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
@@ -946,8 +948,10 @@ export function IncidentPortal({
               <Plus className="w-4 h-4" />
               <span>Laporkan Insiden Baru</span>
             </button>
-          </div>
-        </div>
+
+          </>
+        }
+      />
 
         {/* Dedicated Yearly & Monthly Incident Data Dropdown Bar */}
         <div className="rounded-xl border border-[#DCE7F3] dark:border-sky-900/60 bg-[#F4F9FD] dark:bg-[#0D203B] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
