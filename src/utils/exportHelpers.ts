@@ -117,6 +117,7 @@ import {
 import {
   HVA_FMS_META,
   HVA_FMS_ORDER,
+  type HvaFmsCategoryMeta,
   computeHvaCategoryStats,
   computeHvaEventRiskPct,
   computeHvaOverallSummary,
@@ -4809,8 +4810,15 @@ export function buildSingleHvaReport(
 export function buildOfficialHvaWorkbookReport(
   workbook: HvaYearWorkbook,
   scope: 'all' | HvaFmsId,
-  preparedBy: string
+  preparedBy: string,
+  customFms: HvaFmsCategoryMeta[] = []
 ): PrintableReportData {
+  const fmsOrder: HvaFmsId[] = [
+    ...HVA_FMS_ORDER,
+    ...customFms.map((m) => m.id),
+  ];
+  const fmsMeta: Record<string, HvaFmsCategoryMeta> = { ...HVA_FMS_META };
+  for (const m of customFms) fmsMeta[m.id] = m;
   const generatedAt = new Date().toLocaleString('id-ID', {
     dateStyle: 'long',
     timeStyle: 'short',
@@ -4822,9 +4830,9 @@ export function buildOfficialHvaWorkbookReport(
   }));
 
   if (scope === 'all') {
-    const summary = computeHvaOverallSummary(workbook);
-    const rows: string[][] = HVA_FMS_ORDER.map((id) => {
-      const meta = HVA_FMS_META[id];
+    const summary = computeHvaOverallSummary(workbook, fmsOrder);
+    const rows: string[][] = fmsOrder.map((id) => {
+      const meta = fmsMeta[id];
       const st = summary.byCategory[id];
       const formatTop = (idx: number) => {
         const item = st.top3[idx];
@@ -4845,7 +4853,7 @@ export function buildOfficialHvaWorkbookReport(
 
     rows.push([
       'TOTAL',
-      'Total untuk FMS (Rata-Rata 8 Program)',
+      `Total untuk FMS (Rata-Rata ${fmsOrder.length} Program)`,
       String(summary.totalEvents),
       summary.totalProbability.toFixed(2),
       summary.totalSeverity.toFixed(2),
@@ -4853,7 +4861,7 @@ export function buildOfficialHvaWorkbookReport(
       summary.highestEvent
         ? `Puncak: ${summary.highestEvent.event} (${summary.highestEvent.riskPct}%)`
         : '-',
-      `FMS Tertinggi: ${HVA_FMS_META[summary.highestCategory.fmsId].code} (${summary.highestCategory.relativeRiskPct}%)`,
+      `FMS Tertinggi: ${fmsMeta[summary.highestCategory.fmsId].code} (${summary.highestCategory.relativeRiskPct}%)`,
       `Standar JCI 7th Ed.`,
     ]);
 
@@ -4861,9 +4869,9 @@ export function buildOfficialHvaWorkbookReport(
       title: `Penilaian Kerentanan Bahaya (HVA) ${workbook.year} — RINGKASAN & 3 RISIKO TERTINGGI Per FMS`,
       subtitle: 'Mayapada Hospital Kuningan · Kaiser Permanente HVA Methodology (JCI 7th Ed. FMS 5 – FMS 12)',
       metaLines: [
-        `Total Peristiwa Dinilai : ${summary.totalEvents} peristiwa pada 8 kategori FMS (FMS 5 – FMS 12)`,
+        `Total Peristiwa Dinilai : ${summary.totalEvents} peristiwa pada ${fmsOrder.length} kategori FMS (FMS 5 – FMS 12${customFms.length > 0 ? ' + FMS tambahan' : ''})`,
         `Total Probabilitas : ${summary.totalProbability.toFixed(2)} · Total Keparahan : ${summary.totalSeverity.toFixed(2)} · Hazard Specific Risiko Relatif : ${summary.totalRelativeRisk.toFixed(2)} (${summary.totalRelativeRiskPct}%)`,
-        `FMS Risiko Tertinggi : ${HVA_FMS_META[summary.highestCategory.fmsId].indonesianTitle} (${summary.highestCategory.relativeRiskPct}%)`,
+        `FMS Risiko Tertinggi : ${fmsMeta[summary.highestCategory.fmsId].indonesianTitle} (${summary.highestCategory.relativeRiskPct}%)`,
       ],
       generatedAt,
       preparedBy,
@@ -4890,7 +4898,7 @@ export function buildOfficialHvaWorkbookReport(
     };
   }
 
-  const meta = HVA_FMS_META[scope];
+  const meta = fmsMeta[scope] ?? HVA_FMS_META.fms5;
   const categoryRows = workbook.categories[scope] ?? [];
   const stats = computeHvaCategoryStats(scope, categoryRows);
 

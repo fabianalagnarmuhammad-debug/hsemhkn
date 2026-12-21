@@ -47,11 +47,17 @@ import {
   cloneJciMapping,
   computeHvaEventRiskPct,
   computeHvaOverallSummary,
+  createHvaCustomFmsMeta,
   createOfficialHva2026Workbook,
   getHvaRiskTier,
+  loadHvaCustomFms,
   loadHvaWorkbooks,
+  nextHvaFmsNumber,
+  renameHvaCustomFmsMeta,
+  saveHvaCustomFms,
   saveHvaWorkbooks,
   type HvaEventRow,
+  type HvaFmsCategoryMeta,
   type HvaFmsId,
   type HvaScoreValue,
   type HvaYearWorkbook,
@@ -196,6 +202,32 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     const [activeSubTab, setActiveSubTab] = useState<HvaSubTab>('summary');
     const [selectedFmsId, setSelectedFmsId] = useState<HvaFmsId>('fms5');
 
+    // FMS tambahan buatan pengguna (di luar FMS 5–12 bawaan)
+    const [customFmsList, setCustomFmsList] = useState<HvaFmsCategoryMeta[]>(() =>
+      loadHvaCustomFms()
+    );
+    const [fmsFormOpen, setFmsFormOpen] = useState(false);
+    const [fmsFormEditId, setFmsFormEditId] = useState<string | null>(null);
+    const [fmsFormNumber, setFmsFormNumber] = useState<string>('');
+    const [fmsFormName, setFmsFormName] = useState<string>('');
+    const [fmsFormError, setFmsFormError] = useState<string | null>(null);
+    const [deleteFmsTarget, setDeleteFmsTarget] =
+      useState<HvaFmsCategoryMeta | null>(null);
+
+    const fmsOrder = useMemo<HvaFmsId[]>(
+      () => [...HVA_FMS_ORDER, ...customFmsList.map((m) => m.id)],
+      [customFmsList]
+    );
+    const fmsMeta = useMemo<Record<string, HvaFmsCategoryMeta>>(() => {
+      const merged: Record<string, HvaFmsCategoryMeta> = { ...HVA_FMS_META };
+      for (const m of customFmsList) merged[m.id] = m;
+      return merged;
+    }, [customFmsList]);
+    const customFmsIds = useMemo(
+      () => new Set(customFmsList.map((m) => m.id)),
+      [customFmsList]
+    );
+
     // Table search & filters
     const [searchQuery, setSearchQuery] = useState('');
     const [riskFilter, setRiskFilter] = useState<RiskTierFilter>('ALL');
@@ -279,8 +311,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     });
 
     const summary = useMemo(
-      () => computeHvaOverallSummary(currentWorkbook),
-      [currentWorkbook]
+      () => computeHvaOverallSummary(currentWorkbook, fmsOrder),
+      [currentWorkbook, fmsOrder]
     );
     const hasWorkbook = Boolean(workbooks[activeYear]);
 
@@ -297,7 +329,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       const rowOf = (fmsId: HvaFmsId, r: HvaEventRow) => {
         const pct = computeHvaEventRiskPct(r);
         return [
-          HVA_FMS_META[fmsId].code, HVA_FMS_META[fmsId].indonesianTitle, r.event,
+          fmsMeta[fmsId].code, fmsMeta[fmsId].indonesianTitle, r.event,
           r.probability, r.humanImpact, r.propertyImpact, r.businessImpact,
           r.preparedness, r.internalResponse, r.externalResponse,
           Math.round(pct * 100) / 100, getHvaRiskTier(pct).label, r.notes ?? '',
@@ -309,7 +341,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           buildRecapSheet('Rekapitulasi HVA', [['Total peristiwa', 0]], []),
         ];
       }
-      const allRows = HVA_FMS_ORDER.flatMap((fmsId) =>
+      const allRows = fmsOrder.flatMap((fmsId) =>
         (currentWorkbook.categories[fmsId] ?? []).map((r) => ({ fmsId, r }))
       );
       const priority = [...allRows].sort(
@@ -342,7 +374,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         }
       }
       return [
-        { name: 'Data HVA', headers, rows: allRows.map(({ fmsId, r }) => rowOf(fmsId, r)), note: `Instrumen HVA Tahun ${activeYear} (JCI FMS 5-12).` },
+        { name: 'Data HVA', headers, rows: allRows.map(({ fmsId, r }) => rowOf(fmsId, r)), note: `Instrumen HVA Tahun ${activeYear} (JCI FMS 5-12${customFmsList.length > 0 ? ' + FMS tambahan' : ''}).` },
         {
           name: 'Pemetaan JCI',
           headers: [
@@ -355,8 +387,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           rows: jciRows,
           note: `Pemetaan standar JCI 6th Edition / SNARS 1.1 ke JCI 7th Edition (FMS 1-13) Tahun ${activeYear}.`,
         },
-        ...HVA_FMS_ORDER.map((fmsId) => ({
-          name: `${HVA_FMS_META[fmsId].code} ${HVA_FMS_META[fmsId].shortName}`,
+        ...fmsOrder.map((fmsId) => ({
+          name: `${fmsMeta[fmsId].code} ${fmsMeta[fmsId].shortName}`,
           headers,
           rows: (currentWorkbook.categories[fmsId] ?? []).map((r) => rowOf(fmsId, r)),
         })),
@@ -366,12 +398,12 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           [
             ['Total peristiwa', summary.totalEvents],
             ['Total risiko relatif', `${summary.totalRelativeRiskPct}%`],
-            ['Kategori risiko tertinggi', HVA_FMS_META[summary.highestCategory.fmsId]?.code ?? '-'],
+            ['Kategori risiko tertinggi', fmsMeta[summary.highestCategory.fmsId]?.code ?? '-'],
             ['Peristiwa risiko tertinggi', summary.highestEvent ? `${summary.highestEvent.event} (${summary.highestEvent.riskPct}%)` : '-'],
           ],
           [
-            { label: 'Risiko Relatif per FMS (%)', entries: HVA_FMS_ORDER.map((id) => [`${HVA_FMS_META[id].code} - ${HVA_FMS_META[id].indonesianTitle}`, summary.byCategory[id].relativeRiskPct] as [string, number]) },
-            { label: 'Jumlah Peristiwa per FMS', entries: HVA_FMS_ORDER.map((id) => [`${HVA_FMS_META[id].code} - ${HVA_FMS_META[id].indonesianTitle}`, summary.byCategory[id].eventCount] as [string, number]) },
+            { label: 'Risiko Relatif per FMS (%)', entries: fmsOrder.map((id) => [`${fmsMeta[id].code} - ${fmsMeta[id].indonesianTitle}`, summary.byCategory[id].relativeRiskPct] as [string, number]) },
+            { label: 'Jumlah Peristiwa per FMS', entries: fmsOrder.map((id) => [`${fmsMeta[id].code} - ${fmsMeta[id].indonesianTitle}`, summary.byCategory[id].eventCount] as [string, number]) },
           ]
         ),
       ];
@@ -388,7 +420,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       }, format);
     };
 
-    const activeFmsMeta = HVA_FMS_META[selectedFmsId];
+    const activeFmsMeta = fmsMeta[selectedFmsId];
     const activeFmsRows = currentWorkbook.categories[selectedFmsId] ?? [];
     const activeFmsStats = summary.byCategory[selectedFmsId];
 
@@ -431,8 +463,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     // Chart 1 data (8 FMS Relative Risk)
     const fmsChartData = useMemo(
       () =>
-        HVA_FMS_ORDER.map((id) => {
-          const meta = HVA_FMS_META[id];
+        fmsOrder.map((id) => {
+          const meta = fmsMeta[id];
           const st = summary.byCategory[id];
           return {
             fmsId: id,
@@ -462,7 +494,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           value: Number(summary.totalProbability.toFixed(2)),
           pct: Math.round(summary.totalProbability * 100),
           color: '#EAB308',
-          description: 'Rata-rata kemungkinan kejadian dari 8 program FMS',
+          description: `Rata-rata kemungkinan kejadian dari ${fmsOrder.length} program FMS`,
         },
         {
           key: 'severity',
@@ -470,7 +502,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           value: Number(summary.totalSeverity.toFixed(2)),
           pct: Math.round(summary.totalSeverity * 100),
           color: '#991B1B',
-          description: 'Rata-rata keparahan dampak & kerentanan mitigasi 8 program FMS',
+          description: `Rata-rata keparahan dampak & kerentanan mitigasi ${fmsOrder.length} program FMS`,
         },
       ],
       [summary]
@@ -479,8 +511,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     // Top 3 tab: peak event per FMS chart data
     const peakRiskPerFmsData = useMemo(
       () =>
-        HVA_FMS_ORDER.map((id) => {
-          const meta = HVA_FMS_META[id];
+        fmsOrder.map((id) => {
+          const meta = fmsMeta[id];
           const top1 = summary.byCategory[id].top3[0];
           return {
             fmsId: id,
@@ -573,6 +605,104 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       setToastMessage(`Buku kerja HVA Tahun ${activeYear} dihapus.`);
     };
 
+    const openAddFmsForm = () => {
+      setFmsFormEditId(null);
+      setFmsFormNumber(String(nextHvaFmsNumber(fmsOrder, fmsMeta)));
+      setFmsFormName('');
+      setFmsFormError(null);
+      setFmsFormOpen(true);
+    };
+
+    const openEditFmsForm = (meta: HvaFmsCategoryMeta) => {
+      const num = meta.code.match(/\d+/)?.[0] ?? '';
+      setFmsFormEditId(meta.id);
+      setFmsFormNumber(num);
+      setFmsFormName(meta.shortName);
+      setFmsFormError(null);
+      setFmsFormOpen(true);
+    };
+
+    const handleSaveFmsForm = (e: FormEvent) => {
+      e.preventDefault();
+      const num = Number(fmsFormNumber);
+      const name = fmsFormName.trim();
+      if (!Number.isInteger(num) || num < 1) {
+        setFmsFormError('Nomor FMS harus berupa angka bulat positif.');
+        return;
+      }
+      if (!name) {
+        setFmsFormError('Nama FMS wajib diisi.');
+        return;
+      }
+      const duplicate = fmsOrder.some(
+        (id) => id !== fmsFormEditId && fmsMeta[id]?.code === `FMS ${num}`
+      );
+      if (duplicate) {
+        setFmsFormError(`FMS ${num} sudah ada. Gunakan nomor lain.`);
+        return;
+      }
+      if (fmsFormEditId) {
+        const next = customFmsList.map((m) =>
+          m.id === fmsFormEditId ? renameHvaCustomFmsMeta(m, num, name) : m
+        );
+        setCustomFmsList(next);
+        saveHvaCustomFms(next);
+        setFmsFormOpen(false);
+        return;
+      }
+      const meta = createHvaCustomFmsMeta(num, name, customFmsList.length);
+      const next = [...customFmsList, meta];
+      setCustomFmsList(next);
+      saveHvaCustomFms(next);
+      setWorkbooks((prev) => {
+        const wb = prev[activeYear];
+        if (!wb || wb.categories[meta.id]) return prev;
+        return {
+          ...prev,
+          [activeYear]: {
+            ...wb,
+            categories: { ...wb.categories, [meta.id]: [] },
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+      setSelectedFmsId(meta.id);
+      setEditingRowId(null);
+      setConfirmDeleteId(null);
+      setFmsFormOpen(false);
+    };
+
+    const handleDeleteCustomFms = () => {
+      if (!deleteFmsTarget) return;
+      const targetId = deleteFmsTarget.id;
+      const next = customFmsList.filter((m) => m.id !== targetId);
+      setCustomFmsList(next);
+      saveHvaCustomFms(next);
+      setWorkbooks((prev) => {
+        const updated: Record<number, HvaYearWorkbook> = {};
+        for (const [yr, wb] of Object.entries(prev)) {
+          if (wb.categories[targetId]) {
+            const categories = { ...wb.categories };
+            delete categories[targetId];
+            updated[Number(yr)] = {
+              ...wb,
+              categories,
+              updatedAt: new Date().toISOString(),
+            };
+          } else {
+            updated[Number(yr)] = wb;
+          }
+        }
+        return updated;
+      });
+      if (selectedFmsId === targetId) {
+        setSelectedFmsId('fms5');
+        setEditingRowId(null);
+        setConfirmDeleteId(null);
+      }
+      setDeleteFmsTarget(null);
+    };
+
     const handleDeleteRow = (fmsId: HvaFmsId, rowId: string) => {
       updateActiveWorkbook((wb) => ({
         ...wb,
@@ -621,7 +751,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       setActiveSubTab('tables');
       setAddEventModalOpen(false);
       setToastMessage(
-        `Peristiwa ditambahkan ke ${HVA_FMS_META[eventDraft.fmsId].indonesianTitle}.`
+        `Peristiwa ditambahkan ke ${fmsMeta[eventDraft.fmsId].indonesianTitle}.`
       );
     };
 
@@ -649,7 +779,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           ? currentWorkbook
           : createOfficialHva2026Workbook(yr);
       const clonedCategories = {} as Record<HvaFmsId, HvaEventRow[]>;
-      for (const id of HVA_FMS_ORDER) {
+      for (const id of fmsOrder) {
         clonedCategories[id] = (sourceWb.categories[id] ?? []).map((item) => ({
           ...item,
         }));
@@ -691,7 +821,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       const report = buildOfficialHvaWorkbookReport(
         currentWorkbook,
         targetScope,
-        user.name
+        user.name,
+        customFmsList
       );
       onOpenPrintReport(report);
     };
@@ -710,7 +841,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         getActiveYear: () => activeYear,
       }),
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [currentWorkbook, activeSubTab, selectedFmsId, user.name]
+      [currentWorkbook, activeSubTab, selectedFmsId, user.name, fmsOrder, fmsMeta, customFmsList]
     );
 
     // Live risk preview inside Add Event modal
@@ -944,7 +1075,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                   isDark ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                Total 8 program FMS · {summary.totalEvents} peristiwa aktif
+                Total {fmsOrder.length} program FMS · {summary.totalEvents} peristiwa aktif
               </p>
             </div>
 
@@ -1036,7 +1167,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
               </p>
               <div className="mt-1.5 flex items-baseline gap-2">
                 <span className="font-mono text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
-                  {HVA_FMS_META[summary.highestCategory.fmsId].code}
+                  {fmsMeta[summary.highestCategory.fmsId].code}
                 </span>
                 <span className="font-mono text-sm font-bold tabular-nums text-slate-700 dark:text-slate-200">
                   {summary.highestCategory.relativeRiskPct}%
@@ -1540,8 +1671,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       <th className="px-4 py-3 text-left font-bold">
                         Indikator Analisis
                       </th>
-                      {HVA_FMS_ORDER.map((id) => {
-                        const meta = HVA_FMS_META[id];
+                      {fmsOrder.map((id) => {
+                        const meta = fmsMeta[id];
                         return (
                           <th key={id} className="px-2.5 py-3 text-center font-bold">
                             <button
@@ -1582,7 +1713,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-200">
                         Probability
                       </td>
-                      {HVA_FMS_ORDER.map((id) => (
+                      {fmsOrder.map((id) => (
                         <td
                           key={id}
                           className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300"
@@ -1599,7 +1730,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-200">
                         Severity
                       </td>
-                      {HVA_FMS_ORDER.map((id) => (
+                      {fmsOrder.map((id) => (
                         <td
                           key={id}
                           className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300"
@@ -1620,7 +1751,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       <td className="px-4 py-3 font-bold text-slate-900 dark:text-slate-100">
                         Hazard Specific Relative Risk
                       </td>
-                      {HVA_FMS_ORDER.map((id) => {
+                      {fmsOrder.map((id) => {
                         const st = summary.byCategory[id];
                         const isMax = id === summary.highestCategory.fmsId;
                         return (
@@ -1659,7 +1790,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
                         Jumlah Peristiwa Dinilai
                       </td>
-                      {HVA_FMS_ORDER.map((id) => (
+                      {fmsOrder.map((id) => (
                         <td
                           key={id}
                           className="px-2.5 py-2.5 text-center font-mono tabular-nums text-slate-500 dark:text-slate-400"
@@ -1685,20 +1816,21 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           <div className="space-y-4">
             {/* 8 FMS Category Selector Grid */}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
-              {HVA_FMS_ORDER.map((id) => {
-                const meta = HVA_FMS_META[id];
+              {fmsOrder.map((id) => {
+                const meta = fmsMeta[id];
                 const st = summary.byCategory[id];
                 const selected = id === selectedFmsId;
+                const isCustom = customFmsIds.has(id);
                 return (
+                  <div key={id} className="relative">
                   <button
-                    key={id}
                     type="button"
                     onClick={() => {
                       setSelectedFmsId(id);
                       setEditingRowId(null);
                       setConfirmDeleteId(null);
                     }}
-                    className={`flex flex-col justify-between rounded-lg border p-2.5 text-left transition-colors ${
+                    className={`flex h-full w-full flex-col justify-between rounded-lg border p-2.5 text-left transition-colors ${
                       selected
                         ? 'border-[#0054A6] bg-[#0054A6]/8 dark:border-sky-400 dark:bg-sky-950/40'
                         : isDark
@@ -1740,8 +1872,52 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       {st.eventCount} peristiwa
                     </div>
                   </button>
+                  {isCustom && (
+                    <div className="absolute right-1.5 top-7 flex gap-1">
+                      <button
+                        type="button"
+                        title={`Edit ${meta.code}`}
+                        aria-label={`Edit ${meta.code}`}
+                        onClick={() => openEditFmsForm(meta)}
+                        className={`rounded-md border p-1 ${
+                          isDark
+                            ? 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                        }`}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        title={`Hapus ${meta.code}`}
+                        aria-label={`Hapus ${meta.code}`}
+                        onClick={() => setDeleteFmsTarget(meta)}
+                        className={`rounded-md border p-1 ${
+                          isDark
+                            ? 'border-slate-700 bg-slate-800 text-red-300 hover:border-red-500'
+                            : 'border-slate-200 bg-white text-red-600 hover:border-red-400'
+                        }`}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                  </div>
                 );
               })}
+              <button
+                type="button"
+                onClick={openAddFmsForm}
+                className={`flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-2.5 text-center transition-colors ${
+                  isDark
+                    ? 'border-slate-700 text-slate-300 hover:border-sky-400 hover:text-sky-300'
+                    : 'border-slate-300 text-slate-600 hover:border-[#0054A6] hover:text-[#0054A6]'
+                }`}
+              >
+                <Plus className="h-4 w-4" />
+                <span className="text-xs font-bold">Tambah FMS</span>
+                <span className="text-[10px]">FMS baru di luar FMS 5–12</span>
+              </button>
             </div>
 
             {/* Active FMS Editable Sheet Card */}
@@ -2323,7 +2499,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                             }`}
                           >
                             <div className="font-bold">
-                              {HVA_FMS_META[d.fmsId].indonesianTitle}
+                              {fmsMeta[d.fmsId].indonesianTitle}
                             </div>
                             <div className="mt-1 font-medium">{d.event}</div>
                             <div className="mt-1.5 font-mono font-bold tabular-nums text-red-600 dark:text-red-400">
@@ -2436,8 +2612,8 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       isDark ? 'divide-slate-800' : 'divide-slate-200'
                     }`}
                   >
-                    {HVA_FMS_ORDER.map((id) => {
-                      const meta = HVA_FMS_META[id];
+                    {fmsOrder.map((id) => {
+                      const meta = fmsMeta[id];
                       const st = summary.byCategory[id];
                       return (
                         <tr
@@ -2682,10 +2858,10 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       : 'border-slate-300 bg-white text-slate-900'
                   }`}
                 >
-                  <option value="ALL">Tampilkan Semua (FMS 5 – FMS 12)</option>
-                  {HVA_FMS_ORDER.map((id) => (
+                  <option value="ALL">Tampilkan Semua ({fmsOrder.length} FMS)</option>
+                  {fmsOrder.map((id) => (
                     <option key={id} value={id}>
-                      {HVA_FMS_META[id].indonesianTitle}
+                      {fmsMeta[id].indonesianTitle}
                     </option>
                   ))}
                 </select>
@@ -2696,7 +2872,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                   ? HVA_FMS_ORDER
                   : [rubricFilterFms]
                 ).map((id) => {
-                  const meta = HVA_FMS_META[id];
+                  const meta = fmsMeta[id];
                   return (
                     <div key={id} className="p-4 sm:p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3062,9 +3238,9 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                         : 'border-slate-300 bg-white text-slate-900'
                     }`}
                   >
-                    {HVA_FMS_ORDER.map((id) => (
+                    {fmsOrder.map((id) => (
                       <option key={id} value={id}>
-                        {HVA_FMS_META[id].indonesianTitle} — {HVA_FMS_META[id].shortName}
+                        {fmsMeta[id].indonesianTitle} — {fmsMeta[id].shortName}
                       </option>
                     ))}
                   </select>
@@ -3275,6 +3451,110 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
             </div>
           </div>
         )}
+
+
+        {fmsFormOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+            <div
+              className={`w-full max-w-md rounded-xl border p-5 shadow-2xl ${
+                isDark
+                  ? 'border-slate-800 bg-slate-900 text-slate-100'
+                  : 'border-slate-200 bg-white text-slate-900'
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
+                <h3 className="text-base font-bold">
+                  {fmsFormEditId ? 'Edit FMS Tambahan' : 'Tambah FMS Baru'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setFmsFormOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  aria-label="Tutup modal"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveFmsForm} className="mt-4 space-y-4">
+                {fmsFormError && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                    {fmsFormError}
+                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">
+                    Nomor FMS
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={fmsFormNumber}
+                    onChange={(e) => setFmsFormNumber(e.target.value)}
+                    className={`h-9 w-full rounded-lg border px-3 font-mono text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-950 text-slate-100'
+                        : 'border-slate-300 bg-white text-slate-900'
+                    }`}
+                  />
+                  <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Terisi otomatis nomor berikutnya sesudah FMS yang ada; dapat diubah.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">
+                    Nama FMS *
+                  </label>
+                  <input
+                    type="text"
+                    value={fmsFormName}
+                    onChange={(e) => setFmsFormName(e.target.value)}
+                    placeholder="Contoh: Manajemen Gas Medis"
+                    className={`h-9 w-full rounded-lg border px-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-950 text-slate-100 placeholder:text-slate-500'
+                        : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
+                    }`}
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setFmsFormOpen(false)}
+                    className={`h-9 rounded-lg border px-4 text-xs font-semibold ${
+                      isDark
+                        ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                        : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="h-9 rounded-lg bg-[#0054A6] px-4 text-xs font-semibold text-white hover:bg-[#00448A]"
+                  >
+                    {fmsFormEditId ? 'Simpan Perubahan' : 'Tambah FMS'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        <ConfirmDeleteModal
+          open={deleteFmsTarget !== null}
+          itemName={
+            deleteFmsTarget
+              ? `${deleteFmsTarget.code} — ${deleteFmsTarget.shortName}`
+              : 'FMS tambahan'
+          }
+          itemDetail="Kartu FMS ini beserta seluruh baris peristiwanya di semua tahun buku kerja ikut terhapus"
+          onCancel={() => setDeleteFmsTarget(null)}
+          onConfirm={handleDeleteCustomFms}
+        />
 
         <ConfirmDeleteModal
           open={deleteWorkbookOpen}
