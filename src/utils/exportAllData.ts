@@ -230,7 +230,7 @@ export function exportDocumentMeta(options: ExportWorkbookOptions): ExportDocume
         ? options.signatories
         : EXPORT_SIGNATORIES,
     defaultNote:
-      'Data diekspor apa adanya dari Portal HSE MHKN. Lampiran foto/tanda tangan digital tidak disertakan sebagai berkas di dalam dokumen ekspor (hanya nama dan ukuran berkas bila tercatat).',
+      'Data di-export apa adanya dari Portal HSE MHKN. Lampiran foto/tanda tangan digital tidak disertakan sebagai berkas di dalam dokumen export (hanya nama dan ukuran berkas bila tercatat).',
   };
 }
 
@@ -494,7 +494,7 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
     sheet.mergeCells(6, 1, 6, colCount);
     const metaCell = sheet.getCell(6, 1);
     metaCell.value = sanitizeCell(
-      `Periode: ${yearDisplay} · Diekspor: ${generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''} · Jumlah baris: ${sheetData.rows.length}`
+      `Periode: ${yearDisplay} · Di-export: ${generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''} · Jumlah baris: ${sheetData.rows.length}`
     );
     metaCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF475569' } };
     metaCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
@@ -676,7 +676,7 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
     sheet.mergeCells(3, 1, 3, 1);
     const metaCell = sheet.getCell(3, 1);
     metaCell.value = sanitizeCell(
-      `Periode: ${yearDisplay} · Diekspor: ${generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`
+      `Periode: ${yearDisplay} · Di-export: ${generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`
     );
     metaCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF475569' } };
     sheet.mergeCells(4, 1, 4, 1);
@@ -736,7 +736,7 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
   addImageSheet(
     'Grafik',
     'Grafik',
-    'Grafik dibangun dari data ekspor yang sama dengan sheet data dan rekapitulasi pada berkas ini.',
+    'Grafik dibangun dari data export yang sama dengan sheet data dan rekapitulasi pada berkas ini.',
     images.charts,
     'Belum ada data untuk grafik pada periode ini.'
   );
@@ -794,17 +794,17 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
   // Sheet tanda tangan pengekspor & verifikator (bila ditandatangani)
   const signatureEntries: { role: string; sig: ExportSignature }[] = [];
   if (options.exporterSignature) {
-    signatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: options.exporterSignature });
+    signatureEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: options.exporterSignature });
   }
   if (options.verifierSignature) {
     signatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: options.verifierSignature });
   }
   if (signatureEntries.length > 0) {
-    const sheet = workbook.addWorksheet('Tanda Tangan Ekspor');
+    const sheet = workbook.addWorksheet('Tanda Tangan Export');
     sheet.columns = [{ width: 34 }, { width: 30 }, { width: 30 }, { width: 34 }];
     sheet.mergeCells('A1:D1');
     const titleCell = sheet.getCell('A1');
-    titleCell.value = 'Tanda Tangan Ekspor';
+    titleCell.value = 'Tanda Tangan Export';
     titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF003B73' } };
     let row = 3;
     for (const { role, sig } of signatureEntries) {

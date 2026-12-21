@@ -167,7 +167,7 @@ export function B3WasteExportModal({
         includeSummarySheet: selection.mode !== 'monthly' && includeSummarySheet,
       });
       onExportSuccess?.(
-        `Berhasil mengekspor ${result.fileName} (${result.sheetCount} sheet, ${result.exportedRows} baris data B3).`
+        `Berhasil meng-export ${result.fileName} (${result.sheetCount} sheet, ${result.exportedRows} baris data B3).`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat file Excel Logbook B3.');

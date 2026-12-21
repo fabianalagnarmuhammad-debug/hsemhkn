@@ -729,7 +729,7 @@ export function IncidentPortal({
           id: inc.id,
         })) as unknown as Record<string, unknown>[],
         undefined,
-        `Seluruh insiden ${isAllYears ? 'semua tahun' : `Tahun ${activeYearNum}`}. Filter bulan pada halaman tidak diterapkan pada ekspor semua data.`
+        `Seluruh insiden ${isAllYears ? 'semua tahun' : `Tahun ${activeYearNum}`}. Filter bulan pada halaman tidak diterapkan pada export semua data.`
       ),
       objectsToSheet(
         'Daftar Korban',

@@ -556,8 +556,8 @@ export function DomesticWasteExportModal({
         {/* Footer Actions */}
         <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Excel (.xlsx) mengekspor seluruh {slotData.length} sheet sesuai periode terpilih;
-            PDF mengekspor sheet aktif ({activeSlotObj?.slot.sheetName}).
+            Excel (.xlsx) meng-export seluruh {slotData.length} sheet sesuai periode terpilih;
+            PDF meng-export sheet aktif ({activeSlotObj?.slot.sheetName}).
           </p>
 
           <div className="flex flex-wrap items-center gap-2">

@@ -40,7 +40,7 @@ function isPrimarySpecularButton(btn: HTMLButtonElement): boolean {
   }
 
   const label = (btn.getAttribute('aria-label') || btn.textContent || '').toLowerCase();
-  return /\b(login|masuk|simpan|kirim|scan|export|ekspor|unggah|cetak|unduh|verifikasi|terbitkan)\b/.test(
+  return /\b(login|masuk|simpan|kirim|scan|export|unggah|cetak|unduh|verifikasi|terbitkan)\b/.test(
     label
   );
 }

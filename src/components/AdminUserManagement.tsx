@@ -555,7 +555,7 @@ export function AdminUserManagement({
               Logo Resmi Mayapada Hospital Kuningan (MHKN)
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-md">
-              Tampil otomatis pada navigasi portal, setiap laporan yang diunggah, serta pratinjau ekspor template/PDF.
+              Tampil otomatis pada navigasi portal, setiap laporan yang diunggah, serta pratinjau export template/PDF.
             </p>
           </div>
         </div>
