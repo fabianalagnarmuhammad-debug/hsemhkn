@@ -1,0 +1,235 @@
+import { useEffect, useState } from 'react';
+import { Database, Eye, EyeOff, PlugZap, ShieldAlert } from 'lucide-react';
+import {
+  DATA_MODULE_GROUPS,
+  DATA_SOURCE_CHANGED_EVENT,
+  loadDataSources,
+  saveDataSources,
+  type DataModuleGroup,
+  type DataSourceKind,
+  type DataSourceMap,
+} from '../utils/dataSource';
+import {
+  SHEETS_COMPRESSION,
+  isSheetsConfigured,
+  loadSheetsSettings,
+  saveSheetsSettings,
+  sheetsPing,
+} from '../utils/sheetsClient';
+import type { SessionUser } from '../types/hse';
+
+interface DataSourceSettingsProps {
+  user: SessionUser;
+}
+
+/**
+ * Pengaturan sumber data Google Sheets + Drive (Tahap 0 persiapan
+ * pindah penyimpanan). Khusus Admin HSE, berada di Kontrol
+ * Pengguna. Alamat Apps Script dan kuncinya diisi Admin dan
+ * tersimpan lokal di perangkat ini — tidak ada kunci yang ditanam
+ * di kode aplikasi. Saklar per modul bawaan "Lokal" sehingga
+ * perilaku aplikasi tidak berubah sampai modul dialihkan satu per
+ * satu pada tahap berikutnya.
+ */
+export function DataSourceSettings({ user }: DataSourceSettingsProps) {
+  const [url, setUrl] = useState('');
+  const [key, setKey] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [sources, setSources] = useState<DataSourceMap>(() => loadDataSources());
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  useEffect(() => {
+    const settings = loadSheetsSettings();
+    setUrl(settings.appsScriptUrl);
+    setKey(settings.secretKey);
+    const refreshSources = () => setSources(loadDataSources());
+    window.addEventListener(DATA_SOURCE_CHANGED_EVENT, refreshSources);
+    return () => window.removeEventListener(DATA_SOURCE_CHANGED_EVENT, refreshSources);
+  }, []);
+
+  if (user.role !== 'ADMIN') {
+    return (
+      <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Database className="w-4 h-4 text-emerald-600 shrink-0" />
+          Sumber Data Google Sheets + Drive
+        </h3>
+        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-1.5">
+          <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+          Bagian ini khusus Admin HSE. Pengaturan sambungan Google Sheets dan saklar sumber data
+          per modul hanya dapat diubah oleh Admin.
+        </p>
+      </section>
+    );
+  }
+
+  const configured = isSheetsConfigured({ appsScriptUrl: url, secretKey: key });
+
+  const saveConnection = () => {
+    const trimmedUrl = url.trim();
+    if (trimmedUrl && !/^https:\/\/script\.google\.com\//.test(trimmedUrl)) {
+      setError('Alamat Apps Script harus diawali https://script.google.com/ dan berakhiran /exec.');
+      setFeedback(null);
+      return;
+    }
+    saveSheetsSettings({ appsScriptUrl: trimmedUrl, secretKey: key });
+    setError(null);
+    setFeedback(
+      trimmedUrl
+        ? 'Sambungan Google Sheets tersimpan di perangkat ini.'
+        : 'Sambungan Google Sheets dikosongkan; semua modul tetap memakai data lokal.'
+    );
+  };
+
+  const testConnection = async () => {
+    setTesting(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      saveSheetsSettings({ appsScriptUrl: url, secretKey: key });
+      const result = await sheetsPing();
+      setFeedback(
+        result.spreadsheetName
+          ? `Sambungan berhasil. Terhubung ke spreadsheet "${result.spreadsheetName}".`
+          : 'Sambungan berhasil. Apps Script menjawab dengan benar.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Uji sambungan gagal.');
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const changeSource = (group: DataModuleGroup, kind: DataSourceKind) => {
+    const next = { ...sources, [group]: kind };
+    saveDataSources(next);
+    setSources(next);
+    setFeedback(
+      kind === 'sheets'
+        ? 'Saklar modul dialihkan ke Sheets. Modul baru benar-benar berpindah sesudah tahap pengalihan modul itu dikerjakan dan teruji.'
+        : 'Saklar modul kembali ke Lokal.'
+    );
+    setError(null);
+  };
+
+  return (
+    <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+      <div>
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Database className="w-4 h-4 text-emerald-600 shrink-0" />
+          Sumber Data Google Sheets + Drive
+          <span className="inline-flex items-center rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+            Khusus Admin
+          </span>
+        </h3>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          Persiapan pindah penyimpanan ke Google Sheets + Drive. Isi alamat Web App Apps Script
+          dan kuncinya (panduan pemasangan ada di berkas docs/apps-script pada repo). Pengaturan
+          ini tersimpan lokal di perangkat ini. Selama saklar modul masih "Lokal", data tetap
+          tersimpan di browser seperti sekarang.
+        </p>
+      </div>
+
+      {feedback && (
+        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">{feedback}</p>
+      )}
+      {error && <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
+
+      <div className="space-y-2">
+        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          Alamat Web App Apps Script
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://script.google.com/macros/s/.../exec"
+            aria-label="Alamat Web App Apps Script"
+            className="mt-1 w-full min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs font-normal"
+          />
+        </label>
+        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          Kunci rahasia Apps Script
+          <span className="mt-1 flex gap-1">
+            <input
+              type={showKey ? 'text' : 'password'}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              placeholder="Kunci yang sama dengan Script Properties HSE_SECRET"
+              aria-label="Kunci rahasia Apps Script"
+              className="flex-1 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs font-normal"
+            />
+            <button
+              type="button"
+              aria-label={showKey ? 'Sembunyikan kunci' : 'Tampilkan kunci'}
+              onClick={() => setShowKey((v) => !v)}
+              className="px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 cursor-pointer"
+            >
+              {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </span>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={saveConnection}
+            className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            Simpan Sambungan
+          </button>
+          <button
+            type="button"
+            onClick={testConnection}
+            disabled={!configured || testing}
+            className="min-h-[38px] px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <PlugZap className="w-3.5 h-3.5" />
+            {testing ? 'Menguji...' : 'Uji Sambungan'}
+          </button>
+          <span className="self-center text-[11px] text-slate-500 dark:text-slate-400">
+            {configured ? 'Sambungan terisi.' : 'Belum terhubung — isi alamat dan kuncinya dulu.'}
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          Saklar sumber data per modul
+        </p>
+        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+          Bawaan semua modul "Lokal". Alihkan ke "Sheets" hanya sesudah Apps Script terpasang
+          dan modulnya teruji pada tahap pengalihan.
+        </p>
+        <ul className="mt-2 space-y-1.5">
+          {DATA_MODULE_GROUPS.map((group) => (
+            <li
+              key={group.id}
+              className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2"
+            >
+              <span className="min-w-0 text-xs text-slate-800 dark:text-slate-100">
+                <span className="font-semibold">{group.label}</span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                  Tab Sheets: {group.sheetsTabs.join(', ')}
+                </span>
+              </span>
+              <select
+                value={sources[group.id]}
+                onChange={(e) => changeSource(group.id, e.target.value as DataSourceKind)}
+                aria-label={`Sumber data ${group.label}`}
+                className="shrink-0 min-h-[34px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 text-xs"
+              >
+                <option value="lokal">Lokal</option>
+                <option value="sheets">Sheets</option>
+              </select>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        Kompresi foto sebelum unggah ke Drive: {SHEETS_COMPRESSION.foto.label};{' '}
+        {SHEETS_COMPRESSION.dokumen.label}; {SHEETS_COMPRESSION.tandaTangan.label}.
+      </p>
+    </section>
+  );
+}
