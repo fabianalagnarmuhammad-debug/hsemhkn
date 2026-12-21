@@ -800,6 +800,83 @@ export async function buildGeneralReportDocxDocument(
     })
   );
 
+  // Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
+  const exportSignatureEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  if (exportSignatureEntries.length > 0) {
+    const { formatSignatureDateTime } = await import('./exportSignature');
+    children.push(
+      new Paragraph({
+        spacing: { before: 320, after: 80 },
+        children: [
+          new TextRun({
+            text: 'Tanda Tangan Ekspor',
+            bold: true,
+            size: 22,
+            color: COLOR_BLUE,
+            font: FONT_SANS,
+          }),
+        ],
+      })
+    );
+    for (const { role, sig } of exportSignatureEntries) {
+      const asset = await resolveSignatureAsset(sig.signatureDataUrl, 60, 190);
+      children.push(
+        new Paragraph({
+          spacing: { before: 120, after: 40 },
+          children: [
+            new TextRun({ text: `${role}:`, size: 18, color: COLOR_SUBTLE, font: FONT_SANS }),
+          ],
+        })
+      );
+      if (asset) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 0, after: 40 },
+            children: [makeImageRun(asset)],
+          })
+        );
+      }
+      children.push(
+        new Paragraph({
+          spacing: { before: 0, after: 20 },
+          border: { top: { style: BorderStyle.SINGLE, size: 6, color: COLOR_BORDER } },
+          children: [
+            new TextRun({ text: sig.name, bold: true, size: 19, color: COLOR_TEXT, font: FONT_SANS }),
+          ],
+        })
+      );
+      if (sig.title) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 0, after: 20 },
+            children: [
+              new TextRun({ text: sig.title, size: 16, color: COLOR_SUBTLE, font: FONT_SANS }),
+            ],
+          })
+        );
+      }
+      children.push(
+        new Paragraph({
+          spacing: { before: 0, after: 120 },
+          children: [
+            new TextRun({
+              text: `Ditandatangani: ${formatSignatureDateTime(sig.signedAt)} WIB`,
+              size: 16,
+              color: COLOR_SUBTLE,
+              font: FONT_SANS,
+            }),
+          ],
+        })
+      );
+    }
+  }
+
   const doc = new Document({
     creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',
     title: finalTitle,

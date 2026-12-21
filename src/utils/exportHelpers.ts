@@ -250,6 +250,10 @@ export interface PrintableReportData {
    * Ronde Fasilitas: tanda tangannya berada di dalam formulir contoh.
    */
   hidePengesahan?: boolean;
+  /** Tanda tangan digital pengekspor (dari langkah ekspor). */
+  exporterSignature?: import('./exportSignature').ExportSignature | null;
+  /** Tanda tangan verifikator (unduh final dari antrean). */
+  verifierSignature?: import('./exportSignature').ExportSignature | null;
 }
 
 export interface ReportExportOptions {
@@ -697,6 +701,43 @@ export async function downloadExcelReport(
     rCell.alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
   });
 
+  // 10. Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
+  const exportSignatureEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  if (exportSignatureEntries.length > 0) {
+    const { formatSignatureDateTime } = await import('./exportSignature');
+    let sigRow = roleRowIdx + 2;
+    for (const { role, sig } of exportSignatureEntries) {
+      sheet.getCell(sigRow, 1).value = `${role}:`;
+      sheet.getCell(sigRow, 1).font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
+      sigRow += 1;
+      if (sig.signatureDataUrl) {
+        const base64 = sig.signatureDataUrl.split(',')[1] ?? '';
+        if (base64) {
+          const imageId = workbook.addImage({ base64, extension: 'png' });
+          sheet.addImage(imageId, { tl: { col: 0, row: sigRow - 1 }, ext: { width: 200, height: 64 } });
+        }
+      }
+      sigRow += 3;
+      sheet.getCell(sigRow, 1).value = sig.name;
+      sheet.getCell(sigRow, 1).font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+      sigRow += 1;
+      if (sig.title) {
+        sheet.getCell(sigRow, 1).value = sig.title;
+        sheet.getCell(sigRow, 1).font = { name: 'Calibri', size: 9, color: { argb: 'FF64748B' } };
+        sigRow += 1;
+      }
+      sheet.getCell(sigRow, 1).value = `Ditandatangani: ${formatSignatureDateTime(sig.signedAt)} WIB`;
+      sheet.getCell(sigRow, 1).font = { name: 'Calibri', size: 9, color: { argb: 'FF64748B' } };
+      sigRow += 2;
+    }
+  }
+
   const buffer = await workbook.xlsx.writeBuffer();
   triggerFileDownload(
     buffer,
@@ -1122,6 +1163,31 @@ export function buildOfficialDocumentMarkup(
       ? `<p class="ringkas-note">Menampilkan ${report.rows.length} baris teratas dari ${totalRowCount} total data (pilih template Lengkap untuk seluruh baris).</p>`
       : '';
 
+  const exportSignatureEntriesHtml: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportSignatureEntriesHtml.push({ role: 'Diekspor dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportSignatureEntriesHtml.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  const exportSignatureHtml =
+    exportSignatureEntriesHtml.length === 0
+      ? ''
+      : `<div style="margin-top:28px;">
+      <p style="font-weight:bold;color:#003B73;font-size:10.5pt;">Tanda Tangan Ekspor</p>
+      ${exportSignatureEntriesHtml
+        .map(
+          ({ role, sig }) => `<div style="margin-top:14px;">
+        <p style="color:#475569;font-size:9pt;">${escapeHtml(role)}:</p>
+        ${sig.signatureDataUrl ? `<img src="${sig.signatureDataUrl}" style="width:190px;height:60px;object-fit:contain;" />` : '<div style="height:48px;"></div>'}
+        <p style="border-top:1px solid #94A3B8;width:220px;padding-top:5px;font-weight:bold;color:#0F172A;font-size:9.5pt;">${escapeHtml(sig.name)}</p>
+        ${sig.title ? `<p style="color:#64748B;font-size:8.5pt;">${escapeHtml(sig.title)}</p>` : ''}
+        <p style="color:#64748B;font-size:8.5pt;">Ditandatangani: ${escapeHtml(sig.signedAt)}</p>
+      </div>`
+        )
+        .join('')}
+    </div>`;
+
   const verificationBoxHtml =
     templateStyle === 'lampiran' && !report.hidePengesahan
       ? `<table class="verify-box">
@@ -1224,6 +1290,7 @@ export function buildOfficialDocumentMarkup(
         .join('')}
     </tr>
   </table>
+  ${exportSignatureHtml}
 </div>
 </body>
 </html>`;

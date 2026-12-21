@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  EXPORT_QUEUE_CHANGED_EVENT,
+  pendingExportQueueCount,
+} from '../utils/exportSignature';
+import {
   AlertTriangle,
   Biohazard,
   BookOpen,
@@ -223,6 +227,14 @@ function SidebarRail({
   const navInnerRef = useRef<HTMLDivElement | null>(null);
   const clickTimerRef = useRef<number | null>(null);
   const [clickedKey, setClickedKey] = useState<string | null>(null);
+  const [exportQueuePending, setExportQueuePending] = useState(0);
+
+  useEffect(() => {
+    const update = () => setExportQueuePending(pendingExportQueueCount());
+    update();
+    window.addEventListener(EXPORT_QUEUE_CHANGED_EVENT, update);
+    return () => window.removeEventListener(EXPORT_QUEUE_CHANGED_EVENT, update);
+  }, []);
   const [ssoOpening, setSsoOpening] = useState(false);
   const [activePill, setActivePill] = useState<ActivePillRect>({
     top: 0,
@@ -620,7 +632,7 @@ function SidebarRail({
                       {user.unit ? `Verifikator: ${user.unit}` : 'Antrean Verifikator'}
                     </span>
                   </span>
-                  {pendingVerifyCount > 0 && (
+                  {pendingVerifyCount + exportQueuePending > 0 && (
                     <span
                       className={`font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-semibold shrink-0 ${
                         activeView.kind === 'verifikator'
@@ -628,7 +640,7 @@ function SidebarRail({
                           : 'bg-[#E9F8F0] dark:bg-emerald-500/20 text-[#008742] dark:text-emerald-300'
                       }`}
                     >
-                      {pendingVerifyCount}
+                      {pendingVerifyCount + exportQueuePending}
                     </span>
                   )}
                 </button>

@@ -20,6 +20,7 @@ import {
   type ExportSheetData,
   type ExportWorkbookOptions,
 } from './exportAllData';
+import { formatSignatureDateTime } from './exportSignature';
 
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -563,6 +564,65 @@ export async function buildExportWordBlob(
       }),
     ],
   });
+
+  // Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
+  const exportSignatureEntries: { role: string; sig: NonNullable<typeof options.exporterSignature> }[] = [];
+  if (options.exporterSignature) {
+    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: options.exporterSignature });
+  }
+  if (options.verifierSignature) {
+    exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: options.verifierSignature });
+  }
+  if (exportSignatureEntries.length > 0) {
+    const children: Paragraph[] = [
+      textParagraph('Tanda Tangan Ekspor', {
+        size: 23,
+        bold: true,
+        color: COLOR_BLUE_DARK,
+        spacingAfter: 40,
+      }),
+    ];
+    for (const { role, sig } of exportSignatureEntries) {
+      children.push(
+        textParagraph(`${role}:`, { size: 18, color: '475569', spacingAfter: 60 })
+      );
+      if (sig.signatureDataUrl) {
+        const base64 = sig.signatureDataUrl.split(',')[1] ?? '';
+        if (base64) {
+          const binary = atob(base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          children.push(
+            new Paragraph({
+              spacing: { after: 40 },
+              children: [
+                new ImageRun({ type: 'png', data: bytes, transformation: { width: 190, height: 60 } }),
+              ],
+            })
+          );
+        }
+      }
+      children.push(
+        new Paragraph({
+          spacing: { after: 80 },
+          border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8', space: 1 } },
+          children: [new TextRun({ text: '', size: 8, font: 'Calibri' })],
+        }),
+        textParagraph(sig.name, { size: 20, bold: true, color: '0F172A', spacingAfter: 20 })
+      );
+      if (sig.title) {
+        children.push(textParagraph(sig.title, { size: 17, color: '64748B', spacingAfter: 20 }));
+      }
+      children.push(
+        textParagraph(`Ditandatangani: ${formatSignatureDateTime(sig.signedAt)} WIB`, {
+          size: 17,
+          color: '64748B',
+          spacingAfter: 320,
+        })
+      );
+    }
+    sections.push({ properties: pageProps(false), footers: { default: footer }, children });
+  }
 
   const doc = new Document({
     creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',

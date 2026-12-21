@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Clock } from 'lucide-react';
 import { MODULE_MAP } from '../data/flowchartCatalog';
+import { ExportVerificationQueue } from './ExportVerificationQueue';
 import { displayRecordReportTitle } from '../data/workSafetyConfig';
 import type {
   HseRecord,
@@ -80,6 +81,7 @@ export function VerifierWorkspace({
 
   return (
     <div className="space-y-6 pb-20 md:pb-8">
+      <ExportVerificationQueue user={user} />
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

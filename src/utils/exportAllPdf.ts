@@ -19,6 +19,7 @@ import {
   type ExportSheetData,
   type ExportWorkbookOptions,
 } from './exportAllData';
+import { formatSignatureDateTime } from './exportSignature';
 
 const PAGE_W = 595.28; // A4 (pt)
 const PAGE_H = 841.89;
@@ -483,6 +484,63 @@ export async function buildExportPdfBlob(
     drawFooter();
   };
   if (!options.hidePengesahan) renderSignatures();
+
+  // Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
+  const exportSignatureEntries: { role: string; sig: NonNullable<typeof options.exporterSignature> }[] = [];
+  if (options.exporterSignature) {
+    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: options.exporterSignature });
+  }
+  if (options.verifierSignature) {
+    exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: options.verifierSignature });
+  }
+  if (exportSignatureEntries.length > 0) {
+    doc.addPage('a4', 'portrait');
+    const { w } = pageDims();
+    let y = MARGIN + 6;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11.5);
+    doc.setTextColor(...BLUE_DARK);
+    doc.text('Tanda Tangan Ekspor', MARGIN, y);
+    y += 10;
+    doc.setDrawColor(...BLUE);
+    doc.setLineWidth(1.1);
+    doc.line(MARGIN, y, w - MARGIN, y);
+    y += 30;
+    for (const { role, sig } of exportSignatureEntries) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(...MUTED);
+      doc.text(pdfText(`${role}:`), MARGIN, y);
+      y += 8;
+      if (sig.signatureDataUrl) {
+        try {
+          doc.addImage(sig.signatureDataUrl, 'PNG', MARGIN, y, 150, 48);
+        } catch {
+          /* gambar tanda tangan tidak valid: garis kosong tetap tampil */
+        }
+      }
+      y += 52;
+      doc.setDrawColor(148, 163, 184);
+      doc.setLineWidth(0.7);
+      doc.line(MARGIN, y, MARGIN + 190, y);
+      y += 14;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(15, 23, 42);
+      doc.text(pdfText(sig.name), MARGIN, y);
+      y += 12;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...SUBTLE);
+      if (sig.title) {
+        doc.text(pdfText(sig.title), MARGIN, y);
+        y += 11;
+      }
+      doc.text(pdfText(`Ditandatangani: ${formatSignatureDateTime(sig.signedAt)} WIB`), MARGIN, y);
+      y += 30;
+    }
+    drawFooter();
+  }
 
   doc.putTotalPages('{total_pages}');
   return doc.output('blob');

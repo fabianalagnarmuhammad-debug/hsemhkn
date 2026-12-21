@@ -104,6 +104,7 @@ const PublicTpsB3InputPage = lazy(() => import('./components/PublicTpsB3InputPag
 const PublicTpsInputPage = lazy(() => import('./components/PublicTpsInputPage').then((m) => ({ default: m.PublicTpsInputPage })));
 const RecordFormModal = lazy(() => import('./components/RecordFormModal').then((m) => ({ default: m.RecordFormModal })));
 const ReportExportModal = lazy(() => import('./components/ReportExportModal').then((m) => ({ default: m.ReportExportModal })));
+const ExportSignatureModal = lazy(() => import('./components/ExportSignatureModal').then((m) => ({ default: m.ExportSignatureModal })));
 const VerifierWorkspace = lazy(() => import('./components/VerifierWorkspace').then((m) => ({ default: m.VerifierWorkspace })));
 const WaterManagementWorkspace = lazy(() => import('./components/WaterManagementWorkspace').then((m) => ({ default: m.WaterManagementWorkspace })));
 const WorkEnvironmentWorkspace = lazy(() => import('./components/WorkEnvironmentWorkspace').then((m) => ({ default: m.WorkEnvironmentWorkspace })));
@@ -3054,6 +3055,10 @@ export default function App() {
       />
         </Suspense>
       )}
+
+      <Suspense fallback={null}>
+        <ExportSignatureModal defaultExporterName={user?.name ?? ''} />
+      </Suspense>
 
       {printReport && (
         <Suspense fallback={null}>
