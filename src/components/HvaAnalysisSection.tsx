@@ -1,10 +1,12 @@
 import {
+  Component,
   forwardRef,
   useEffect,
   useImperativeHandle,
   useMemo,
   useState,
   type FormEvent,
+  type ReactNode,
 } from 'react';
 import {
   AlertTriangle,
@@ -58,6 +60,7 @@ import {
   getHvaRiskTier,
   loadHvaCustomFms,
   loadHvaWorkbooks,
+  sanitizeJciMapping,
   nextHvaFmsNumber,
   renameHvaCustomFmsMeta,
   saveHvaCustomFms,
@@ -359,8 +362,9 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       return workbooks[activeYear] ?? createOfficialHva2026Workbook(activeYear);
     }, [workbooks, activeYear]);
 
-    const jciMapping: JciMappingData =
-      currentWorkbook.jciMapping ?? DEFAULT_JCI_MAPPING;
+    const jciMapping: JciMappingData = sanitizeJciMapping(
+      currentWorkbook.jciMapping
+    );
 
     // Draf edit pemetaan JCI yang belum disimpan (per perangkat).
     useEffect(() => {
@@ -416,7 +420,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       const priority = [...allRows].sort(
         (a, b) => computeHvaEventRiskPct(b.r) - computeHvaEventRiskPct(a.r)
       );
-      const mappingForExport = currentWorkbook.jciMapping ?? DEFAULT_JCI_MAPPING;
+      const mappingForExport = sanitizeJciMapping(currentWorkbook.jciMapping);
       const leftById = new Map(mappingForExport.leftItems.map((i) => [i.id, i]));
       const rightById = new Map(mappingForExport.rightItems.map((i) => [i.id, i]));
       const mappedLeftIds = new Set(mappingForExport.arrows.map((a) => a.fromId));
@@ -431,7 +435,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
             right.code,
             right.label,
             right.fmsId
-              ? `Program HVA (${HVA_FMS_META[right.fmsId].code})`
+              ? `Program HVA (${HVA_FMS_META[right.fmsId]?.code ?? right.code})`
               : right.isNew
                 ? 'Program baru JCI 7th'
                 : '',
@@ -614,6 +618,35 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
           },
         };
       });
+    };
+
+    // Mode edit pemetaan JCI: mulai, simpan, batal, kembalikan ke bawaan.
+    const handleStartEditJci = (resumeData?: JciMappingData) => {
+      const initial = sanitizeJciMapping(resumeData ?? jciMapping);
+      setJciDraft(cloneJciMapping(initial));
+      setJciInitialFingerprint(JSON.stringify(jciMapping));
+      setPendingJciDraft(null);
+      setEditingJci(true);
+    };
+
+    const handleSaveJci = () => {
+      if (!jciDraft) return;
+      const cleaned = sanitizeJciMapping(jciDraft);
+      updateActiveWorkbook((wb) => ({ ...wb, jciMapping: cleaned }));
+      clearFormDraft(jciDraftKey);
+      setEditingJci(false);
+      setJciDraft(null);
+      setToastMessage('Pemetaan JCI berhasil disimpan.');
+    };
+
+    const handleCancelEditJci = () => {
+      setEditingJci(false);
+      setJciDraft(null);
+    };
+
+    const handleResetJciToDefault = () => {
+      setJciDraft(cloneJciMapping(DEFAULT_JCI_MAPPING));
+      setConfirmResetJci(false);
     };
 
     const handleScoreChange = (
@@ -3222,6 +3255,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         {/* SUB-TAB 5: JCI 6TH -> 7TH MAPPING DIAGRAM & APPROVAL SHEET (PAGE 13)  */}
         {/* ===================================================================== */}
         {activeSubTab === 'jci' && (
+          <JciSectionErrorBoundary>
           <div className="space-y-5">
             {/* JCI Standards Crosswalk Diagram (dapat diedit) */}
             <div
@@ -3378,6 +3412,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
             />
 
           </div>
+          </JciSectionErrorBoundary>
         )}
 
         {/* ===================================================================== */}
@@ -3783,6 +3818,55 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 // dengan panah penghubung berwarna.
 // ============================================================================
 
+/**
+ * Batas galat lokal bagian Pemetaan JCI: kegagalan render di bagian ini
+ * menampilkan pesan dan tombol muat ulang, bukan halaman kosong.
+ */
+class JciSectionErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; resetKey: number }
+> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false, resetKey: 0 };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error): void {
+    console.error('Bagian Pemetaan JCI gagal ditampilkan:', error);
+  }
+
+  render(): ReactNode {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+          <p className="font-bold">Bagian Pemetaan JCI gagal ditampilkan.</p>
+          <p className="mt-1">
+            Data HVA lain tetap aman. Coba muat ulang bagian ini; bila masih
+            gagal, muat ulang halaman.
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              this.setState((prev) => ({
+                hasError: false,
+                resetKey: prev.resetKey + 1,
+              }))
+            }
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+          >
+            Muat Ulang Bagian Ini
+          </button>
+        </div>
+      );
+    }
+    return <div key={this.state.resetKey}>{this.props.children}</div>;
+  }
+}
+
 const JCI_ACCENT_PALETTE = [
   '#0284C7',
   '#F59E0B',
@@ -3800,7 +3884,11 @@ function jciArrowAccent(
   idx: number
 ): string {
   if (arrow.accent) return arrow.accent;
-  if (target?.fmsId) return HVA_FMS_META[target.fmsId].chartColor;
+  if (target?.fmsId)
+    return (
+      HVA_FMS_META[target.fmsId]?.chartColor ??
+      JCI_ACCENT_PALETTE[idx % JCI_ACCENT_PALETTE.length]
+    );
   return JCI_ACCENT_PALETTE[idx % JCI_ACCENT_PALETTE.length];
 }
 
@@ -3986,9 +4074,9 @@ function JciFmsMappingSvg({
       {mapping.rightItems.map((item, idx) => {
         const y = startY + idx * rowHeight;
         const isHvaProgram = Boolean(item.fmsId);
-        const color = item.fmsId
-          ? HVA_FMS_META[item.fmsId].chartColor
-          : JCI_ACCENT_PALETTE[idx % JCI_ACCENT_PALETTE.length];
+        const color =
+          (item.fmsId ? HVA_FMS_META[item.fmsId]?.chartColor : undefined) ??
+          JCI_ACCENT_PALETTE[idx % JCI_ACCENT_PALETTE.length];
 
         return (
           <g

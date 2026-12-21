@@ -175,6 +175,62 @@ export function isValidJciMapping(value: unknown): value is JciMappingData {
   );
 }
 
+/**
+ * Normalisasi pemetaan JCI dari sumber mana pun (workbook lama, draf,
+ * data tersimpan). Data yang tidak lengkap/tidak valid diganti pemetaan
+ * bawaan; item dan panah yang rusak dibuang agar render tidak berhenti.
+ */
+export function sanitizeJciMapping(value: unknown): JciMappingData {
+  if (!isValidJciMapping(value)) return cloneJciMapping(DEFAULT_JCI_MAPPING);
+  const cleanItems = (items: JciMappingItem[]): JciMappingItem[] =>
+    items
+      .filter(
+        (item) =>
+          item &&
+          typeof item.id === 'string' &&
+          typeof item.code === 'string' &&
+          typeof item.label === 'string'
+      )
+      .map((item) => ({
+        id: item.id,
+        code: item.code,
+        label: item.label,
+        fmsId:
+          item.fmsId && HVA_FMS_META[item.fmsId as BuiltinHvaFmsId]
+            ? item.fmsId
+            : undefined,
+        isNew: item.isNew ? true : undefined,
+      }));
+  const leftItems = cleanItems(value.leftItems);
+  const rightItems = cleanItems(value.rightItems);
+  if (leftItems.length === 0 || rightItems.length === 0) {
+    return cloneJciMapping(DEFAULT_JCI_MAPPING);
+  }
+  const leftIds = new Set(leftItems.map((i) => i.id));
+  const rightIds = new Set(rightItems.map((i) => i.id));
+  const arrows = (Array.isArray(value.arrows) ? value.arrows : [])
+    .filter(
+      (a) =>
+        a &&
+        typeof a.fromId === 'string' &&
+        typeof a.toId === 'string' &&
+        leftIds.has(a.fromId) &&
+        rightIds.has(a.toId)
+    )
+    .map((a) => ({
+      fromId: a.fromId,
+      toId: a.toId,
+      accent: typeof a.accent === 'string' ? a.accent : undefined,
+    }));
+  return {
+    leftTitle: value.leftTitle,
+    rightTitle: value.rightTitle,
+    leftItems,
+    rightItems,
+    arrows,
+  };
+}
+
 export const HVA_FMS_ORDER: BuiltinHvaFmsId[] = [
   'fms5',
   'fms6',
