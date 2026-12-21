@@ -1992,12 +1992,12 @@ export function FireProtectionWorkspace({
       const importedCount = await onImportApar(allUnits);
       setImportFeedback({
         type: 'ok',
-        text: `Berhasil mengimpor ${importedCount} unit APAR baru dari ${file.name}.`,
+        text: `Berhasil meng-import ${importedCount} unit APAR baru dari ${file.name}.`,
       });
     } catch (err) {
       setImportFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal mengimpor file Excel APAR.',
+        text: err instanceof Error ? err.message : 'Gagal meng-import file Excel APAR.',
       });
     } finally {
       setImporting(false);
@@ -2095,7 +2095,7 @@ export function FireProtectionWorkspace({
                 className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
                 <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-                <span>{importing ? 'Mengimpor...' : 'Impor Excel (.XLSX)'}</span>
+                <span>{importing ? 'Meng-import...' : 'Import Excel (.XLSX)'}</span>
               </button>
             </>
           )}
@@ -2107,7 +2107,7 @@ export function FireProtectionWorkspace({
               className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-              <span>Impor Excel (.XLSX)</span>
+              <span>Import Excel (.XLSX)</span>
             </button>
           )}
 
@@ -2118,7 +2118,7 @@ export function FireProtectionWorkspace({
               className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-              <span>Impor Excel (.XLSX)</span>
+              <span>Import Excel (.XLSX)</span>
             </button>
           )}
 

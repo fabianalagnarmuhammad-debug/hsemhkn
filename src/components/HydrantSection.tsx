@@ -1070,12 +1070,12 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         const importedCount = await onImportHydrant(allUnits);
         setImportFeedback({
           type: 'ok',
-          text: `Berhasil mengimpor ${importedCount} unit Hydrant baru dari ${file.name}.`,
+          text: `Berhasil meng-import ${importedCount} unit Hydrant baru dari ${file.name}.`,
         });
       } catch (err) {
         setImportFeedback({
           type: 'err',
-          text: err instanceof Error ? err.message : 'Gagal mengimpor file Excel Hydrant.',
+          text: err instanceof Error ? err.message : 'Gagal meng-import file Excel Hydrant.',
         });
       } finally {
         setImporting(false);
@@ -1108,7 +1108,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
             <button
               type="button"
               onClick={() => setImportFeedback(null)}
-              aria-label="Tutup pesan impor"
+              aria-label="Tutup pesan import"
               className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
@@ -1218,7 +1218,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
 
           {importing && (
             <span className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-              Sedang mengimpor file Excel Hydrant...
+              Sedang meng-import file Excel Hydrant...
             </span>
           )}
         </div>
@@ -1348,7 +1348,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         Mulai Input Inventaris Hydrant Box Indoor
                       </h3>
                       <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                        Data inventaris Hydrant masih kosong. Tambahkan unit Hydrant satu per satu atau impor file
+                        Data inventaris Hydrant masih kosong. Tambahkan unit Hydrant satu per satu atau import file
                         Excel (kolom <span className="font-mono font-semibold">NOMOR</span>,{' '}
                         <span className="font-mono font-semibold">LOKASI</span>,{' '}
                         <span className="font-mono font-semibold">LANTAI</span>,{' '}
@@ -1366,7 +1366,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-                      <span>Impor Excel</span>
+                      <span>Import Excel</span>
                     </button>
                     <button
                       type="button"

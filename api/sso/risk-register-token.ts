@@ -1,5 +1,5 @@
 // SSO satu kali pakai Portal HSE MHKN -> Risk Register FMSGA (PCRA).
-// Berkas mandiri (tanpa impor src/) agar fungsi serverless tidak gagal
+// Berkas mandiri (tanpa import src/) agar fungsi serverless tidak gagal
 // memuat modul. Token JWT HS256 ditandatangani SSO_SHARED_SECRET (env
 // Vercel); tanpa secret -> 503. Token tidak dicatat di log.
 type Req = {
