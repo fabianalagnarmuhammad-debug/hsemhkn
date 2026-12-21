@@ -709,7 +709,7 @@ export async function downloadExcelReport(
   // 10. Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
   const exportSignatureEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
   if (report.exporterSignature) {
-    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: report.exporterSignature });
+    exportSignatureEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
   }
   if (report.verifierSignature) {
     exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
@@ -1170,7 +1170,7 @@ export function buildOfficialDocumentMarkup(
 
   const exportSignatureEntriesHtml: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
   if (report.exporterSignature) {
-    exportSignatureEntriesHtml.push({ role: 'Diekspor dan ditandatangani oleh', sig: report.exporterSignature });
+    exportSignatureEntriesHtml.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
   }
   if (report.verifierSignature) {
     exportSignatureEntriesHtml.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
@@ -1179,7 +1179,7 @@ export function buildOfficialDocumentMarkup(
     exportSignatureEntriesHtml.length === 0
       ? ''
       : `<div style="margin-top:28px;">
-      <p style="font-weight:bold;color:#003B73;font-size:10.5pt;">Tanda Tangan Ekspor</p>
+      <p style="font-weight:bold;color:#003B73;font-size:10.5pt;">Tanda Tangan Export</p>
       ${exportSignatureEntriesHtml
         .map(
           ({ role, sig }) => `<div style="margin-top:14px;">

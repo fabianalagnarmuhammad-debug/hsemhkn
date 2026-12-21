@@ -165,7 +165,7 @@ export async function buildExportPdfBlob(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(...MUTED);
-    const metaLine = `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`;
+    const metaLine = `Periode: ${meta.yearDisplay} · Di-export: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`;
     const metaLines = doc.splitTextToSize(pdfText(metaLine), available) as string[];
     doc.text(metaLines, MARGIN, y);
     y += metaLines.length * 11 + 8;
@@ -492,7 +492,7 @@ export async function buildExportPdfBlob(
   // Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
   const exportSignatureEntries: { role: string; sig: NonNullable<typeof options.exporterSignature> }[] = [];
   if (options.exporterSignature) {
-    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: options.exporterSignature });
+    exportSignatureEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: options.exporterSignature });
   }
   if (options.verifierSignature) {
     exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: options.verifierSignature });
@@ -504,7 +504,7 @@ export async function buildExportPdfBlob(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11.5);
     doc.setTextColor(...BLUE_DARK);
-    doc.text('Tanda Tangan Ekspor', MARGIN, y);
+    doc.text('Tanda Tangan Export', MARGIN, y);
     y += 10;
     doc.setDrawColor(...BLUE);
     doc.setLineWidth(1.1);

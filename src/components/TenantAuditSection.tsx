@@ -360,7 +360,7 @@ export const TenantAuditSection = forwardRef<
         Semua Minggu
       </button>
       <span className={`text-[10px] leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-        Minggu yang disembunyikan datanya tetap tersimpan dan ikut terekspor.
+        Minggu yang disembunyikan datanya tetap tersimpan dan ikut ter-export.
       </span>
     </div>
   );

@@ -42,7 +42,7 @@ export const B3_FLOW: ExportFlowData = {
   steps: [
     {
       label: 'Logbook Neraca B3',
-      description: 'Pencatatan harian limbah B3 masuk/keluar (input harian, QR TPS, ekspor Excel resmi).',
+      description: 'Pencatatan harian limbah B3 masuk/keluar (input harian, QR TPS, export Excel resmi).',
     },
     { label: 'Pemantauan', description: 'Pemantauan neraca dan kondisi penyimpanan limbah B3 di TPS.' },
     { label: 'Checklist Limbah B3', description: 'Checklist pemeriksaan pengelolaan limbah B3.' },

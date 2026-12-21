@@ -803,7 +803,7 @@ export async function buildGeneralReportDocxDocument(
   // Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
   const exportSignatureEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
   if (report.exporterSignature) {
-    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: report.exporterSignature });
+    exportSignatureEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
   }
   if (report.verifierSignature) {
     exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
@@ -815,7 +815,7 @@ export async function buildGeneralReportDocxDocument(
         spacing: { before: 320, after: 80 },
         children: [
           new TextRun({
-            text: 'Tanda Tangan Ekspor',
+            text: 'Tanda Tangan Export',
             bold: true,
             size: 22,
             color: COLOR_BLUE,

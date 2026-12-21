@@ -109,7 +109,7 @@ export default async function handler(req: NotifyRequestLike, res: NotifyRespons
   const body = await readJsonBody(req);
   const to = cleanText(body.to, 200);
   const recipientName = cleanText(body.recipientName, 120) || 'Bapak/Ibu';
-  const title = cleanText(body.title, 200) || 'Dokumen ekspor HSE';
+  const title = cleanText(body.title, 200) || 'Dokumen export HSE';
   const exporterName = cleanText(body.exporterName, 120) || 'Tim HSE';
   const exportedAt = cleanText(body.exportedAt, 64);
 
@@ -132,10 +132,10 @@ export default async function handler(req: NotifyRequestLike, res: NotifyRespons
   const text = [
     `Yth. ${recipientName},`,
     '',
-    'Ada dokumen ekspor HSE yang masuk antrean verifikator dan menunggu tanda tangan Anda:',
+    'Ada dokumen export HSE yang masuk antrean verifikator dan menunggu tanda tangan Anda:',
     '',
     `Dokumen   : ${title}`,
-    `Diekspor  : ${exporterName}`,
+    `Di-export : ${exporterName}`,
     `Tanggal   : ${dateLabel}`,
     '',
     `Silakan buka ${APP_URL} lalu masuk ke menu Antrean Verifikator untuk melihat dokumen dan menandatanganinya.`,
@@ -145,10 +145,10 @@ export default async function handler(req: NotifyRequestLike, res: NotifyRespons
   ].join('\n');
   const html = [
     `<p>Yth. ${escapeHtml(recipientName)},</p>`,
-    '<p>Ada dokumen ekspor HSE yang masuk antrean verifikator dan menunggu tanda tangan Anda:</p>',
+    '<p>Ada dokumen export HSE yang masuk antrean verifikator dan menunggu tanda tangan Anda:</p>',
     '<ul>',
     `<li><strong>Dokumen:</strong> ${escapeHtml(title)}</li>`,
-    `<li><strong>Diekspor:</strong> ${escapeHtml(exporterName)}</li>`,
+    `<li><strong>Di-export:</strong> ${escapeHtml(exporterName)}</li>`,
     `<li><strong>Tanggal:</strong> ${escapeHtml(dateLabel)}</li>`,
     '</ul>',
     `<p>Silakan buka <a href="${APP_URL}">${APP_URL}</a> lalu masuk ke menu <strong>Antrean Verifikator</strong> untuk melihat dokumen dan menandatanganinya.</p>`,

@@ -2846,7 +2846,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       isDark ? 'text-slate-400' : 'text-slate-500'
                     }`}
                   >
-                    Otomatis dicantumkan pada dokumen cetak dan ekspor PDF laporan HVA.
+                    Otomatis dicantumkan pada dokumen cetak dan export PDF laporan HVA.
                   </p>
                 </div>
 

@@ -922,7 +922,7 @@ export async function buildFacilityRoundPdfBlob(
   // Halaman tanda tangan pengekspor & verifikator (bila ditandatangani)
   const exportSignatureEntries: { role: string; sig: ExportSignature }[] = [];
   if (meta.exporterSignature) {
-    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: meta.exporterSignature });
+    exportSignatureEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: meta.exporterSignature });
   }
   if (meta.verifierSignature) {
     exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: meta.verifierSignature });
@@ -933,7 +933,7 @@ export async function buildFacilityRoundPdfBlob(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(...TEXT);
-    doc.text('TANDA TANGAN EKSPOR', PAGE_W / 2, y, { align: 'center' });
+    doc.text('TANDA TANGAN EXPORT', PAGE_W / 2, y, { align: 'center' });
     y += 16;
     doc.setLineWidth(0.8);
     doc.line(MARGIN, y, PAGE_W - MARGIN, y);
