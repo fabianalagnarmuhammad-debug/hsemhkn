@@ -475,7 +475,7 @@ function SidebarRail({
                 onClick={onToggleDesktop}
                 title="Tutup Sidebar agar tampilan lebih lega"
                 aria-label="Tutup sidebar navigasi"
-                className="hidden lg:inline-flex p-2 text-[#0054A6]/70 hover:text-[#0054A6] dark:text-sky-300/75 dark:hover:text-sky-200 rounded-lg hover:bg-[#0054A6]/10 dark:hover:bg-sky-400/15 transition-colors cursor-pointer"
+                className="hidden xl:inline-flex p-2 text-[#0054A6]/70 hover:text-[#0054A6] dark:text-sky-300/75 dark:hover:text-sky-200 rounded-lg hover:bg-[#0054A6]/10 dark:hover:bg-sky-400/15 transition-colors cursor-pointer"
               >
                 <PanelLeftClose className="w-4 h-4" />
               </button>
@@ -485,7 +485,7 @@ function SidebarRail({
               type="button"
               onClick={onCloseMobile}
               aria-label="Tutup menu navigasi"
-              className="lg:hidden p-2 text-[#0054A6] dark:text-sky-200 hover:bg-[#0054A6]/10 dark:hover:bg-sky-400/15 rounded-lg cursor-pointer"
+              className="xl:hidden p-2 text-[#0054A6] dark:text-sky-200 hover:bg-[#0054A6]/10 dark:hover:bg-sky-400/15 rounded-lg cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -861,6 +861,22 @@ export function Sidebar(props: SidebarProps) {
   const [drawerMounted, setDrawerMounted] = useState(mobileOpen);
   const [drawerVisible, setDrawerVisible] = useState(mobileOpen);
 
+  // Overlay drawer (below xl): lock page scroll and close on Escape so the
+  // content behind it never shifts or squeezes while the drawer is open.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
   useEffect(() => {
     if (mobileOpen) {
       setDrawerMounted(true);
@@ -888,7 +904,7 @@ export function Sidebar(props: SidebarProps) {
       {/* Desktop Collapsible Sidebar with Spring Ease */}
       <aside
         aria-hidden={!desktopOpen}
-        className={`hidden lg:block shrink-0 h-screen sticky top-0 no-print overflow-hidden transition-[width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`hidden xl:block shrink-0 h-screen sticky top-0 no-print overflow-hidden transition-[width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           desktopOpen ? 'w-[278px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
         }`}
       >
@@ -911,7 +927,7 @@ export function Sidebar(props: SidebarProps) {
       {/* Mobile Navigation Drawer — mounted only while open or smoothly sliding out */}
       {drawerMounted && (
         <div
-          className={`mhkn-mobile-drawer-root fixed inset-0 z-50 lg:hidden flex no-print ${
+          className={`mhkn-mobile-drawer-root fixed inset-0 z-50 xl:hidden flex no-print ${
             drawerVisible ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
         >

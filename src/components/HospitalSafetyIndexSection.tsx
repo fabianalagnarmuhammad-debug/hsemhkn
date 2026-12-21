@@ -728,11 +728,11 @@ export const HospitalSafetyIndexSection = forwardRef<
           isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
         }`}
       >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="page-header">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2
-                className={`text-lg font-bold tracking-tight sm:text-xl ${
+                className={`text-lg font-bold tracking-tight sm:text-xl page-header-title ${
                   isDark ? 'text-slate-100' : 'text-slate-900'
                 }`}
               >
@@ -757,7 +757,7 @@ export const HospitalSafetyIndexSection = forwardRef<
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="page-header-actions">
             <div className="flex items-center gap-1.5">
               <label
                 htmlFor="hsi-year-select"

@@ -625,7 +625,7 @@ export function EmergencyDisasterWorkspace({
           </h2>
         </div>
 
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+        <div className="page-header-actions">
           <YearSelect id="kedaruratan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
           <MonthSelect id="kedaruratan-month-filter" value={monthFilter} onChange={setMonthFilter} />
           <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">

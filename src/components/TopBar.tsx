@@ -100,7 +100,7 @@ export function TopBar({
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Buka menu modul HSE"
-          className="lg:hidden min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -ml-1 flex items-center justify-center rounded-[12px] text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/10 shrink-0 ios-spring cursor-pointer"
+          className="xl:hidden min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -ml-1 flex items-center justify-center rounded-[12px] text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/10 shrink-0 ios-spring cursor-pointer"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -112,7 +112,7 @@ export function TopBar({
             title={desktopSidebarOpen ? 'Tutup Sidebar (Ctrl+B)' : 'Buka Sidebar (Ctrl+B)'}
             aria-label={desktopSidebarOpen ? 'Tutup sidebar navigasi' : 'Buka sidebar navigasi'}
             aria-expanded={desktopSidebarOpen}
-            className="hidden lg:inline-flex min-h-[40px] min-w-[40px] -ml-1 items-center justify-center rounded-[12px] neu-btn text-slate-600 dark:text-slate-300 hover:text-[#0054A6] dark:hover:text-sky-300 shrink-0 cursor-pointer transition-colors"
+            className="hidden xl:inline-flex min-h-[40px] min-w-[40px] -ml-1 items-center justify-center rounded-[12px] neu-btn text-slate-600 dark:text-slate-300 hover:text-[#0054A6] dark:hover:text-sky-300 shrink-0 cursor-pointer transition-colors"
           >
             {desktopSidebarOpen ? (
               <PanelLeftClose className="w-4.5 h-4.5" />
