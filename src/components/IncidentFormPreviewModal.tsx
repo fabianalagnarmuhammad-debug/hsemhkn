@@ -179,7 +179,7 @@ export function IncidentFormPreviewModal({
       aria-modal="true"
       aria-label="Pratinjau Resmi Formulir Pelaporan Insiden"
     >
-      <div className="w-full max-w-6xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div className="w-full min-w-0 max-w-6xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
         {/* Toolbar */}
         <div className="no-print px-5 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div>

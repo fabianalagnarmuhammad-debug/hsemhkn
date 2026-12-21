@@ -466,7 +466,12 @@ export function B3WasteExportModal({
               </span>
             </div>
 
-            <div className="overflow-x-auto max-h-[420px] overflow-y-auto bg-white">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Pratinjau sheet B3, dapat digeser ke samping untuk melihat seluruh kolom"
+              className="overflow-x-auto max-h-[420px] overflow-y-auto bg-white preview-horizontal-scroll max-w-full focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40"
+            >
               {activeSlot && (
                 <div ref={previewSheetRef}>
                   <B3WasteOfficialSheet

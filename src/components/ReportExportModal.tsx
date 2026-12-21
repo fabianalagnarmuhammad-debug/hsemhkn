@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileDown, FileSpreadsheet, FileText, Loader2, PenTool, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, FileText, Loader2, PenTool, X } from 'lucide-react';
 import type {
   PrintableReportData,
   ReportSignatory,
@@ -37,6 +37,72 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     noteBody: string;
   } | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const tableWrapRef = useRef<HTMLDivElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const expectedWrapEchoRef = useRef<number | null>(null);
+  const expectedStripEchoRef = useRef<number | null>(null);
+  const [tableScrollWidth, setTableScrollWidth] = useState(0);
+  const [tableClientWidth, setTableClientWidth] = useState(0);
+  const [tableScrollLeft, setTableScrollLeft] = useState(0);
+  const canScrollX = tableScrollWidth > tableClientWidth + 1;
+  const maxScrollLeft = Math.max(0, tableScrollWidth - tableClientWidth);
+
+  // Ukur lebar tabel pratinjau agar kontrol geser horizontal tampil
+  // hanya bila tabel benar-benar lebih lebar dari layar.
+  useEffect(() => {
+    if (!report) return;
+    const measure = () => {
+      const wrap = tableWrapRef.current;
+      if (!wrap) return;
+      setTableScrollWidth(wrap.scrollWidth);
+      setTableClientWidth(wrap.clientWidth);
+      setTableScrollLeft(wrap.scrollLeft);
+    };
+    const raf = window.requestAnimationFrame(measure);
+    const timer = window.setTimeout(measure, 350);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', measure);
+    };
+  }, [report, templateStyle]);
+
+  // Sinkronkan bilah geser tempel dengan tabel tanpa saling membatalkan:
+  // nilai yang dipasang programatis dicatat sebagai "gema" dan diabaikan
+  // saat event gulirnya kembali, sehingga animasi geser halus dari tombol
+  // tidak terputus di tengah jalan.
+  const syncTableScroll = (from: 'wrap' | 'strip') => {
+    const wrap = tableWrapRef.current;
+    const strip = stripRef.current;
+    if (!wrap || !strip) return;
+    if (from === 'wrap') {
+      if (expectedWrapEchoRef.current !== null && Math.abs(wrap.scrollLeft - expectedWrapEchoRef.current) <= 1) {
+        expectedWrapEchoRef.current = null;
+        return;
+      }
+      expectedStripEchoRef.current = wrap.scrollLeft;
+      strip.scrollLeft = wrap.scrollLeft;
+      setTableScrollLeft(wrap.scrollLeft);
+    } else {
+      if (expectedStripEchoRef.current !== null && Math.abs(strip.scrollLeft - expectedStripEchoRef.current) <= 1) {
+        expectedStripEchoRef.current = null;
+        return;
+      }
+      expectedWrapEchoRef.current = strip.scrollLeft;
+      wrap.scrollLeft = strip.scrollLeft;
+      setTableScrollLeft(strip.scrollLeft);
+    }
+  };
+
+  const scrollTableBy = (dir: 1 | -1) => {
+    const wrap = tableWrapRef.current;
+    if (!wrap) return;
+    wrap.scrollBy({
+      left: dir * Math.max(240, wrap.clientWidth * 0.6),
+      behavior: 'smooth',
+    });
+  };
 
   useEffect(() => {
     if (report) {
@@ -200,9 +266,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       aria-modal="true"
       aria-label="Pratinjau & Export Laporan Resmi HSE"
     >
-      <div className="w-full max-w-6xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden print-only-sheet">
+      <div className="w-full min-w-0 max-w-6xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl print-only-sheet">
         {/* Preview Toolbar (hidden when printing) */}
-        <div className="no-print px-5 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="no-print px-5 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-3 rounded-t-2xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
@@ -316,10 +382,10 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
         </div>
 
         {/* Printable Official Document Sheet (always crisp white paper surface — captured identically for PDF/Word/Excel) */}
-        <div className="bg-slate-100/70 dark:bg-slate-950/70 p-3 sm:p-6 print:p-0 print:bg-white">
+        <div className="bg-slate-100/70 dark:bg-slate-950/70 p-3 sm:p-6 print:p-0 print:bg-white rounded-b-2xl min-w-0">
           <div
             ref={sheetRef}
-            className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 print:border-0 print:shadow-none print:rounded-none print:p-0"
+            className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 min-w-0 print:border-0 print:shadow-none print:rounded-none print:p-0"
           >
             {/* Official Mayapada Hospital Letterhead (compact & always horizontal) */}
             <div data-pdf-block="letterhead" className="pb-2 border-b-2 border-[#0054A6]">
@@ -365,7 +431,14 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
                 <span>← Geser tabel ke samping untuk melihat seluruh kolom →</span>
               </div>
             )}
-            <div className="overflow-x-auto pb-2 preview-horizontal-scroll">
+            <div
+              ref={tableWrapRef}
+              onScroll={() => syncTableScroll('wrap')}
+              tabIndex={0}
+              role="region"
+              aria-label="Tabel laporan pratinjau, dapat digeser ke samping untuk melihat seluruh kolom"
+              className="overflow-x-auto pb-2 preview-horizontal-scroll max-w-full rounded-sm focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40"
+            >
               <table
                 className={`w-full text-left border-collapse border border-slate-400 ${
                   finalReport.headers.length >= 11
@@ -485,6 +558,47 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
               </div>
             )}
           </div>
+
+          {/* Kontrol geser horizontal: selalu terlihat saat tabel lebih lebar
+              dari layar. Berada di luar lembar dokumen (sheetRef) sehingga
+              tidak ikut tertangkap ke hasil unduhan PDF. */}
+          {canScrollX && (
+            <div className="no-print sticky bottom-3 z-20 mt-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 shadow-lg px-3 py-2 backdrop-blur-sm">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollTableBy(-1)}
+                  disabled={tableScrollLeft <= 1}
+                  aria-label="Geser tabel ke kiri"
+                  className="min-h-[38px] px-2.5 rounded-lg border border-[#0054A6]/35 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 disabled:opacity-40 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span className="hidden sm:inline">Kiri</span>
+                </button>
+                <div
+                  ref={stripRef}
+                  onScroll={() => syncTableScroll('strip')}
+                  aria-hidden="true"
+                  className="preview-top-scrollbar flex-1 min-w-0 overflow-x-scroll"
+                >
+                  <div style={{ width: tableScrollWidth, height: 1 }} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => scrollTableBy(1)}
+                  disabled={tableScrollLeft >= maxScrollLeft - 1}
+                  aria-label="Geser tabel ke kanan"
+                  className="min-h-[38px] px-2.5 rounded-lg border border-[#0054A6]/35 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 disabled:opacity-40 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span className="hidden sm:inline">Kanan</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Tabel lebih lebar dari layar — geser bilah di atas atau tekan tombol Kiri/Kanan untuk melihat kolom terakhir.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

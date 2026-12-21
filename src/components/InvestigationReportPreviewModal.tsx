@@ -176,7 +176,7 @@ export function InvestigationReportPreviewModal({
       aria-modal="true"
       aria-label="Pratinjau Laporan Hasil Investigasi Insiden"
     >
-      <div className="w-full max-w-5xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div className="w-full min-w-0 max-w-5xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
         {/* Toolbar */}
         <div className="no-print px-5 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -393,7 +393,13 @@ export function InvestigationReportPreviewModal({
                   </strong>
                 </p>
 
-                <table className="w-full border border-slate-400 border-collapse text-[11px]">
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Tabel pemeriksaan darah, dapat digeser ke samping untuk melihat seluruh kolom"
+                  className="overflow-x-auto preview-horizontal-scroll max-w-full rounded-sm focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40"
+                >
+                <table className="w-full min-w-[560px] print:min-w-0 border border-slate-400 border-collapse text-[11px]">
                   <thead>
                     <tr className="bg-[#EEF5FC] text-[#003B73]">
                       <th className="py-1.5 px-2.5 border border-slate-300 text-left">Tahap Pemeriksaan</th>
@@ -450,6 +456,7 @@ export function InvestigationReportPreviewModal({
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {(incident.bloodCheck.k3NegativeVerified || incident.bloodCheck.k3EvaluationNote) && (
                   <div className="p-3 rounded-lg border border-emerald-300 bg-emerald-50/70 text-xs space-y-1">
