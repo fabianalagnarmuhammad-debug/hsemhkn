@@ -479,7 +479,7 @@ export function BatchBarcodeExportModal({
           <div className="p-4 sm:p-6 bg-slate-200/80 dark:bg-slate-950/90 overflow-y-auto flex-1 flex justify-center">
             {items.length === 0 ? (
               <div className="text-center py-14 text-sm text-slate-500 dark:text-slate-400">
-                Belum ada unit {categoryLabel} yang tersedia untuk diekspor.
+                Belum ada unit {categoryLabel} yang tersedia untuk di-export.
               </div>
             ) : (
               <div

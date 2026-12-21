@@ -239,7 +239,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
         <div className="min-w-0">
           <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <FileSignature className="w-5 h-5 text-emerald-600 shrink-0" />
-            Antrean Verifikasi Dokumen Ekspor
+            Antrean Verifikasi Dokumen Export
             {pendingCount > 0 && (
               <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">
                 {pendingCount}
@@ -247,7 +247,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
             )}
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Dokumen ekspor yang dikirim untuk ditandatangani penerima tujuan. Antrean tersimpan
+            Dokumen export yang dikirim untuk ditandatangani penerima tujuan. Antrean tersimpan
             di perangkat/browser ini (mode lokal).
           </p>
         </div>
@@ -318,7 +318,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     <span className="min-w-0 text-xs text-slate-800 dark:text-slate-100">
                       <span className="font-semibold break-words">{entry.title}</span>
                       <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                        Diekspor {entry.exporter.name} · Masuk antrean{' '}
+                        Di-export oleh {entry.exporter.name} · Masuk antrean{' '}
                         {formatSignatureDateTime(entry.exportedAt)} WIB
                       </span>
                       <span className="block text-[11px] text-slate-500 dark:text-slate-400">
@@ -377,8 +377,8 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
 
       {entries.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
-          Belum ada dokumen di antrean. Dokumen masuk antrean bila pengekspor memilih "Kirim ke
-          Antrean Verifikator" saat mengekspor.
+          Belum ada dokumen di antrean. Dokumen masuk antrean bila pihak yang melakukan export memilih "Kirim ke
+          Antrean Verifikator" saat meng-export.
         </p>
       ) : (
         <ul className="space-y-2">
@@ -393,7 +393,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     {entry.title}
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                    {entry.formatLabel} · Diekspor {entry.exporter.name} ·{' '}
+                    {entry.formatLabel} · Di-export oleh {entry.exporter.name} ·{' '}
                     {formatSignatureDateTime(entry.exportedAt)} WIB
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -507,7 +507,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     />
                   )}
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Ditandatangani pengekspor: <strong>{openEntry.exporter.name}</strong> ·{' '}
+                    Tanda tangan export: <strong>{openEntry.exporter.name}</strong> ·{' '}
                     {formatSignatureDateTime(openEntry.exporter.signedAt)} WIB
                   </p>
                 </div>

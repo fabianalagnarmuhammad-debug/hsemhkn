@@ -1206,7 +1206,7 @@ export function DocumentsArchiveWorkspace({
             type="button"
             disabled={isExportingWord}
             onClick={() => handleExportWord(doc)}
-            title="Ekspor langsung ke Microsoft Word (.docx)"
+            title="Export langsung ke Microsoft Word (.docx)"
             className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-[#EFF6FC] dark:hover:bg-sky-950/50 hover:border-[#0054A6]/40 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
           >
             {isExportingWord ? (
@@ -1220,7 +1220,7 @@ export function DocumentsArchiveWorkspace({
           <button
             type="button"
             onClick={() => handleExportExcelOrDownload(doc)}
-            title="Ekspor langsung ke Excel (.csv)"
+            title="Export langsung ke Excel (.csv)"
             className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-[#00A651]/40 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-[#008742] dark:text-emerald-400" />

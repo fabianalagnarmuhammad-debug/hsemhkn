@@ -198,7 +198,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 flex justify-center items-start"
       role="dialog"
       aria-modal="true"
-      aria-label="Pratinjau & Ekspor Laporan Resmi HSE"
+      aria-label="Pratinjau & Export Laporan Resmi HSE"
     >
       <div className="w-full max-w-6xl bg-white dark:bg-[#111C2E] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden print-only-sheet">
         {/* Preview Toolbar (hidden when printing) */}
@@ -206,7 +206,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                Pratinjau &amp; Ekspor Laporan Resmi
+                Pratinjau &amp; Export Laporan Resmi
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Hasil unduhan PDF, Word (.docx), dan Excel (.xlsx) mengikuti tampilan pratinjau dokumen di bawah secara utuh.
@@ -465,8 +465,8 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
 
             {exporterSignature && (
               <div data-pdf-block="exporter-signature" className="pt-5 text-[11px]">
-                <p className="font-semibold text-[#0054A6]">Tanda Tangan Ekspor</p>
-                <p className="text-slate-600 mt-2">Diekspor dan ditandatangani oleh:</p>
+                <p className="font-semibold text-[#0054A6]">Tanda Tangan Export</p>
+                <p className="text-slate-600 mt-2">Di-export dan ditandatangani oleh:</p>
                 <div className="min-h-[54px] flex items-center py-1">
                   {exporterSignature.signatureDataUrl && (
                     <SignatureImageOrText

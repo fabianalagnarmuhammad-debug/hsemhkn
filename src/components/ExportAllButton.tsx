@@ -107,7 +107,7 @@ export function ExportAllButton({
       {open && !busy && (
         <div
           role="menu"
-          aria-label="Pilih format ekspor"
+          aria-label="Pilih format export"
           className="absolute left-0 sm:left-auto sm:right-0 top-full z-50 mt-1.5 w-52 sm:w-60 max-w-[calc(100vw-3rem)] overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg"
         >
           <p className="px-3.5 pt-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">

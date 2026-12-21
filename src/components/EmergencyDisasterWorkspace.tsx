@@ -291,7 +291,7 @@ export function EmergencyDisasterWorkspace({
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       flows: catalogFlow('k3_kedaruratan_bencana'),
-      title: 'Ekspor Semua Data - Penanganan Kedaruratan Bencana',
+      title: 'Export Semua Data - Penanganan Kedaruratan Bencana',
       slug: 'kedaruratan-bencana',
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
@@ -319,7 +319,7 @@ export function EmergencyDisasterWorkspace({
     if (activePillar === 'hsi') {
       await downloadExportWorkbook({
       flows: catalogFlow('k3_kedaruratan_bencana'),
-        title: 'Ekspor Subbagian - Hospital Safety Index (HSI)',
+        title: 'Export Subbagian - Hospital Safety Index (HSI)',
         slug: 'kedaruratan-hsi',
         yearLabel: String(hsiRef.current?.getActiveYear() ?? yearFilterLabel(yearFilter)),
         preparedBy: user.name,
@@ -631,15 +631,15 @@ export function EmergencyDisasterWorkspace({
           <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
             Menampilkan {drillDisplayedCount} dari {drillYearScopedCount} data
           </span>
-          <ExportAllButton onExport={handleExportAllData} label="Ekspor Semua Data" />
-          <ExportAllButton onExport={handleExportSubbagian} label="Ekspor Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
+          <ExportAllButton onExport={handleExportAllData} label="Export Semua Data" />
+          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
           <button
             type="button"
             onClick={handleExportCurrent}
             className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Pratinjau &amp; Ekspor</span>
+            <span>Pratinjau &amp; Export</span>
           </button>
 
           {showPrimaryAction && (

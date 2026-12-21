@@ -16,7 +16,7 @@ interface ExportSignatureModalProps {
 }
 
 /**
- * Langkah opsional "Tanda Tangan Pengekspor" yang muncul sebelum
+ * Langkah opsional "Tanda Tangan Export" yang muncul sebelum
  * dokumen ekspor diunduh. Pengguna dapat menandatangani digital,
  * memilih mengirim dokumen ke antrean verifikator, melewati langkah
  * ini, atau membatalkan ekspor.
@@ -76,23 +76,23 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
   return (
     <SignatureModalShell
       open
-      ariaLabel="Tanda Tangan Pengekspor"
+      ariaLabel="Tanda Tangan Export"
       onClose={() => finish({ exporterSignature: null, recipient: null, cancelled: true })}
     >
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <PenLine className="w-5 h-5 text-emerald-600 shrink-0" />
-              Tanda Tangan Pengekspor
+              Tanda Tangan Export
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {request.title} · {request.formatLabel}. Langkah ini opsional — tanda tangan
-              tampil pada dokumen sebagai "Diekspor dan ditandatangani oleh".
+              tampil pada dokumen sebagai "Di-export dan ditandatangani oleh".
             </p>
           </div>
           <button
             type="button"
-            aria-label="Batalkan ekspor"
+            aria-label="Batalkan export"
             onClick={() => finish({ exporterSignature: null, recipient: null, cancelled: true })}
             className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
@@ -103,12 +103,12 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
         <div className="px-5 pb-5 space-y-4">
           <label className="block">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Nama pengekspor
+              Nama yang Melakukan Export
             </span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Nama lengkap pengekspor"
+              placeholder="Nama lengkap yang melakukan export"
               className="mt-1 w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-white"
             />
           </label>
@@ -172,7 +172,7 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
               className="flex-1 min-h-[44px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
-              {canSign ? 'Tandatangani & Ekspor' : 'Ekspor'}
+              {canSign ? 'Tandatangani & Export' : 'Export'}
             </button>
             <button
               type="button"
@@ -188,7 +188,7 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
           {!canSign && (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Isi nama dan gambar tanda tangan untuk menandatangani, atau ketuk Lewati untuk
-              mengekspor seperti biasa.
+              meng-export seperti biasa.
             </p>
           )}
         </div>

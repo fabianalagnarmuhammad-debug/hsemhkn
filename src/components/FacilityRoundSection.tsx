@@ -374,7 +374,7 @@ function PembuatCeklisSignatureCanvas({
           Hapus Tanda Tangan
         </button>
         <span className="text-[11px] text-slate-500 dark:text-slate-400">
-          {value ? 'Tanda tangan tersimpan — tampil pada dokumen ekspor.' : 'Gambar tanda tangan di kotak putih di atas.'}
+          {value ? 'Tanda tangan tersimpan — tampil pada dokumen export.' : 'Gambar tanda tangan di kotak putih di atas.'}
         </span>
       </div>
     </div>
@@ -446,7 +446,7 @@ function PembuatCeklisSignaturePad({
       </div>
       <span className="block mt-2 text-[11px] text-slate-500 dark:text-slate-400">
         {value
-          ? 'Tanda tangan tersimpan — tampil pada dokumen ekspor.'
+          ? 'Tanda tangan tersimpan — tampil pada dokumen export.'
           : 'Ketuk Tanda Tangani lalu gambar tanda tangan pada pop-up di tengah layar.'}
       </span>
 
@@ -1546,10 +1546,10 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
               </div>
               <p className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 Staf cukup memotret temuan dan menulis caption-nya. Ceklis inspeksi dan notulen tersusun otomatis,
-                lalu diekspor menjadi satu PDF gabungan berisi ceklis, notulen, daftar hadir, dan dokumentasi.
+                lalu di-export menjadi satu PDF gabungan berisi ceklis, notulen, daftar hadir, dan dokumentasi.
               </p>
               <div className="flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px] font-semibold">
-                {['1. Mulai Ronde', '2. Foto + Caption Temuan', '3. Dokumen Otomatis & Ekspor PDF'].map((label, i) => (
+                {['1. Mulai Ronde', '2. Foto + Caption Temuan', '3. Dokumen Otomatis & Export PDF'].map((label, i) => (
                   <span key={label} className="inline-flex items-center gap-1.5">
                     <span className={`px-2 py-1 rounded-md ${isDark ? 'bg-slate-900 text-sky-200' : 'bg-white text-[#0054A6] border border-[#B8D4EE]'}`}>{label}</span>
                     {i < 2 && <span aria-hidden="true">→</span>}
@@ -2325,7 +2325,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                       </div>
                       <p className={`text-[11px] mb-2 ${subtleText}`}>
                         Notulen tercetak sebagai tabel 5 topik pengawasan program MFK (a–e) seperti formulir contoh.
-                        Isi tiap topik tersusun otomatis dari temuan dan dapat diedit sebelum disimpan/diekspor.
+                        Isi tiap topik tersusun otomatis dari temuan dan dapat diedit sebelum disimpan/di-export.
                         {formData.notulenEditedManually ? ' Notulen ini sudah diedit manual dan tidak ditimpa otomatis.' : ''}
                       </p>
                       {notulenMessage && <p className={`text-[11px] mb-2 ${subtleText}`}>{notulenMessage}</p>}
@@ -2516,7 +2516,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                       <h4 className="text-sm font-bold mb-1">Penandatangan Notulen — Pembuat Ceklis</h4>
                       <p className={`text-[11px] mb-2 ${subtleText}`}>
                         Nama Pembuat Ceklis diisi sebelum ronde disimpan/dikirim. Tanda tangan digitalnya tampil pada
-                        dokumen ekspor; penandatangan lain: Unit Head FMS (Selamet Efendi), Unit Head GA (Uly Puspita Sari), dan Unit Head HSE (Dedi Handoko). Bila belum ditandatangani, slotnya tampil
+                        dokumen export; penandatangan lain: Unit Head FMS (Selamet Efendi), Unit Head GA (Uly Puspita Sari), dan Unit Head HSE (Dedi Handoko). Bila belum ditandatangani, slotnya tampil
                         sebagai garis kosong untuk tanda tangan basah.
                       </p>
                       <label className={labelCls}>Nama Pembuat Ceklis</label>
@@ -2594,7 +2594,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         className="min-h-[40px] px-5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <FileDown className="w-4 h-4" />
-                        {editingRecordId ? 'Simpan Perubahan & Ekspor PDF' : 'Simpan & Ekspor PDF Gabungan'}
+                        {editingRecordId ? 'Simpan Perubahan & Export PDF' : 'Simpan & Export PDF Gabungan'}
                       </button>
                     </>
                   )}
@@ -2888,7 +2888,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                     className="min-h-[40px] px-5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {exportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
-                    Ekspor PDF Gabungan
+                    Export PDF Gabungan
                   </button>
                 </div>
               </div>

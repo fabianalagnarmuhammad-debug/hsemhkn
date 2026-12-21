@@ -88,7 +88,7 @@ export function MonthlyCorrectionPanel({
             )}
             <p className="font-normal">
               Setiap penyimpanan dalam mode ini tercatat sebagai jejak koreksi
-              (alasan &amp; waktu) pada data lokal dan ikut pada ekspor.
+              (alasan &amp; waktu) pada data lokal dan ikut pada export.
               Mengakhiri mode tanpa menyimpan tidak mencatat jejak.
             </p>
             <button
@@ -136,7 +136,7 @@ export function MonthlyCorrectionPanel({
                 />
                 <p className="font-normal text-slate-500 dark:text-slate-400">
                   Alasan ini tersimpan sebagai jejak koreksi bersama tanggal
-                  &amp; waktu penyimpanan, dan tampil pada riwayat serta ekspor.
+                  &amp; waktu penyimpanan, dan tampil pada riwayat serta export.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button

@@ -234,7 +234,7 @@ export function HseParafModal({
 
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Tanggal paraf terisi otomatis saat paraf disimpan dan tampil pada
-            entri serta hasil ekspor logbook.
+            entri serta hasil export logbook.
           </p>
 
           {confirmRemove ? (

@@ -343,7 +343,7 @@ export async function buildExportWordBlob(
       }),
       textParagraph(options.title, { size: 30, bold: true, color: '0F172A', spacingAfter: 40 }),
       textParagraph(
-        `Periode: ${meta.yearDisplay} · Diekspor: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`,
+        `Periode: ${meta.yearDisplay} · Di-export: ${meta.generatedAt}${options.preparedBy ? ` · Oleh: ${options.preparedBy}` : ''}`,
         { size: 17, color: COLOR_MUTED, spacingAfter: 160 }
       ),
     ];
@@ -408,7 +408,7 @@ export async function buildExportWordBlob(
   grafikChildren.push(
     textParagraph('Grafik', { size: 23, bold: true, color: COLOR_BLUE_DARK, spacingAfter: 40 }),
     textParagraph(
-      'Grafik dibangun dari data ekspor yang sama dengan tabel rekapitulasi dan data pada dokumen ini.',
+      'Grafik dibangun dari data export yang sama dengan tabel rekapitulasi dan data pada dokumen ini.',
       { size: 15, italic: true, color: COLOR_SUBTLE, spacingAfter: 100 }
     )
   );
@@ -565,14 +565,14 @@ export async function buildExportWordBlob(
   // Tanda tangan pengekspor & verifikator (bila ditandatangani digital)
   const exportSignatureEntries: { role: string; sig: NonNullable<typeof options.exporterSignature> }[] = [];
   if (options.exporterSignature) {
-    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: options.exporterSignature });
+    exportSignatureEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: options.exporterSignature });
   }
   if (options.verifierSignature) {
     exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: options.verifierSignature });
   }
   if (exportSignatureEntries.length > 0) {
     const children: Paragraph[] = [
-      textParagraph('Tanda Tangan Ekspor', {
+      textParagraph('Tanda Tangan Export', {
         size: 23,
         bold: true,
         color: COLOR_BLUE_DARK,

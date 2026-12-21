@@ -308,7 +308,7 @@ export const HospitalSafetyIndexSection = forwardRef<
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
       flows: subflowFlow('k3_kedaruratan_bencana', 'emg_hsi'),
-      title: `Ekspor Semua Data - Hospital Safety Index (HSI) ${activeYear}`,
+      title: `Export Semua Data - Hospital Safety Index (HSI) ${activeYear}`,
       slug: 'hsi',
       yearLabel: String(activeYear),
       preparedBy: user.name,
@@ -862,7 +862,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               Tambah Item
             </button>
 
-            <ExportAllButton onExport={handleExportAllData} label="Ekspor Semua Data" />
+            <ExportAllButton onExport={handleExportAllData} label="Export Semua Data" />
             <button
               type="button"
               onClick={() => handleExportReport()}
@@ -873,7 +873,7 @@ export const HospitalSafetyIndexSection = forwardRef<
               }`}
             >
               <FileDown className="h-3.5 w-3.5" />
-              Ekspor Laporan
+              Export Laporan
             </button>
           </div>
         </div>
@@ -1449,7 +1449,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 }`}
               >
                 <FileDown className="h-3.5 w-3.5" />
-                Ekspor Ringkasan
+                Export Ringkasan
               </button>
             </div>
 
@@ -1944,7 +1944,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     }`}
                   >
                     <FileDown className="h-3.5 w-3.5" />
-                    Ekspor {HSI_MODULES_META[selectedModuleId].code}
+                    Export {HSI_MODULES_META[selectedModuleId].code}
                   </button>
                 </div>
               </div>
@@ -2630,7 +2630,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                 }`}
               >
                 <FileDown className="h-3.5 w-3.5" />
-                Ekspor 151 Item
+                Export 151 Item
               </button>
             </div>
           </div>
@@ -2853,7 +2853,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                   Lembar Pengesahan Hospital Safety Index {activeYear}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Otomatis tercantum pada pratinjau cetak dan ekspor PDF dokumen HSI.
+                  Otomatis tercantum pada pratinjau cetak dan export PDF dokumen HSI.
                 </p>
               </div>
               {!editingSignatories ? (
