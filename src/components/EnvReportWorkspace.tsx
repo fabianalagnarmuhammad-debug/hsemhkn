@@ -106,7 +106,6 @@ export function EnvReportWorkspace({
     }, format);
   };
 
-  const isDark = theme === 'dark';
   const [activePlatform, setActivePlatform] =
     useState<EnvReportPlatform>('SKL');
 
@@ -142,92 +141,90 @@ export function EnvReportWorkspace({
     onClearInitialInspect?.();
   }, [initialInspectRecordId, envRecords, onClearInitialInspect]);
 
-  const cardSurface = isDark
-    ? 'bg-slate-900 border-slate-800'
-    : 'bg-white border-slate-200/80 shadow-xs';
-
   const sklAlerts = sklSummary.overdueCount + sklSummary.upcomingCount;
   const simpelAlerts = simpelSummary.overdueCount + simpelSummary.upcomingCount;
 
   return (
     <div className="space-y-5">
-      {/* Header Card */}
-      <div className={`rounded-2xl border p-5 ${cardSurface}`}>
-        <div className="page-header page-header-start">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <FolderArchive className="w-6 h-6" />
-            </div>
-            <div className="min-w-[8.5rem]">
-              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
-                Lingkungan · Bukti Dokumen · Mayapada Hospital Kuningan
+      {/* Header Card — mengikuti banner gradasi biru-hijau Alur Pelaporan Insiden */}
+      <div className="overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_12px_32px_-16px_rgba(0,84,166,0.22)] dark:border-slate-800 dark:bg-[#111C2E]">
+        <div className="bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] px-5 py-4 text-white">
+          <div className="page-header page-header-start">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-sm backdrop-blur-xs">
+                <FolderArchive className="h-6 w-6" />
               </div>
-              <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
-                Laporan Lingkungan
-              </h1>
+              <div className="min-w-[8.5rem]">
+                <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-sky-100/90">
+                  Lingkungan · Bukti Dokumen · Mayapada Hospital Kuningan
+                </div>
+                <h1 className="page-header-title mt-0.5 text-lg font-extrabold leading-snug tracking-tight text-white sm:text-2xl">
+                  Laporan Lingkungan
+                </h1>
+              </div>
             </div>
-          </div>
 
-          <div className="page-header-actions">
-            <YearSelect id="laporan-lingkungan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
-            <ExportAllButton onExport={handleExportAllData} />
-            <button
-              type="button"
-              onClick={() => sectionRef.current?.openExportReport()}
-              className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                isDark
-                  ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
-                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <FileDown className="w-4 h-4" />
-              Export Laporan
-            </button>
-            <button
-              type="button"
-              onClick={() => sectionRef.current?.openCreateModal()}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              {activePlatform === 'SKL'
-                ? 'Input & Unggah Bukti SKL'
-                : 'Input & Unggah TTE SIMPEL'}
-            </button>
+            <div className="page-header-actions">
+              <YearSelect
+                id="laporan-lingkungan-year-filter"
+                value={yearFilter}
+                onChange={setYearFilter}
+                years={availableYears}
+                className="text-white"
+                selectClassName="h-9 cursor-pointer rounded-xl border border-white/25 bg-white/15 px-3 text-xs font-semibold text-white shadow-xs backdrop-blur-xs focus:outline-none [&>option]:text-slate-900"
+              />
+              <ExportAllButton
+                onExport={handleExportAllData}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25 disabled:cursor-wait disabled:opacity-60"
+              />
+              <button
+                type="button"
+                onClick={() => sectionRef.current?.openExportReport()}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25"
+              >
+                <FileDown className="h-4 w-4" />
+                Export Laporan
+              </button>
+              <button
+                type="button"
+                onClick={() => sectionRef.current?.openCreateModal()}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 text-xs font-semibold text-white shadow-sm transition-all hover:from-amber-400 hover:to-orange-400"
+              >
+                <Plus className="h-4 w-4" />
+                {activePlatform === 'SKL'
+                  ? 'Input & Unggah Bukti SKL'
+                  : 'Input & Unggah TTE SIMPEL'}
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Clean Bukti Dokumen Platform Strip (Zero Numeric Prefixes) */}
-        <div
-          className={`mt-4 pt-4 border-t flex flex-wrap items-center gap-2 text-xs ${
-            isDark ? 'border-slate-800' : 'border-slate-100'
-          }`}
-        >
-          <span className="font-bold text-slate-500 dark:text-slate-400 mr-1">
+        <div className="flex flex-wrap items-center gap-2 bg-gradient-to-r from-sky-50/95 via-white to-emerald-50/90 px-5 py-3.5 text-xs dark:from-[#0C2038] dark:via-[#0B2532] dark:to-[#0A2622]">
+          <span className="mr-1 font-bold text-[#003B73] dark:text-sky-200">
             Bukti Dokumen Pelaporan:
           </span>
           <button
             type="button"
+            aria-pressed={activePlatform === 'SKL'}
             onClick={() => setActivePlatform('SKL')}
-            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+            className={`cursor-pointer rounded-lg px-2.5 py-1 font-semibold transition-all ${
               activePlatform === 'SKL'
-                ? 'bg-[#0054A6] text-white'
-                : isDark
-                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-gradient-to-r from-[#0054A6] to-[#0EA5E9] text-white shadow-sm'
+                : 'border border-sky-200 bg-white/80 text-[#0054A6] hover:border-[#0284C7] hover:bg-sky-50 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300 dark:hover:bg-sky-900/60'
             }`}
           >
             SKL
           </button>
-          <span className="text-slate-400">·</span>
+          <span className="text-teal-500 dark:text-teal-400">·</span>
           <button
             type="button"
+            aria-pressed={activePlatform === 'SIMPEL'}
             onClick={() => setActivePlatform('SIMPEL')}
-            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+            className={`cursor-pointer rounded-lg px-2.5 py-1 font-semibold transition-all ${
               activePlatform === 'SIMPEL'
-                ? 'bg-[#00A651] text-white'
-                : isDark
-                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm'
+                : 'border border-emerald-200 bg-white/80 text-emerald-700 hover:border-emerald-500 hover:bg-emerald-50 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60'
             }`}
           >
             SIMPEL (KLHK)
@@ -236,123 +233,99 @@ export function EnvReportWorkspace({
       </div>
 
       {/* Bukti Dokumen: 2 Downward-Wrapping Platform Switcher Cards (Zero Horizontal Scroll, Zero Numeric Prefixes) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <button
           type="button"
+          aria-pressed={activePlatform === 'SKL'}
           onClick={() => setActivePlatform('SKL')}
-          className={`text-left rounded-2xl border p-4 transition-all cursor-pointer ${
+          className={`group cursor-pointer overflow-hidden rounded-2xl border text-left transition-all duration-200 hover:-translate-y-0.5 ${
             activePlatform === 'SKL'
-              ? isDark
-                ? 'bg-[#0054A6]/20 border-[#0054A6] ring-1 ring-[#0054A6]/50'
-                : 'bg-[#0054A6]/[0.06] border-[#0054A6] ring-1 ring-[#0054A6]/20'
-              : isDark
-                ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
-                : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-xs'
+              ? 'border-[#0284C7] bg-gradient-to-b from-sky-100/90 via-sky-50/75 to-white shadow-md ring-2 ring-[#0284C7]/30 dark:from-sky-900/60 dark:via-sky-950/55 dark:to-[#111C2E]'
+              : 'border-sky-200/90 bg-gradient-to-b from-sky-50/95 via-white to-sky-50/40 hover:border-[#0284C7] hover:shadow-md dark:border-sky-800/70 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E]'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span
-              className={`text-[10px] font-bold uppercase tracking-wider ${
-                activePlatform === 'SKL'
-                  ? 'text-[#0054A6] dark:text-sky-400'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              Bukti Dokumen · Sistem / Dokumen SKL
-            </span>
-            <div className="flex items-center gap-1.5">
-              {sklAlerts > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                  <BellRing className="w-3 h-3" />
-                  {sklAlerts} Tenggat
-                </span>
-              )}
-              <span
-                className={`px-2 py-0.5 rounded-md text-xs font-bold tabular-nums ${
-                  activePlatform === 'SKL'
-                    ? 'bg-[#0054A6] text-white'
-                    : isDark
-                      ? 'bg-slate-800 text-slate-300'
-                      : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {sklSummary.submittedCount}/{sklSummary.total} Submit
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#38BDF8]" />
+          <div className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-sky-300">
+                Bukti Dokumen · Sistem / Dokumen SKL
               </span>
+              <div className="flex items-center gap-1.5">
+                {sklAlerts > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-gradient-to-r from-amber-100 to-orange-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 shadow-xs dark:border-amber-700/70 dark:from-amber-900/70 dark:to-orange-900/60 dark:text-amber-200">
+                    <BellRing className="h-3 w-3" />
+                    {sklAlerts} Tenggat
+                  </span>
+                )}
+                <span
+                  className={`rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
+                    activePlatform === 'SKL'
+                      ? 'bg-gradient-to-r from-[#0054A6] to-[#0EA5E9] text-white shadow-sm'
+                      : 'border border-sky-200 bg-sky-50 text-[#0054A6] dark:border-sky-800/70 dark:bg-sky-950/60 dark:text-sky-300'
+                  }`}
+                >
+                  {sklSummary.submittedCount}/{sklSummary.total} Submit
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="mt-2 flex items-center gap-2">
-            <FileBadge2
-              className={`w-4 h-4 shrink-0 ${
-                activePlatform === 'SKL'
-                  ? 'text-[#0054A6] dark:text-sky-400'
-                  : 'text-slate-400'
-              }`}
-            />
-            <span className="text-sm font-bold">SKL</span>
+            <div className="mt-3 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0054A6] to-[#0EA5E9] text-white shadow-sm">
+                <FileBadge2 className="h-4.5 w-4.5" />
+              </span>
+              <span className="font-display text-sm font-bold text-[#003B73] dark:text-white">SKL</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              Input, unggah dokumen/tanda terima, notifikasi pengingat berkala, dan rekapitulasi pelaporan lingkungan pada sistem/dokumen SKL.
+            </p>
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Input, unggah dokumen/tanda terima, notifikasi pengingat berkala, dan rekapitulasi pelaporan lingkungan pada sistem/dokumen SKL.
-          </p>
         </button>
 
         <button
           type="button"
+          aria-pressed={activePlatform === 'SIMPEL'}
           onClick={() => setActivePlatform('SIMPEL')}
-          className={`text-left rounded-2xl border p-4 transition-all cursor-pointer ${
+          className={`group cursor-pointer overflow-hidden rounded-2xl border text-left transition-all duration-200 hover:-translate-y-0.5 ${
             activePlatform === 'SIMPEL'
-              ? isDark
-                ? 'bg-[#00A651]/15 border-[#00A651] ring-1 ring-[#00A651]/40'
-                : 'bg-[#00A651]/[0.06] border-[#00A651] ring-1 ring-[#00A651]/25'
-              : isDark
-                ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
-                : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-xs'
+              ? 'border-emerald-500 bg-gradient-to-b from-emerald-100/85 via-teal-50/70 to-white shadow-md ring-2 ring-emerald-500/30 dark:from-emerald-900/50 dark:via-emerald-950/45 dark:to-[#111C2E]'
+              : 'border-emerald-200/90 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 hover:border-emerald-500 hover:shadow-md dark:border-emerald-800/70 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span
-              className={`text-[10px] font-bold uppercase tracking-wider ${
-                activePlatform === 'SIMPEL'
-                  ? 'text-[#00A651]'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              Bukti Dokumen · TTE SIMPEL KLHK
-            </span>
-            <div className="flex items-center gap-1.5">
-              {simpelAlerts > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                  <BellRing className="w-3 h-3" />
-                  {simpelAlerts} Tenggat
-                </span>
-              )}
-              <span
-                className={`px-2 py-0.5 rounded-md text-xs font-bold tabular-nums ${
-                  activePlatform === 'SIMPEL'
-                    ? 'bg-[#00A651] text-white'
-                    : isDark
-                      ? 'bg-slate-800 text-slate-300'
-                      : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {simpelSummary.submittedCount}/{simpelSummary.total} TTE
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#00A651] via-emerald-500 to-teal-400" />
+          <div className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                Bukti Dokumen · TTE SIMPEL KLHK
               </span>
+              <div className="flex items-center gap-1.5">
+                {simpelAlerts > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-gradient-to-r from-amber-100 to-orange-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 shadow-xs dark:border-amber-700/70 dark:from-amber-900/70 dark:to-orange-900/60 dark:text-amber-200">
+                    <BellRing className="h-3 w-3" />
+                    {simpelAlerts} Tenggat
+                  </span>
+                )}
+                <span
+                  className={`rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
+                    activePlatform === 'SIMPEL'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm'
+                      : 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  }`}
+                >
+                  {simpelSummary.submittedCount}/{simpelSummary.total} TTE
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="mt-2 flex items-center gap-2">
-            <Globe
-              className={`w-4 h-4 shrink-0 ${
-                activePlatform === 'SIMPEL'
-                  ? 'text-[#00A651]'
-                  : 'text-slate-400'
-              }`}
-            />
-            <span className="text-sm font-bold">SIMPEL</span>
+            <div className="mt-3 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                <Globe className="h-4.5 w-4.5" />
+              </span>
+              <span className="font-display text-sm font-bold text-emerald-950 dark:text-white">SIMPEL</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              Input, unggah bukti Tanda Terima Elektronik (TTE), notifikasi pengingat berkala, dan rekapitulasi pelaporan RKL-RPL / UKL-UPL pada sistem SIMPEL KLHK.
+            </p>
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Input, unggah bukti Tanda Terima Elektronik (TTE), notifikasi pengingat berkala, dan rekapitulasi pelaporan RKL-RPL / UKL-UPL pada sistem SIMPEL KLHK.
-          </p>
         </button>
       </div>
 
