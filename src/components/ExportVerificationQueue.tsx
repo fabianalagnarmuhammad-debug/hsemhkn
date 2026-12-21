@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
+  BellRing,
   CheckCircle2,
   Clock3,
   Download,
   FileSignature,
+  Mail,
   Pencil,
   Plus,
   Trash2,
+  UserCheck,
   XCircle,
 } from 'lucide-react';
 import { SignaturePad } from './SignaturePad';
@@ -14,12 +17,15 @@ import { SignatureModalShell } from './SignatureModalShell';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   EXPORT_QUEUE_CHANGED_EVENT,
+  checkEmailNotificationConfigured,
   formatSignatureDateTime,
   loadExportQueue,
   loadExportRecipients,
+  notifyVerifierByEmail,
   removeExportQueueEntry,
   saveExportRecipients,
   updateExportQueueEntry,
+  type EmailNotificationResult,
   type ExportQueueEntry,
   type ExportRecipient,
   type ExportSignature,
@@ -45,6 +51,18 @@ const STATUS_STYLES: Record<ExportQueueEntry['status'], string> = {
     'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 border-rose-300 dark:border-rose-700',
 };
 
+const EMAIL_STATUS_LABELS: Record<EmailNotificationResult['status'], string> = {
+  terkirim: 'Email pemberitahuan terkirim',
+  'belum-terkonfigurasi': 'Notifikasi email belum aktif',
+  gagal: 'Email pemberitahuan gagal terkirim',
+  'tidak-ada-email': 'Penerima belum punya alamat email',
+};
+
+function emailStatusOf(entry: ExportQueueEntry): EmailNotificationResult {
+  if (entry.emailNotification) return entry.emailNotification;
+  return { status: entry.recipientEmail ? 'gagal' : 'tidak-ada-email' };
+}
+
 /**
  * Antrean verifikator dokumen ekspor: dokumen yang dikirim pengekspor
  * untuk ditandatangani penerima tujuan. Penerima menandatangani
@@ -64,10 +82,15 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ExportQueueEntry | null>(null);
   const [showRecipients, setShowRecipients] = useState(false);
-  const [recipientDraft, setRecipientDraft] = useState<{ id?: string; name: string; title: string }>({
-    name: '',
-    title: '',
-  });
+  const [recipientDraft, setRecipientDraft] = useState<{
+    id?: string;
+    name: string;
+    title: string;
+    email: string;
+  }>({ name: '', title: '', email: '' });
+  const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
+  const [showNotifyGuide, setShowNotifyGuide] = useState(false);
+  const [notifyBusyId, setNotifyBusyId] = useState<string | null>(null);
 
   const refresh = () => {
     setEntries(loadExportQueue());
@@ -78,6 +101,16 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
     refresh();
     window.addEventListener(EXPORT_QUEUE_CHANGED_EVENT, refresh);
     return () => window.removeEventListener(EXPORT_QUEUE_CHANGED_EVENT, refresh);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void checkEmailNotificationConfigured().then((configured) => {
+      if (active) setEmailConfigured(configured);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openEntry = entries.find((e) => e.id === openId) ?? null;
@@ -181,23 +214,61 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
   const saveRecipient = () => {
     const name = recipientDraft.name.trim();
     const title = recipientDraft.title.trim();
+    const email = recipientDraft.email.trim();
     if (!name || !title) return;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Alamat email penerima tidak valid.');
+      return;
+    }
+    setError(null);
     const next = recipientDraft.id
-      ? recipients.map((r) => (r.id === recipientDraft.id ? { ...r, name, title } : r))
+      ? recipients.map((r) =>
+          r.id === recipientDraft.id ? { ...r, name, title, email: email || undefined } : r
+        )
       : [
           ...recipients,
           {
             id: `penerima-${Date.now().toString(36)}`,
             name,
             title,
+            email: email || undefined,
           },
         ];
     saveExportRecipients(next);
     setRecipients(next);
-    setRecipientDraft({ name: '', title: '' });
+    setRecipientDraft({ name: '', title: '', email: '' });
+  };
+
+  const handleResendNotification = async (entry: ExportQueueEntry) => {
+    setNotifyBusyId(entry.id);
+    try {
+      const result = await notifyVerifierByEmail(entry);
+      updateExportQueueEntry(entry.id, { emailNotification: result });
+      refresh();
+    } finally {
+      setNotifyBusyId(null);
+    }
   };
 
   const pendingCount = entries.filter((e) => e.status === 'menunggu').length;
+  const pendingByRecipient = (() => {
+    const groups = new Map<
+      string,
+      { recipientName: string; recipientTitle: string; docs: ExportQueueEntry[] }
+    >();
+    for (const entry of entries) {
+      if (entry.status !== 'menunggu') continue;
+      const key = entry.recipientId || entry.recipientName;
+      const group = groups.get(key) ?? {
+        recipientName: entry.recipientName,
+        recipientTitle: entry.recipientTitle,
+        docs: [],
+      };
+      group.docs.push(entry);
+      groups.set(key, group);
+    }
+    return [...groups.values()];
+  })();
   const isAdmin = user.role === 'ADMIN';
 
   return (
@@ -243,12 +314,15 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
               >
                 <span className="min-w-0 text-xs text-slate-800 dark:text-slate-100">
                   <span className="font-semibold">{r.name}</span> — {r.title}
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                    {r.email ? r.email : 'Belum ada alamat email'}
+                  </span>
                 </span>
                 <span className="flex gap-1 shrink-0">
                   <button
                     type="button"
                     aria-label={`Ubah ${r.name}`}
-                    onClick={() => setRecipientDraft({ id: r.id, name: r.name, title: r.title })}
+                    onClick={() => setRecipientDraft({ id: r.id, name: r.name, title: r.title, email: r.email ?? '' })}
                     className="p-1.5 rounded-md text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -282,6 +356,13 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
               placeholder="Jabatan"
               className="flex-1 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs"
             />
+            <input
+              type="email"
+              value={recipientDraft.email}
+              onChange={(e) => setRecipientDraft((d) => ({ ...d, email: e.target.value }))}
+              placeholder="Alamat email (untuk notifikasi)"
+              className="flex-1 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs"
+            />
             <button
               type="button"
               onClick={saveRecipient}
@@ -293,6 +374,98 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
           </div>
         </div>
       )}
+
+      <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-3">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <UserCheck className="w-4 h-4 text-amber-600 shrink-0" />
+          Dokumen Menunggu Tanda Tangan
+          {pendingCount > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">
+              {pendingCount}
+            </span>
+          )}
+        </h3>
+        {pendingByRecipient.length === 0 ? (
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Tidak ada dokumen yang menunggu tanda tangan saat ini.
+          </p>
+        ) : (
+          pendingByRecipient.map((group) => (
+            <div
+              key={`${group.recipientName}-${group.recipientTitle}`}
+              className="rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 p-3"
+            >
+              <p className="text-xs font-bold text-slate-900 dark:text-white">
+                {group.recipientName} — {group.recipientTitle}
+                <span className="ml-2 font-semibold text-amber-700 dark:text-amber-300">
+                  {group.docs.length} dokumen harus ditandatangani
+                </span>
+              </p>
+              <ul className="mt-2 space-y-2">
+                {group.docs.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2"
+                  >
+                    <span className="min-w-0 text-xs text-slate-800 dark:text-slate-100">
+                      <span className="font-semibold break-words">{entry.title}</span>
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                        Diekspor {entry.exporter.name} · Masuk antrean{' '}
+                        {formatSignatureDateTime(entry.exportedAt)} WIB
+                      </span>
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                        {EMAIL_STATUS_LABELS[emailStatusOf(entry).status]}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleOpen(entry)}
+                      className="min-h-[36px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <FileSignature className="w-3.5 h-3.5" />
+                      Buka & Tanda Tangani
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+            <BellRing className="w-4 h-4 text-[#0054A6] shrink-0" />
+            Pengaturan Notifikasi Email
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowNotifyGuide((v) => !v)}
+            className="min-h-[32px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+          >
+            {showNotifyGuide ? 'Tutup Panduan' : 'Lihat Panduan Pemasangan'}
+          </button>
+        </div>
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          {emailConfigured === true
+            ? 'Notifikasi email aktif: penerima yang punya alamat email menerima pemberitahuan saat dokumen masuk antrean.'
+            : emailConfigured === false
+              ? 'Notifikasi email belum aktif: kunci layanan email belum terpasang di server. Dokumen tetap masuk antrean seperti biasa; penerima melihatnya di halaman ini.'
+              : 'Status notifikasi email belum dapat diperiksa dari perangkat ini.'}
+        </p>
+        {showNotifyGuide && (
+          <ol className="list-decimal pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+            <li>Buat akun di layanan email Resend (resend.com), lalu verifikasi domain pengirim (mis. hsemhkn.my.id) mengikuti petunjuk DNS di Resend.</li>
+            <li>Buat API key di Resend (menu API Keys). Jangan kirim kunci ini lewat chat.</li>
+            <li>Buka Vercel → proyek hsemhkn → Settings → Environment Variables.</li>
+            <li>Tambahkan variabel <strong>RESEND_API_KEY</strong> berisi API key Resend (lingkungan Production).</li>
+            <li>Tambahkan variabel <strong>NOTIFY_FROM_EMAIL</strong> berisi alamat pengirim terverifikasi, mis. "MHKN HSE &lt;noreply@hsemhkn.my.id&gt;".</li>
+            <li>Redeploy produksi, lalu isi alamat email tiap penerima pada Kelola Penerima di halaman ini.</li>
+            <li>Uji dengan mengirim satu dokumen ke antrean: statusnya berubah menjadi "Email pemberitahuan terkirim".</li>
+          </ol>
+        )}
+      </div>
 
       {entries.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
@@ -344,6 +517,13 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
                   {formatSignatureDateTime(entry.verifierSignature.signedAt)} WIB
                 </p>
               )}
+              {entry.status === 'menunggu' && (
+                <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                  {EMAIL_STATUS_LABELS[emailStatusOf(entry).status]}
+                  {entry.recipientEmail ? ` (${entry.recipientEmail})` : ''}
+                </p>
+              )}
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {entry.status === 'menunggu' && (
@@ -356,6 +536,19 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
                     Buka & Tanda Tangani
                   </button>
                 )}
+                {entry.status === 'menunggu' &&
+                  entry.recipientEmail &&
+                  emailStatusOf(entry).status !== 'terkirim' && (
+                    <button
+                      type="button"
+                      disabled={notifyBusyId === entry.id}
+                      onClick={() => void handleResendNotification(entry)}
+                      className="min-h-[38px] px-3 rounded-lg border border-[#0054A6] text-[#0054A6] dark:text-sky-300 dark:border-sky-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      {notifyBusyId === entry.id ? 'Mengirim…' : 'Kirim Ulang Notifikasi Email'}
+                    </button>
+                  )}
                 {entry.status === 'ditandatangani' && (
                   <button
                     type="button"
@@ -377,88 +570,6 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
                 </button>
               </div>
 
-              {openEntry?.id === entry.id && entry.status === 'menunggu' && (
-                <SignatureModalShell
-                  open
-                  ariaLabel="Tanda tangani dokumen antrean verifikator"
-                  onClose={() => setOpenId(null)}
-                >
-                  <div className="px-5 py-4 space-y-3">
-                    <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                      Tanda Tangani Dokumen
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2">{entry.title}</p>
-                  <div className="flex items-start gap-3">
-                    {entry.exporter.signatureDataUrl && (
-                      <img
-                        src={entry.exporter.signatureDataUrl}
-                        alt={`Tanda tangan ${entry.exporter.name}`}
-                        className="h-12 w-auto max-w-[160px] object-contain rounded bg-white border border-slate-200"
-                      />
-                    )}
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Ditandatangani pengekspor: <strong>{entry.exporter.name}</strong> ·{' '}
-                      {formatSignatureDateTime(entry.exporter.signedAt)} WIB
-                    </p>
-                  </div>
-                  <label className="block">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      Nama penandatangan
-                    </span>
-                    <input
-                      value={signerName}
-                      onChange={(e) => setSignerName(e.target.value)}
-                      className="mt-1 w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm"
-                    />
-                  </label>
-                  <div>
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      Tanda tangan digital
-                    </span>
-                    <div className="mt-1">
-                      <SignaturePad value={signature} onChange={setSignature} />
-                    </div>
-                  </div>
-                  <label className="block">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      Catatan penolakan (bila menolak)
-                    </span>
-                    <textarea
-                      value={rejectNote}
-                      onChange={(e) => setRejectNote(e.target.value)}
-                      rows={2}
-                      className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
-                    />
-                  </label>
-                  {error && <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSign}
-                      className="min-h-[40px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      Tandatangani Dokumen
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleReject}
-                      className="min-h-[40px] px-4 rounded-lg border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <XCircle className="w-4 h-4" />
-                      Tolak dengan Catatan
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(null)}
-                      className="min-h-[40px] px-4 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
-                    >
-                      Tutup
-                    </button>
-                  </div>
-                  </div>
-                </SignatureModalShell>
-              )}
             </li>
           ))}
         </ul>
@@ -467,6 +578,89 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
       {error && !openEntry && (
         <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>
       )}
+
+            {openEntry && openEntry.status === 'menunggu' && (
+              <SignatureModalShell
+                open
+                ariaLabel="Tanda tangani dokumen antrean verifikator"
+                onClose={() => setOpenId(null)}
+              >
+                <div className="px-5 py-4 space-y-3">
+                  <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                    Tanda Tangani Dokumen
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2">{openEntry.title}</p>
+                <div className="flex items-start gap-3">
+                  {openEntry.exporter.signatureDataUrl && (
+                    <img
+                      src={openEntry.exporter.signatureDataUrl}
+                      alt={`Tanda tangan ${openEntry.exporter.name}`}
+                      className="h-12 w-auto max-w-[160px] object-contain rounded bg-white border border-slate-200"
+                    />
+                  )}
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Ditandatangani pengekspor: <strong>{openEntry.exporter.name}</strong> ·{' '}
+                    {formatSignatureDateTime(openEntry.exporter.signedAt)} WIB
+                  </p>
+                </div>
+                <label className="block">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Nama penandatangan
+                  </span>
+                  <input
+                    value={signerName}
+                    onChange={(e) => setSignerName(e.target.value)}
+                    className="mt-1 w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm"
+                  />
+                </label>
+                <div>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Tanda tangan digital
+                  </span>
+                  <div className="mt-1">
+                    <SignaturePad value={signature} onChange={setSignature} />
+                  </div>
+                </div>
+                <label className="block">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Catatan penolakan (bila menolak)
+                  </span>
+                  <textarea
+                    value={rejectNote}
+                    onChange={(e) => setRejectNote(e.target.value)}
+                    rows={2}
+                    className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </label>
+                {error && <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSign}
+                    className="min-h-[40px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Tandatangani Dokumen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReject}
+                    className="min-h-[40px] px-4 rounded-lg border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    Tolak dengan Catatan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(null)}
+                    className="min-h-[40px] px-4 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                </div>
+                </div>
+              </SignatureModalShell>
+            )}
 
       <ConfirmDeleteModal
         open={deleteTarget !== null}

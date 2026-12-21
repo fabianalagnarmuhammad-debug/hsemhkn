@@ -993,6 +993,7 @@ export async function downloadFacilityRoundPdf(
         recipientId: step.recipient.id,
         recipientName: step.recipient.name,
         recipientTitle: step.recipient.title,
+        recipientEmail: step.recipient.email,
         payload: {
           kind: 'ronde',
           roundCode: meta.code,

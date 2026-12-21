@@ -156,6 +156,11 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
                   </option>
                 ))}
               </select>
+              <span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">
+                {recipient?.email
+                  ? `Notifikasi email akan dikirim ke ${recipient.email} bila notifikasi email aktif.`
+                  : 'Penerima ini belum punya alamat email, jadi notifikasi email tidak terkirim; dokumen tetap masuk antrean.'}
+              </span>
             </label>
           )}
 
