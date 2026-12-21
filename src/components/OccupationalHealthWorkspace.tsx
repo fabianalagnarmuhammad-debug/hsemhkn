@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  HeartPulse,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -14,7 +13,7 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
-import { Biohazard, Plus, Printer, ShieldAlert, Stethoscope } from 'lucide-react';
+import { HeartPulse, Biohazard, Plus, Printer, ShieldAlert, Stethoscope } from 'lucide-react';
 import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   isInfectionRiskAreaRecord,
