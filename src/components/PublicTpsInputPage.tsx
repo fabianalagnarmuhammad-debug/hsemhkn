@@ -29,7 +29,7 @@ import {
 } from '../utils/domesticWasteOfficers';
 import { apiFetch } from '../utils/toastBus';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
-import { TpsInlineParafPad } from './TpsInlineParafPad';
+import { TpsParafField } from './TpsInlineParafPad';
 import type { ThemeMode } from '../utils/theme';
 
 interface PublicTpsInputPageProps {
@@ -944,7 +944,7 @@ export function PublicTpsInputPage({
 
           {/* Mandatory Paraf Pad */}
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
-            <TpsInlineParafPad
+            <TpsParafField
               value={petugasParaf}
               onChange={setPetugasParaf}
               officerName={petugas}

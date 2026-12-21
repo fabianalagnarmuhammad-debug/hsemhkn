@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PenLine, Send, SkipForward, X } from 'lucide-react';
 import { SignaturePad } from './SignaturePad';
+import { SignatureModalShell } from './SignatureModalShell';
 import {
   loadExportRecipients,
   registerExportSignatureStepHandler,
@@ -73,8 +74,11 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-950/60 p-0 sm:p-4">
-      <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white dark:bg-slate-900 shadow-xl">
+    <SignatureModalShell
+      open
+      ariaLabel="Tanda Tangan Pengekspor"
+      onClose={() => finish({ exporterSignature: null, recipient: null, cancelled: true })}
+    >
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -183,7 +187,6 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
             </p>
           )}
         </div>
-      </div>
-    </div>
+    </SignatureModalShell>
   );
 }

@@ -67,7 +67,7 @@ import {
 import type { ThemeMode } from '../utils/theme';
 import { B3TpsQrPosterModal } from './B3TpsQrPosterModal';
 import { B3WasteExportModal } from './B3WasteExportModal';
-import { TpsInlineParafPad } from './TpsInlineParafPad';
+import { TpsParafField } from './TpsInlineParafPad';
 import { HseParafBadge, HseParafModal } from './HseParafModal';
 import { hasHseParaf, type HseParafPayload } from '../utils/hseLogbookParaf';
 
@@ -1783,7 +1783,7 @@ export function B3WasteLogbookSection({
           </div>
 
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-            <TpsInlineParafPad
+            <TpsParafField
               value={petugasParaf}
               onChange={setPetugasParaf}
               officerName={petugas}
