@@ -20,7 +20,7 @@
  * { ok: false, error: "..." }.
  */
 
-var DRIVE_ROOT_FOLDER = 'HSE MHKN';
+var DRIVE_ROOT_FOLDER = 'MHKN HSE';
 
 function doGet(e) {
   var key = (e && e.parameter && e.parameter.key) || '';
