@@ -3,7 +3,7 @@
 
 import { normalizeSignatoryTitles } from '../utils/signerTitles';
 
-export type HvaFmsId =
+export type BuiltinHvaFmsId =
   | 'fms5'
   | 'fms6'
   | 'fms7'
@@ -12,6 +12,10 @@ export type HvaFmsId =
   | 'fms10'
   | 'fms11'
   | 'fms12';
+
+// FMS tambahan buatan pengguna memakai id 'custom-<nomor>-<acak>' sehingga
+// tipe id dibuka untuk string lain di luar delapan FMS bawaan.
+export type HvaFmsId = BuiltinHvaFmsId | (string & {});
 
 export type HvaScoreValue = 0 | 1 | 2 | 3;
 
@@ -65,7 +69,7 @@ export interface HvaYearWorkbook {
   signatories: HvaSignatory[];
 }
 
-export const HVA_FMS_ORDER: HvaFmsId[] = [
+export const HVA_FMS_ORDER: BuiltinHvaFmsId[] = [
   'fms5',
   'fms6',
   'fms7',
@@ -128,7 +132,7 @@ export const HVA_MITIGATION_SCALE_LABELS: Array<{ score: HvaScoreValue; label: s
   { score: 3, label: '3 = Tidak Pernah' },
 ];
 
-export const HVA_FMS_META: Record<HvaFmsId, HvaFmsCategoryMeta> = {
+export const HVA_FMS_META: Record<BuiltinHvaFmsId, HvaFmsCategoryMeta> = {
   fms5: {
     id: 'fms5',
     code: 'FMS 5',
@@ -761,14 +765,17 @@ export interface HvaOverallSummary {
   highestEvent: { fmsId: HvaFmsId; event: string; riskPct: number; riskDecimal: number } | null;
 }
 
-export function computeHvaOverallSummary(workbook: HvaYearWorkbook): HvaOverallSummary {
+export function computeHvaOverallSummary(
+  workbook: HvaYearWorkbook,
+  order: HvaFmsId[] = HVA_FMS_ORDER
+): HvaOverallSummary {
   const byCategory = {} as Record<HvaFmsId, HvaCategoryStats>;
   let probAcc = 0;
   let sevAcc = 0;
   let totalEvents = 0;
   let highestEvent: HvaOverallSummary['highestEvent'] = null;
 
-  for (const id of HVA_FMS_ORDER) {
+  for (const id of order) {
     const stat = computeHvaCategoryStats(id, workbook.categories[id] ?? []);
     byCategory[id] = stat;
     probAcc += stat.avgProbability;
@@ -785,12 +792,12 @@ export function computeHvaOverallSummary(workbook: HvaYearWorkbook): HvaOverallS
     }
   }
 
-  const count = HVA_FMS_ORDER.length;
+  const count = Math.max(order.length, 1);
   const totalProbability = probAcc / count;
   const totalSeverity = sevAcc / count;
   const totalRelativeRisk = totalProbability * totalSeverity;
 
-  const highestCategory = HVA_FMS_ORDER.map((id) => byCategory[id]).sort(
+  const highestCategory = order.map((id) => byCategory[id]).sort(
     (a, b) => b.relativeRisk - a.relativeRisk
   )[0];
 
@@ -847,6 +854,126 @@ export function saveHvaWorkbooks(workbooks: Record<number, HvaYearWorkbook>): vo
   } catch {
     // ignore quota errors
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// FMS tambahan buatan pengguna (di luar delapan FMS bawaan FMS 5–12).
+// Daftar meta FMS tambahan disimpan terpisah di localStorage agar berlaku
+// untuk semua tahun buku kerja; baris peristiwanya tetap disimpan di
+// workbook.categories[id] seperti FMS bawaan.
+// ---------------------------------------------------------------------------
+
+const HVA_CUSTOM_FMS_STORAGE_KEY = 'mhkn_hva_custom_fms_v1';
+
+const HVA_CUSTOM_FMS_COLORS: Array<{ chartColor: string; badgeColor: string }> = [
+  { chartColor: '#0EA5E9', badgeColor: '#0369A1' },
+  { chartColor: '#F97316', badgeColor: '#C2410C' },
+  { chartColor: '#84CC16', badgeColor: '#4D7C0F' },
+  { chartColor: '#EC4899', badgeColor: '#BE185D' },
+  { chartColor: '#6366F1', badgeColor: '#4338CA' },
+  { chartColor: '#14B8A6', badgeColor: '#0F766E' },
+  { chartColor: '#EAB308', badgeColor: '#A16207' },
+  { chartColor: '#A855F7', badgeColor: '#7E22CE' },
+];
+
+export function loadHvaCustomFms(): HvaFmsCategoryMeta[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(HVA_CUSTOM_FMS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as HvaFmsCategoryMeta[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (m) => m && typeof m.id === 'string' && typeof m.code === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveHvaCustomFms(list: HvaFmsCategoryMeta[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(HVA_CUSTOM_FMS_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function createHvaCustomFmsMeta(
+  fmsNumber: number,
+  name: string,
+  colorIndex: number
+): HvaFmsCategoryMeta {
+  const cleanName = name.trim();
+  const colors =
+    HVA_CUSTOM_FMS_COLORS[colorIndex % HVA_CUSTOM_FMS_COLORS.length];
+  const suffix = Math.random().toString(36).slice(2, 8);
+  return {
+    id: `custom-fms${fmsNumber}-${suffix}`,
+    code: `FMS ${fmsNumber}`,
+    shortName: cleanName,
+    indonesianTitle: `FMS ${fmsNumber} (${cleanName})`,
+    englishTitle: `FMS ${fmsNumber} - ${cleanName}`,
+    sheetSubtitle: `PENILAIAN KERENTANAN TERKAIT ${cleanName.toUpperCase()}`,
+    chartColor: colors.chartColor,
+    badgeColor: colors.badgeColor,
+    probabilitySource:
+      'Terjadinya peristiwa di area RS, sumber data dari data Laporan Insiden dan laporan unit terkait.',
+    preparedness0: [
+      'SPO penanganan kejadian;',
+      'Sudah dilakukan sosialisasi dan pelatihan ke unit kerja terkait;',
+      'Prosedur mekanisme komunikasi darurat;',
+      'Ketersediaan peralatan penanganan kejadian dan pengecekan rutin.',
+    ],
+    preparedness1: 'Sudah dilakukan 3 penanganan kesiapan',
+    preparedness2: 'Sudah dilakukan 2 penanganan kesiapan',
+    preparedness3: 'Sudah dilakukan 1 penanganan kesiapan',
+    internal0: [
+      'Penunjukan unit kerja yang merespon ketika peristiwa terjadi tercantum dalam SPO;',
+      'Prosedur penanganan korban;',
+      'Sistem pelaporan dan investigasi kejadian;',
+      'Pengamanan area kejadian.',
+    ],
+    internal1: 'Sudah dilakukan 3 penanganan internal',
+    internal2: 'Sudah dilakukan 2 penanganan internal',
+    internal3: 'Sudah dilakukan 1 penanganan internal',
+    external0: [
+      'Memiliki prosedur/kontak komunikasi serta kerjasama dengan instansi terkait;',
+      'Komunikasi eksternal kontraktor, pemasok, pengunjung, tamu, masyarakat sekitar & pihak ketiga;',
+      'Mekanisme pelaporan eksternal dari adanya kejadian;',
+      'Mekanisme penginformasian serta kompensasi terhadap keluarga korban.',
+    ],
+    external1: 'Sudah dilakukan 3 penanganan external',
+    external2: 'Sudah dilakukan 2 penanganan external',
+    external3: 'Sudah dilakukan 1 penanganan external',
+  };
+}
+
+export function renameHvaCustomFmsMeta(
+  meta: HvaFmsCategoryMeta,
+  fmsNumber: number,
+  name: string
+): HvaFmsCategoryMeta {
+  const cleanName = name.trim();
+  return {
+    ...meta,
+    code: `FMS ${fmsNumber}`,
+    shortName: cleanName,
+    indonesianTitle: `FMS ${fmsNumber} (${cleanName})`,
+    englishTitle: `FMS ${fmsNumber} - ${cleanName}`,
+    sheetSubtitle: `PENILAIAN KERENTANAN TERKAIT ${cleanName.toUpperCase()}`,
+  };
+}
+
+export function nextHvaFmsNumber(order: HvaFmsId[], meta: Record<string, HvaFmsCategoryMeta>): number {
+  let max = 12;
+  for (const id of order) {
+    const m = meta[id]?.code.match(/\d+/);
+    if (m) max = Math.max(max, Number(m[0]));
+  }
+  return max + 1;
 }
 
 export function getHvaRiskTier(riskPct: number): {

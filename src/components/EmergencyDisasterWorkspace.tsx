@@ -52,6 +52,7 @@ import { HvaAnalysisSection, type HvaAnalysisHandle } from './HvaAnalysisSection
 import {
   HVA_FMS_META,
   HVA_FMS_ORDER,
+  loadHvaCustomFms,
   computeHvaEventRiskPct,
   computeHvaOverallSummary,
   getHvaRiskTier,
@@ -236,19 +237,25 @@ export function EmergencyDisasterWorkspace({
     if (!wb) {
       return [{ name: 'Data HVA', headers, rows: [], note: `Belum ada data instrumen HVA untuk Tahun ${year}.` }];
     }
-    const summary = computeHvaOverallSummary(wb);
-    const rows = HVA_FMS_ORDER.flatMap((fmsId) =>
+    const customFms = loadHvaCustomFms();
+    const fmsOrder = [...HVA_FMS_ORDER, ...customFms.map((m) => m.id)];
+    const fmsMeta: Record<string, (typeof HVA_FMS_META)['fms5']> = {
+      ...HVA_FMS_META,
+    };
+    for (const m of customFms) fmsMeta[m.id] = m;
+    const summary = computeHvaOverallSummary(wb, fmsOrder);
+    const rows = fmsOrder.flatMap((fmsId) =>
       (wb.categories[fmsId] ?? []).map((r) => {
         const pct = computeHvaEventRiskPct(r);
-        return [HVA_FMS_META[fmsId].code, HVA_FMS_META[fmsId].indonesianTitle, r.event, r.probability, r.humanImpact, r.propertyImpact, r.businessImpact, r.preparedness, r.internalResponse, r.externalResponse, Math.round(pct * 100) / 100, getHvaRiskTier(pct).label, r.notes ?? ''];
+        return [fmsMeta[fmsId].code, fmsMeta[fmsId].indonesianTitle, r.event, r.probability, r.humanImpact, r.propertyImpact, r.businessImpact, r.preparedness, r.internalResponse, r.externalResponse, Math.round(pct * 100) / 100, getHvaRiskTier(pct).label, r.notes ?? ''];
       })
     );
     return [
-      { name: 'Data HVA', headers, rows, note: `Instrumen HVA Tahun ${year} (JCI FMS 5-12).` },
+      { name: 'Data HVA', headers, rows, note: `Instrumen HVA Tahun ${year} (JCI FMS 5-12${customFms.length > 0 ? ' + FMS tambahan' : ''}).` },
       {
         name: 'Rekapitulasi HVA',
         headers: ['Kode FMS', 'Kategori FMS', 'Jumlah Peristiwa', 'Risiko Relatif (%)'],
-        rows: HVA_FMS_ORDER.map((id) => [HVA_FMS_META[id].code, HVA_FMS_META[id].indonesianTitle, summary.byCategory[id].eventCount, summary.byCategory[id].relativeRiskPct]),
+        rows: fmsOrder.map((id) => [fmsMeta[id].code, fmsMeta[id].indonesianTitle, summary.byCategory[id].eventCount, summary.byCategory[id].relativeRiskPct]),
       },
     ];
   };
