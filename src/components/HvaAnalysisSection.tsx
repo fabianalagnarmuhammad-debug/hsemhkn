@@ -7,19 +7,25 @@ import {
   type FormEvent,
 } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   BookOpen,
+  Calculator,
   Check,
+  ChevronDown,
   ChevronRight,
   CopyPlus,
   Edit3,
   FileDown,
+  Gauge,
   GitBranch,
+  ListChecks,
   Pencil,
   Plus,
   RotateCcw,
   Search,
+  ShieldCheck,
   Table2,
   Trash2,
   Trophy,
@@ -90,6 +96,68 @@ import {
   useFormDraftAutosave,
   type FormDraftEnvelope,
 } from '../utils/formDraft';
+
+// Gaya warna per tingkat skor untuk penyajian Instruksi & Rubrik Skor.
+// Kemungkinan/Keparahan: skor makin besar makin buruk. Mitigasi: skor makin kecil makin baik.
+const RUBRIC_SCORE_STYLES: Record<
+  HvaScoreValue,
+  { badge: string; card: string; label: string; bar: string }
+> = {
+  0: {
+    badge: 'bg-slate-400 dark:bg-slate-500',
+    card: 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/50',
+    label: 'text-slate-600 dark:text-slate-300',
+    bar: 'bg-slate-400 dark:bg-slate-500',
+  },
+  1: {
+    badge: 'bg-sky-500',
+    card: 'border-sky-200 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/40',
+    label: 'text-sky-700 dark:text-sky-300',
+    bar: 'bg-sky-500',
+  },
+  2: {
+    badge: 'bg-amber-500',
+    card: 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40',
+    label: 'text-amber-700 dark:text-amber-300',
+    bar: 'bg-amber-500',
+  },
+  3: {
+    badge: 'bg-rose-500',
+    card: 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40',
+    label: 'text-rose-700 dark:text-rose-300',
+    bar: 'bg-rose-500',
+  },
+};
+
+const MITIGATION_SCORE_STYLES: Record<
+  HvaScoreValue,
+  { badge: string; card: string; label: string; bar: string }
+> = {
+  0: {
+    badge: 'bg-emerald-500',
+    card: 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40',
+    label: 'text-emerald-700 dark:text-emerald-300',
+    bar: 'bg-emerald-500',
+  },
+  1: {
+    badge: 'bg-teal-500',
+    card: 'border-teal-200 bg-teal-50 dark:border-teal-900 dark:bg-teal-950/40',
+    label: 'text-teal-700 dark:text-teal-300',
+    bar: 'bg-teal-500',
+  },
+  2: {
+    badge: 'bg-amber-500',
+    card: 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40',
+    label: 'text-amber-700 dark:text-amber-300',
+    bar: 'bg-amber-500',
+  },
+  3: {
+    badge: 'bg-rose-500',
+    card: 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40',
+    label: 'text-rose-700 dark:text-rose-300',
+    bar: 'bg-rose-500',
+  },
+};
 
 export interface HvaAnalysisHandle {
   openCreateModal: (defaultScope?: HvaScope) => void;
@@ -260,6 +328,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 
     // Instructions rubric FMS filter
     const [rubricFilterFms, setRubricFilterFms] = useState<'ALL' | HvaFmsId>('ALL');
+    const [openRubricFms, setOpenRubricFms] = useState<HvaFmsId | null>(null);
 
     // JCI mapping edit mode (Pemetaan Standar JCI 6th -> 7th)
     const [editingJci, setEditingJci] = useState(false);
@@ -2713,30 +2782,121 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         {/* ===================================================================== */}
         {activeSubTab === 'instructions' && (
           <div className="space-y-5">
+            {/* Intro: langkah membaca rubrik */}
+            <div className="overflow-hidden rounded-2xl bg-gradient-to-r from-[#0054A6] via-[#0078C8] to-[#00A651] p-4 text-white shadow-sm sm:p-5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20">
+                  <BookOpen className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold sm:text-base">
+                    Cara Membaca Rubrik Skor HVA
+                  </h3>
+                  <p className="text-[11px] text-white/85 sm:text-xs">
+                    Tiga langkah singkat sebelum mengisi tabel penilaian FMS 5 – FMS 12.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {[
+                  {
+                    step: '1',
+                    title: 'Tentukan Kemungkinan',
+                    desc: 'Seberapa sering peristiwa pernah terjadi di rumah sakit.',
+                  },
+                  {
+                    step: '2',
+                    title: 'Nilai Keparahan',
+                    desc: 'Dampaknya terhadap manusia, peralatan/properti, dan bisnis/layanan.',
+                  },
+                  {
+                    step: '3',
+                    title: 'Nilai Kesiapan',
+                    desc: 'Kesiapsiagaan, Tanggap Internal, dan Tanggap Eksternal — skor 0 berarti paling siap.',
+                  },
+                ].map((s) => (
+                  <div
+                    key={s.step}
+                    className="flex gap-2.5 rounded-xl bg-white/15 p-3 backdrop-blur-sm"
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-extrabold text-[#0054A6]">
+                      {s.step}
+                    </span>
+                    <div>
+                      <div className="text-xs font-bold">{s.title}</div>
+                      <div className="mt-0.5 text-[11px] leading-snug text-white/85">
+                        {s.desc}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5 backdrop-blur-sm">
+                <Calculator className="h-4 w-4 shrink-0" />
+                <span className="text-[11px] font-bold sm:text-xs">
+                  Rumus Kaiser Permanente HVA:
+                </span>
+                <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#0054A6] sm:text-xs">
+                  Risiko = (Prob / 3) × ((Manusia + Alat + Bisnis + Siap + Int + Eks) / 18)
+                </span>
+              </div>
+            </div>
+
             {/* General Scoring Scales */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               {/* Probability Rubric */}
               <div
-                className={`rounded-xl border p-4 ${
+                className={`overflow-hidden rounded-2xl border ${
                   isDark
                     ? 'border-slate-800 bg-slate-900'
                     : 'border-slate-200 bg-white'
                 }`}
               >
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  1. Kemungkinan (Probability)
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Frekuensi historis & potensi keterjadian di rumah sakit.
-                </p>
-                <div className="mt-3 divide-y divide-slate-200 text-xs dark:divide-slate-800">
+                <div className="bg-gradient-to-r from-[#0054A6] to-[#0078C8] p-4 text-white">
+                  <div className="flex items-center gap-2">
+                    <Gauge className="h-4 w-4 shrink-0" />
+                    <h3 className="text-sm font-bold">
+                      1. Kemungkinan (Probability)
+                    </h3>
+                  </div>
+                  <p className="mt-1 text-[11px] text-white/85">
+                    Frekuensi historis & potensi keterjadian di rumah sakit.
+                  </p>
+                </div>
+                <div className="space-y-2 p-3">
                   {HVA_PROBABILITY_RUBRIC.map((r) => (
-                    <div key={r.score} className="py-2">
-                      <div className="font-mono font-bold text-[#0054A6] dark:text-sky-400">
-                        {r.label}
-                      </div>
-                      <div className="mt-0.5 text-slate-600 dark:text-slate-300">
-                        {r.description}
+                    <div
+                      key={r.score}
+                      className={`flex gap-2.5 rounded-xl border p-2.5 ${RUBRIC_SCORE_STYLES[r.score].card}`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white ${RUBRIC_SCORE_STYLES[r.score].badge}`}
+                      >
+                        {r.score}
+                      </span>
+                      <div className="min-w-0">
+                        <div
+                          className={`text-xs font-bold ${RUBRIC_SCORE_STYLES[r.score].label}`}
+                        >
+                          {r.label}
+                        </div>
+                        <div className="mt-0.5 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                          {r.description}
+                        </div>
+                        <div className="mt-1.5 flex gap-1" aria-hidden="true">
+                          {[0, 1, 2, 3].map((seg) => (
+                            <span
+                              key={seg}
+                              className={`h-1.5 flex-1 rounded-full ${
+                                seg <= r.score
+                                  ? RUBRIC_SCORE_STYLES[r.score].bar
+                                  : isDark
+                                    ? 'bg-slate-800'
+                                    : 'bg-slate-200'
+                              }`}
+                            />
+                          ))}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -2745,26 +2905,57 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 
               {/* Severity Rubric */}
               <div
-                className={`rounded-xl border p-4 ${
+                className={`overflow-hidden rounded-2xl border ${
                   isDark
                     ? 'border-slate-800 bg-slate-900'
                     : 'border-slate-200 bg-white'
                 }`}
               >
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  2. Tingkat Keparahan (Severity)
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Dampak terhadap manusia, peralatan/properti, dan bisnis/layanan.
-                </p>
-                <div className="mt-3 divide-y divide-slate-200 text-xs dark:divide-slate-800">
+                <div className="bg-gradient-to-r from-amber-600 to-orange-500 p-4 text-white">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <h3 className="text-sm font-bold">
+                      2. Tingkat Keparahan (Severity)
+                    </h3>
+                  </div>
+                  <p className="mt-1 text-[11px] text-white/85">
+                    Dampak terhadap manusia, peralatan/properti, dan bisnis/layanan.
+                  </p>
+                </div>
+                <div className="space-y-2 p-3">
                   {HVA_SEVERITY_RUBRIC.map((r) => (
-                    <div key={r.score} className="py-2">
-                      <div className="font-mono font-bold text-amber-700 dark:text-amber-400">
-                        {r.label}
-                      </div>
-                      <div className="mt-0.5 text-slate-600 dark:text-slate-300">
-                        {r.description}
+                    <div
+                      key={r.score}
+                      className={`flex gap-2.5 rounded-xl border p-2.5 ${RUBRIC_SCORE_STYLES[r.score].card}`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white ${RUBRIC_SCORE_STYLES[r.score].badge}`}
+                      >
+                        {r.score}
+                      </span>
+                      <div className="min-w-0">
+                        <div
+                          className={`text-xs font-bold ${RUBRIC_SCORE_STYLES[r.score].label}`}
+                        >
+                          {r.label}
+                        </div>
+                        <div className="mt-0.5 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                          {r.description}
+                        </div>
+                        <div className="mt-1.5 flex gap-1" aria-hidden="true">
+                          {[0, 1, 2, 3].map((seg) => (
+                            <span
+                              key={seg}
+                              className={`h-1.5 flex-1 rounded-full ${
+                                seg <= r.score
+                                  ? RUBRIC_SCORE_STYLES[r.score].bar
+                                  : isDark
+                                    ? 'bg-slate-800'
+                                    : 'bg-slate-200'
+                              }`}
+                            />
+                          ))}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -2773,61 +2964,78 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 
               {/* Mitigation Scale */}
               <div
-                className={`rounded-xl border p-4 ${
+                className={`overflow-hidden rounded-2xl border ${
                   isDark
                     ? 'border-slate-800 bg-slate-900'
                     : 'border-slate-200 bg-white'
                 }`}
               >
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  3. Kesiapsiagaan & Mitigasi
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Berlaku untuk Kesiapsiagaan, Tanggap Internal, dan Tanggap Eksternal.
-                  Semakin kecil skor (0), semakin baik kesiapan RS.
-                </p>
-                <div className="mt-3 divide-y divide-slate-200 text-xs dark:divide-slate-800">
+                <div className="bg-gradient-to-r from-[#00A651] to-teal-500 p-4 text-white">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    <h3 className="text-sm font-bold">
+                      3. Kesiapsiagaan & Mitigasi
+                    </h3>
+                  </div>
+                  <p className="mt-1 text-[11px] text-white/85">
+                    Berlaku untuk Kesiapsiagaan, Tanggap Internal, dan Tanggap Eksternal.
+                    Semakin kecil skor (0), semakin baik kesiapan RS.
+                  </p>
+                </div>
+                <div className="space-y-2 p-3">
                   {HVA_MITIGATION_SCALE_LABELS.map((r) => (
                     <div
                       key={r.score}
-                      className="flex items-center justify-between py-2.5"
+                      className={`flex items-center gap-2.5 rounded-xl border p-2.5 ${MITIGATION_SCORE_STYLES[r.score].card}`}
                     >
-                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                        {r.label}
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white ${MITIGATION_SCORE_STYLES[r.score].badge}`}
+                      >
+                        {r.score}
                       </span>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {r.score === 0
-                          ? 'Pengendalian lengkap'
-                          : r.score === 1
-                            ? 'Sebagian besar siap'
-                            : r.score === 2
-                              ? 'Perlu penguatan'
-                              : 'Belum ada upaya'}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className={`text-xs font-bold ${MITIGATION_SCORE_STYLES[r.score].label}`}
+                        >
+                          {r.label}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {r.score === 0
+                            ? 'Pengendalian lengkap'
+                            : r.score === 1
+                              ? 'Sebagian besar siap'
+                              : r.score === 2
+                                ? 'Perlu penguatan'
+                                : 'Belum ada upaya'}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 gap-1" aria-hidden="true">
+                        {[0, 1, 2, 3].map((seg) => (
+                          <span
+                            key={seg}
+                            className={`h-1.5 w-3 rounded-full ${
+                              seg <= 3 - r.score
+                                ? MITIGATION_SCORE_STYLES[r.score].bar
+                                : isDark
+                                  ? 'bg-slate-800'
+                                  : 'bg-slate-200'
+                            }`}
+                          />
+                        ))}
+                      </div>
                     </div>
                   ))}
-                </div>
-                <div
-                  className={`mt-3 rounded-lg border p-2.5 text-[11px] ${
-                    isDark
-                      ? 'border-slate-800 bg-slate-950/60 text-slate-300'
-                      : 'border-slate-200 bg-slate-50 text-slate-600'
-                  }`}
-                >
-                  <div className="font-bold text-slate-800 dark:text-slate-200">
-                    Rumus Kaiser Permanente HVA:
-                  </div>
-                  <div className="mt-1 font-mono">
-                    Risiko = (Prob / 3) × ((Manusia + Alat + Bisnis + Siap + Int + Eks) /
-                    18)
-                  </div>
+                  <p className="px-1 pt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                    Batang penuh berarti kesiapan paling baik (skor 0); batang menyusut
+                    seiring skor membesar.
+                  </p>
                 </div>
               </div>
             </div>
 
             {/* FMS-Specific Detailed Rubric */}
             <div
-              className={`rounded-xl border ${
+              className={`overflow-hidden rounded-2xl border ${
                 isDark
                   ? 'border-slate-800 bg-slate-900'
                   : 'border-slate-200 bg-white'
@@ -2839,12 +3047,15 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                 }`}
               >
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
-                    Panduan Kriteria Penilaian Spesifik per Program (FMS 5 – FMS 12)
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-2">
+                    <ListChecks className="h-4 w-4 shrink-0 text-[#0054A6] dark:text-sky-400" />
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
+                      Panduan Kriteria Penilaian Spesifik per Program (FMS 5 – FMS 12)
+                    </h3>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Sesuai Instruksi Pengisian Dokumen Resmi HVA Mayapada Hospital
-                    Kuningan.
+                    Kuningan. Ketuk nama program untuk membuka rinciannya.
                   </p>
                 </div>
                 <select
@@ -2873,144 +3084,140 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                   : [rubricFilterFms]
                 ).map((id) => {
                   const meta = fmsMeta[id];
+                  const isOpen =
+                    rubricFilterFms !== 'ALL' || openRubricFms === id;
                   return (
-                    <div key={id} className="p-4 sm:p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                    <div key={id}>
+                      <div className="flex items-center gap-2 px-4 py-3 sm:px-5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenRubricFms(isOpen && rubricFilterFms === 'ALL' ? null : id)
+                          }
+                          aria-expanded={isOpen}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                        >
                           <span
-                            className="h-3 w-3 rounded-sm"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold text-white"
                             style={{ backgroundColor: meta.chartColor }}
+                          >
+                            {meta.code.replace('FMS ', '')}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                              {meta.indonesianTitle} — {meta.shortName}
+                            </span>
+                            <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
+                              Sumber data kemungkinan: {meta.probabilitySource}
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                              isOpen ? 'rotate-180' : ''
+                            }`}
                           />
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                            {meta.indonesianTitle} — {meta.shortName}
-                          </h4>
-                        </div>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleJumpToFms(id)}
-                          className="text-xs font-semibold text-[#0054A6] hover:underline dark:text-sky-400"
+                          className="shrink-0 rounded-lg bg-[#0054A6]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#0054A6] hover:bg-[#0054A6]/20 dark:bg-sky-400/10 dark:text-sky-400 dark:hover:bg-sky-400/20"
                         >
                           Buka Tabel {meta.code} →
                         </button>
                       </div>
 
-                      <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
-                        <span className="font-semibold">Sumber Data Kemungkinan:</span>{' '}
-                        {meta.probabilitySource}
-                      </p>
-
-                      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
-                        {/* Preparedness */}
-                        <div
-                          className={`rounded-lg border p-3 text-xs ${
-                            isDark
-                              ? 'border-slate-800 bg-slate-950/50'
-                              : 'border-slate-200 bg-slate-50/70'
-                          }`}
-                        >
-                          <div className="font-bold text-slate-900 dark:text-slate-100">
-                            Kesiapsiagaan / Pencegahan Bahaya
-                          </div>
-                          <div className="mt-2 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                            0 = Tinggi (Optimal)
-                          </div>
-                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
-                            {meta.preparedness0.map((line, i) => (
-                              <li key={i}>{line}</li>
+                      {isOpen && (
+                        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                            {[
+                              {
+                                title: 'Kesiapsiagaan / Pencegahan Bahaya',
+                                zero: meta.preparedness0,
+                                one: meta.preparedness1,
+                                two: meta.preparedness2,
+                                three: meta.preparedness3,
+                              },
+                              {
+                                title: 'Tanggap Internal',
+                                zero: meta.internal0,
+                                one: meta.internal1,
+                                two: meta.internal2,
+                                three: meta.internal3,
+                              },
+                              {
+                                title: 'Tanggap Eksternal',
+                                zero: meta.external0,
+                                one: meta.external1,
+                                two: meta.external2,
+                                three: meta.external3,
+                              },
+                            ].map((aspect) => (
+                              <div
+                                key={aspect.title}
+                                className={`rounded-xl border p-3 text-xs ${
+                                  isDark
+                                    ? 'border-slate-800 bg-slate-950/50'
+                                    : 'border-slate-200 bg-slate-50/70'
+                                }`}
+                              >
+                                <div className="font-bold text-slate-900 dark:text-slate-100">
+                                  {aspect.title}
+                                </div>
+                                <div
+                                  className={`mt-2.5 rounded-lg border p-2.5 ${MITIGATION_SCORE_STYLES[0].card}`}
+                                >
+                                  <div className="flex items-center gap-1.5">
+                                    <span
+                                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${MITIGATION_SCORE_STYLES[0].badge}`}
+                                    >
+                                      0
+                                    </span>
+                                    <span
+                                      className={`text-[11px] font-bold ${MITIGATION_SCORE_STYLES[0].label}`}
+                                    >
+                                      Tinggi (Optimal)
+                                    </span>
+                                  </div>
+                                  <ul className="mt-1.5 space-y-1 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                                    {aspect.zero.map((line, i) => (
+                                      <li key={i} className="flex gap-1.5">
+                                        <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                        <span>{line}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                                <div className="mt-2 space-y-1.5">
+                                  {[
+                                    { score: 1 as const, name: 'Sedang', text: aspect.one },
+                                    { score: 2 as const, name: 'Rendah', text: aspect.two },
+                                    { score: 3 as const, name: 'Tidak Pernah', text: aspect.three },
+                                  ].map((row) => (
+                                    <div
+                                      key={row.score}
+                                      className={`flex gap-2 rounded-lg border p-2 ${MITIGATION_SCORE_STYLES[row.score].card}`}
+                                    >
+                                      <span
+                                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white ${MITIGATION_SCORE_STYLES[row.score].badge}`}
+                                      >
+                                        {row.score}
+                                      </span>
+                                      <span className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                                        <span
+                                          className={`font-bold ${MITIGATION_SCORE_STYLES[row.score].label}`}
+                                        >
+                                          {row.name}:{' '}
+                                        </span>
+                                        {row.text}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
                             ))}
-                          </ul>
-                          <div className="mt-2 space-y-0.5 border-t border-slate-200 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                            <div>
-                              <span className="font-mono font-bold">1 = Sedang:</span>{' '}
-                              {meta.preparedness1}
-                            </div>
-                            <div>
-                              <span className="font-mono font-bold">2 = Rendah:</span>{' '}
-                              {meta.preparedness2}
-                            </div>
-                            <div>
-                              <span className="font-mono font-bold">
-                                3 = Tidak Pernah:
-                              </span>{' '}
-                              {meta.preparedness3}
-                            </div>
                           </div>
                         </div>
-
-                        {/* Internal Response */}
-                        <div
-                          className={`rounded-lg border p-3 text-xs ${
-                            isDark
-                              ? 'border-slate-800 bg-slate-950/50'
-                              : 'border-slate-200 bg-slate-50/70'
-                          }`}
-                        >
-                          <div className="font-bold text-slate-900 dark:text-slate-100">
-                            Tanggap Internal
-                          </div>
-                          <div className="mt-2 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                            0 = Tinggi (Optimal)
-                          </div>
-                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
-                            {meta.internal0.map((line, i) => (
-                              <li key={i}>{line}</li>
-                            ))}
-                          </ul>
-                          <div className="mt-2 space-y-0.5 border-t border-slate-200 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                            <div>
-                              <span className="font-mono font-bold">1 = Sedang:</span>{' '}
-                              {meta.internal1}
-                            </div>
-                            <div>
-                              <span className="font-mono font-bold">2 = Rendah:</span>{' '}
-                              {meta.internal2}
-                            </div>
-                            <div>
-                              <span className="font-mono font-bold">
-                                3 = Tidak Pernah:
-                              </span>{' '}
-                              {meta.internal3}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* External Response */}
-                        <div
-                          className={`rounded-lg border p-3 text-xs ${
-                            isDark
-                              ? 'border-slate-800 bg-slate-950/50'
-                              : 'border-slate-200 bg-slate-50/70'
-                          }`}
-                        >
-                          <div className="font-bold text-slate-900 dark:text-slate-100">
-                            Tanggap Eksternal
-                          </div>
-                          <div className="mt-2 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                            0 = Tinggi (Optimal)
-                          </div>
-                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
-                            {meta.external0.map((line, i) => (
-                              <li key={i}>{line}</li>
-                            ))}
-                          </ul>
-                          <div className="mt-2 space-y-0.5 border-t border-slate-200 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                            <div>
-                              <span className="font-mono font-bold">1 = Sedang:</span>{' '}
-                              {meta.external1}
-                            </div>
-                            <div>
-                              <span className="font-mono font-bold">2 = Rendah:</span>{' '}
-                              {meta.external2}
-                            </div>
-                            <div>
-                              <span className="font-mono font-bold">
-                                3 = Tidak Pernah:
-                              </span>{' '}
-                              {meta.external3}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })}
