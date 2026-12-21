@@ -917,14 +917,14 @@ export function IncidentPortal({
           </span>
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div className="page-header page-header-start">
           <div className="max-w-3xl">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+            <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white page-header-title">
               Pelaporan Insiden &amp; Statistik Kecelakaan Kerja {activePeriodLabel}
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="page-header-actions">
             <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"

@@ -266,7 +266,7 @@ export function WaterManagementWorkspace({
     <div className="space-y-5">
       {/* Header */}
       <div className={`rounded-2xl border p-5 ${cardSurface}`}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="page-header page-header-start">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
               <Waves className="w-6 h-6" />
@@ -275,13 +275,13 @@ export function WaterManagementWorkspace({
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
                 Lingkungan · MHKN
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">
+              <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
                 Air Limbah (IPAL), Air Bersih &amp; RO
               </h1>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="page-header-actions">
             <YearSelect id="air-limbah-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
             <ExportAllButton onExport={handleExportAllData} />
             <button
