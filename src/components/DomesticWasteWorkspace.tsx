@@ -28,6 +28,8 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
+import { MonthSelect } from './YearMonthFilter';
+import { matchesYearMonth } from '../utils/yearMonthFilter';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -491,6 +493,7 @@ export function DomesticWasteWorkspace({
   const [entryInputMode, setEntryInputMode] = useState<EntryInputMode>('sheet');
   const [selectedPeriod, setSelectedPeriod] = useState<string>('LATEST');
   const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const [monthFilter, setMonthFilter] = useState<string>('SEMUA');
   const [selectedSource, setSelectedSource] = useState<string>('ALL');
   const [selectedOfficer, setSelectedOfficer] = useState<string>('ALL');
   const [parafFilter, setParafFilter] = useState<'ALL' | 'signed' | 'unsigned'>('ALL');
@@ -742,6 +745,16 @@ export function DomesticWasteWorkspace({
         return a.no - b.no;
       });
   }, [yearScopedEntries, effectivePeriod, selectedSource, selectedOfficer, parafFilter, searchQuery]);
+
+  // Saringan bulan hanya mempersempit daftar yang dirender; statistik
+  // (totals/rekap) dan ekspor tetap mengikuti yearFilter seperti semula.
+  const displayedEntries = useMemo(
+    () =>
+      filteredEntries.filter((e) =>
+        matchesYearMonth(e.date || e.periodLabel, 'SEMUA', monthFilter)
+      ),
+    [filteredEntries, monthFilter]
+  );
 
   const parafCounts = useMemo(() => {
     const scoped = yearScopedEntries.filter(
@@ -1468,6 +1481,7 @@ export function DomesticWasteWorkspace({
           </button>
 
           <YearSelect id="sampah-domestik-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+          <MonthSelect id="sampah-domestik-month-filter" value={monthFilter} onChange={setMonthFilter} />
           <ExportAllButton onExport={handleExportAllData} />
           <button
             type="button"
@@ -1743,6 +1757,9 @@ export function DomesticWasteWorkspace({
               {parafCounts.signed} dari {parafCounts.total} baris terparaf HSE
             </span>
             <span>
+              Menampilkan {displayedEntries.length} dari {filteredEntries.length} data
+            </span>
+            <span>
               {parafCounts.total - parafCounts.signed} baris menunggu paraf HSE
               {canParafHse
                 ? ' — klik tombol Paraf HSE pada baris setelah petugas selesai menginput.'
@@ -1944,7 +1961,7 @@ export function DomesticWasteWorkspace({
               </thead>
 
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {filteredEntries.length === 0 ? (
+                {displayedEntries.length === 0 ? (
                   <tr>
                     <td
                       colSpan={15}
@@ -1954,7 +1971,7 @@ export function DomesticWasteWorkspace({
                     </td>
                   </tr>
                 ) : (
-                  filteredEntries.map((entry, idx) => (
+                  displayedEntries.map((entry, idx) => (
                     <tr
                       key={entry.id}
                       className="hover:bg-sky-50/40 dark:hover:bg-slate-800/45 transition-colors"
@@ -2038,7 +2055,7 @@ export function DomesticWasteWorkspace({
                 )}
 
                 {/* Live Summary Total Sampah Footer Row (matches Screenshot 2 Row 527) */}
-                {filteredEntries.length > 0 && (
+                {displayedEntries.length > 0 && (
                   <tr className="bg-sky-50/80 dark:bg-slate-900 font-bold border-t-2 border-[#0054A6]/30 text-xs">
                     <td
                       colSpan={3}

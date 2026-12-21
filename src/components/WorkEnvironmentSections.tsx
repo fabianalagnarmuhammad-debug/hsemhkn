@@ -69,6 +69,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface WorkEnvSectionHandle {
@@ -1701,6 +1702,14 @@ export const WorkEnvRealizationSection = forwardRef<
     });
   }, [realizations, searchQuery, factorFilter, nabFilter]);
 
+  // Saringan Tahun+Bulan tampilan berdasarkan tanggal aktual pengukuran;
+  // ekspor tetap memakai seluruh records seperti sebelumnya.
+  const ym = useYearMonthFilter(
+    filteredRealizations,
+    (rec) => rec.workEnvData?.actualDate || rec.date
+  );
+  const visibleRealizations = ym.filtered;
+
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
@@ -1914,6 +1923,18 @@ export const WorkEnvRealizationSection = forwardRef<
               </option>
             ))}
           </select>
+          <YearMonthFilter
+            idPrefix="workenv-realization"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="realisasi"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1965,14 +1986,14 @@ export const WorkEnvRealizationSection = forwardRef<
                 isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'
               }
             >
-              {filteredRealizations.length === 0 ? (
+              {visibleRealizations.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
                     Belum ada realisasi pengukuran.
                   </td>
                 </tr>
               ) : (
-                filteredRealizations.map((rec) => {
+                visibleRealizations.map((rec) => {
                   const wd = rec.workEnvData;
                   const linkedPlan = wd?.linkedPlanId
                     ? planById.get(wd.linkedPlanId)

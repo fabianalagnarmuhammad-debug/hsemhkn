@@ -54,6 +54,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface InventoryChecklistHandle {
   openCreateModal: (prefillInventory?: HseRecord) => void;
@@ -290,6 +291,10 @@ export const InventoryChecklistSection = forwardRef<
         .includes(q);
     });
   }, [categoryFilter, checklistRecords, searchQuery]);
+
+  // Saringan Tahun+Bulan hanya menyaring riwayat yang terlihat; ringkasan
+  // dan Export Rekap tetap memakai cakupan checklistRecords/filteredRecords.
+  const ym = useYearMonthFilter(filteredRecords, (r) => r.date || r.createdAt);
 
   const applyInventorySelection = (target: HseRecord | undefined, cat: InventoryCategoryKind) => {
     flushCurrentDraft();
@@ -563,6 +568,18 @@ export const InventoryChecklistSection = forwardRef<
               <option value="B3">Checklist B3</option>
               <option value="SPILL_KIT">Checklist Spill Kit</option>
             </select>
+            <YearMonthFilter
+              idPrefix="inventaris-checklist"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={ym.shownCount}
+              countNoun="data"
+            />
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -597,14 +614,14 @@ export const InventoryChecklistSection = forwardRef<
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
-              {filteredRecords.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-500">
                     Belum ada riwayat checklist pemeriksaan B3 atau Spill Kit.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((rec) => {
+                ym.filtered.map((rec) => {
                   const d = rec.inventoryData;
                   const calc = computeInventoryChecklistSummary(d?.checklistItems ?? []);
                   const pct =
@@ -1432,13 +1449,21 @@ export function InventoryMonitoringSection({
     });
   }, [categoryFilter, monitoringRows, searchQuery, statusFilter, unitFilter]);
 
-  const totalPages = pageSize <= 0 ? 1 : Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  // Saringan Tahun+Bulan berdasarkan tanggal checklist terakhir tiap aset
+  // (cadangan: tanggal record inventaris). Hanya menyaring baris yang
+  // terlihat; ringkasan KPI dan Export Pemantauan tetap cakupan semula.
+  const ym = useYearMonthFilter(
+    filteredRows,
+    (row) => row.latestChecklist?.date || row.inventoryRecord.date || row.inventoryRecord.createdAt
+  );
+
+  const totalPages = pageSize <= 0 ? 1 : Math.max(1, Math.ceil(ym.filtered.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedRows = useMemo(() => {
-    if (pageSize <= 0) return filteredRows;
+    if (pageSize <= 0) return ym.filtered;
     const start = (safePage - 1) * pageSize;
-    return filteredRows.slice(start, start + pageSize);
-  }, [filteredRows, pageSize, safePage]);
+    return ym.filtered.slice(start, start + pageSize);
+  }, [ym.filtered, pageSize, safePage]);
 
   const surface = isDark
     ? 'bg-slate-900 border-slate-800 text-slate-100'
@@ -1569,6 +1594,24 @@ export function InventoryMonitoringSection({
               <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
               <option value="Belum Diperiksa">Belum Diperiksa</option>
             </select>
+            <YearMonthFilter
+              idPrefix="inventaris-monitoring"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={(v) => {
+                ym.setYear(v);
+                setCurrentPage(1);
+              }}
+              onMonthChange={(v) => {
+                ym.setMonth(v);
+                setCurrentPage(1);
+              }}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={ym.shownCount}
+              countNoun="aset"
+            />
           </div>
           <button
             type="button"
@@ -1677,17 +1720,17 @@ export function InventoryMonitoringSection({
           </table>
         </div>
 
-        {filteredRows.length > 0 && (
+        {ym.filtered.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <div>
               Menampilkan{' '}
               <strong className="text-slate-800 dark:text-slate-200 font-mono">
                 {pageSize <= 0 ? 1 : (safePage - 1) * pageSize + 1}–
-                {pageSize <= 0 ? filteredRows.length : Math.min(safePage * pageSize, filteredRows.length)}
+                {pageSize <= 0 ? ym.filtered.length : Math.min(safePage * pageSize, ym.filtered.length)}
               </strong>{' '}
               dari{' '}
               <strong className="text-slate-800 dark:text-slate-200 font-mono">
-                {filteredRows.length}
+                {ym.filtered.length}
               </strong>{' '}
               aset dipantau
             </div>
@@ -1703,7 +1746,7 @@ export function InventoryMonitoringSection({
                 <option value={25}>25 / halaman</option>
                 <option value={50}>50 / halaman</option>
                 <option value={100}>100 / halaman</option>
-                <option value={0}>Semua ({filteredRows.length})</option>
+                <option value={0}>Semua ({ym.filtered.length})</option>
               </select>
               {pageSize > 0 && totalPages > 1 && (
                 <div className="inline-flex items-center gap-1">

@@ -22,6 +22,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface ApdInventorySectionHandle {
   openCreateModal: () => void;
@@ -48,6 +49,18 @@ interface ApdForm {
 
 const inputClass =
   'w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]';
+
+/**
+ * Nilai tanggal untuk saringan Tahun+Bulan APD. Item APD tidak memiliki
+ * field tanggal/kedaluwarsa eksplisit, jadi saringan memakai cap waktu
+ * record (createdAt/updatedAt/date) bila tersedia pada data; item tanpa
+ * cap waktu hanya tampil pada pilihan Semua Tahun/Bulan.
+ */
+function apdItemDateValue(item: ApdInventoryItem): string | undefined {
+  const rec = item as unknown as Record<string, unknown>;
+  const value = rec.createdAt ?? rec.updatedAt ?? rec.date;
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
 
 /**
  * Subbagian "Data Inventaris APD" pada Keselamatan Kerja (setelah Kotak P3K).
@@ -105,6 +118,10 @@ export const ApdInventorySection = forwardRef<
       return true;
     });
   }, [sortedItems, search, positionFilter]);
+
+  // Saringan Tahun+Bulan tampilan; ekspor tetap memakai seluruh sortedItems.
+  const ym = useYearMonthFilter(filteredItems, apdItemDateValue);
+  const visibleItems = ym.filtered;
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -298,6 +315,18 @@ export const ApdInventorySection = forwardRef<
               </option>
             ))}
           </select>
+          <YearMonthFilter
+            idPrefix="apd-inventory"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="item"
+          />
           <button
             type="button"
             onClick={openCreateModal}
@@ -315,7 +344,7 @@ export const ApdInventorySection = forwardRef<
             DATA INVENTARIS APD — MAYAPADA HOSPITAL KUNINGAN
           </h3>
           <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-            Menampilkan {filteredItems.length} item
+            Menampilkan {ym.shownCount} dari {ym.totalCount} item
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -331,7 +360,7 @@ export const ApdInventorySection = forwardRef<
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filteredItems.length === 0 ? (
+              {visibleItems.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
@@ -341,7 +370,7 @@ export const ApdInventorySection = forwardRef<
                   </td>
                 </tr>
               ) : (
-                filteredItems.map((item) => {
+                visibleItems.map((item) => {
                   const isLayak = item.kondisi === 'LAYAK PAKAI';
                   const keterangan = formatApdKeterangan(item);
                   return (

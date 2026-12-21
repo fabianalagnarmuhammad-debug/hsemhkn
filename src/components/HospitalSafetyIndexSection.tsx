@@ -70,7 +70,9 @@ import {
 } from '../utils/exportAllData';
 import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
+import { extractMonth } from '../utils/yearMonthFilter';
 import { ExportAllButton } from './ExportAllButton';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface HospitalSafetyIndexHandle {
@@ -347,6 +349,27 @@ export const HospitalSafetyIndexSection = forwardRef<
     ratingFilter,
     searchQuery,
   ]);
+
+  // Saringan Tahun+Bulan daftar periksa HSI: dirangkai sesudah pencarian/
+  // sub-bagian/penilaian dan hanya menyaring tampilan daftar (ringkasan,
+  // diagram, dan ekspor tetap memakai buku kerja tahun aktif utuh).
+  // HSI dinilai per tahun dan buku kerjanya tidak punya field tanggal
+  // penilaian, jadi tahun memakai tahun penilaian buku kerja dan bulan
+  // memakai bulan updatedAt buku kerja (terakhir diperbarui).
+  const ym = useYearMonthFilter(
+    filteredChecklistItems,
+    () =>
+      `${currentWorkbook.year}-${extractMonth(currentWorkbook.updatedAt) ?? '01'}-01`
+  );
+
+  // Ganti tahun buku kerja di kepala halaman mengembalikan saringan
+  // periode daftar ke Semua Tahun/Semua Bulan agar daftar tidak kosong
+  // tanpa sebab yang terlihat.
+  useEffect(() => {
+    ym.setYear('SEMUA');
+    ym.setMonth('SEMUA');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeYear]);
 
   // Chart 1 data: Safety Index vs Vulnerability Index per Module + Overall
   const moduleIndexChartData = useMemo(
@@ -1975,6 +1998,19 @@ export const HospitalSafetyIndexSection = forwardRef<
                     <option value="high">Tinggi</option>
                     <option value="blank">Tidak diisi</option>
                   </select>
+
+                  <YearMonthFilter
+                    idPrefix="hsi-checklist"
+                    year={ym.year}
+                    month={ym.month}
+                    onYearChange={ym.setYear}
+                    onMonthChange={ym.setMonth}
+                    years={ym.years}
+                    yearCounts={ym.yearCounts}
+                    totalCount={ym.totalCount}
+                    shownCount={ym.shownCount}
+                    countNoun="item"
+                  />
                 </div>
 
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -2018,7 +2054,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                     isDark ? 'divide-slate-800' : 'divide-slate-200'
                   }`}
                 >
-                  {filteredChecklistItems.length === 0 ? (
+                  {ym.filtered.length === 0 ? (
                     <tr>
                       <td
                         colSpan={7}
@@ -2028,7 +2064,7 @@ export const HospitalSafetyIndexSection = forwardRef<
                       </td>
                     </tr>
                   ) : (
-                    filteredChecklistItems.map((it) => {
+                    ym.filtered.map((it) => {
                       const isEditing = editingItemId === it.id;
                       const isDeleting = confirmDeleteId === it.id;
                       const controlStatus =

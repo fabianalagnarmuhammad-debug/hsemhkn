@@ -49,6 +49,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface DisasterDrillHandle {
   openCreateModal: () => void;
@@ -163,9 +164,11 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
       };
     }, [drillRecords]);
 
+    const ym = useYearMonthFilter(drillRecords, (rec) => rec.date);
+
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return drillRecords.filter((rec) => {
+      return ym.filtered.filter((rec) => {
         const cat = resolveDisasterDrillCategory(rec);
         if (categoryFilter !== 'ALL' && cat !== categoryFilter) return false;
         if (!q) return true;
@@ -184,7 +187,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
           .toLowerCase()
           .includes(q);
       });
-    }, [drillRecords, categoryFilter, searchQuery]);
+    }, [ym.filtered, categoryFilter, searchQuery]);
 
     const openCreateModal = () => {
       setCategory(
@@ -411,6 +414,19 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
               </option>
             ))}
           </select>
+
+          <YearMonthFilter
+            idPrefix="disaster-drill"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={filteredRecords.length}
+            countNoun="laporan"
+          />
 
           <div className="relative flex-1 lg:max-w-sm lg:ml-auto">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

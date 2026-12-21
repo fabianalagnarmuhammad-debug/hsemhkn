@@ -24,6 +24,7 @@ import {
 import type { HseRecord, RecordStatus, ReportAttachment, SessionUser } from '../types/hse';
 import { buildFireTrainingReport, type PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface FireTrainingSectionHandle {
   openCreateModal: () => void;
@@ -114,9 +115,11 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
       }
     };
 
+    const ym = useYearMonthFilter(trainingRecords, (rec) => rec.date);
+
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return trainingRecords.filter((rec) => {
+      return ym.filtered.filter((rec) => {
         const recType = rec.documentRef || '';
         if (typeFilter !== 'ALL' && recType !== typeFilter) return false;
         if (!q) return true;
@@ -125,7 +128,7 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
           .toLowerCase()
           .includes(q);
       });
-    }, [trainingRecords, typeFilter, searchQuery]);
+    }, [ym.filtered, typeFilter, searchQuery]);
 
     const summary = useMemo(() => {
       const totalSessions = trainingRecords.length;
@@ -360,6 +363,19 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
                 );
               })}
             </div>
+
+            <YearMonthFilter
+              idPrefix="fire-training"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={filteredRecords.length}
+              countNoun="pelatihan"
+            />
 
             <div className="relative w-full lg:w-72">
               <Search className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${subtleText}`} />

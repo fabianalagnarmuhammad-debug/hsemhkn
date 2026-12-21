@@ -47,6 +47,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface ConstructionDrillHandle {
   openCreateModal: () => void;
@@ -156,9 +157,11 @@ export const ConstructionDrillSection = forwardRef<
     return { total: drillRecords.length, withDocs, totalParticipants, avgResponse };
   }, [drillRecords]);
 
+  const ym = useYearMonthFilter(drillRecords, (rec) => rec.date);
+
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return drillRecords.filter((rec) => {
+    return ym.filtered.filter((rec) => {
       const cat = (rec.pcraData?.drillScenarioCategory ||
         rec.documentRef ||
         CONSTRUCTION_DRILL_CATEGORIES[0]) as ConstructionDrillCategory;
@@ -179,7 +182,7 @@ export const ConstructionDrillSection = forwardRef<
         .toLowerCase()
         .includes(q);
     });
-  }, [categoryFilter, drillRecords, searchQuery]);
+  }, [categoryFilter, ym.filtered, searchQuery]);
 
   const resetForm = () => {
     const firstProj = assessmentProjects[0];
@@ -395,6 +398,18 @@ export const ConstructionDrillSection = forwardRef<
                 </option>
               ))}
             </select>
+            <YearMonthFilter
+              idPrefix="construction-drill"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={filteredRecords.length}
+              countNoun="laporan"
+            />
           </div>
           <div className="flex items-center gap-2">
             <button

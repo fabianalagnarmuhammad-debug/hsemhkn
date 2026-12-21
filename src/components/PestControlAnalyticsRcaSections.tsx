@@ -76,6 +76,7 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import type { PestRcaPrefill } from './PestControlSourceSections';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 const PEST_CHART_COLORS = [
@@ -1031,6 +1032,11 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
       });
     }, [rcaRecords, searchQuery, statusFilter]);
 
+    // Saringan Tahun+Bulan tampilan berdasarkan tanggal RCA (rec.date);
+    // ekspor rekap tetap memakai seluruh records seperti sebelumnya.
+    const ym = useYearMonthFilter(filteredRcas, (r) => r.date);
+    const visibleRcas = ym.filtered;
+
     const kpis = useMemo(() => {
       let doneRca = 0;
       let inProgressRca = 0;
@@ -1273,6 +1279,18 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
               <option value="Selesai">Selesai</option>
               <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
             </select>
+            <YearMonthFilter
+              idPrefix="pest-rca"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={ym.shownCount}
+              countNoun="dokumen"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1324,14 +1342,14 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
                   isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'
                 }
               >
-                {filteredRcas.length === 0 ? (
+                {visibleRcas.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
                       Belum ada dokumen Analisis RCA.
                     </td>
                   </tr>
                 ) : (
-                  filteredRcas.map((rec) => {
+                  visibleRcas.map((rec) => {
                     const pd = rec.pestData;
                     const actions = pd?.correctiveActions ?? [];
                     const doneActions = actions.filter(

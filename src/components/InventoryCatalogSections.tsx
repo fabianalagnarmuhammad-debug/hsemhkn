@@ -66,6 +66,7 @@ import {
 } from '../utils/exportHelpers';
 import { getSpillKitBarcodeValue } from '../utils/spillKitBarcode';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface InventorySectionHandle {
   openCreateModal: () => void;
@@ -209,6 +210,17 @@ function GhsDiamondIcon({
       </svg>
     </span>
   );
+}
+
+/**
+ * Nilai tanggal untuk saringan Tahun+Bulan inventaris: masa berlaku /
+ * kedaluwarsa barang (expiryDate, mis. "Des 2028"), jatuh kembali ke
+ * dueDate lalu tanggal record bila masa berlaku kosong.
+ */
+function inventoryExpiryDateValue(rec: HseRecord): string {
+  const expiry = rec.inventoryData?.expiryDate?.trim();
+  if (expiry && expiry !== '-') return expiry;
+  return rec.dueDate ?? rec.date;
 }
 
 function isExpiryNeedsReview(expiry?: string): boolean {
@@ -400,13 +412,18 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
       });
     }, [b3Records, hazardFilter, searchQuery, unitFilter]);
 
-    const totalPages = pageSize <= 0 ? 1 : Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+    // Saringan Tahun+Bulan tampilan berdasarkan masa berlaku bahan;
+    // ekspor tetap memakai filteredRecords (pencarian/unit/klasifikasi).
+    const ym = useYearMonthFilter(filteredRecords, inventoryExpiryDateValue);
+    const visibleRecords = ym.filtered;
+
+    const totalPages = pageSize <= 0 ? 1 : Math.max(1, Math.ceil(visibleRecords.length / pageSize));
     const safePage = Math.min(currentPage, totalPages);
     const paginatedRecords = useMemo(() => {
-      if (pageSize <= 0) return filteredRecords;
+      if (pageSize <= 0) return visibleRecords;
       const start = (safePage - 1) * pageSize;
-      return filteredRecords.slice(start, start + pageSize);
-    }, [filteredRecords, pageSize, safePage]);
+      return visibleRecords.slice(start, start + pageSize);
+    }, [visibleRecords, pageSize, safePage]);
 
     const resetForm = () => {
       const nextNum = String(b3Records.length + 1).padStart(3, '0');
@@ -695,13 +712,37 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
                   </option>
                 ))}
               </select>
-              {(unitFilter !== 'ALL' || hazardFilter !== 'ALL' || searchQuery.trim() !== '') && (
+              <YearMonthFilter
+                idPrefix="b3-inventory"
+                year={ym.year}
+                month={ym.month}
+                onYearChange={(value) => {
+                  ym.setYear(value);
+                  setCurrentPage(1);
+                }}
+                onMonthChange={(value) => {
+                  ym.setMonth(value);
+                  setCurrentPage(1);
+                }}
+                years={ym.years}
+                yearCounts={ym.yearCounts}
+                totalCount={ym.totalCount}
+                shownCount={ym.shownCount}
+                countNoun="bahan"
+              />
+              {(unitFilter !== 'ALL' ||
+                hazardFilter !== 'ALL' ||
+                searchQuery.trim() !== '' ||
+                ym.year !== 'SEMUA' ||
+                ym.month !== 'SEMUA') && (
                 <button
                   type="button"
                   onClick={() => {
                     setUnitFilter('ALL');
                     setHazardFilter('ALL');
                     setSearchQuery('');
+                    ym.setYear('SEMUA');
+                    ym.setMonth('SEMUA');
                     setCurrentPage(1);
                   }}
                   className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -883,19 +924,19 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
           </div>
 
           {/* Pagination & Display Density Controls */}
-          {filteredRecords.length > 0 && (
+          {visibleRecords.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <div>
                 Menampilkan{' '}
                 <strong className="text-slate-800 dark:text-slate-200 font-mono">
                   {pageSize <= 0 ? 1 : (safePage - 1) * pageSize + 1}–
                   {pageSize <= 0
-                    ? filteredRecords.length
-                    : Math.min(safePage * pageSize, filteredRecords.length)}
+                    ? visibleRecords.length
+                    : Math.min(safePage * pageSize, visibleRecords.length)}
                 </strong>{' '}
                 dari{' '}
                 <strong className="text-slate-800 dark:text-slate-200 font-mono">
-                  {filteredRecords.length}
+                  {visibleRecords.length}
                 </strong>{' '}
                 bahan B3
               </div>
@@ -911,7 +952,7 @@ export const B3InventorySection = forwardRef<InventorySectionHandle, CatalogSect
                   <option value={25}>25 / halaman</option>
                   <option value={50}>50 / halaman</option>
                   <option value={100}>100 / halaman</option>
-                  <option value={0}>Semua ({filteredRecords.length})</option>
+                  <option value={0}>Semua ({visibleRecords.length})</option>
                 </select>
                 {pageSize > 0 && totalPages > 1 && (
                   <div className="inline-flex items-center gap-1">
@@ -1672,6 +1713,11 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
       });
     }, [ownershipFilter, searchQuery, spillKitRecords, typeFilter]);
 
+    // Saringan Tahun+Bulan tampilan berdasarkan kadaluarsa Spill Kit;
+    // ekspor tetap memakai filteredRecords (pencarian/jenis/kepemilikan).
+    const ym = useYearMonthFilter(filteredRecords, inventoryExpiryDateValue);
+    const visibleRecords = ym.filtered;
+
     const resetForm = () => {
       const nextNum = String(spillKitRecords.length + 1).padStart(2, '0');
       setAssetCode(`MHKN-SPK-UNIT-${nextNum}`);
@@ -1896,6 +1942,18 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                 <option value="MHKN">MHKN ({summary.mhknCount})</option>
                 <option value="VENDOR">VENDOR ({summary.vendorCount})</option>
               </select>
+              <YearMonthFilter
+                idPrefix="spillkit-inventory"
+                year={ym.year}
+                month={ym.month}
+                onYearChange={ym.setYear}
+                onMonthChange={ym.setMonth}
+                years={ym.years}
+                yearCounts={ym.yearCounts}
+                totalCount={ym.totalCount}
+                shownCount={ym.shownCount}
+                countNoun="data"
+              />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {onOpenBatchBarcodeExport && (
@@ -1951,14 +2009,14 @@ export const SpillKitInventorySection = forwardRef<InventorySectionHandle, Catal
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
-                {filteredRecords.length === 0 ? (
+                {visibleRecords.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-slate-500">
                       Belum ada data Spill Kit.
                     </td>
                   </tr>
                 ) : (
-                  filteredRecords.map((rec) => {
+                  visibleRecords.map((rec) => {
                     const d = rec.inventoryData;
                     const mon = monitoringMap.get(rec.id);
                     const barcodeVal = getSpillKitBarcodeValue(rec);

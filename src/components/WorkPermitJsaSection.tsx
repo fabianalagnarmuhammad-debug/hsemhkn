@@ -45,6 +45,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface WorkPermitJsaHandle {
   openCreateModal: (defaultType?: WorkPermitSubType) => void;
@@ -89,6 +90,8 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
       [records]
     );
+
+    const ym = useYearMonthFilter(jsaRecords, (rec) => rec.date);
 
     const [permitFilter, setPermitFilter] = useState<'ALL' | WorkPermitSubType>('ALL');
     const [statusFilter, setStatusFilter] = useState<'ALL' | RecordStatus>('ALL');
@@ -154,7 +157,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
 
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return jsaRecords.filter((rec) => {
+      return ym.filtered.filter((rec) => {
         const subType = resolveWorkPermitSubType(rec);
         if (permitFilter !== 'ALL' && subType !== permitFilter) return false;
         if (statusFilter !== 'ALL' && rec.status !== statusFilter) return false;
@@ -173,7 +176,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           .toLowerCase()
           .includes(q);
       });
-    }, [jsaRecords, permitFilter, statusFilter, searchQuery]);
+    }, [ym.filtered, permitFilter, statusFilter, searchQuery]);
 
     const handlePermitTypeChange = (next: WorkPermitSubType) => {
       setPermitType(next);
@@ -472,7 +475,19 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             )}
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 lg:ml-auto">
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+            <YearMonthFilter
+              idPrefix="work-permit-jsa"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={filteredRecords.length}
+              countNoun="dokumen"
+            />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | RecordStatus)}

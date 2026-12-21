@@ -108,6 +108,9 @@ import {
   recordMonthlyCorrection,
 } from '../utils/monthlyCorrections';
 import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
+import { YearMonthFilter } from './YearMonthFilter';
+import { extractMonth } from '../utils/yearMonthFilter';
+import { buildYearOptions, countByYear } from '../utils/yearOptions';
 
 export interface HydrantSectionHandle {
   openCreateModal: () => void;
@@ -174,6 +177,16 @@ function getLatestHydrantInspection(
     if (rec) return { month: m, data: rec };
   }
   return null;
+}
+
+/** Saringan bulan unit: unit mempunyai inspeksi terisi pada bulan itu. */
+function hydrantHasFilledInspectionInMonth(unit: HydrantUnit, monthFilter: string): boolean {
+  if (monthFilter === 'SEMUA') return true;
+  return Object.entries(unit.inspections ?? {}).some(([monthKey, entry]) => {
+    const month =
+      extractMonth(monthKey) ?? extractMonth(entry?.tanggalInspeksi);
+    return month === monthFilter && isMonthlyEntryFilled(entry);
+  });
 }
 
 function hasDamageInHydrantInspection(rec?: HydrantMonthlyInspection): boolean {
@@ -744,6 +757,30 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       });
     }, [sortedUnits, selectedFloor, selectedBoxType, conditionFilter, searchQuery]);
 
+    // Saringan Tahun+Bulan daftar unit: tahun menyaring unit.year, bulan
+    // berarti unit mempunyai inspeksi terisi pada bulan itu. Hanya daftar
+    // yang terlihat yang dipersempit; statistik, rekap, dan ekspor tetap
+    // memakai cakupan sortedUnits/filteredUnits.
+    const [ymYear, setYmYear] = useState<string>('SEMUA');
+    const [ymMonth, setYmMonth] = useState<string>('SEMUA');
+    const ymYears = useMemo(
+      () => buildYearOptions(sortedUnits.map((u) => u.year)),
+      [sortedUnits]
+    );
+    const ymYearCounts = useMemo(
+      () => countByYear(sortedUnits, (u) => u.year ?? null),
+      [sortedUnits]
+    );
+    const visibleUnits = useMemo(
+      () =>
+        filteredUnits.filter(
+          (u) =>
+            (ymYear === 'SEMUA' || u.year === Number(ymYear)) &&
+            hydrantHasFilledInspectionInMonth(u, ymMonth)
+        ),
+      [filteredUnits, ymYear, ymMonth]
+    );
+
     const rekapRows = useMemo(() => {
       return HYDRANT_FLOORS_ORDER.map((floor) => {
         const items = sortedUnits.filter((u) => u.lantai === floor);
@@ -1279,6 +1316,20 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                   <option value="UNINSPECTED">Belum Diinspeksi 2026</option>
                 </select>
               </div>
+
+              <YearMonthFilter
+                idPrefix="hydrant-unit"
+                className="mt-2.5"
+                year={ymYear}
+                month={ymMonth}
+                onYearChange={setYmYear}
+                onMonthChange={setYmMonth}
+                years={ymYears}
+                yearCounts={ymYearCounts}
+                totalCount={filteredUnits.length}
+                shownCount={visibleUnits.length}
+                countNoun="unit"
+              />
             </div>
 
             {/* Empty Inventory Onboarding OR Live Inventory Table */}
@@ -1371,7 +1422,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
               <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-slate-700 dark:text-slate-200">
-                    Menampilkan <span className="font-mono text-[#0054A6] dark:text-sky-400">{filteredUnits.length}</span>{' '}
+                    Menampilkan <span className="font-mono text-[#0054A6] dark:text-sky-400">{visibleUnits.length}</span>{' '}
                     dari {sortedUnits.length} unit Hydrant
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1395,14 +1446,14 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {filteredUnits.length === 0 ? (
+                      {visibleUnits.length === 0 ? (
                         <tr>
                           <td colSpan={9} className="py-10 px-4 text-center text-slate-500 dark:text-slate-400">
                             Tidak ada unit Hydrant yang cocok dengan filter pencarian.
                           </td>
                         </tr>
                       ) : (
-                        filteredUnits.map((unit, idx) => {
+                        visibleUnits.map((unit, idx) => {
                           const latest = getLatestHydrantInspection(unit);
                           const cond = getHydrantCondition(unit);
                           return (

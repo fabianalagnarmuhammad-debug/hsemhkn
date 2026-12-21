@@ -1362,14 +1362,14 @@ export function IncidentPortal({
             </div>
           </div>
 
-          {(selectedTone !== 'SEMUA' ||
-            selectedSeverityCode !== 'SEMUA' ||
-            selectedMonth !== 'SEMUA' ||
-            searchQuery.trim()) && (
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span>
-                Menampilkan <strong>{filtered.length}</strong> dari {yearScopedIncidents.length} laporan insiden ({activeMonthLabel} · {activePeriodLabel})
-              </span>
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>
+              Menampilkan <strong>{filtered.length}</strong> dari {yearScopedIncidents.length} laporan insiden ({activeMonthLabel} · {activePeriodLabel})
+            </span>
+            {(selectedTone !== 'SEMUA' ||
+              selectedSeverityCode !== 'SEMUA' ||
+              selectedMonth !== 'SEMUA' ||
+              searchQuery.trim()) && (
               <button
                 type="button"
                 onClick={() => {
@@ -1382,8 +1382,8 @@ export function IncidentPortal({
               >
                 Reset semua filter
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
           <div className="overflow-x-auto -mx-4 px-4">
             {filtered.length === 0 ? (

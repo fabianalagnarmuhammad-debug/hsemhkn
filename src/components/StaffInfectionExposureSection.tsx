@@ -55,6 +55,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export type InfectionSubTab = 'staff_exposure' | 'risk_mapping';
 
@@ -170,6 +171,8 @@ export const StaffInfectionExposureSection = forwardRef<
 
   const activeRecords = subTab === 'staff_exposure' ? staffRecords : areaRecords;
 
+  const ym = useYearMonthFilter(activeRecords, (rec) => rec.date);
+
   const totalExposedStaff = useMemo(
     () => staffRecords.reduce((acc, r) => acc + (typeof r.numericValue === 'number' ? r.numericValue : 0), 0),
     [staffRecords]
@@ -187,7 +190,7 @@ export const StaffInfectionExposureSection = forwardRef<
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return activeRecords.filter((rec) => {
+    return ym.filtered.filter((rec) => {
       if (riskFilter !== 'ALL' && (rec.riskLevel || 'Tinggi') !== riskFilter) return false;
       if (routeFilter !== 'ALL' && resolveInfectionRoute(rec) !== routeFilter) return false;
       if (!q) return true;
@@ -205,7 +208,7 @@ export const StaffInfectionExposureSection = forwardRef<
         .toLowerCase()
         .includes(q);
     });
-  }, [activeRecords, riskFilter, routeFilter, searchQuery]);
+  }, [ym.filtered, riskFilter, routeFilter, searchQuery]);
 
   const openCreateModal = (mode?: InfectionSubTab) => {
     const targetMode = mode ?? subTab;
@@ -516,7 +519,19 @@ export const StaffInfectionExposureSection = forwardRef<
           })}
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 lg:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          <YearMonthFilter
+            idPrefix="staff-infection-exposure"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={filteredRecords.length}
+            countNoun="data"
+          />
           <select
             value={routeFilter}
             onChange={(e) => setRouteFilter(e.target.value as 'ALL' | InfectionTransmissionRoute)}

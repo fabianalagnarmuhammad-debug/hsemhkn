@@ -44,6 +44,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface ContractorAuditHandle {
   openCreateModal: () => void;
@@ -159,10 +160,12 @@ export const ContractorAuditSection = forwardRef<ContractorAuditHandle, Contract
       return { total: auditRecords.length, avgPct, totalFindings, totalWorkers };
     }, [auditRecords]);
 
+    const ym = useYearMonthFilter(auditRecords, (rec) => rec.date);
+
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      if (!q) return auditRecords;
-      return auditRecords.filter((rec) =>
+      if (!q) return ym.filtered;
+      return ym.filtered.filter((rec) =>
         [
           rec.code,
           rec.title,
@@ -176,7 +179,7 @@ export const ContractorAuditSection = forwardRef<ContractorAuditHandle, Contract
           .toLowerCase()
           .includes(q)
       );
-    }, [auditRecords, searchQuery]);
+    }, [ym.filtered, searchQuery]);
 
     const resetForm = () => {
       const firstProj = assessmentProjects[0];
@@ -366,6 +369,18 @@ export const ContractorAuditSection = forwardRef<ContractorAuditHandle, Contract
                 className={`${inputClass} pl-8`}
               />
             </div>
+            <YearMonthFilter
+              idPrefix="contractor-audit"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={filteredRecords.length}
+              countNoun="audit"
+            />
             <div className="flex items-center gap-2">
               <button
                 type="button"

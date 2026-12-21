@@ -63,6 +63,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface WaterSectionHandle {
@@ -445,6 +446,10 @@ export const WastewaterDebitSection = forwardRef<
     });
   }, [wastewaterRecords, searchQuery, statusFilter]);
 
+  // Saringan Tahun+Bulan untuk tabel debit air limbah (ekspor rekap
+  // tetap memakai wastewaterRecords seperti semula).
+  const ym = useYearMonthFilter(filteredRecords, (rec) => rec.date || rec.createdAt);
+
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
@@ -559,6 +564,18 @@ export const WastewaterDebitSection = forwardRef<
             <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
             <option value="Selesai">Selesai</option>
           </select>
+          <YearMonthFilter
+            idPrefix="air-limbah-debit"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="data"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -611,14 +628,14 @@ export const WastewaterDebitSection = forwardRef<
                 isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'
               }
             >
-              {filteredRecords.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
                     Belum ada data debit air limbah.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((rec) => {
+                ym.filtered.map((rec) => {
                   const wd = rec.waterData;
                   const outVal = wd?.outletDebitM3 ?? rec.numericValue ?? 0;
                   const inVal = wd?.inletDebitM3;
@@ -1764,6 +1781,10 @@ export const CleanWaterRoSection = forwardRef<
     });
   }, [cleanRoRecords, searchQuery, systemFilter]);
 
+  // Saringan Tahun+Bulan untuk tabel air bersih & RO (ekspor tetap
+  // memakai cleanRoRecords seperti semula).
+  const ym = useYearMonthFilter(filteredRecords, (rec) => rec.date || rec.createdAt);
+
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
@@ -1880,6 +1901,18 @@ export const CleanWaterRoSection = forwardRef<
               </option>
             ))}
           </select>
+          <YearMonthFilter
+            idPrefix="air-bersih-ro"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="data"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1932,14 +1965,14 @@ export const CleanWaterRoSection = forwardRef<
                 isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'
               }
             >
-              {filteredRecords.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
                     Belum ada data Air Bersih &amp; RO.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((rec) => {
+                ym.filtered.map((rec) => {
                   const wd = rec.waterData;
                   const isRo = isRoSystemType(wd?.waterSystemType);
                   const evalResult = evaluateCleanWaterRoCompliance(rec);

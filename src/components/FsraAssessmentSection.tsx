@@ -67,6 +67,7 @@ import {
 import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface FsraAssessmentHandle {
@@ -574,12 +575,32 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
       });
     }, [activeWorkbook.items, categoryFilter, picFilter, ratingFilter, searchQuery]);
 
+    // Saringan Tahun+Bulan daftar item FSRA Bagian 1: dirangkai sesudah
+    // kategori/PIC/penilaian/pencarian dan hanya menyaring tampilan daftar
+    // (ringkasan, diagram, temuan Bagian 2, dan ekspor tetap memakai buku
+    // kerja tahun aktif utuh). Tanggal memakai tanggal penilaian buku kerja
+    // (metadata.assessmentDate); bila kosong, memakai awal tahun penilaian.
+    const ym = useYearMonthFilter(
+      filteredItems,
+      () =>
+        activeWorkbook.metadata.assessmentDate || `${activeWorkbook.year}-01-01`
+    );
+
+    // Ganti tahun buku kerja di kepala halaman mengembalikan saringan
+    // periode daftar ke Semua Tahun/Semua Bulan agar daftar tidak kosong
+    // tanpa sebab yang terlihat.
+    useEffect(() => {
+      ym.setYear('SEMUA');
+      ym.setMonth('SEMUA');
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeYear]);
+
     const groupedFilteredCategories = useMemo(() => {
       return FSRA_CATEGORIES.map((cat) => ({
         meta: cat,
-        items: filteredItems.filter((it) => it.category === cat.code),
+        items: ym.filtered.filter((it) => it.category === cat.code),
       })).filter((group) => group.items.length > 0);
-    }, [filteredItems]);
+    }, [ym.filtered]);
 
     // Chart datasets
     const categoryBarData = useMemo(
@@ -1336,6 +1357,19 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   <option value="na">N/A</option>
                   <option value="kosong">Tidak diisi</option>
                 </select>
+
+                <YearMonthFilter
+                  idPrefix="fsra-items"
+                  year={ym.year}
+                  month={ym.month}
+                  onYearChange={ym.setYear}
+                  onMonthChange={ym.setMonth}
+                  years={ym.years}
+                  yearCounts={ym.yearCounts}
+                  totalCount={ym.totalCount}
+                  shownCount={ym.shownCount}
+                  countNoun="item"
+                />
 
                 <button
                   type="button"
