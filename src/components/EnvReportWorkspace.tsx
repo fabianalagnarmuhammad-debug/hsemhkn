@@ -235,7 +235,7 @@ export function EnvReportWorkspace({
         </div>
       </div>
 
-      {/* Bukti Dokumen: 2 Downward-Wrapping Platform Switcher Cards (Zero Horizontal Scroll, Zero Numeric Prefixes) */}
+      {/* Bukti Dokumen: 2 Downward-Wrapping Platform Switcher Cards (Zero Horizontal Scroll, Zero Numeric Prefixes) — gaya warna alur insiden hanya pada dua kartu ringkasan ini */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <button
           type="button"
