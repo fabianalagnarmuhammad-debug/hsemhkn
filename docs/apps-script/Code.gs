@@ -15,6 +15,10 @@
  *   { key, action: "append", tab, row: { kolom: nilai, ... } }
  *   { key, action: "upsert", tab, row: { id, ... } }
  *   { key, action: "upload", file: { name, mimeType, base64, folder } }
+ *   { key, action: "tps_submit", rows: [...], paraf: { name, mimeType, base64 } }
+ *     (Tahap 1: kiriman TPS publik; hanya menambah baris
+ *     kiriman_tps berstatus "menunggu" + unggah paraf ke Drive
+ *     folder logbook; id yang sama tidak digandakan)
  *
  * Balasan selalu JSON: { ok: true, data: ... } atau
  * { ok: false, error: "..." }.
@@ -47,6 +51,8 @@ function doPost(e) {
         return jsonOut_({ ok: true, data: { upserted: true } });
       case 'upload':
         return jsonOut_({ ok: true, data: uploadFile_(payload.file || {}) });
+      case 'tps_submit':
+        return jsonOut_({ ok: true, data: submitTps_(payload.rows || [], payload.paraf || null) });
       default:
         return jsonOut_({ ok: false, error: 'Aksi tidak dikenal: ' + payload.action });
     }
@@ -166,8 +172,61 @@ function uploadFile_(file) {
   return { fileId: created.getId(), url: created.getUrl() };
 }
 
+function submitTps_(rows, paraf) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error('Kiriman TPS tidak berisi baris.');
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var parafFileId = '';
+    var parafUrl = '';
+    if (paraf && paraf.base64) {
+      var uploaded = uploadFile_({
+        name: paraf.name || 'paraf-tps.png',
+        mimeType: paraf.mimeType || 'image/png',
+        base64: paraf.base64,
+        folder: 'logbook',
+      });
+      parafFileId = uploaded.fileId;
+      parafUrl = uploaded.url;
+    }
+    var sheet = getOrCreateSheet_('kiriman_tps');
+    var firstRow = rows[0] || {};
+    var headers = ensureHeaders_(sheet, firstRow);
+    var idCol = headers.indexOf('id') + 1;
+    var existingIds = {};
+    var values = sheet.getDataRange().getValues();
+    for (var r = 1; r < values.length; r++) {
+      existingIds[String(values[r][idCol - 1])] = true;
+    }
+    var appended = 0;
+    var skipped = 0;
+    rows.forEach(function (row) {
+      var id = String(row.id || '');
+      if (!id || existingIds[id]) {
+        skipped++;
+        return;
+      }
+      var clean = {};
+      headers.forEach(function (h) {
+        clean[h] = row[h] === undefined || row[h] === null ? '' : row[h];
+      });
+      clean.status = 'menunggu';
+      if (parafFileId) clean.foto_drive_id = parafFileId;
+      sheet.appendRow(rowToValues_(headers, clean));
+      existingIds[id] = true;
+      appended++;
+    });
+    return { appended: appended, skipped: skipped, parafFileId: parafFileId, parafUrl: parafUrl };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function jsonOut_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
     ContentService.MimeType.JSON
   );
 }
+

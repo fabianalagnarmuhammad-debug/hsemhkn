@@ -28,6 +28,15 @@ import {
   removeCustomTpsOfficer,
 } from '../utils/domesticWasteOfficers';
 import { apiFetch } from '../utils/toastBus';
+import {
+  TPS_OUTBOX_CHANGED_EVENT,
+  buildTpsSubmission,
+  enqueueTpsSubmission,
+  flushTpsOutbox,
+  isTpsSheetsActive,
+  loadTpsOutbox,
+  sendTpsOutboxItem,
+} from '../utils/tpsSubmissions';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { TpsParafField } from './TpsInlineParafPad';
 import type { ThemeMode } from '../utils/theme';
@@ -145,6 +154,9 @@ export function PublicTpsInputPage({
   });
 
   const [saving, setSaving] = useState(false);
+  const [outboxCount, setOutboxCount] = useState<number>(() => loadTpsOutbox().length);
+  const [retryingOutbox, setRetryingOutbox] = useState(false);
+  const sheetsActive = isTpsSheetsActive();
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [lastReceipt, setLastReceipt] = useState<Record<string, unknown> | null>(null);
 
@@ -169,6 +181,41 @@ export function PublicTpsInputPage({
   useEffect(() => {
     void loadEntries();
   }, [loadEntries]);
+
+  // Antrean kiriman Sheets: coba kirim saat halaman dibuka, saat
+  // jaringan kembali, dan perbarui hitungan antrean saat berubah.
+  useEffect(() => {
+    if (!sheetsActive) return;
+    const refresh = () => setOutboxCount(loadTpsOutbox().length);
+    const retry = () => {
+      void flushTpsOutbox().then(refresh);
+    };
+    retry();
+    window.addEventListener('online', retry);
+    window.addEventListener(TPS_OUTBOX_CHANGED_EVENT, refresh);
+    return () => {
+      window.removeEventListener('online', retry);
+      window.removeEventListener(TPS_OUTBOX_CHANGED_EVENT, refresh);
+    };
+  }, [sheetsActive]);
+
+  const handleRetryOutbox = async () => {
+    setRetryingOutbox(true);
+    try {
+      const result = await flushTpsOutbox();
+      setOutboxCount(result.remaining);
+      setFeedback(
+        result.remaining === 0
+          ? { type: 'ok', text: 'Semua kiriman antrean berhasil terkirim ke tim HSE.' }
+          : {
+              type: 'err',
+              text: `${result.sent} kiriman terkirim; ${result.remaining} kiriman masih antre di perangkat ini dan akan dicoba lagi.`,
+            }
+      );
+    } finally {
+      setRetryingOutbox(false);
+    }
+  };
 
   const quickOfficers = useMemo(
     () => getCombinedTpsQuickOfficers(customOfficers),
@@ -348,6 +395,64 @@ export function PublicTpsInputPage({
 
     setSaving(true);
     try {
+      if (sheetsActive) {
+        // Tahap 1: kiriman masuk antrean lokal dulu, lalu dicoba
+        // kirim ke Sheets. Kegagalan jaringan tidak menghilangkan
+        // kiriman; Admin HSE meninjau kiriman berstatus menunggu.
+        const submission = buildTpsSubmission(batch, petugasParaf);
+        enqueueTpsSubmission(submission);
+        setOutboxCount(loadTpsOutbox().length);
+        let sent = true;
+        try {
+          await sendTpsOutboxItem(submission);
+        } catch {
+          sent = false;
+        }
+        setOutboxCount(loadTpsOutbox().length);
+        const { customOfficers: syncedList } = addCustomTpsOfficer(officerName);
+        setCustomOfficers(syncedList);
+        const totalKg = roundKg(
+          batch.reduce(
+            (sum, item) =>
+              sum +
+              (item.kardusKg ?? 0) +
+              (item.botolKg ?? 0) +
+              (item.kertasKg ?? 0) +
+              (item.daurUlangLainnyaKg ?? 0) +
+              (item.residuKg ?? 0) +
+              (item.mudahTeruraiKg ?? 0),
+            0
+          )
+        );
+        setLastReceipt({
+          jenisKiriman: 'TPS Sampah Domestik',
+          entries: batch,
+          savedAt: new Date().toISOString(),
+          mode: sent ? 'sheets' : 'antre-sheets',
+          batchId: submission.batchId,
+        });
+        setFeedback({
+          type: 'ok',
+          text: sent
+            ? `Kiriman terkirim ke tim HSE: ${batch.length} baris (${formatKgId(totalKg, false)} kg) tanggal ${dateLabel} atas nama ${officerName}. Kiriman menunggu tinjauan Admin HSE sebelum masuk Log Book.`
+            : `Kiriman tersimpan aman di antrean perangkat ini: ${batch.length} baris (${formatKgId(totalKg, false)} kg) tanggal ${dateLabel} atas nama ${officerName}. Jaringan/pintu server belum terjangkau; kiriman akan terkirim otomatis saat sambungan kembali, atau tekan "Kirim ulang antrean".`,
+        });
+        setRows(createInitialRows());
+        setSingleWeights({
+          kardusKg: '',
+          botolKg: '',
+          kertasKg: '',
+          daurUlangLainnyaKg: '',
+          residuKg: '',
+          mudahTeruraiKg: '',
+          olahDaurUlangKg: '',
+          olahResiduKg: '',
+          olahMudahTeruraiKg: '',
+        });
+        setPetugasParaf('');
+        return;
+      }
+
       const res =
         batch.length === 1
           ? await apiFetch('/api/domestic-waste', {
@@ -518,6 +623,23 @@ export function PublicTpsInputPage({
               </button>
             </div>
           </div>
+
+          {sheetsActive && outboxCount > 0 && (
+            <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-amber-900 dark:text-amber-100">
+                {outboxCount} kiriman TPS masih antre di perangkat ini dan belum terkirim ke tim
+                HSE. Kiriman aman tersimpan dan dicoba lagi otomatis saat jaringan kembali.
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleRetryOutbox()}
+                disabled={retryingOutbox}
+                className="min-h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {retryingOutbox ? 'Mengirim...' : 'Kirim ulang antrean'}
+              </button>
+            </div>
+          )}
 
           {feedback && (
             <div
@@ -1070,3 +1192,4 @@ export function PublicTpsInputPage({
     </div>
   );
 }
+

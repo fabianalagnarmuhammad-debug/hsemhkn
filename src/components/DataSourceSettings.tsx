@@ -16,6 +16,7 @@ import {
   saveSheetsSettings,
   sheetsPing,
 } from '../utils/sheetsClient';
+import { checkTpsServerDoor } from '../utils/tpsSubmissions';
 import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
@@ -39,12 +40,14 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
+  const [tpsDoor, setTpsDoor] = useState<string | null>(null);
 
   useEffect(() => {
     const settings = loadSheetsSettings();
     setUrl(settings.appsScriptUrl);
     setKey(settings.secretKey);
     const refreshSources = () => setSources(loadDataSources());
+    void checkTpsServerDoor().then((door) => setTpsDoor(door.message));
     window.addEventListener(DATA_SOURCE_CHANGED_EVENT, refreshSources);
     return () => window.removeEventListener(DATA_SOURCE_CHANGED_EVENT, refreshSources);
   }, []);
@@ -108,8 +111,10 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? 'Saklar modul dialihkan ke Sheets. Modul baru benar-benar berpindah sesudah tahap pengalihan modul itu dikerjakan dan teruji.'
-        : 'Saklar modul kembali ke Lokal.'
+        ? group === 'logbook'
+          ? 'Saklar Logbook/TPS dialihkan ke Sheets: kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Log Book B3 dan entri manual tetap lokal pada tahap ini.'
+          : 'Saklar modul dialihkan ke Sheets. Modul baru benar-benar berpindah sesudah tahap pengalihan modul itu dikerjakan dan teruji.'
+        : 'Saklar modul kembali ke Lokal. Data Sheets yang sudah ada tidak dihapus; modul berhenti memakai Sheets.'
     );
     setError(null);
   };
@@ -226,6 +231,22 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
         </ul>
       </div>
 
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-1">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Kiriman TPS publik (Tahap 1)
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          {tpsDoor ?? 'Memeriksa pintu kiriman TPS di server...'} Pengirim publik tidak memegang
+          kunci Apps Script: kiriman diteruskan server aplikasi (environment variable Vercel
+          HSE_SHEETS_URL dan HSE_SHEETS_SECRET, dipasang Admin di Vercel) atau, pada perangkat
+          yang sudah mengisi sambungan di panel ini, langsung dari perangkat. Tanpa keduanya,
+          kiriman antre aman di perangkat pengirim. Saklar "Logbook B3, Sampah Domestik & TPS" ke
+          Sheets mengaktifkan kiriman publik ke tab kiriman_tps; Admin menerimanya ke Log Book
+          dari halaman Sampah Domestik. Apps Script perlu diperbarui ke kode terbaru
+          (docs/apps-script) dan ditayangkan sebagai versi baru agar aksi kiriman TPS dikenal.
+        </p>
+      </div>
+
       <p className="text-[11px] text-slate-500 dark:text-slate-400">
         Kompresi foto sebelum unggah ke Drive: {SHEETS_COMPRESSION.foto.label};{' '}
         {SHEETS_COMPRESSION.dokumen.label}; {SHEETS_COMPRESSION.tandaTangan.label}.
@@ -233,3 +254,4 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     </section>
   );
 }
+

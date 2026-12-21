@@ -96,6 +96,7 @@ import {
   type HseParafPayload,
 } from '../utils/hseLogbookParaf';
 import { TpsQrPosterModal } from './TpsQrPosterModal';
+import { TpsSubmissionsPanel } from './TpsSubmissionsPanel';
 
 interface DomesticWasteWorkspaceProps {
   user: SessionUser;
@@ -1503,6 +1504,9 @@ export function DomesticWasteWorkspace({
           </>
         }
       />
+
+      {/* Kiriman TPS publik dari Sheets (Tahap 1; tampil hanya saat saklar logbook = Sheets) */}
+      <TpsSubmissionsPanel />
 
       {/* Feedback Banner (Import / Export) */}
       {bannerFeedback && (
@@ -3622,3 +3626,4 @@ export function DomesticWasteWorkspace({
     </div>
   );
 }
+
