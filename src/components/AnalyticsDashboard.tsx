@@ -1182,13 +1182,13 @@ export function AnalyticsDashboard({
       {/* Checklist Inspection Progress Hub with Radial Rings & Interactive Filter */}
       {showK3 && (
         <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="page-header gap-3.5 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#EFF6FC] dark:bg-sky-950/60 text-[#0054A6] dark:text-sky-400 flex items-center justify-center shrink-0">
                 <ClipboardCheck className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
+                <h3 className="font-display font-semibold text-base leading-snug text-slate-900 dark:text-white page-header-title">
                   Persentase Inspeksi Ceklis per Jenis
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

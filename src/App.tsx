@@ -2523,7 +2523,7 @@ export default function App() {
         />
 
         <main
-          className={`relative flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-7 w-full mx-auto transition-[max-width] duration-200 ${
+          className={`@container relative flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-7 w-full mx-auto transition-[max-width] duration-200 ${
             desktopSidebarOpen ? 'max-w-[1460px]' : 'max-w-[1680px]'
           }`}
         >

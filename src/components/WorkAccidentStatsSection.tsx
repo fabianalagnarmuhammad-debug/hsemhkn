@@ -521,7 +521,7 @@ export function WorkAccidentStatsSection({
     >
       {/* Executive Header Band with Safety Rate Gauge */}
       <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-br from-[#EFF6FC]/90 via-white to-emerald-50/55 dark:from-[#0E1E36] dark:via-[#111C2E] dark:to-[#0C2420]">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="page-header">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#0054A6] dark:text-sky-400">
               <BarChart3 className="w-4 h-4 shrink-0" />
@@ -539,7 +539,7 @@ export function WorkAccidentStatsSection({
                 Target 0% Zero Accident
               </span>
             </div>
-            <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1.5 text-balance">
+            <h3 className="font-display text-lg sm:text-xl leading-snug font-bold text-slate-900 dark:text-white mt-1.5 page-header-title">
               Statistik &amp; Analitik Kecelakaan Kerja {stats.year}
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">

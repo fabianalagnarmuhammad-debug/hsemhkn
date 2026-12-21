@@ -523,9 +523,9 @@ export function ModuleWorkspace({
           ))}
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+        <div className="page-header page-header-start">
+          <div className="min-w-0 flex-1 max-w-3xl">
+            <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white page-header-title">
               {mod.title}
             </h2>
             {mod.description && (
@@ -533,7 +533,7 @@ export function ModuleWorkspace({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="page-header-actions">
             <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"

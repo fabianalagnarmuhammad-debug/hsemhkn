@@ -195,17 +195,17 @@ export function OccupationalHealthWorkspace({
   return (
     <div className="space-y-5 pb-20 md:pb-8">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div className="page-header page-header-end">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
             K3
           </p>
-          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white mt-0.5 text-balance">
+          <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-0.5 page-header-title">
             Kesehatan Kerja
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="page-header-actions">
           <YearSelect id="kesehatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
           <ExportAllButton onExport={handleExportAllData} />
           <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />

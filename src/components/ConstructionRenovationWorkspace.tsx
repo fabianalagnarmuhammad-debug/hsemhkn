@@ -244,17 +244,17 @@ export function ConstructionRenovationWorkspace({
   return (
     <div className="space-y-4">
       {/* Module Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="page-header">
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
             <ShieldCheck className="w-3.5 h-3.5 text-[#00A651]" />
             <span>K3 · MHKN</span>
           </div>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-base sm:text-lg xl:text-xl leading-snug font-bold tracking-tight text-slate-900 dark:text-slate-100 page-header-title">
             Konstruksi dan Renovasi (PCRA / ICRA)
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="page-header-actions">
           <YearSelect id="konstruksi-renovasi-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
           <ExportAllButton onExport={handleExportAllData} />
           <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
