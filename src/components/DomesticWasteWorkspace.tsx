@@ -1,5 +1,12 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DataVerificationControl } from './DataVerificationControl';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import {
   buildDataVerificationSheet,
   verificationExportFields,
@@ -120,6 +127,43 @@ interface WasteFormState {
   olahResiduKg: string;
   olahMudahTeruraiKg: string;
   penanggungJawabTps: string;
+}
+
+// ===== Draf otomatis sampah domestik (localStorage) =====
+// Baris draf harian lembar multi-lantai dan formulir input 1 baris cepat
+// disimpan setiap perubahan agar baris yang belum tersimpan (termasuk
+// baris tambahan buatan petugas) dapat dilanjutkan persis seperti
+// terakhir bila halaman tertutup di tengah pengisian.
+const DOMESTIC_WASTE_DRAFT_KEY = 'mhkn_hse_sampah_domestik_draft_v1';
+
+interface DomesticWasteDraftData {
+  entryInputMode: EntryInputMode;
+  sheetDate: string;
+  sheetPetugas: string;
+  sheetParaf: string;
+  showProcessingCols: boolean;
+  dailyRows: DailySheetRow[];
+  quickForm: WasteFormState;
+  quickParaf: string;
+}
+
+function createPristineDomesticWasteDraft(): DomesticWasteDraftData {
+  return {
+    entryInputMode: 'sheet',
+    sheetDate: getTodayIso(),
+    sheetPetugas: '',
+    sheetParaf: '',
+    showProcessingCols: false,
+    dailyRows: createInitialDailySheetRows(),
+    quickForm: createEmptyWasteForm(''),
+    quickParaf: '',
+  };
+}
+
+function slimDomesticWasteDraft(data: DomesticWasteDraftData): DomesticWasteDraftData {
+  // Paraf petugas adalah gambar goresan (data URL) dan paling besar;
+  // bila penyimpanan penuh, draf disimpan tanpa paraf.
+  return { ...data, sheetParaf: '', quickParaf: '' };
 }
 
 interface DailySheetRow {
@@ -499,6 +543,18 @@ export function DomesticWasteWorkspace({
   const [modalSaving, setModalSaving] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
+  // Draf otomatis pencatatan harian sampah domestik berjalan
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<DomesticWasteDraftData> | null>(
+    () => readFormDraft<DomesticWasteDraftData>(DOMESTIC_WASTE_DRAFT_KEY)
+  );
+  const [draftBannerVisible, setDraftBannerVisible] = useState<boolean>(
+    () => readFormDraft<DomesticWasteDraftData>(DOMESTIC_WASTE_DRAFT_KEY) !== null
+  );
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState<string>(() =>
+    JSON.stringify(createPristineDomesticWasteDraft())
+  );
+
   // Excel import & export feedback state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importing, setImporting] = useState(false);
@@ -870,6 +926,85 @@ export function DomesticWasteWorkspace({
     return Array.from(map.values()).sort((a, b) => b.entries - a.entries);
   }, [filteredEntries]);
 
+  // ===== Draf otomatis pencatatan harian sampah domestik =====
+  const buildDraft = (): DomesticWasteDraftData => ({
+    entryInputMode,
+    sheetDate,
+    sheetPetugas,
+    sheetParaf,
+    showProcessingCols,
+    dailyRows,
+    quickForm,
+    quickParaf,
+  });
+  const draftFingerprint = useMemo(
+    () => JSON.stringify(buildDraft()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      entryInputMode,
+      sheetDate,
+      sheetPetugas,
+      sheetParaf,
+      showProcessingCols,
+      dailyRows,
+      quickForm,
+      quickParaf,
+    ]
+  );
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<DomesticWasteDraftData>({
+    key: DOMESTIC_WASTE_DRAFT_KEY,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: activeTab === 'quick_entry' && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft,
+    slim: slimDomesticWasteDraft,
+    onSaved: (savedAt, photosDropped) =>
+      setSavedDraft({ savedAt, photosDropped, data: buildDraft() }),
+  });
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const draft = savedDraft.data;
+    setEntryInputMode(draft.entryInputMode);
+    setSheetDate(draft.sheetDate);
+    setSheetPetugas(draft.sheetPetugas);
+    setSheetParaf(draft.sheetParaf);
+    setShowProcessingCols(draft.showProcessingCols);
+    setDailyRows(draft.dailyRows);
+    setQuickForm(draft.quickForm);
+    setQuickParaf(draft.quickParaf);
+    setInitialFingerprint(JSON.stringify(draft));
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setSheetFeedback(null);
+    setQuickFeedback(null);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(DOMESTIC_WASTE_DRAFT_KEY);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
+
+  // Setelah simpan berhasil: draf terhapus dan keadaan sesudah simpan
+  // menjadi titik awal baru agar isian tersisa tidak dianggap draf.
+  const finishDraftAfterSave = (nextState: DomesticWasteDraftData) => {
+    clearFormDraft(DOMESTIC_WASTE_DRAFT_KEY);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setInitialFingerprint(JSON.stringify(nextState));
+    resetDraftTouched();
+  };
+
   const openEditModal = (entry: DomesticWasteEntry) => {
     const isPreset = DOMESTIC_WASTE_SOURCES.includes(entry.sumberSampah);
     setEditingEntry(entry);
@@ -1058,8 +1193,12 @@ export function DomesticWasteWorkspace({
   };
 
   const handleResetDailySheet = () => {
-    setDailyRows(createInitialDailySheetRows());
+    const resetRows = createInitialDailySheetRows();
+    setDailyRows(resetRows);
     setSheetFeedback(null);
+    // Reset adalah penghapusan isian yang disengaja: draf baris lama
+    // ikut dibuang agar tidak muncul lagi sebagai banner pemulihan.
+    finishDraftAfterSave({ ...buildDraft(), dailyRows: resetRows });
   };
 
   const handleSaveDailySheet = async (e: React.FormEvent) => {
@@ -1147,8 +1286,10 @@ export function DomesticWasteWorkspace({
         text: `Berhasil menyimpan ${batch.length} baris logbook (${formatKgId(totalSavedKg, false)} kg) untuk tanggal ${dateLabel} oleh ${officerName} (paraf petugas tersimpan). Baris baru siap diparaf HSE pada tabel Data Tercatat di bawah / tab Log Book. Data otomatis masuk ke sheet DOMESTIK ${periodLabel}.`,
       });
       setSelectedPeriod(periodLabel);
-      setDailyRows(createInitialDailySheetRows());
+      const resetRows = createInitialDailySheetRows();
+      setDailyRows(resetRows);
       setSheetParaf('');
+      finishDraftAfterSave({ ...buildDraft(), dailyRows: resetRows, sheetParaf: '' });
     } catch (err) {
       setSheetFeedback({
         type: 'err',
@@ -1221,8 +1362,8 @@ export function DomesticWasteWorkspace({
         type: 'ok',
         text: `Tersimpan: ${payload.dateLabel} · ${payload.sumberSampah} (${officerName} · paraf petugas terverifikasi). Entri siap diparaf HSE pada tabel Data Tercatat / tab Log Book. Siap input baris berikutnya.`,
       });
-      setQuickForm((prev) => ({
-        ...prev,
+      const clearedQuickForm: WasteFormState = {
+        ...quickForm,
         kardusKg: '',
         botolKg: '',
         kertasKg: '',
@@ -1232,8 +1373,10 @@ export function DomesticWasteWorkspace({
         olahDaurUlangKg: '',
         olahResiduKg: '',
         olahMudahTeruraiKg: '',
-      }));
+      };
+      setQuickForm(clearedQuickForm);
       setQuickParaf('');
+      finishDraftAfterSave({ ...buildDraft(), quickForm: clearedQuickForm, quickParaf: '' });
     } catch (err) {
       setQuickFeedback({
         type: 'err',
@@ -1980,6 +2123,21 @@ export function DomesticWasteWorkspace({
       {/* TAB 2: PAPERLESS DAILY OFFICER LOGBOOK (MULTI-FLOOR SHEET + SINGLE ENTRY) */}
       {activeTab === 'quick_entry' && (
         <div className="space-y-5">
+          {draftBannerVisible && savedDraft && (
+            <DraftResumeBanner
+              title="Draf Pencatatan Harian Sampah Domestik Belum Selesai"
+              savedAt={savedDraft.savedAt}
+              photosDropped={savedDraft.photosDropped}
+              detail={`Tanggal ${savedDraft.data.sheetDate}${
+                savedDraft.data.sheetPetugas.trim()
+                  ? ` · Petugas ${savedDraft.data.sheetPetugas.trim()}`
+                  : ''
+              } · ${savedDraft.data.dailyRows.filter((r) => rowHasAnyWeight(r)).length} baris terisi.`}
+              onResume={resumeDraft}
+              onDiscard={() => setDraftDiscardOpen(true)}
+            />
+          )}
+          <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
           {/* Mode Switcher */}
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -3435,6 +3593,16 @@ export function DomesticWasteWorkspace({
             setDeletingEntry(false);
           }
         }}
+      />
+
+      <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName="Draf pencatatan harian sampah domestik yang belum selesai"
+        itemDetail={
+          savedDraft ? `Tanggal ${savedDraft.data.sheetDate}` : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
       />
     </div>
   );

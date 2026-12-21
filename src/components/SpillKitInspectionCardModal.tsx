@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import {
   Barcode,
   Check,
@@ -58,6 +67,22 @@ const WEEK_COLUMNS: Array<{ key: WeekField; label: string; short: string }> = [
   { key: 'week4', label: 'MINGGU KE 4', short: 'M4' },
 ];
 
+// ===== Draf otomatis kartu pemeriksaan Spill Kit (localStorage) =====
+// Isian kartu mingguan (jawaban ADA/TIDAK per item M1–M4, tanggal dan nama
+// pemeriksa per minggu, saran/rekomendasi) tersimpan otomatis per unit
+// Spill Kit agar pengisian di lapangan dapat dilanjutkan persis seperti
+// terakhir bila pengguna keluar dari web app di tengah pengisian. Periode
+// kartu (bulan/tahun) ikut tersimpan di dalam draf. Draf terhapus setelah
+// kartu berhasil disimpan.
+interface SpillKitDraftData {
+  card: SpillKitWeeklyCardData;
+  wizardStep: ChecklistWizardStep;
+}
+
+function spillKitDraftKey(recordId: string): string {
+  return `mhkn_hse_ceklis_spillkit_kartu_draft_v1:${recordId}`;
+}
+
 export function SpillKitInspectionCardModal({
   spillKitRecord,
   existingLatestCard,
@@ -77,35 +102,115 @@ export function SpillKitInspectionCardModal({
   );
   const [wizardStep, setWizardStep] = useState<ChecklistWizardStep>(1);
   const [saving, setSaving] = useState(false);
+  // Draf otomatis kartu Spill Kit berjalan (per unit)
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<SpillKitDraftData> | null>(null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
+  const [loadedDraftKey, setLoadedDraftKey] = useState('mhkn_hse_ceklis_spillkit_kartu_draft_v1:none');
+
+  const draftFingerprint = useMemo(() => JSON.stringify(card), [card]);
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<SpillKitDraftData>({
+    key: loadedDraftKey,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: Boolean(spillKitRecord) && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: () => ({ card, wizardStep }),
+    onSaved: (savedAt, photosDropped) => {
+      const data = draftFlushRef.current.data;
+      if (data) setSavedDraft({ savedAt, photosDropped, data });
+    },
+  });
+  // Konteks draf yang sedang dimuat di formulir; dipakai untuk flush saat
+  // berpindah unit atau kartu ditutup sebelum jeda autosave.
+  const draftFlushRef = useRef<{
+    key: string;
+    data: SpillKitDraftData | null;
+    fingerprint: string;
+    initialFingerprint: string;
+  }>({ key: loadedDraftKey, data: null, fingerprint: '', initialFingerprint: '' });
+  if (spillKitRecord) {
+    draftFlushRef.current = {
+      key: loadedDraftKey,
+      data: { card, wizardStep },
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+    };
+  }
+  const flushCurrentDraft = () => {
+    const ctx = draftFlushRef.current;
+    if (ctx.data && ctx.fingerprint !== ctx.initialFingerprint) {
+      writeFormDraft(ctx.key, ctx.data);
+    }
+  };
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    setCard(savedDraft.data.card);
+    setWizardStep(savedDraft.data.wizardStep);
+    setInitialFingerprint(JSON.stringify(savedDraft.data.card));
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(loadedDraftKey);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
 
   useEffect(() => {
     if (!spillKitRecord) return;
     setWizardStep(1);
-    if (existingLatestCard) {
-      setCard({
-        ...existingLatestCard,
-        documentCode: existingLatestCard.documentCode || SPILL_KIT_CARD_DOC_CODE,
-        unitArea: existingLatestCard.unitArea || spillKitRecord.location,
-        rows: existingLatestCard.rows.map((r) => ({ ...r })),
-        weekDates: { ...existingLatestCard.weekDates },
-        weekInspectors: { ...existingLatestCard.weekInspectors },
-        weekInspectorTitles: {
-          week1: existingLatestCard.weekInspectorTitles?.week1 || DEFAULT_INSPECTOR_TITLE,
-          week2: existingLatestCard.weekInspectorTitles?.week2 || DEFAULT_INSPECTOR_TITLE,
-          week3: existingLatestCard.weekInspectorTitles?.week3 || DEFAULT_INSPECTOR_TITLE,
-          week4: existingLatestCard.weekInspectorTitles?.week4 || DEFAULT_INSPECTOR_TITLE,
-        },
-      });
-    } else {
-      setCard(
-        createSpillKitWeeklyCardData({
+    const nextCard: SpillKitWeeklyCardData = existingLatestCard
+      ? {
+          ...existingLatestCard,
+          documentCode: existingLatestCard.documentCode || SPILL_KIT_CARD_DOC_CODE,
+          unitArea: existingLatestCard.unitArea || spillKitRecord.location,
+          rows: existingLatestCard.rows.map((r) => ({ ...r })),
+          weekDates: { ...existingLatestCard.weekDates },
+          weekInspectors: { ...existingLatestCard.weekInspectors },
+          weekInspectorTitles: {
+            week1: existingLatestCard.weekInspectorTitles?.week1 || DEFAULT_INSPECTOR_TITLE,
+            week2: existingLatestCard.weekInspectorTitles?.week2 || DEFAULT_INSPECTOR_TITLE,
+            week3: existingLatestCard.weekInspectorTitles?.week3 || DEFAULT_INSPECTOR_TITLE,
+            week4: existingLatestCard.weekInspectorTitles?.week4 || DEFAULT_INSPECTOR_TITLE,
+          },
+        }
+      : createSpillKitWeeklyCardData({
           unitArea: spillKitRecord.location,
           defaultWeek1: 'ADA',
           inspectorName: user.name,
           inspectionDate: new Date().toISOString().slice(0, 10),
-        })
-      );
+        });
+    setCard(nextCard);
+    const key = spillKitDraftKey(spillKitRecord.id);
+    setLoadedDraftKey(key);
+    const fp = JSON.stringify(nextCard);
+    setInitialFingerprint(fp);
+    resetDraftTouched();
+    const existingDraft = readFormDraft<SpillKitDraftData>(key);
+    if (existingDraft && JSON.stringify(existingDraft.data.card) !== fp) {
+      setSavedDraft(existingDraft);
+      setDraftBannerVisible(true);
+    } else {
+      if (existingDraft) clearFormDraft(key);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
     }
+    return () => {
+      flushCurrentDraft();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spillKitRecord, existingLatestCard, user.name]);
 
   const summary = useMemo(() => computeSpillKitWeeklyCardSummary(card), [card]);
@@ -266,6 +371,11 @@ export function SpillKitInspectionCardModal({
           followUpAction: resolvedFollowUp,
         },
       });
+      clearFormDraft(loadedDraftKey);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setInitialFingerprint(draftFingerprint);
+      resetDraftTouched();
       onClose();
     } finally {
       setSaving(false);
@@ -337,6 +447,18 @@ export function SpillKitInspectionCardModal({
             onSelectStep={setWizardStep}
             stepLabels={['Item Ceklis', 'Tanggal & Catatan', 'Paraf & Simpan']}
           />
+
+          {draftBannerVisible && savedDraft && (
+            <DraftResumeBanner
+              title="Draf Kartu Spill Kit Belum Selesai"
+              savedAt={savedDraft.savedAt}
+              photosDropped={savedDraft.photosDropped}
+              detail={`Spill Kit ${assetCode} · Periode ${savedDraft.data.card.monthYear}.`}
+              onResume={resumeDraft}
+              onDiscard={() => setDraftDiscardOpen(true)}
+            />
+          )}
+          <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
 
           {wizardStep === 1 && (
             <div className="space-y-4">
@@ -687,8 +809,23 @@ export function SpillKitInspectionCardModal({
       </div>
   );
 
+  const draftDiscardModal = (
+    <ConfirmDeleteModal
+      open={draftDiscardOpen}
+      itemName="Draf kartu pemeriksaan Spill Kit yang belum selesai"
+      itemDetail={`Spill Kit ${assetCode} · Periode ${card.monthYear}`}
+      onCancel={() => setDraftDiscardOpen(false)}
+      onConfirm={discardDraft}
+    />
+  );
+
   if (inlineMode) {
-    return cardContent;
+    return (
+      <>
+        {cardContent}
+        {draftDiscardModal}
+      </>
+    );
   }
 
   return (
@@ -699,6 +836,7 @@ export function SpillKitInspectionCardModal({
       aria-label={`Kartu Pemeriksaan Spill Kit ${assetCode}`}
     >
       {cardContent}
+      {draftDiscardModal}
     </div>
   );
 }

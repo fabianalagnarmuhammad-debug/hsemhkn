@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import { CalendarClock, FileUp, Paperclip, Send, Trash2, X } from 'lucide-react';
 import { HOSPITAL_LOCATIONS } from '../data/flowchartCatalog';
 import type {
@@ -72,6 +80,53 @@ interface IncidentFormModalProps {
   }) => Promise<void>;
 }
 
+// ===== Draf otomatis pelaporan insiden (localStorage) =====
+// Pengisian laporan insiden sering terputus di lapangan; draf disimpan
+// setiap perubahan agar seluruh isian ketiga jenis laporan (umum,
+// tertusuk jarum, tumpahan B3), cek darah, kategori/keparahan, lampiran,
+// dan tanda tangan digital dapat dilanjutkan persis seperti terakhir
+// bila modal tertutup atau halaman terputus di tengah pengisian.
+const INCIDENT_DRAFT_KEY = 'mhkn_hse_insiden_draft_v1';
+
+interface IncidentDraftData {
+  incidentType: IncidentReportType;
+  form: WorkAccidentFormData;
+  b3Form: B3SpillFormData;
+  bloodCheck: NeedlestickBloodCheckData;
+  category: IncidentCategory;
+  severity: RiskLevel;
+  attachment: ReportAttachment | null;
+  activeSheet: 'page1' | 'page2';
+}
+
+function slimIncidentDraft(data: IncidentDraftData): IncidentDraftData {
+  return {
+    ...data,
+    attachment: null,
+    form: {
+      ...data.form,
+      pembuatLaporanTtd: '',
+      penerimaLaporanTtd: '',
+      diketahuiOlehTtd: undefined,
+      ppiTtd: undefined,
+      qrmTtd: undefined,
+    },
+    b3Form: {
+      ...data.b3Form,
+      pembuatTtd: '',
+      atasanTtd: '',
+      penerimaTtd: '',
+      ppiTtd: undefined,
+      qrmTtd: undefined,
+    },
+    bloodCheck: {
+      ...data.bloodCheck,
+      initialLabAttachment: undefined,
+      rounds: data.bloodCheck.rounds?.map((round) => ({ ...round, labAttachment: undefined })),
+    },
+  };
+}
+
 const inputLineClass =
   'w-full h-9 px-2.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-[13px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0054A6] dark:focus:border-sky-400 transition-colors';
 
@@ -98,28 +153,133 @@ export function IncidentFormModal({
   const [activeSheet, setActiveSheet] = useState<'page1' | 'page2'>('page1');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Draf otomatis pelaporan insiden berjalan
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<IncidentDraftData> | null>(
+    () => readFormDraft<IncidentDraftData>(INCIDENT_DRAFT_KEY)
+  );
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
 
   const page1Ref = useRef<HTMLDivElement | null>(null);
   const page2Ref = useRef<HTMLDivElement | null>(null);
+
+  // ===== Draf otomatis pelaporan insiden =====
+  const draftFingerprint = useMemo(
+    () =>
+      JSON.stringify({
+        incidentType,
+        form,
+        b3Form,
+        bloodCheck,
+        category,
+        severity,
+        attachment,
+      }),
+    [incidentType, form, b3Form, bloodCheck, category, severity, attachment]
+  );
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<IncidentDraftData>({
+    key: INCIDENT_DRAFT_KEY,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: open && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: () => ({
+      incidentType,
+      form,
+      b3Form,
+      bloodCheck,
+      category,
+      severity,
+      attachment,
+      activeSheet,
+    }),
+    slim: slimIncidentDraft,
+    onSaved: (savedAt, photosDropped) =>
+      setSavedDraft({
+        savedAt,
+        photosDropped,
+        data: { incidentType, form, b3Form, bloodCheck, category, severity, attachment, activeSheet },
+      }),
+  });
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const draft = savedDraft.data;
+    setIncidentType(draft.incidentType);
+    setForm(draft.form);
+    setB3Form(draft.b3Form);
+    setBloodCheck(draft.bloodCheck);
+    setCategory(draft.category);
+    setSeverity(draft.severity);
+    setAttachment(draft.attachment);
+    setActiveSheet(draft.activeSheet);
+    setInitialFingerprint(
+      JSON.stringify({
+        incidentType: draft.incidentType,
+        form: draft.form,
+        b3Form: draft.b3Form,
+        bloodCheck: draft.bloodCheck,
+        category: draft.category,
+        severity: draft.severity,
+        attachment: draft.attachment,
+      })
+    );
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setError(null);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(INCIDENT_DRAFT_KEY);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
 
   useEffect(() => {
     if (open) {
       const freshForm = createEmptyWorkAccidentForm(user);
       const freshB3 = createEmptyB3SpillForm(user);
+      const freshBloodCheck = createDefaultBloodCheckData(freshForm.tanggalKejadian);
+      const freshSeverity =
+        defaultIncidentType === 'tertusuk_jarum'
+          ? 'Tinggi'
+          : mapOfficerImpactToSeverity(freshForm.akibatPetugas);
       setIncidentType(defaultIncidentType);
       setForm(freshForm);
       setB3Form(freshB3);
-      setBloodCheck(createDefaultBloodCheckData(freshForm.tanggalKejadian));
+      setBloodCheck(freshBloodCheck);
       setCategory('Kecelakaan Kerja (KAK)');
-      setSeverity(
-        defaultIncidentType === 'tertusuk_jarum'
-          ? 'Tinggi'
-          : mapOfficerImpactToSeverity(freshForm.akibatPetugas)
-      );
+      setSeverity(freshSeverity);
       setAttachment(null);
       setError(null);
       setActiveSheet('page1');
+      resetDraftTouched();
+      setInitialFingerprint(
+        JSON.stringify({
+          incidentType: defaultIncidentType,
+          form: freshForm,
+          b3Form: freshB3,
+          bloodCheck: freshBloodCheck,
+          category: 'Kecelakaan Kerja (KAK)',
+          severity: freshSeverity,
+          attachment: null,
+        })
+      );
+      const existingDraft = readFormDraft<IncidentDraftData>(INCIDENT_DRAFT_KEY);
+      setSavedDraft(existingDraft);
+      setDraftBannerVisible(Boolean(existingDraft));
     }
+    // resetDraftTouched stabil secara perilaku (hanya mengosongkan penanda sentuh)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, user, defaultIncidentType]);
 
   if (!open) return null;
@@ -307,6 +467,9 @@ export function IncidentFormModal({
             },
           ],
         });
+        clearFormDraft(INCIDENT_DRAFT_KEY);
+        setSavedDraft(null);
+        setDraftBannerVisible(false);
         onClose();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Gagal mengirim laporan tumpahan B3.');
@@ -434,6 +597,9 @@ export function IncidentFormModal({
         attachment: attachment ?? undefined,
         checklist,
       });
+      clearFormDraft(INCIDENT_DRAFT_KEY);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
       onClose();
     } catch (err) {
       setError(
@@ -539,6 +705,25 @@ export function IncidentFormModal({
         {/* Scrollable Form Content */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto flex flex-col">
           <div className="p-4 sm:p-6 space-y-6 bg-slate-100/60 dark:bg-slate-950/60 flex-1">
+            {draftBannerVisible && savedDraft && (
+              <DraftResumeBanner
+                title="Draf Laporan Insiden Belum Selesai"
+                savedAt={savedDraft.savedAt}
+                photosDropped={savedDraft.photosDropped}
+                detail={`${INCIDENT_TYPE_CATALOG[savedDraft.data.incidentType].label}${
+                  savedDraft.data.incidentType === 'tumpahan_b3'
+                    ? savedDraft.data.b3Form.namaB3Limbah.trim()
+                      ? ` · ${savedDraft.data.b3Form.namaB3Limbah.trim()}`
+                      : ''
+                    : savedDraft.data.form.nama.trim()
+                      ? ` · ${savedDraft.data.form.nama.trim()}`
+                      : ''
+                }.`}
+                onResume={resumeDraft}
+                onDiscard={() => setDraftDiscardOpen(true)}
+              />
+            )}
+            <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
             {error && (
               <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs font-medium text-red-800 dark:text-red-200">
                 {error}
@@ -2161,6 +2346,18 @@ export function IncidentFormModal({
           </div>
         </form>
       </div>
+
+      <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName="Draf laporan insiden yang belum selesai"
+        itemDetail={
+          savedDraft
+            ? INCIDENT_TYPE_CATALOG[savedDraft.data.incidentType].label
+            : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
+      />
     </div>
   );
 }

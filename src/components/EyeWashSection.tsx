@@ -1,6 +1,14 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DataVerificationControl } from './DataVerificationControl';
-import { useEffect, useMemo, useState } from 'react';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -146,6 +154,45 @@ export function EyeWashBarcodeLabelModal({
   );
 }
 
+// ===== Draf otomatis ceklis Eye Wash (localStorage) =====
+// Isian kartu pemeriksaan mingguan (jawaban per item M1–M4, saran/rekomendasi,
+// nama/jabatan dan tanda tangan Kepala Unit Ruangan serta Unit Head HSE)
+// tersimpan otomatis per unit + tahun + bulan agar pengisian di lapangan
+// dapat dilanjutkan persis seperti terakhir bila pengguna keluar dari web
+// app di tengah pengisian. Draf terhapus setelah inspeksi berhasil disimpan.
+interface EyeWashDraftData {
+  weeks: Record<EyeWashWeekKey, EyeWashWeekEntry>;
+  saranRekomendasi: string;
+  kepalaUnitName: string;
+  kepalaUnitTitle: string;
+  kepalaUnitSig: string;
+  unitHeadHseName: string;
+  unitHeadHseTitle: string;
+  unitHeadHseSig: string;
+  wizardStep: ChecklistWizardStep;
+}
+
+function eyeWashDraftKey(unitId: string, year: number, month: AparMonthKey): string {
+  return `mhkn_hse_ceklis_eye_wash_draft_v1:${unitId}:${year}:${month}`;
+}
+
+function eyeWashDraftFingerprint(data: EyeWashDraftData): string {
+  return JSON.stringify({
+    weeks: data.weeks,
+    saranRekomendasi: data.saranRekomendasi,
+    kepalaUnitName: data.kepalaUnitName,
+    kepalaUnitTitle: data.kepalaUnitTitle,
+    kepalaUnitSig: data.kepalaUnitSig,
+    unitHeadHseName: data.unitHeadHseName,
+    unitHeadHseTitle: data.unitHeadHseTitle,
+    unitHeadHseSig: data.unitHeadHseSig,
+  });
+}
+
+function slimEyeWashDraft(data: EyeWashDraftData): EyeWashDraftData {
+  return { ...data, kepalaUnitSig: '', unitHeadHseSig: '' };
+}
+
 export function EyeWashInspectionCardModal({
   unit,
   user,
@@ -182,10 +229,97 @@ export function EyeWashInspectionCardModal({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Draf otomatis ceklis Eye Wash berjalan (per unit + tahun + bulan)
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<EyeWashDraftData> | null>(null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
+  const [loadedDraftKey, setLoadedDraftKey] = useState('mhkn_hse_ceklis_eye_wash_draft_v1:none');
+
+  const buildDraftData = (): EyeWashDraftData => ({
+    weeks,
+    saranRekomendasi,
+    kepalaUnitName,
+    kepalaUnitTitle,
+    kepalaUnitSig,
+    unitHeadHseName,
+    unitHeadHseTitle,
+    unitHeadHseSig,
+    wizardStep,
+  });
+  const draftFingerprint = eyeWashDraftFingerprint(buildDraftData());
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<EyeWashDraftData>({
+    key: loadedDraftKey,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: Boolean(unit) && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: buildDraftData,
+    slim: slimEyeWashDraft,
+    onSaved: (savedAt, photosDropped) => {
+      const data = draftFlushRef.current.data;
+      if (data) setSavedDraft({ savedAt, photosDropped, data });
+    },
+  });
+  // Konteks draf yang sedang dimuat di formulir; dipakai untuk flush saat
+  // berpindah unit/periode atau kartu ditutup sebelum jeda autosave.
+  const draftFlushRef = useRef<{
+    key: string;
+    data: EyeWashDraftData | null;
+    fingerprint: string;
+    initialFingerprint: string;
+  }>({ key: loadedDraftKey, data: null, fingerprint: '', initialFingerprint: '' });
+  if (unit) {
+    draftFlushRef.current = {
+      key: loadedDraftKey,
+      data: buildDraftData(),
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+    };
+  }
+  const flushCurrentDraft = () => {
+    const ctx = draftFlushRef.current;
+    if (ctx.data && ctx.fingerprint !== ctx.initialFingerprint) {
+      writeFormDraft(ctx.key, ctx.data, slimEyeWashDraft);
+    }
+  };
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const draft = savedDraft.data;
+    setWeeks(draft.weeks);
+    setSaranRekomendasi(draft.saranRekomendasi);
+    setKepalaUnitName(draft.kepalaUnitName);
+    setKepalaUnitTitle(draft.kepalaUnitTitle);
+    setKepalaUnitSig(draft.kepalaUnitSig);
+    setUnitHeadHseName(draft.unitHeadHseName);
+    setUnitHeadHseTitle(draft.unitHeadHseTitle);
+    setUnitHeadHseSig(draft.unitHeadHseSig);
+    setWizardStep(draft.wizardStep);
+    setInitialFingerprint(eyeWashDraftFingerprint(draft));
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setError(null);
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(loadedDraftKey);
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
 
   useEffect(() => {
     if (!unit) return;
-    setSelectedYear(unit.year || new Date().getFullYear());
+    const unitYear = unit.year || new Date().getFullYear();
+    setSelectedYear(unitYear);
     const mData = unit.inspections?.[selectedMonth];
     const nextWeeks: Record<EyeWashWeekKey, EyeWashWeekEntry> = {
       M1: { tanggal: '', checks: {} },
@@ -205,21 +339,52 @@ export function EyeWashInspectionCardModal({
         inspectorName: existing?.inspectorName || user.name,
       };
     }
-    setWeeks(nextWeeks);
-    setSaranRekomendasi(mData?.saranRekomendasi || '');
-    setKepalaUnitName(mData?.kepalaUnitRuanganName || '');
-    setKepalaUnitTitle(
-      signerTitleOrDefault(mData?.kepalaUnitRuanganTitle, DEFAULT_KEPALA_UNIT_RUANGAN_TITLE)
-    );
-    setKepalaUnitSig(mData?.kepalaUnitRuanganSignatureDataUrl || '');
-    setUnitHeadHseName(mData?.unitHeadHseName || 'Dedi Handoko');
-    setUnitHeadHseTitle(
-      signerTitleOrDefault(mData?.unitHeadHseTitle, DEFAULT_UNIT_HEAD_HSE_TITLE)
-    );
-    setUnitHeadHseSig(mData?.unitHeadHseSignatureDataUrl || '');
+    const nextData: EyeWashDraftData = {
+      weeks: nextWeeks,
+      saranRekomendasi: mData?.saranRekomendasi || '',
+      kepalaUnitName: mData?.kepalaUnitRuanganName || '',
+      kepalaUnitTitle: signerTitleOrDefault(
+        mData?.kepalaUnitRuanganTitle,
+        DEFAULT_KEPALA_UNIT_RUANGAN_TITLE
+      ),
+      kepalaUnitSig: mData?.kepalaUnitRuanganSignatureDataUrl || '',
+      unitHeadHseName: mData?.unitHeadHseName || 'Dedi Handoko',
+      unitHeadHseTitle: signerTitleOrDefault(
+        mData?.unitHeadHseTitle,
+        DEFAULT_UNIT_HEAD_HSE_TITLE
+      ),
+      unitHeadHseSig: mData?.unitHeadHseSignatureDataUrl || '',
+      wizardStep: 1,
+    };
+    setWeeks(nextData.weeks);
+    setSaranRekomendasi(nextData.saranRekomendasi);
+    setKepalaUnitName(nextData.kepalaUnitName);
+    setKepalaUnitTitle(nextData.kepalaUnitTitle);
+    setKepalaUnitSig(nextData.kepalaUnitSig);
+    setUnitHeadHseName(nextData.unitHeadHseName);
+    setUnitHeadHseTitle(nextData.unitHeadHseTitle);
+    setUnitHeadHseSig(nextData.unitHeadHseSig);
     setNotice(null);
     setError(null);
     setWizardStep(1);
+    const key = eyeWashDraftKey(unit.id, unitYear, selectedMonth);
+    setLoadedDraftKey(key);
+    const fp = eyeWashDraftFingerprint(nextData);
+    setInitialFingerprint(fp);
+    resetDraftTouched();
+    const existingDraft = readFormDraft<EyeWashDraftData>(key);
+    if (existingDraft && eyeWashDraftFingerprint(existingDraft.data) !== fp) {
+      setSavedDraft(existingDraft);
+      setDraftBannerVisible(true);
+    } else {
+      if (existingDraft) clearFormDraft(key);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+    }
+    return () => {
+      flushCurrentDraft();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit, selectedMonth, user.name]);
 
   if (!unit) return null;
@@ -274,6 +439,11 @@ export function EyeWashInspectionCardModal({
         unitHeadHseTitle: signerTitleOrDefault(unitHeadHseTitle, DEFAULT_UNIT_HEAD_HSE_TITLE),
         unitHeadHseSignatureDataUrl: unitHeadHseSig || undefined,
       });
+      clearFormDraft(loadedDraftKey);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setInitialFingerprint(draftFingerprint);
+      resetDraftTouched();
       setNotice(`Inspeksi ${unit.equipmentType} bulan ${APAR_MONTH_FULL_LABEL[selectedMonth]} ${selectedYear} tersimpan.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan inspeksi.');
@@ -362,13 +532,29 @@ export function EyeWashInspectionCardModal({
               value={selectedYear}
               onChange={(e) => {
                 const yr = Number(e.target.value);
+                flushCurrentDraft();
                 setSelectedYear(yr);
-                setWeeks((prev) => ({
-                  M1: { ...prev.M1, tanggal: prev.M1.tanggal ? replaceIsoDateYear(prev.M1.tanggal, yr) : '' },
-                  M2: { ...prev.M2, tanggal: prev.M2.tanggal ? replaceIsoDateYear(prev.M2.tanggal, yr) : '' },
-                  M3: { ...prev.M3, tanggal: prev.M3.tanggal ? replaceIsoDateYear(prev.M3.tanggal, yr) : '' },
-                  M4: { ...prev.M4, tanggal: prev.M4.tanggal ? replaceIsoDateYear(prev.M4.tanggal, yr) : '' },
-                }));
+                const carriedWeeks: Record<EyeWashWeekKey, EyeWashWeekEntry> = {
+                  M1: { ...weeks.M1, tanggal: weeks.M1.tanggal ? replaceIsoDateYear(weeks.M1.tanggal, yr) : '' },
+                  M2: { ...weeks.M2, tanggal: weeks.M2.tanggal ? replaceIsoDateYear(weeks.M2.tanggal, yr) : '' },
+                  M3: { ...weeks.M3, tanggal: weeks.M3.tanggal ? replaceIsoDateYear(weeks.M3.tanggal, yr) : '' },
+                  M4: { ...weeks.M4, tanggal: weeks.M4.tanggal ? replaceIsoDateYear(weeks.M4.tanggal, yr) : '' },
+                };
+                setWeeks(carriedWeeks);
+                const key = eyeWashDraftKey(unit.id, yr, selectedMonth);
+                setLoadedDraftKey(key);
+                const fp = eyeWashDraftFingerprint({ ...buildDraftData(), weeks: carriedWeeks });
+                setInitialFingerprint(fp);
+                resetDraftTouched();
+                const existingDraft = readFormDraft<EyeWashDraftData>(key);
+                if (existingDraft && eyeWashDraftFingerprint(existingDraft.data) !== fp) {
+                  setSavedDraft(existingDraft);
+                  setDraftBannerVisible(true);
+                } else {
+                  if (existingDraft) clearFormDraft(key);
+                  setSavedDraft(null);
+                  setDraftBannerVisible(false);
+                }
               }}
               className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
             >
@@ -414,6 +600,18 @@ export function EyeWashInspectionCardModal({
             onSelectStep={setWizardStep}
             stepLabels={['Item Ceklis', 'Rekomendasi', 'Paraf & Simpan']}
           />
+
+          {draftBannerVisible && savedDraft && (
+            <DraftResumeBanner
+              title="Draf Ceklis Eye Wash Belum Selesai"
+              savedAt={savedDraft.savedAt}
+              photosDropped={savedDraft.photosDropped}
+              detail={`${unit.equipmentType} ${unit.nomor} · Bulan ${APAR_MONTH_FULL_LABEL[selectedMonth]} ${selectedYear}.`}
+              onResume={resumeDraft}
+              onDiscard={() => setDraftDiscardOpen(true)}
+            />
+          )}
+          <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
 
           {wizardStep === 1 && (
             <div className="space-y-4">
@@ -637,8 +835,23 @@ export function EyeWashInspectionCardModal({
       </div>
   );
 
+  const draftDiscardModal = (
+    <ConfirmDeleteModal
+      open={draftDiscardOpen}
+      itemName="Draf ceklis Eye Wash yang belum selesai"
+      itemDetail={`${unit.equipmentType} ${unit.nomor} · Bulan ${APAR_MONTH_FULL_LABEL[selectedMonth]} ${selectedYear}`}
+      onCancel={() => setDraftDiscardOpen(false)}
+      onConfirm={discardDraft}
+    />
+  );
+
   if (inlineMode) {
-    return cardInner;
+    return (
+      <>
+        {cardInner}
+        {draftDiscardModal}
+      </>
+    );
   }
 
   return (
@@ -649,6 +862,7 @@ export function EyeWashInspectionCardModal({
       aria-label={`Inspeksi ${unit.equipmentType} ${unit.nomor}`}
     >
       {cardInner}
+      {draftDiscardModal}
     </div>
   );
 }

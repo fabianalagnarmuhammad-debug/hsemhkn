@@ -1,6 +1,14 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
 import { DataVerificationControl } from './DataVerificationControl';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import {
   forwardRef,
   useEffect,
@@ -270,6 +278,34 @@ function createDefaultHydrantMonthForm(
   };
 }
 
+// ===== Draf otomatis ceklis Hydrant (localStorage) =====
+// Isian kartu pemeriksaan bulanan (jawaban per item, foto bukti, paraf dan
+// tanda tangan pemeriksa) tersimpan otomatis per unit + tahun + bulan agar
+// pengisian di lapangan dapat dilanjutkan persis seperti terakhir bila
+// pengguna keluar dari web app di tengah pengisian. Draf terhapus setelah
+// inspeksi berhasil disimpan; kunci ceklis tanggal 1 dan koreksi Admin
+// tidak berubah.
+interface HydrantDraftData {
+  monthForm: Omit<HydrantMonthlyInspection, 'updatedAt'>;
+  wizardStep: ChecklistWizardStep;
+}
+
+function hydrantDraftKey(unitId: string, year: number, month: AparMonthKey): string {
+  return `mhkn_hse_ceklis_hydrant_draft_v1:${unitId}:${year}:${month}`;
+}
+
+function slimHydrantDraft(data: HydrantDraftData): HydrantDraftData {
+  return {
+    ...data,
+    monthForm: {
+      ...data.monthForm,
+      evidencePhotoUrl: undefined,
+      evidencePhotoName: undefined,
+      signatureDataUrl: undefined,
+    },
+  };
+}
+
 function parseExcelToHydrantUnits(
   rows: unknown[][],
   fallbackFloor: HydrantFloorGroup
@@ -455,6 +491,12 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
     const [selectedMonth, setSelectedMonth] = useState<AparMonthKey>(() => getCurrentMonthKey());
     const [hydrantWizardStep, setHydrantWizardStep] = useState<ChecklistWizardStep>(1);
     const [monthForm, setMonthForm] = useState<Omit<HydrantMonthlyInspection, 'updatedAt'> | null>(null);
+    // Draf otomatis ceklis Hydrant berjalan (per unit + tahun + bulan)
+    const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<HydrantDraftData> | null>(null);
+    const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+    const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+    const [initialFingerprint, setInitialFingerprint] = useState('');
+    const [loadedDraftKey, setLoadedDraftKey] = useState('mhkn_hse_ceklis_hydrant_draft_v1:none');
     const [savingInspection, setSavingInspection] = useState(false);
     const [inspectionToast, setInspectionToast] = useState<string | null>(null);
     const [inspectionError, setInspectionError] = useState<string | null>(null);
@@ -522,20 +564,105 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       return hydrantUnits.find((u) => u.nomor === activeCardUnit.nomor && u.year === selectedYear) ?? null;
     }, [activeCardUnit, hydrantUnits, selectedYear]);
 
+    // ===== Draf otomatis ceklis Hydrant =====
+    const draftFingerprint = useMemo(
+      () => (monthForm ? JSON.stringify(monthForm) : ''),
+      [monthForm]
+    );
+    const {
+      savedAt: draftSavedAt,
+      warning: draftWarning,
+      resetTouched: resetDraftTouched,
+      setSavedAt: setDraftSavedAt,
+    } = useFormDraftAutosave<HydrantDraftData>({
+      key: loadedDraftKey,
+      // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+      // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+      enabled: Boolean(activeCardUnit && monthForm) && !draftBannerVisible,
+      fingerprint: draftFingerprint,
+      initialFingerprint,
+      buildDraft: () => ({
+        monthForm: monthForm as Omit<HydrantMonthlyInspection, 'updatedAt'>,
+        wizardStep: hydrantWizardStep,
+      }),
+      slim: slimHydrantDraft,
+      onSaved: (savedAt, photosDropped) => {
+        const data = draftFlushRef.current.data;
+        if (data) setSavedDraft({ savedAt, photosDropped, data });
+      },
+    });
+    // Konteks draf yang sedang dimuat di formulir; dipakai untuk flush saat
+    // berpindah unit/periode atau komponen ditutup sebelum jeda autosave.
+    const draftFlushRef = useRef<{
+      key: string;
+      data: HydrantDraftData | null;
+      fingerprint: string;
+      initialFingerprint: string;
+    }>({ key: loadedDraftKey, data: null, fingerprint: '', initialFingerprint: '' });
+    if (monthForm) {
+      draftFlushRef.current = {
+        key: loadedDraftKey,
+        data: { monthForm, wizardStep: hydrantWizardStep },
+        fingerprint: draftFingerprint,
+        initialFingerprint,
+      };
+    }
+    const flushCurrentDraft = () => {
+      const ctx = draftFlushRef.current;
+      if (ctx.data && ctx.fingerprint !== ctx.initialFingerprint) {
+        writeFormDraft(ctx.key, ctx.data, slimHydrantDraft);
+      }
+    };
+
+    const resumeDraft = () => {
+      if (!savedDraft) return;
+      setMonthForm(savedDraft.data.monthForm);
+      setHydrantWizardStep(savedDraft.data.wizardStep);
+      setInitialFingerprint(JSON.stringify(savedDraft.data.monthForm));
+      resetDraftTouched();
+      setDraftSavedAt(savedDraft.savedAt);
+      setDraftBannerVisible(false);
+      setInspectionError(null);
+    };
+
+    const discardDraft = () => {
+      clearFormDraft(loadedDraftKey);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setDraftDiscardOpen(false);
+    };
+
     useEffect(() => {
       if (activeCardUnit) {
-        setMonthForm(
-          createDefaultHydrantMonthForm(
-            yearCardUnit ?? { ...activeCardUnit, inspections: {} },
-            selectedMonth,
-            user.name
-          )
+        const key = hydrantDraftKey(activeCardUnit.id, selectedYear, selectedMonth);
+        const nextForm = createDefaultHydrantMonthForm(
+          yearCardUnit ?? { ...activeCardUnit, inspections: {} },
+          selectedMonth,
+          user.name
         );
+        setMonthForm(nextForm);
         setInspectionError(null);
         setHydrantWizardStep(1);
+        setLoadedDraftKey(key);
+        const fp = JSON.stringify(nextForm);
+        setInitialFingerprint(fp);
+        resetDraftTouched();
+        const existingDraft = readFormDraft<HydrantDraftData>(key);
+        if (existingDraft && JSON.stringify(existingDraft.data.monthForm) !== fp) {
+          setSavedDraft(existingDraft);
+          setDraftBannerVisible(true);
+        } else {
+          if (existingDraft) clearFormDraft(key);
+          setSavedDraft(null);
+          setDraftBannerVisible(false);
+        }
       } else {
         setMonthForm(null);
       }
+      return () => {
+        flushCurrentDraft();
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeCardUnit, yearCardUnit, selectedMonth, user.name]);
 
     // Kunci ceklis bulanan: pengisian hanya aktif pada tanggal 1 untuk bulan berjalan.
@@ -830,6 +957,14 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
           paraf: fullName,
           year: selectedYear,
         } as typeof monthForm & { year: number });
+        // Draf dibersihkan segera setelah data tersimpan, sebelum jejak
+        // koreksi dicatat, agar draf tidak tertulis kembali saat data unit
+        // diperbarui.
+        clearFormDraft(loadedDraftKey);
+        setSavedDraft(null);
+        setDraftBannerVisible(false);
+        setInitialFingerprint(draftFingerprint);
+        resetDraftTouched();
         let correctionRecorded = false;
         if (correctionActive) {
           try {
@@ -2079,6 +2214,18 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       }}
                     />
 
+                    {draftBannerVisible && savedDraft && (
+                      <DraftResumeBanner
+                        title="Draf Ceklis Hydrant Belum Selesai"
+                        savedAt={savedDraft.savedAt}
+                        photosDropped={savedDraft.photosDropped}
+                        detail={`Hydrant ${activeCardUnit.nomor} · Bulan ${selectedMonth} ${selectedYear}.`}
+                        onResume={resumeDraft}
+                        onDiscard={() => setDraftDiscardOpen(true)}
+                      />
+                    )}
+                    <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
+
                     {monthlyLocked && (
                       <div
                         className="rounded-lg px-3.5 py-2.5 text-xs font-medium bg-[#EFF6FC] dark:bg-sky-950/50 border border-[#B8D4EE] dark:border-sky-800 text-[#003B73] dark:text-sky-200 flex items-start gap-2"
@@ -2161,15 +2308,32 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                             value={selectedYear}
                             onChange={(e) => {
                               const yr = Number(e.target.value);
+                              flushCurrentDraft();
                               setSelectedYear(yr);
-                              setMonthForm((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      tanggalInspeksi: replaceShortDateYear(prev.tanggalInspeksi, yr),
-                                    }
-                                  : prev
-                              );
+                              if (monthForm) {
+                                const carried = {
+                                  ...monthForm,
+                                  tanggalInspeksi: replaceShortDateYear(monthForm.tanggalInspeksi, yr),
+                                };
+                                setMonthForm(carried);
+                                const key = hydrantDraftKey(activeCardUnit.id, yr, selectedMonth);
+                                setLoadedDraftKey(key);
+                                const fp = JSON.stringify(carried);
+                                setInitialFingerprint(fp);
+                                resetDraftTouched();
+                                const existingDraft = readFormDraft<HydrantDraftData>(key);
+                                if (
+                                  existingDraft &&
+                                  JSON.stringify(existingDraft.data.monthForm) !== fp
+                                ) {
+                                  setSavedDraft(existingDraft);
+                                  setDraftBannerVisible(true);
+                                } else {
+                                  if (existingDraft) clearFormDraft(key);
+                                  setSavedDraft(null);
+                                  setDraftBannerVisible(false);
+                                }
+                              }
                             }}
                             className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
                           >
@@ -2871,6 +3035,17 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
             </div>
           </div>
         )}
+      <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName="Draf ceklis Hydrant yang belum selesai"
+        itemDetail={
+          activeCardUnit
+            ? `Hydrant ${activeCardUnit.nomor} · Bulan ${selectedMonth} ${selectedYear}`
+            : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
+      />
       <ConfirmDeleteModal
         open={confirmDeleteHydrant && Boolean(editingUnit)}
         itemName={editingUnit ? `Hydrant ${editingUnit.nomor} — ${editingUnit.lokasi}` : ''}

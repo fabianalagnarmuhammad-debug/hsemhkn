@@ -1,4 +1,13 @@
 import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import {
   forwardRef,
   useImperativeHandle,
@@ -60,6 +69,34 @@ interface InventoryChecklistSectionProps {
   onOpenSpillKitCard?: (spillKitRecord: HseRecord) => void;
 }
 
+// ===== Draf otomatis ceklis inventaris B3 & Spill Kit (localStorage) =====
+// Isian formulir checklist pemeriksaan berkala (jawaban per item beserta
+// temuan dan rencana tindak lanjut, tanggal, lokasi, PIC/pemeriksa, dan
+// catatan) tersimpan otomatis per kategori + unit inventaris terhubung agar
+// pengisian di lapangan dapat dilanjutkan persis seperti terakhir bila
+// pengguna keluar dari web app di tengah pengisian. Draf terhapus setelah
+// hasil checklist berhasil disimpan.
+interface InventoryDraftData {
+  category: InventoryCategoryKind;
+  linkedInventoryId: string;
+  linkedAssetCode: string;
+  linkedItemName: string;
+  location: string;
+  date: string;
+  pic: string;
+  followUpAction: string;
+  notes: string;
+  items: InventoryChecklistItem[];
+}
+
+function inventoryDraftKey(category: InventoryCategoryKind, linkedInventoryId: string): string {
+  return `mhkn_hse_ceklis_inventaris_draft_v1:${category}:${linkedInventoryId || 'tanpa-unit'}`;
+}
+
+function inventoryDraftFingerprint(data: InventoryDraftData): string {
+  return JSON.stringify(data);
+}
+
 // ============================================================================
 // 3. CHECKLIST PEMERIKSAAN BERKALA (TERHUBUNG KE B3 & SPILL KIT)
 // ============================================================================
@@ -110,6 +147,11 @@ export const InventoryChecklistSection = forwardRef<
   );
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  // Draf otomatis ceklis inventaris berjalan (per kategori + unit terhubung)
+  const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<InventoryDraftData> | null>(null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+  const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+  const [initialFingerprint, setInitialFingerprint] = useState('');
 
   // Inspect modal
   const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
@@ -118,6 +160,92 @@ export const InventoryChecklistSection = forwardRef<
 
   const selectableInventories = category === 'B3' ? b3Inventory : spillKitInventory;
   const liveSummary = useMemo(() => computeInventoryChecklistSummary(items), [items]);
+
+  // ===== Draf otomatis ceklis inventaris =====
+  const buildDraftData = (): InventoryDraftData => ({
+    category,
+    linkedInventoryId,
+    linkedAssetCode,
+    linkedItemName,
+    location,
+    date,
+    pic,
+    followUpAction,
+    notes,
+    items,
+  });
+  const draftFingerprint = inventoryDraftFingerprint(buildDraftData());
+  const {
+    savedAt: draftSavedAt,
+    warning: draftWarning,
+    resetTouched: resetDraftTouched,
+    setSavedAt: setDraftSavedAt,
+  } = useFormDraftAutosave<InventoryDraftData>({
+    key: inventoryDraftKey(category, linkedInventoryId),
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: formOpen && !draftBannerVisible,
+    fingerprint: draftFingerprint,
+    initialFingerprint,
+    buildDraft: buildDraftData,
+    onSaved: (savedAt, photosDropped) =>
+      setSavedDraft({ savedAt, photosDropped, data: buildDraftData() }),
+  });
+
+  const flushCurrentDraft = () => {
+    if (initialFingerprint && draftFingerprint !== initialFingerprint) {
+      writeFormDraft(inventoryDraftKey(category, linkedInventoryId), buildDraftData());
+    }
+  };
+
+  const checkDraftForContext = (
+    cat: InventoryCategoryKind,
+    linkedId: string,
+    fp: string
+  ) => {
+    const key = inventoryDraftKey(cat, linkedId);
+    const existingDraft = readFormDraft<InventoryDraftData>(key);
+    if (existingDraft && inventoryDraftFingerprint(existingDraft.data) !== fp) {
+      setSavedDraft(existingDraft);
+      setDraftBannerVisible(true);
+    } else {
+      if (existingDraft) clearFormDraft(key);
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+    }
+  };
+
+  const resumeDraft = () => {
+    if (!savedDraft) return;
+    const draft = savedDraft.data;
+    setCategory(draft.category);
+    setLinkedInventoryId(draft.linkedInventoryId);
+    setLinkedAssetCode(draft.linkedAssetCode);
+    setLinkedItemName(draft.linkedItemName);
+    setLocation(draft.location);
+    setDate(draft.date);
+    setPic(draft.pic);
+    setFollowUpAction(draft.followUpAction);
+    setNotes(draft.notes);
+    setItems(draft.items);
+    setInitialFingerprint(inventoryDraftFingerprint(draft));
+    resetDraftTouched();
+    setDraftSavedAt(savedDraft.savedAt);
+    setDraftBannerVisible(false);
+    setFormError('');
+  };
+
+  const discardDraft = () => {
+    clearFormDraft(inventoryDraftKey(category, linkedInventoryId));
+    setSavedDraft(null);
+    setDraftBannerVisible(false);
+    setDraftDiscardOpen(false);
+  };
+
+  const handleCloseForm = () => {
+    flushCurrentDraft();
+    setFormOpen(false);
+  };
 
   const summary = useMemo(() => {
     const b3Count = checklistRecords.filter((r) => r.inventoryData?.category === 'B3').length;
@@ -159,24 +287,34 @@ export const InventoryChecklistSection = forwardRef<
   }, [categoryFilter, checklistRecords, searchQuery]);
 
   const applyInventorySelection = (target: HseRecord | undefined, cat: InventoryCategoryKind) => {
-    setCategory(cat);
-    setItems(createInventoryChecklistItems(cat, 'S'));
-    if (target) {
-      setLinkedInventoryId(target.id);
-      setLinkedAssetCode(target.inventoryData?.assetCode || target.code);
-      setLinkedItemName(target.inventoryData?.itemName || target.title);
-      setLocation(target.location);
-    } else {
-      setLinkedInventoryId('');
-      setLinkedAssetCode('');
-      setLinkedItemName('');
-      setLocation(INVENTORY_UNITS_LOCATIONS[0]);
-    }
-    setDate(new Date().toISOString().slice(0, 10));
-    setPic(user.name);
-    setFollowUpAction('');
-    setNotes('');
+    flushCurrentDraft();
+    const nextData: InventoryDraftData = {
+      category: cat,
+      linkedInventoryId: target ? target.id : '',
+      linkedAssetCode: target ? target.inventoryData?.assetCode || target.code : '',
+      linkedItemName: target ? target.inventoryData?.itemName || target.title : '',
+      location: target ? target.location : INVENTORY_UNITS_LOCATIONS[0],
+      date: new Date().toISOString().slice(0, 10),
+      pic: user.name,
+      followUpAction: '',
+      notes: '',
+      items: createInventoryChecklistItems(cat, 'S'),
+    };
+    setCategory(nextData.category);
+    setItems(nextData.items);
+    setLinkedInventoryId(nextData.linkedInventoryId);
+    setLinkedAssetCode(nextData.linkedAssetCode);
+    setLinkedItemName(nextData.linkedItemName);
+    setLocation(nextData.location);
+    setDate(nextData.date);
+    setPic(nextData.pic);
+    setFollowUpAction(nextData.followUpAction);
+    setNotes(nextData.notes);
     setFormError('');
+    const fp = inventoryDraftFingerprint(nextData);
+    setInitialFingerprint(fp);
+    resetDraftTouched();
+    checkDraftForContext(cat, nextData.linkedInventoryId, fp);
   };
 
   const openCreate = (prefillInventory?: HseRecord) => {
@@ -206,17 +344,30 @@ export const InventoryChecklistSection = forwardRef<
   };
 
   const handleSelectInventory = (invId: string) => {
+    flushCurrentDraft();
     const found = selectableInventories.find((r) => r.id === invId);
-    if (found) {
-      setLinkedInventoryId(found.id);
-      setLinkedAssetCode(found.inventoryData?.assetCode || found.code);
-      setLinkedItemName(found.inventoryData?.itemName || found.title);
-      setLocation(found.location);
-    } else {
-      setLinkedInventoryId('');
-      setLinkedAssetCode('');
-      setLinkedItemName('');
-    }
+    const nextData: InventoryDraftData = found
+      ? {
+          ...buildDraftData(),
+          linkedInventoryId: found.id,
+          linkedAssetCode: found.inventoryData?.assetCode || found.code,
+          linkedItemName: found.inventoryData?.itemName || found.title,
+          location: found.location,
+        }
+      : {
+          ...buildDraftData(),
+          linkedInventoryId: '',
+          linkedAssetCode: '',
+          linkedItemName: '',
+        };
+    setLinkedInventoryId(nextData.linkedInventoryId);
+    setLinkedAssetCode(nextData.linkedAssetCode);
+    setLinkedItemName(nextData.linkedItemName);
+    if (found) setLocation(nextData.location);
+    const fp = inventoryDraftFingerprint(nextData);
+    setInitialFingerprint(fp);
+    resetDraftTouched();
+    checkDraftForContext(category, nextData.linkedInventoryId, fp);
   };
 
   const updateItem = (id: string, patch: Partial<InventoryChecklistItem>) => {
@@ -286,6 +437,11 @@ export const InventoryChecklistSection = forwardRef<
           followUpAction: resolvedFollowUp,
         },
       });
+      clearFormDraft(inventoryDraftKey(category, linkedInventoryId));
+      setSavedDraft(null);
+      setDraftBannerVisible(false);
+      setInitialFingerprint(draftFingerprint);
+      resetDraftTouched();
       setFormOpen(false);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal menyimpan hasil checklist.');
@@ -534,7 +690,7 @@ export const InventoryChecklistSection = forwardRef<
               </div>
               <button
                 type="button"
-                onClick={() => setFormOpen(false)}
+                onClick={handleCloseForm}
                 className="p-1.5 rounded-lg hover:bg-white/15"
               >
                 <X className="w-4 h-4" />
@@ -547,6 +703,22 @@ export const InventoryChecklistSection = forwardRef<
                   {formError}
                 </div>
               )}
+
+              {draftBannerVisible && savedDraft && (
+                <DraftResumeBanner
+                  title={`Draf Ceklis ${savedDraft.data.category === 'B3' ? 'B3' : 'Spill Kit'} Belum Selesai`}
+                  savedAt={savedDraft.savedAt}
+                  photosDropped={savedDraft.photosDropped}
+                  detail={
+                    savedDraft.data.linkedItemName.trim()
+                      ? `Inventaris: ${savedDraft.data.linkedItemName.trim()}${savedDraft.data.linkedAssetCode ? ` (${savedDraft.data.linkedAssetCode})` : ''}.`
+                      : undefined
+                  }
+                  onResume={resumeDraft}
+                  onDiscard={() => setDraftDiscardOpen(true)}
+                />
+              )}
+              <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
 
               {/* Category Toggle & Live Score */}
               <div className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${subtleSurface}`}>
@@ -757,7 +929,7 @@ export const InventoryChecklistSection = forwardRef<
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setFormOpen(false)}
+                  onClick={handleCloseForm}
                   className="h-9 px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium"
                 >
                   Batal
@@ -774,6 +946,18 @@ export const InventoryChecklistSection = forwardRef<
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={draftDiscardOpen}
+        itemName={`Draf ceklis ${category === 'B3' ? 'B3' : 'Spill Kit'} yang belum selesai`}
+        itemDetail={
+          savedDraft?.data.linkedItemName.trim()
+            ? `Inventaris: ${savedDraft.data.linkedItemName.trim()}`
+            : undefined
+        }
+        onCancel={() => setDraftDiscardOpen(false)}
+        onConfirm={discardDraft}
+      />
 
       {/* Inspect Checklist Modal */}
       {inspectRecord && (

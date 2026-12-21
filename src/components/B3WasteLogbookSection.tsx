@@ -1,5 +1,12 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DataVerificationControl } from './DataVerificationControl';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -94,6 +101,71 @@ interface B3DraftRow {
   sumberLimbah: string;
   jumlahKg: string;
   maksSimpanHari: number;
+}
+
+interface B3EditDraftData {
+  jenisLimbah: string;
+  tanggalMasuk: string;
+  sumberLimbah: string;
+  jumlahKg: string;
+  maksSimpanHari: number;
+  tanggalKeluar: string;
+  tujuanPenyerahan: string;
+  nomorManifest: string;
+  sisaTpsKg: string;
+  keterangan: string;
+  petugas: string;
+}
+
+// ===== Draf otomatis logbook limbah B3 (localStorage) =====
+// Baris pencatatan harian petugas TPS B3 dan formulir edit entri
+// disimpan setiap perubahan agar isian yang belum tersimpan dapat
+// dilanjutkan persis seperti terakhir bila halaman tertutup di tengah
+// pengisian. Draf input baru memakai akhiran ':baru', draf edit memakai
+// akhiran id entri agar tidak tercampur antarentri.
+const B3_LOGBOOK_DRAFT_KEY_BASE = 'mhkn_hse_logbook_b3_draft_v1';
+const B3_INPUT_DRAFT_KEY = `${B3_LOGBOOK_DRAFT_KEY_BASE}:baru`;
+
+function b3EditDraftKey(entryId: string): string {
+  return `${B3_LOGBOOK_DRAFT_KEY_BASE}:${entryId}`;
+}
+
+interface B3InputDraftData {
+  inputMode: 'sheet' | 'single';
+  inputDate: string;
+  inputTanggalKeluar: string;
+  petugas: string;
+  petugasParaf: string;
+  draftRows: B3DraftRow[];
+  singleJenis: string;
+  singleSumber: string;
+  singleCustomSumber: string;
+  singleKg: string;
+  singleMaksHari: number;
+  singleKeterangan: string;
+}
+
+function createPristineB3InputDraft(): B3InputDraftData {
+  return {
+    inputMode: 'sheet',
+    inputDate: getTodayIso(),
+    inputTanggalKeluar: '',
+    petugas: '',
+    petugasParaf: '',
+    draftRows: createInitialDraftRows(),
+    singleJenis: 'Medis Padat',
+    singleSumber: 'OT 1',
+    singleCustomSumber: '',
+    singleKg: '',
+    singleMaksHari: 2,
+    singleKeterangan: '',
+  };
+}
+
+function slimB3InputDraft(data: B3InputDraftData): B3InputDraftData {
+  // Paraf petugas adalah gambar goresan (data URL) dan paling besar;
+  // bila penyimpanan penuh, draf disimpan tanpa paraf.
+  return { ...data, petugasParaf: '' };
 }
 
 const B3_DEFAULT_OFFICERS = ['Firdaus', 'Dapa', 'Haikal', 'Arif', 'Riki'];
@@ -273,20 +345,26 @@ export function B3WasteLogbookSection({
   const [savingPickup, setSavingPickup] = useState(false);
 
   // Edit modal state
-  const [editDraft, setEditDraft] = useState<{
-    jenisLimbah: string;
-    tanggalMasuk: string;
-    sumberLimbah: string;
-    jumlahKg: string;
-    maksSimpanHari: number;
-    tanggalKeluar: string;
-    tujuanPenyerahan: string;
-    nomorManifest: string;
-    sisaTpsKg: string;
-    keterangan: string;
-    petugas: string;
-  } | null>(null);
+  const [editDraft, setEditDraft] = useState<B3EditDraftData | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Draf otomatis input harian (entri baru) berjalan
+  const [savedInputDraft, setSavedInputDraft] =
+    useState<FormDraftEnvelope<B3InputDraftData> | null>(() =>
+      readFormDraft<B3InputDraftData>(B3_INPUT_DRAFT_KEY)
+    );
+  const [inputDraftBannerVisible, setInputDraftBannerVisible] = useState<boolean>(
+    () => readFormDraft<B3InputDraftData>(B3_INPUT_DRAFT_KEY) !== null
+  );
+  const [inputInitialFingerprint, setInputInitialFingerprint] = useState<string>(() =>
+    JSON.stringify(createPristineB3InputDraft())
+  );
+  // Draf otomatis edit entri berjalan (kunci per id entri)
+  const [savedEditDraft, setSavedEditDraft] =
+    useState<FormDraftEnvelope<B3EditDraftData> | null>(null);
+  const [editDraftBannerVisible, setEditDraftBannerVisible] = useState(false);
+  const [editInitialFingerprint, setEditInitialFingerprint] = useState('');
+  const [draftDiscardTarget, setDraftDiscardTarget] = useState<'input' | 'edit' | null>(null);
 
   const periods = useMemo(() => {
     const set = new Set<string>();
@@ -431,6 +509,139 @@ export function B3WasteLogbookSection({
     [filledDraftRows]
   );
 
+  // ===== Draf otomatis input harian limbah B3 =====
+  const buildInputDraft = (): B3InputDraftData => ({
+    inputMode,
+    inputDate,
+    inputTanggalKeluar,
+    petugas,
+    petugasParaf,
+    draftRows,
+    singleJenis,
+    singleSumber,
+    singleCustomSumber,
+    singleKg,
+    singleMaksHari,
+    singleKeterangan,
+  });
+  const inputDraftFingerprint = useMemo(
+    () => JSON.stringify(buildInputDraft()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      inputMode,
+      inputDate,
+      inputTanggalKeluar,
+      petugas,
+      petugasParaf,
+      draftRows,
+      singleJenis,
+      singleSumber,
+      singleCustomSumber,
+      singleKg,
+      singleMaksHari,
+      singleKeterangan,
+    ]
+  );
+  const {
+    savedAt: inputDraftSavedAt,
+    warning: inputDraftWarning,
+    resetTouched: resetInputDraftTouched,
+    setSavedAt: setInputDraftSavedAt,
+  } = useFormDraftAutosave<B3InputDraftData>({
+    key: B3_INPUT_DRAFT_KEY,
+    // Selama banner draf tampil, autosave ditahan agar draf lama tidak
+    // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
+    enabled: subTab === 'input' && !inputDraftBannerVisible,
+    fingerprint: inputDraftFingerprint,
+    initialFingerprint: inputInitialFingerprint,
+    buildDraft: buildInputDraft,
+    slim: slimB3InputDraft,
+    onSaved: (savedAt, photosDropped) =>
+      setSavedInputDraft({ savedAt, photosDropped, data: buildInputDraft() }),
+  });
+
+  const resumeInputDraft = () => {
+    if (!savedInputDraft) return;
+    const draft = savedInputDraft.data;
+    setInputMode(draft.inputMode);
+    setInputDate(draft.inputDate);
+    setInputTanggalKeluar(draft.inputTanggalKeluar);
+    setPetugas(draft.petugas);
+    setPetugasParaf(draft.petugasParaf);
+    setDraftRows(draft.draftRows);
+    setSingleJenis(draft.singleJenis);
+    setSingleSumber(draft.singleSumber);
+    setSingleCustomSumber(draft.singleCustomSumber);
+    setSingleKg(draft.singleKg);
+    setSingleMaksHari(draft.singleMaksHari);
+    setSingleKeterangan(draft.singleKeterangan);
+    setInputInitialFingerprint(JSON.stringify(draft));
+    resetInputDraftTouched();
+    setInputDraftSavedAt(savedInputDraft.savedAt);
+    setInputDraftBannerVisible(false);
+    setBanner(null);
+  };
+
+  const discardInputDraft = () => {
+    clearFormDraft(B3_INPUT_DRAFT_KEY);
+    setSavedInputDraft(null);
+    setInputDraftBannerVisible(false);
+    setDraftDiscardTarget(null);
+  };
+
+  // Setelah simpan berhasil: draf terhapus dan keadaan sesudah simpan
+  // menjadi titik awal baru agar isian tersisa tidak dianggap draf.
+  const finishInputDraftAfterSave = (nextState: B3InputDraftData) => {
+    clearFormDraft(B3_INPUT_DRAFT_KEY);
+    setSavedInputDraft(null);
+    setInputDraftBannerVisible(false);
+    setInputInitialFingerprint(JSON.stringify(nextState));
+    resetInputDraftTouched();
+  };
+
+  const handleResetDraftRows = () => {
+    const resetRows = createInitialDraftRows();
+    setDraftRows(resetRows);
+    finishInputDraftAfterSave({ ...buildInputDraft(), draftRows: resetRows });
+  };
+
+  // ===== Draf otomatis edit entri limbah B3 =====
+  const editDraftFingerprint = useMemo(
+    () => JSON.stringify(editDraft),
+    [editDraft]
+  );
+  const {
+    savedAt: editDraftSavedAt,
+    warning: editDraftWarning,
+    resetTouched: resetEditDraftTouched,
+    setSavedAt: setEditDraftSavedAt,
+  } = useFormDraftAutosave<B3EditDraftData>({
+    key: editingEntry ? b3EditDraftKey(editingEntry.id) : B3_INPUT_DRAFT_KEY,
+    enabled: Boolean(editingEntry && editDraft) && !editDraftBannerVisible,
+    fingerprint: editDraftFingerprint,
+    initialFingerprint: editInitialFingerprint,
+    buildDraft: () => editDraft as B3EditDraftData,
+    onSaved: (savedAt, photosDropped) => {
+      if (editDraft) setSavedEditDraft({ savedAt, photosDropped, data: editDraft });
+    },
+  });
+
+  const resumeEditDraft = () => {
+    if (!savedEditDraft) return;
+    setEditDraft(savedEditDraft.data);
+    setEditInitialFingerprint(JSON.stringify(savedEditDraft.data));
+    resetEditDraftTouched();
+    setEditDraftSavedAt(savedEditDraft.savedAt);
+    setEditDraftBannerVisible(false);
+  };
+
+  const discardEditDraft = () => {
+    if (editingEntry) clearFormDraft(b3EditDraftKey(editingEntry.id));
+    setSavedEditDraft(null);
+    setEditDraftBannerVisible(false);
+    setDraftDiscardTarget(null);
+  };
+
   // Handlers: Officers
   const handleAddOfficer = () => {
     const clean = newOfficerDraft.trim();
@@ -509,7 +720,9 @@ export function B3WasteLogbookSection({
         };
       });
       const count = await onImportEntries(payload);
-      setDraftRows(createInitialDraftRows());
+      const resetRows = createInitialDraftRows();
+      setDraftRows(resetRows);
+      finishInputDraftAfterSave({ ...buildInputDraft(), draftRows: resetRows });
       setBanner({
         type: 'ok',
         text: `Berhasil menyimpan ${count} baris limbah B3 (${formatB3KgId(draftTotalKg, true)} Kg = ${formatTonId(kgToTon(draftTotalKg), true)} Ton) oleh ${petugas.trim()}. Baris baru siap diparaf HSE pada kolom Paraf HSE di tab Logbook.`,
@@ -581,6 +794,7 @@ export function B3WasteLogbookSection({
       });
       setSingleKg('');
       setSingleKeterangan('');
+      finishInputDraftAfterSave({ ...buildInputDraft(), singleKg: '', singleKeterangan: '' });
       setBanner({
         type: 'ok',
         text: `Tersimpan: ${cleanJenis} (${sumber}) sebesar ${formatB3KgId(kg, true)} Kg (${formatTonId(kgToTon(kg), true)} Ton). Entri siap diparaf HSE pada kolom Paraf HSE di tab Logbook.`,
@@ -801,8 +1015,7 @@ export function B3WasteLogbookSection({
 
   // Handler: Open Edit Modal
   const openEditModal = (entry: B3WasteLogbookEntry) => {
-    setEditingEntry(entry);
-    setEditDraft({
+    const base: B3EditDraftData = {
       jenisLimbah: entry.jenisLimbah,
       tanggalMasuk: entry.tanggalMasuk,
       sumberLimbah: entry.sumberLimbah,
@@ -814,7 +1027,14 @@ export function B3WasteLogbookSection({
       sisaTpsKg: entry.sisaTpsKg !== null && entry.sisaTpsKg !== undefined ? String(entry.sisaTpsKg) : '0',
       keterangan: entry.keterangan || '',
       petugas: entry.petugas || '',
-    });
+    };
+    setEditingEntry(entry);
+    setEditDraft(base);
+    resetEditDraftTouched();
+    setEditInitialFingerprint(JSON.stringify(base));
+    const existingDraft = readFormDraft<B3EditDraftData>(b3EditDraftKey(entry.id));
+    setSavedEditDraft(existingDraft);
+    setEditDraftBannerVisible(Boolean(existingDraft));
   };
 
   const handleSaveEdit = async () => {
@@ -843,6 +1063,9 @@ export function B3WasteLogbookSection({
         keterangan: editDraft.keterangan.trim() || undefined,
         petugas: editDraft.petugas.trim() || editingEntry.petugas,
       });
+      clearFormDraft(b3EditDraftKey(editingEntry.id));
+      setSavedEditDraft(null);
+      setEditDraftBannerVisible(false);
       setEditingEntry(null);
       setEditDraft(null);
       setBanner({ type: 'ok', text: 'Perubahan baris logbook limbah B3 berhasil disimpan.' });
@@ -1421,6 +1644,21 @@ export function B3WasteLogbookSection({
       {/* TAB 2: INPUT HARIAN PETUGAS */}
       {subTab === 'input' && (
         <div className={`rounded-2xl border p-4 sm:p-5 space-y-5 ${cardSurface}`}>
+          {inputDraftBannerVisible && savedInputDraft && (
+            <DraftResumeBanner
+              title="Draf Input Harian Limbah B3 Belum Selesai"
+              savedAt={savedInputDraft.savedAt}
+              photosDropped={savedInputDraft.photosDropped}
+              detail={`Tanggal masuk ${savedInputDraft.data.inputDate}${
+                savedInputDraft.data.petugas.trim()
+                  ? ` · Petugas ${savedInputDraft.data.petugas.trim()}`
+                  : ''
+              } · ${savedInputDraft.data.draftRows.filter((r) => r.jumlahKg.trim()).length} baris terisi.`}
+              onResume={resumeInputDraft}
+              onDiscard={() => setDraftDiscardTarget('input')}
+            />
+          )}
+          <DraftSavedMarker savedAt={inputDraftSavedAt} warning={inputDraftWarning} />
           {/* Officer + Dates (Masuk & Keluar) + Paraf */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1726,7 +1964,7 @@ export function B3WasteLogbookSection({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDraftRows(createInitialDraftRows())}
+                    onClick={handleResetDraftRows}
                     className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -2154,6 +2392,21 @@ export function B3WasteLogbookSection({
                 <X className="w-4 h-4" />
               </button>
             </div>
+            {((editDraftBannerVisible && savedEditDraft) || editDraftSavedAt || editDraftWarning) && (
+            <div className="p-5 pb-0 space-y-3">
+              {editDraftBannerVisible && savedEditDraft && (
+                <DraftResumeBanner
+                  title="Draf Edit Entri Limbah B3 Belum Selesai"
+                  savedAt={savedEditDraft.savedAt}
+                  photosDropped={savedEditDraft.photosDropped}
+                  detail={`${savedEditDraft.data.jenisLimbah} · ${savedEditDraft.data.sumberLimbah} · ${savedEditDraft.data.jumlahKg} Kg.`}
+                  onResume={resumeEditDraft}
+                  onDiscard={() => setDraftDiscardTarget('edit')}
+                />
+              )}
+              <DraftSavedMarker savedAt={editDraftSavedAt} warning={editDraftWarning} />
+            </div>
+            )}
             <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block font-bold mb-1">Jenis Limbah B3 (Pilih / Manual)</label>
@@ -2341,11 +2594,32 @@ export function B3WasteLogbookSection({
           setDeletingEntry(true);
           try {
             await onDeleteEntry(deleteTarget.id);
+            clearFormDraft(b3EditDraftKey(deleteTarget.id));
             setDeleteTarget(null);
           } finally {
             setDeletingEntry(false);
           }
         }}
+      />
+
+      <ConfirmDeleteModal
+        open={draftDiscardTarget !== null}
+        itemName={
+          draftDiscardTarget === 'edit'
+            ? 'Draf edit entri limbah B3 yang belum selesai'
+            : 'Draf input harian limbah B3 yang belum selesai'
+        }
+        itemDetail={
+          draftDiscardTarget === 'edit'
+            ? savedEditDraft
+              ? `${savedEditDraft.data.jenisLimbah} · ${savedEditDraft.data.sumberLimbah}`
+              : undefined
+            : savedInputDraft
+              ? `Tanggal masuk ${savedInputDraft.data.inputDate}`
+              : undefined
+        }
+        onCancel={() => setDraftDiscardTarget(null)}
+        onConfirm={draftDiscardTarget === 'edit' ? discardEditDraft : discardInputDraft}
       />
     </div>
   );
