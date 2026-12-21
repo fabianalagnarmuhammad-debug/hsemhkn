@@ -291,7 +291,7 @@ export function EnvReportWorkspace({
           className={`group cursor-pointer overflow-hidden rounded-2xl border text-left transition-all duration-200 hover:-translate-y-0.5 ${
             activePlatform === 'SIMPEL'
               ? 'border-emerald-500 bg-gradient-to-b from-emerald-100/85 via-teal-50/70 to-white shadow-md ring-2 ring-emerald-500/30 dark:from-emerald-900/50 dark:via-emerald-950/45 dark:to-[#111C2E]'
-              : 'border-emerald-200/90 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 hover:border-emerald-500 hover:shadow-md dark:border-emerald-800/70 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]'
+              : 'border-emerald-400/80 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 hover:border-emerald-500 hover:shadow-md dark:border-emerald-600/80 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]'
           }`}
         >
           <div className="h-1.5 w-full bg-gradient-to-r from-[#00A651] via-emerald-500 to-teal-400" />
