@@ -1005,7 +1005,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                 },
                 {
                   id: 'jci',
-                  label: 'Pemetaan JCI & Pengesahan',
+                  label: 'Pemetaan JCI',
                   icon: GitBranch,
                 },
               ] as const
