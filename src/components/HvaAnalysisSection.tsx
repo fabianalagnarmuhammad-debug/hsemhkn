@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   BarChart3,
   BookOpen,
   Calculator,
@@ -43,11 +44,13 @@ import {
 } from 'recharts';
 import type { HvaScope } from '../data/emergencyDisasterConfig';
 import {
+  DEFAULT_JCI_MAPPING,
   HVA_FMS_META,
   HVA_FMS_ORDER,
   HVA_MITIGATION_SCALE_LABELS,
   HVA_PROBABILITY_RUBRIC,
   HVA_SEVERITY_RUBRIC,
+  cloneJciMapping,
   computeHvaEventRiskPct,
   computeHvaOverallSummary,
   createOfficialHva2026Workbook,
@@ -59,6 +62,8 @@ import {
   type HvaScoreValue,
   type HvaSignatory,
   type HvaYearWorkbook,
+  type JciMappingData,
+  type JciMappingItem,
 } from '../data/hvaOfficial2026Data';
 import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import {
@@ -79,6 +84,14 @@ import { extractMonth } from '../utils/yearMonthFilter';
 import { ExportAllButton } from './ExportAllButton';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner } from './DraftResumeBanner';
+import {
+  clearFormDraft,
+  formatDraftTimeId,
+  readFormDraft,
+  useFormDraftAutosave,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
 
 // Gaya warna per tingkat skor untuk penyajian Instruksi & Rubrik Skor.
 // Kemungkinan/Keparahan: skor makin besar makin buruk. Mitigasi: skor makin kecil makin baik.
@@ -291,6 +304,16 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     const [editingSignatories, setEditingSignatories] = useState(false);
     const [signatoriesDraft, setSignatoriesDraft] = useState<HvaSignatory[]>([]);
 
+    // JCI mapping edit mode (Pemetaan Standar JCI 6th -> 7th)
+    const [editingJci, setEditingJci] = useState(false);
+    const [jciDraft, setJciDraft] = useState<JciMappingData | null>(null);
+    const [jciInitialFingerprint, setJciInitialFingerprint] = useState('');
+    const [pendingJciDraft, setPendingJciDraft] =
+      useState<FormDraftEnvelope<JciMappingData> | null>(null);
+    const [confirmDiscardJciDraft, setConfirmDiscardJciDraft] = useState(false);
+    const [confirmResetJci, setConfirmResetJci] = useState(false);
+    const jciDraftKey = `mhkn_hva_jci_mapping_draft_${activeYear}`;
+
     // Toast feedback banner
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -309,6 +332,26 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     const currentWorkbook: HvaYearWorkbook = useMemo(() => {
       return workbooks[activeYear] ?? createOfficialHva2026Workbook(activeYear);
     }, [workbooks, activeYear]);
+
+    const jciMapping: JciMappingData =
+      currentWorkbook.jciMapping ?? DEFAULT_JCI_MAPPING;
+
+    // Draf edit pemetaan JCI yang belum disimpan (per perangkat).
+    useEffect(() => {
+      setPendingJciDraft(
+        editingJci ? null : readFormDraft<JciMappingData>(jciDraftKey)
+      );
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [jciDraftKey, editingJci, activeSubTab]);
+
+    const jciFingerprint = jciDraft ? JSON.stringify(jciDraft) : '';
+    const jciAutosave = useFormDraftAutosave<JciMappingData>({
+      key: jciDraftKey,
+      enabled: editingJci && Boolean(jciDraft),
+      buildDraft: () => jciDraft as JciMappingData,
+      fingerprint: jciFingerprint,
+      initialFingerprint: jciInitialFingerprint,
+    });
 
     const summary = useMemo(
       () => computeHvaOverallSummary(currentWorkbook),
@@ -347,8 +390,46 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
       const priority = [...allRows].sort(
         (a, b) => computeHvaEventRiskPct(b.r) - computeHvaEventRiskPct(a.r)
       );
+      const mappingForExport = currentWorkbook.jciMapping ?? DEFAULT_JCI_MAPPING;
+      const leftById = new Map(mappingForExport.leftItems.map((i) => [i.id, i]));
+      const rightById = new Map(mappingForExport.rightItems.map((i) => [i.id, i]));
+      const mappedLeftIds = new Set(mappingForExport.arrows.map((a) => a.fromId));
+      const jciRows: Array<Array<string | number>> = mappingForExport.arrows
+        .filter((a) => leftById.has(a.fromId) && rightById.has(a.toId))
+        .map((a) => {
+          const left = leftById.get(a.fromId) as JciMappingItem;
+          const right = rightById.get(a.toId) as JciMappingItem;
+          return [
+            left.code,
+            left.label,
+            right.code,
+            right.label,
+            right.fmsId
+              ? `Program HVA (${HVA_FMS_META[right.fmsId].code})`
+              : right.isNew
+                ? 'Program baru JCI 7th'
+                : '',
+          ];
+        });
+      for (const item of mappingForExport.leftItems) {
+        if (!mappedLeftIds.has(item.id)) {
+          jciRows.push([item.code, item.label, '', '', 'Belum terpetakan']);
+        }
+      }
       return [
         { name: 'Data HVA', headers, rows: allRows.map(({ fmsId, r }) => rowOf(fmsId, r)), note: `Instrumen HVA Tahun ${activeYear} (JCI FMS 5-12).` },
+        {
+          name: 'Pemetaan JCI',
+          headers: [
+            `${mappingForExport.leftTitle} (Kode)`,
+            `${mappingForExport.leftTitle} (Program)`,
+            `${mappingForExport.rightTitle} (Kode)`,
+            `${mappingForExport.rightTitle} (Program)`,
+            'Keterangan',
+          ],
+          rows: jciRows,
+          note: `Pemetaan standar JCI 6th Edition / SNARS 1.1 ke JCI 7th Edition (FMS 1-13) Tahun ${activeYear}.`,
+        },
         ...HVA_FMS_ORDER.map((fmsId) => ({
           name: `${HVA_FMS_META[fmsId].code} ${HVA_FMS_META[fmsId].shortName}`,
           headers,
@@ -653,6 +734,9 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         updatedAt: new Date().toISOString().slice(0, 10),
         categories: clonedCategories,
         signatories: sourceWb.signatories.map((s) => ({ ...s })),
+        jciMapping: cloneJciMapping(
+          sourceWb.jciMapping ?? DEFAULT_JCI_MAPPING
+        ),
       };
       setWorkbooks((prev) => ({ ...prev, [yr]: created }));
       setActiveYear(yr);
@@ -690,6 +774,71 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
     const handleStartEditSignatories = () => {
       setSignatoriesDraft(currentWorkbook.signatories.map((s) => ({ ...s })));
       setEditingSignatories(true);
+    };
+
+    const handleStartEditJci = (fromDraft?: JciMappingData) => {
+      const initial = cloneJciMapping(fromDraft ?? jciMapping);
+      setJciDraft(initial);
+      setJciInitialFingerprint(JSON.stringify(initial));
+      jciAutosave.resetTouched();
+      setEditingJci(true);
+    };
+
+    const handleCancelEditJci = () => {
+      setEditingJci(false);
+      setJciDraft(null);
+    };
+
+    const handleSaveJci = () => {
+      if (!jciDraft) return;
+      const cleanItems = (items: JciMappingItem[], side: 'L' | 'R') =>
+        items
+          .map((item, idx) => ({
+            ...item,
+            code: item.code.trim() || `FMS ${idx + 1}`,
+            label: item.label.trim() || 'Program',
+            id: item.id || `jci-${side.toLowerCase()}-${Date.now()}-${idx}`,
+          }))
+          .filter((item) => item.code && item.label);
+      const leftItems = cleanItems(jciDraft.leftItems, 'L');
+      const rightItems = cleanItems(jciDraft.rightItems, 'R');
+      if (leftItems.length === 0 || rightItems.length === 0) {
+        setToastMessage('Pemetaan JCI harus memiliki minimal satu program di tiap sisi.');
+        return;
+      }
+      const leftIds = new Set(leftItems.map((i) => i.id));
+      const rightIds = new Set(rightItems.map((i) => i.id));
+      const seenArrows = new Set<string>();
+      const arrows = jciDraft.arrows.filter((a) => {
+        if (!leftIds.has(a.fromId) || !rightIds.has(a.toId)) return false;
+        const key = `${a.fromId}->${a.toId}`;
+        if (seenArrows.has(key)) return false;
+        seenArrows.add(key);
+        return true;
+      });
+      updateActiveWorkbook((wb) => ({
+        ...wb,
+        jciMapping: {
+          leftTitle: jciDraft.leftTitle.trim() || DEFAULT_JCI_MAPPING.leftTitle,
+          rightTitle: jciDraft.rightTitle.trim() || DEFAULT_JCI_MAPPING.rightTitle,
+          leftItems,
+          rightItems,
+          arrows,
+        },
+      }));
+      clearFormDraft(jciDraftKey);
+      setPendingJciDraft(null);
+      setEditingJci(false);
+      setJciDraft(null);
+      setToastMessage('Pemetaan standar JCI berhasil diperbarui.');
+    };
+
+    const handleResetJciToDefault = () => {
+      const initial = cloneJciMapping(DEFAULT_JCI_MAPPING);
+      setJciDraft(initial);
+      setJciInitialFingerprint(JSON.stringify(initial));
+      setConfirmResetJci(false);
+      setToastMessage('Pemetaan JCI dikembalikan ke bawaan. Tekan Simpan untuk menerapkannya.');
     };
 
     const handleSaveSignatories = () => {
@@ -2995,41 +3144,159 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         {/* ===================================================================== */}
         {activeSubTab === 'jci' && (
           <div className="space-y-5">
-            {/* JCI Standards Crosswalk SVG Diagram */}
+            {/* JCI Standards Crosswalk Diagram (dapat diedit) */}
             <div
-              className={`rounded-xl border p-4 sm:p-5 ${
+              className={`overflow-hidden rounded-xl border ${
                 isDark
                   ? 'border-slate-800 bg-slate-900'
                   : 'border-slate-200 bg-white'
               }`}
             >
-              <div className="mb-4">
-                <h3
-                  className={`text-sm font-bold sm:text-base ${
-                    isDark ? 'text-slate-100' : 'text-slate-900'
-                  }`}
-                >
-                  Pemetaan Standar JCI 6th Edition / SNARS 1.1 → JCI 7th Edition (FMS
-                  1–13)
-                </h3>
-                <p
-                  className={`mt-0.5 text-xs ${
-                    isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                >
-                  8 Program inti HVA mencakup <span className="font-semibold">FMS 5 – FMS 12</span>{' '}
-                  termasuk program baru <span className="font-semibold">FMS 12 (Construction & Renovation)</span>.
-                  Klik program FMS 5–12 di sisi kanan untuk langsung membuka tabel penilaiannya.
-                </p>
+              <div className="bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] px-4 py-3.5 text-white sm:px-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold sm:text-base">
+                      Pemetaan Standar JCI 6th Edition / SNARS 1.1 → JCI 7th Edition (FMS
+                      1–13)
+                    </h3>
+                    <p className="mt-0.5 text-xs text-sky-100/90">
+                      8 Program inti HVA mencakup <span className="font-semibold">FMS 5 – FMS 12</span>{' '}
+                      termasuk program baru <span className="font-semibold">FMS 12 (Construction & Renovation)</span>.
+                      Klik program FMS 5–12 di sisi kanan untuk langsung membuka tabel penilaiannya.
+                    </p>
+                  </div>
+                  {!editingJci ? (
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditJci()}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/25"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Mode Edit
+                    </button>
+                  ) : (
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmResetJci(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/25"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Kembalikan ke bawaan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSaveJci}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#0054A6] transition-colors hover:bg-sky-50"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCancelEditJci}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/25"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Batal
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <JciFmsMappingSvg
-                  isDark={isDark}
-                  onSelectFms={handleJumpToFms}
-                />
+              <div className="space-y-4 p-4 sm:p-5">
+                {!editingJci && pendingJciDraft && (
+                  <DraftResumeBanner
+                    title="Draf Edit Pemetaan JCI Belum Selesai"
+                    savedAt={pendingJciDraft.savedAt}
+                    detail="Editan pemetaan JCI sebelumnya belum disimpan."
+                    onResume={() => handleStartEditJci(pendingJciDraft.data)}
+                    onDiscard={() => setConfirmDiscardJciDraft(true)}
+                  />
+                )}
+
+                {!editingJci ? (
+                  <>
+                    <div className="overflow-x-auto">
+                      <JciFmsMappingSvg
+                        isDark={isDark}
+                        mapping={jciMapping}
+                        onSelectFms={handleJumpToFms}
+                      />
+                    </div>
+                    <JciMappingPairList
+                      isDark={isDark}
+                      mapping={jciMapping}
+                      onSelectFms={handleJumpToFms}
+                    />
+                  </>
+                ) : (
+                  jciDraft && (
+                    <>
+                      <p
+                        className={`text-xs ${
+                          isDark ? 'text-slate-400' : 'text-slate-500'
+                        }`}
+                      >
+                        Ubah kode dan nama program, tambah atau hapus program, dan
+                        atur panah pemetaannya. Perubahan tersimpan otomatis
+                        sebagai draf di perangkat ini
+                        {jciAutosave.savedAt
+                          ? ` (terakhir ${formatDraftTimeId(jciAutosave.savedAt)})`
+                          : ''}
+                        ; tekan Simpan untuk menerapkannya.
+                      </p>
+                      {jciAutosave.warning && (
+                        <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                          {jciAutosave.warning}
+                        </p>
+                      )}
+                      <JciMappingEditor
+                        isDark={isDark}
+                        draft={jciDraft}
+                        onChange={setJciDraft}
+                      />
+                      <div>
+                        <p
+                          className={`mb-2 text-xs font-bold uppercase tracking-wide ${
+                            isDark ? 'text-slate-400' : 'text-slate-500'
+                          }`}
+                        >
+                          Pratinjau Hasil Edit
+                        </p>
+                        <div className="overflow-x-auto">
+                          <JciFmsMappingSvg
+                            isDark={isDark}
+                            mapping={jciDraft}
+                            onSelectFms={handleJumpToFms}
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )
+                )}
               </div>
             </div>
+
+            <ConfirmDeleteModal
+              open={confirmDiscardJciDraft}
+              itemName="Draf edit pemetaan JCI"
+              itemDetail="Editan yang belum disimpan hilang dari perangkat ini; pemetaan tersimpan tidak berubah"
+              onCancel={() => setConfirmDiscardJciDraft(false)}
+              onConfirm={() => {
+                clearFormDraft(jciDraftKey);
+                setPendingJciDraft(null);
+                setConfirmDiscardJciDraft(false);
+              }}
+            />
+            <ConfirmDeleteModal
+              open={confirmResetJci}
+              itemName="Isi editor pemetaan JCI"
+              itemDetail="Diganti pemetaan bawaan dokumen HVA resmi; berlaku setelah menekan Simpan"
+              onCancel={() => setConfirmResetJci(false)}
+              onConfirm={handleResetJciToDefault}
+            />
 
             {/* Editable 4-Signatory Approval Sheet */}
             <div
@@ -3479,198 +3746,203 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
 );
 
 // ============================================================================
-// PAGE 13: JCI 6TH / SNARS 1.1 -> JCI 7TH EDITION INTERACTIVE SVG DIAGRAM
+// PAGE 13: JCI 6TH / SNARS 1.1 -> JCI 7TH EDITION MAPPING (dapat diedit)
+// Gaya visual mengikuti alur Pelaporan Insiden: kartu berwarna gradasi
+// dengan panah penghubung berwarna.
 // ============================================================================
 
-const JCI_6TH_ITEMS: Array<{ code: string; label: string }> = [
-  { code: 'FMS 1', label: 'Laws & Regulasi' },
-  { code: 'FMS 2', label: 'Fasilitas Keselamatan Rencana' },
-  { code: 'FMS 3', label: 'Qualified Individual' },
-  { code: 'FMS 4', label: 'Keselamatan & Keamanan' },
-  { code: 'FMS 5', label: 'Bahan Berbahaya & Limbah' },
-  { code: 'FMS 6', label: 'Disaster Preparedness' },
-  { code: 'FMS 7', label: 'Keselamatan Kebakaran' },
-  { code: 'FMS 8', label: 'Peralatan Medis' },
-  { code: 'FMS 9', label: 'Utility Systems' },
-  { code: 'FMS 10', label: 'Monitoring Data' },
-  { code: 'FMS 11', label: 'Education & Pelatihan' },
+const JCI_ACCENT_PALETTE = [
+  '#0284C7',
+  '#F59E0B',
+  '#10B981',
+  '#6366F1',
+  '#DC2626',
+  '#9333EA',
+  '#0EA5E9',
+  '#0054A6',
 ];
 
-const JCI_7TH_ITEMS: Array<{
-  code: string;
-  label: string;
-  fmsId?: HvaFmsId;
-  isNew?: boolean;
-}> = [
-  { code: 'FMS 1', label: 'Leadership & Planning' },
-  { code: 'FMS 2', label: 'Laws, Regulasi & Inspeksi' },
-  { code: 'FMS 3', label: 'Qualified Individual & Risiko Rencana' },
-  { code: 'FMS 4', label: 'Staf Education & Pelatihan' },
-  { code: 'FMS 5', label: 'Keselamatan', fmsId: 'fms5' },
-  { code: 'FMS 6', label: 'Security', fmsId: 'fms6' },
-  { code: 'FMS 7', label: 'Bahan Berbahaya & Limbah', fmsId: 'fms7' },
-  { code: 'FMS 8', label: 'Keselamatan Kebakaran', fmsId: 'fms8' },
-  { code: 'FMS 9', label: 'Peralatan Medis', fmsId: 'fms9' },
-  { code: 'FMS 10', label: 'Utility Systems', fmsId: 'fms10' },
-  { code: 'FMS 11', label: 'Disaster Preparedness', fmsId: 'fms11' },
-  { code: 'FMS 12', label: 'Construction & Renovation', fmsId: 'fms12', isNew: true },
-  { code: 'FMS 13', label: 'FMS Monitoring & Improvement' },
-];
-
-// Official Page 13 arrow pairs (left index -> right index)
-const JCI_MAPPING_ARROWS: Array<{ from: number; to: number; accent?: string }> = [
-  { from: 0, to: 1 },
-  { from: 1, to: 0 },
-  { from: 2, to: 2 },
-  { from: 3, to: 4, accent: '#F59E0B' },
-  { from: 3, to: 5, accent: '#9333EA' },
-  { from: 4, to: 6, accent: '#10B981' },
-  { from: 5, to: 10, accent: '#DC2626' },
-  { from: 6, to: 7, accent: '#2563EB' },
-  { from: 7, to: 8, accent: '#6366F1' },
-  { from: 8, to: 9, accent: '#0054A6' },
-  { from: 9, to: 12 },
-  { from: 10, to: 3 },
-];
+function jciArrowAccent(
+  arrow: { accent?: string },
+  target: JciMappingItem | undefined,
+  idx: number
+): string {
+  if (arrow.accent) return arrow.accent;
+  if (target?.fmsId) return HVA_FMS_META[target.fmsId].chartColor;
+  return JCI_ACCENT_PALETTE[idx % JCI_ACCENT_PALETTE.length];
+}
 
 function JciFmsMappingSvg({
   isDark,
+  mapping,
   onSelectFms,
 }: {
   isDark: boolean;
+  mapping: JciMappingData;
   onSelectFms: (id: HvaFmsId) => void;
 }) {
-  const rowHeight = 38;
-  const startY = 56;
+  const rowHeight = 42;
+  const startY = 62;
   const leftX = 20;
-  const boxW = 290;
-  const rightX = 510;
-  const svgHeight = startY + JCI_7TH_ITEMS.length * rowHeight + 28;
+  const boxW = 300;
+  const rightX = 520;
+  const rows = Math.max(mapping.leftItems.length, mapping.rightItems.length);
+  const svgHeight = startY + rows * rowHeight + 30;
 
-  const getLeftCenterY = (i: number) => startY + i * rowHeight + 16;
-  const getRightCenterY = (i: number) => startY + i * rowHeight + 16;
+  const leftIndexById = new Map(mapping.leftItems.map((item, i) => [item.id, i]));
+  const rightIndexById = new Map(mapping.rightItems.map((item, i) => [item.id, i]));
+  const getCenterY = (i: number) => startY + i * rowHeight + 17;
 
-  // Bracket around FMS 5 (index 4) to FMS 12 (index 11)
-  const bracketTop = startY + 4 * rowHeight + 2;
-  const bracketBottom = startY + 11 * rowHeight + 30;
+  // Bracket cakupan HVA: rentang item kanan yang terhubung ke tabel HVA.
+  const hvaIndexes = mapping.rightItems
+    .map((item, i) => (item.fmsId ? i : -1))
+    .filter((i) => i >= 0);
+  const bracketTop = hvaIndexes.length ? startY + hvaIndexes[0] * rowHeight + 2 : 0;
+  const bracketBottom = hvaIndexes.length
+    ? startY + hvaIndexes[hvaIndexes.length - 1] * rowHeight + 34
+    : 0;
   const bracketX = rightX + boxW + 18;
+
+  const validArrows = mapping.arrows.filter(
+    (a) => leftIndexById.has(a.fromId) && rightIndexById.has(a.toId)
+  );
+  const accents = Array.from(
+    new Set(
+      validArrows.map((a, i) =>
+        jciArrowAccent(a, mapping.rightItems[rightIndexById.get(a.toId) as number], i)
+      )
+    )
+  );
 
   return (
     <svg
-      viewBox={`0 0 920 ${svgHeight}`}
-      className="mx-auto w-full min-w-[780px] max-w-[920px]"
+      viewBox={`0 0 940 ${svgHeight}`}
+      className="mx-auto w-full min-w-[780px] max-w-[940px]"
       role="img"
       aria-label="Diagram Pemetaan Standar JCI Edisi ke-6 ke JCI Edisi ke-7 FMS 1 sampai 13"
     >
       <defs>
-        <marker
-          id="jci-arrow-default"
-          viewBox="0 0 10 10"
-          refX="8"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto-start-reverse"
-        >
-          <path
-            d="M 0 1 L 10 5 L 0 9 z"
-            fill={isDark ? '#64748B' : '#94A3B8'}
-          />
-        </marker>
+        <linearGradient id="jci-header-left" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#475569" />
+          <stop offset="100%" stopColor="#0284C7" />
+        </linearGradient>
+        <linearGradient id="jci-header-right" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#003B73" />
+          <stop offset="55%" stopColor="#005EB8" />
+          <stop offset="100%" stopColor="#008E62" />
+        </linearGradient>
+        <linearGradient id="jci-bracket" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#0054A6" />
+          <stop offset="100%" stopColor="#00A651" />
+        </linearGradient>
+        {accents.map((color) => (
+          <marker
+            key={color}
+            id={`jci-arrow-${color.replace('#', '')}`}
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1 L 10 5 L 0 9 z" fill={color} />
+          </marker>
+        ))}
       </defs>
 
       {/* Column Headers */}
-      <rect
-        x={leftX}
-        y={10}
-        width={boxW}
-        height={34}
-        rx={8}
-        fill={isDark ? '#1E293B' : '#F1F5F9'}
-        stroke={isDark ? '#334155' : '#CBD5E1'}
-      />
+      <rect x={leftX} y={10} width={boxW} height={38} rx={10} fill="url(#jci-header-left)" />
       <text
         x={leftX + boxW / 2}
-        y={32}
-        textAnchor="middle"
-        fontSize="13"
-        fontWeight="700"
-        fill={isDark ? '#E2E8F0' : '#0F172A'}
-      >
-        JCI 6th Edition / SNARS 1.1
-      </text>
-
-      <rect
-        x={rightX}
-        y={10}
-        width={boxW}
-        height={34}
-        rx={8}
-        fill="#0054A6"
-      />
-      <text
-        x={rightX + boxW / 2}
-        y={32}
+        y={34}
         textAnchor="middle"
         fontSize="13"
         fontWeight="700"
         fill="#FFFFFF"
       >
-        JCI 7th Edition (FMS 1 – 13)
+        {mapping.leftTitle}
+      </text>
+
+      <rect x={rightX} y={10} width={boxW} height={38} rx={10} fill="url(#jci-header-right)" />
+      <text
+        x={rightX + boxW / 2}
+        y={34}
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="700"
+        fill="#FFFFFF"
+      >
+        {mapping.rightTitle}
       </text>
 
       {/* Curved Mapping Arrows */}
-      {JCI_MAPPING_ARROWS.map((arrow, idx) => {
+      {validArrows.map((arrow, idx) => {
+        const fromIdx = leftIndexById.get(arrow.fromId) as number;
+        const toIdx = rightIndexById.get(arrow.toId) as number;
         const x1 = leftX + boxW + 4;
-        const y1 = getLeftCenterY(arrow.from);
+        const y1 = getCenterY(fromIdx);
         const x2 = rightX - 6;
-        const y2 = getRightCenterY(arrow.to);
+        const y2 = getCenterY(toIdx);
         const midX = (x1 + x2) / 2;
-        const strokeColor =
-          arrow.accent ?? (isDark ? '#475569' : '#94A3B8');
+        const color = jciArrowAccent(arrow, mapping.rightItems[toIdx], idx);
         return (
           <path
-            key={idx}
+            key={`${arrow.fromId}-${arrow.toId}-${idx}`}
             d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
             fill="none"
-            stroke={strokeColor}
-            strokeWidth={arrow.accent ? 2 : 1.5}
-            strokeOpacity={arrow.accent ? 0.85 : 0.65}
-            markerEnd="url(#jci-arrow-default)"
+            stroke={color}
+            strokeWidth={2.2}
+            strokeOpacity={0.85}
+            markerEnd={`url(#jci-arrow-${color.replace('#', '')})`}
           />
         );
       })}
 
-      {/* Left Boxes: JCI 6th */}
-      {JCI_6TH_ITEMS.map((item, idx) => {
+      {/* Left Boxes */}
+      {mapping.leftItems.map((item, idx) => {
         const y = startY + idx * rowHeight;
         return (
-          <g key={item.code}>
+          <g key={item.id}>
             <rect
               x={leftX}
               y={y}
               width={boxW}
-              height={32}
-              rx={6}
+              height={34}
+              rx={8}
               fill={isDark ? '#0F172A' : '#FFFFFF'}
-              stroke={isDark ? '#334155' : '#CBD5E1'}
+              stroke="#0284C7"
+              strokeOpacity={0.55}
+              strokeWidth={1.4}
             />
+            <rect x={leftX} y={y} width={6} height={34} rx={3} fill="#0284C7" />
+            <circle cx={leftX + 24} cy={y + 17} r={10} fill="#0284C7" />
             <text
-              x={leftX + 12}
-              y={y + 20}
+              x={leftX + 24}
+              y={y + 21}
+              textAnchor="middle"
+              fontSize="10"
+              fontWeight="800"
+              fill="#FFFFFF"
+            >
+              {idx + 1}
+            </text>
+            <text
+              x={leftX + 42}
+              y={y + 21}
               fontSize="11.5"
               fontWeight="700"
               fontFamily="ui-monospace, SFMono-Regular, monospace"
-              fill={isDark ? '#94A3B8' : '#475569'}
+              fill={isDark ? '#7DD3FC' : '#0369A1'}
             >
               {item.code}
             </text>
             <text
-              x={leftX + 70}
-              y={y + 20}
+              x={leftX + 102}
+              y={y + 21}
               fontSize="11.5"
               fontWeight="500"
-              fill={isDark ? '#CBD5E1' : '#334155'}
+              fill={isDark ? '#E2E8F0' : '#1E293B'}
             >
               {item.label}
             </text>
@@ -3678,15 +3950,17 @@ function JciFmsMappingSvg({
         );
       })}
 
-      {/* Right Boxes: JCI 7th */}
-      {JCI_7TH_ITEMS.map((item, idx) => {
+      {/* Right Boxes */}
+      {mapping.rightItems.map((item, idx) => {
         const y = startY + idx * rowHeight;
         const isHvaProgram = Boolean(item.fmsId);
-        const color = item.fmsId ? HVA_FMS_META[item.fmsId].chartColor : undefined;
+        const color = item.fmsId
+          ? HVA_FMS_META[item.fmsId].chartColor
+          : JCI_ACCENT_PALETTE[idx % JCI_ACCENT_PALETTE.length];
 
         return (
           <g
-            key={item.code}
+            key={item.id}
             onClick={() => {
               if (item.fmsId) onSelectFms(item.fmsId);
             }}
@@ -3696,39 +3970,29 @@ function JciFmsMappingSvg({
               x={rightX}
               y={y}
               width={boxW}
-              height={32}
-              rx={6}
-              fill={
-                isHvaProgram
-                  ? isDark
-                    ? '#111C33'
-                    : '#F8FAFC'
-                  : isDark
-                    ? '#0F172A'
-                    : '#FFFFFF'
-              }
-              stroke={
-                isHvaProgram
-                  ? color
-                  : isDark
-                    ? '#334155'
-                    : '#CBD5E1'
-              }
-              strokeWidth={isHvaProgram ? 1.5 : 1}
+              height={34}
+              rx={8}
+              fill={isDark ? '#111C33' : '#FFFFFF'}
+              stroke={color}
+              strokeWidth={isHvaProgram ? 1.8 : 1.2}
+              strokeOpacity={isHvaProgram ? 1 : 0.6}
             />
-            {isHvaProgram && (
-              <rect
-                x={rightX + 8}
-                y={y + 10}
-                width={10}
-                height={12}
-                rx={2}
-                fill={color}
-              />
-            )}
+            <rect x={rightX} y={y} width={boxW} height={34} rx={8} fill={color} opacity={isDark ? 0.16 : 0.08} />
+            <rect x={rightX} y={y} width={6} height={34} rx={3} fill={color} />
+            <circle cx={rightX + 24} cy={y + 17} r={10} fill={color} />
             <text
-              x={rightX + (isHvaProgram ? 26 : 12)}
-              y={y + 20}
+              x={rightX + 24}
+              y={y + 21}
+              textAnchor="middle"
+              fontSize="10"
+              fontWeight="800"
+              fill="#FFFFFF"
+            >
+              {idx + 1}
+            </text>
+            <text
+              x={rightX + 42}
+              y={y + 21}
               fontSize="11.5"
               fontWeight="700"
               fontFamily="ui-monospace, SFMono-Regular, monospace"
@@ -3737,8 +4001,8 @@ function JciFmsMappingSvg({
               {item.code}
             </text>
             <text
-              x={rightX + (isHvaProgram ? 86 : 70)}
-              y={y + 20}
+              x={rightX + 102}
+              y={y + 21}
               fontSize="11.5"
               fontWeight={isHvaProgram ? '600' : '500'}
               fill={isDark ? '#E2E8F0' : '#1E293B'}
@@ -3747,17 +4011,10 @@ function JciFmsMappingSvg({
             </text>
             {item.isNew && (
               <g>
-                <rect
-                  x={rightX + boxW - 44}
-                  y={y + 7}
-                  width={36}
-                  height={18}
-                  rx={4}
-                  fill="#DC2626"
-                />
+                <rect x={rightX + boxW - 46} y={y + 8} width={38} height={18} rx={4} fill="#DC2626" />
                 <text
-                  x={rightX + boxW - 26}
-                  y={y + 19.5}
+                  x={rightX + boxW - 27}
+                  y={y + 20.5}
                   textAnchor="middle"
                   fontSize="9.5"
                   fontWeight="800"
@@ -3771,42 +4028,389 @@ function JciFmsMappingSvg({
         );
       })}
 
-      {/* Right Bracket: 8 Programs (HVA Scope) */}
-      <path
-        d={`M ${bracketX - 6} ${bracketTop} L ${bracketX + 6} ${bracketTop} L ${bracketX + 6} ${bracketBottom} L ${bracketX - 6} ${bracketBottom}`}
-        fill="none"
-        stroke="#0054A6"
-        strokeWidth="2.5"
-      />
-      <g transform={`translate(${bracketX + 20}, ${(bracketTop + bracketBottom) / 2})`}>
-        <text
-          x={0}
-          y={-8}
-          fontSize="12"
-          fontWeight="800"
-          fill={isDark ? '#38BDF8' : '#0054A6'}
-        >
-          8 Programs
-        </text>
-        <text
-          x={0}
-          y={10}
-          fontSize="10.5"
-          fontWeight="600"
-          fill={isDark ? '#94A3B8' : '#475569'}
-        >
-          Cakupan HVA
-        </text>
-        <text
-          x={0}
-          y={25}
-          fontSize="10"
-          fontFamily="ui-monospace, SFMono-Regular, monospace"
-          fill={isDark ? '#94A3B8' : '#64748B'}
-        >
-          FMS 5 – FMS 12
-        </text>
-      </g>
+      {/* Right Bracket: Cakupan HVA */}
+      {hvaIndexes.length > 0 && (
+        <>
+          <path
+            d={`M ${bracketX - 6} ${bracketTop} L ${bracketX + 6} ${bracketTop} L ${bracketX + 6} ${bracketBottom} L ${bracketX - 6} ${bracketBottom}`}
+            fill="none"
+            stroke="url(#jci-bracket)"
+            strokeWidth="3"
+          />
+          <g transform={`translate(${bracketX + 20}, ${(bracketTop + bracketBottom) / 2})`}>
+            <text x={0} y={-8} fontSize="12" fontWeight="800" fill={isDark ? '#38BDF8' : '#0054A6'}>
+              {hvaIndexes.length} Programs
+            </text>
+            <text x={0} y={10} fontSize="10.5" fontWeight="600" fill={isDark ? '#94A3B8' : '#475569'}>
+              Cakupan HVA
+            </text>
+            <text
+              x={0}
+              y={25}
+              fontSize="10"
+              fontFamily="ui-monospace, SFMono-Regular, monospace"
+              fill={isDark ? '#94A3B8' : '#64748B'}
+            >
+              {mapping.rightItems[hvaIndexes[0]].code} – {mapping.rightItems[hvaIndexes[hvaIndexes.length - 1]].code}
+            </text>
+          </g>
+        </>
+      )}
     </svg>
+  );
+}
+
+/** Daftar pasangan pemetaan gaya alur insiden (terbaca baik di HP). */
+function JciMappingPairList({
+  isDark,
+  mapping,
+  onSelectFms,
+}: {
+  isDark: boolean;
+  mapping: JciMappingData;
+  onSelectFms: (id: HvaFmsId) => void;
+}) {
+  const leftById = new Map(mapping.leftItems.map((i) => [i.id, i]));
+  const rightById = new Map(mapping.rightItems.map((i) => [i.id, i]));
+  const validArrows = mapping.arrows.filter(
+    (a) => leftById.has(a.fromId) && rightById.has(a.toId)
+  );
+  const mappedLeftIds = new Set(validArrows.map((a) => a.fromId));
+  const unmapped = mapping.leftItems.filter((i) => !mappedLeftIds.has(i.id));
+
+  return (
+    <div>
+      <p
+        className={`mb-2 text-xs font-bold uppercase tracking-wide ${
+          isDark ? 'text-slate-400' : 'text-slate-500'
+        }`}
+      >
+        Alur Pemetaan Program
+      </p>
+      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        {validArrows.map((arrow, idx) => {
+          const left = leftById.get(arrow.fromId) as JciMappingItem;
+          const right = rightById.get(arrow.toId) as JciMappingItem;
+          const color = jciArrowAccent(arrow, right, idx);
+          return (
+            <div
+              key={`${arrow.fromId}-${arrow.toId}-${idx}`}
+              className={`overflow-hidden rounded-xl border ${
+                isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-white'
+              }`}
+              style={{ borderColor: `${color}66` }}
+            >
+              <div className="h-1.5 w-full" style={{ background: `linear-gradient(to right, #0284C7, ${color})` }} />
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <span
+                  className="shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
+                  style={{ backgroundColor: '#0284C7' }}
+                >
+                  {left.code}
+                </span>
+                <span className={`min-w-0 flex-1 truncate text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`} title={left.label}>
+                  {left.label}
+                </span>
+                <span
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+                  style={{ backgroundColor: `${color}22`, color }}
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+                <button
+                  type="button"
+                  disabled={!right.fmsId}
+                  onClick={() => right.fmsId && onSelectFms(right.fmsId)}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left disabled:cursor-default"
+                  title={right.fmsId ? 'Buka tabel penilaian HVA' : right.label}
+                >
+                  <span
+                    className="shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
+                    style={{ backgroundColor: color }}
+                  >
+                    {right.code}
+                  </span>
+                  <span className={`min-w-0 truncate text-xs font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+                    {right.label}
+                    {right.isNew && <span className="ml-1.5 rounded bg-red-600 px-1 py-px text-[9px] font-extrabold text-white">NEW</span>}
+                  </span>
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {unmapped.length > 0 && (
+        <p className={`mt-2.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          Belum terpetakan:{' '}
+          {unmapped.map((i) => `${i.code} ${i.label}`).join('; ')}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Editor isi pemetaan JCI: program kiri/kanan dan panah pemetaannya. */
+function JciMappingEditor({
+  isDark,
+  draft,
+  onChange,
+}: {
+  isDark: boolean;
+  draft: JciMappingData;
+  onChange: (next: JciMappingData) => void;
+}) {
+  const inputCls = `h-9 rounded-lg border px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0054A6] ${
+    isDark
+      ? 'border-slate-700 bg-slate-950 text-slate-100'
+      : 'border-slate-300 bg-white text-slate-900'
+  }`;
+  const labelCls = `mb-1 block text-[11px] font-bold uppercase tracking-wide ${
+    isDark ? 'text-slate-400' : 'text-slate-500'
+  }`;
+  const panelCls = `rounded-xl border p-3.5 ${
+    isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50/70'
+  }`;
+
+  const updateItem = (
+    side: 'leftItems' | 'rightItems',
+    id: string,
+    patch: Partial<JciMappingItem>
+  ) => {
+    const nextItems = draft[side].map((item) =>
+      item.id === id ? { ...item, ...patch } : item
+    );
+    onChange(
+      side === 'leftItems'
+        ? { ...draft, leftItems: nextItems }
+        : { ...draft, rightItems: nextItems }
+    );
+  };
+
+  const removeItem = (side: 'leftItems' | 'rightItems', id: string) => {
+    const nextItems = draft[side].filter((item) => item.id !== id);
+    const nextArrows = draft.arrows.filter(
+      (a) => a.fromId !== id && a.toId !== id
+    );
+    onChange(
+      side === 'leftItems'
+        ? { ...draft, leftItems: nextItems, arrows: nextArrows }
+        : { ...draft, rightItems: nextItems, arrows: nextArrows }
+    );
+  };
+
+  const addItem = (side: 'leftItems' | 'rightItems') => {
+    const n = draft[side].length + 1;
+    const item: JciMappingItem = {
+      id: `jci-${side === 'leftItems' ? 'l' : 'r'}-${Date.now()}-${n}`,
+      code: `FMS ${n}`,
+      label: 'Program Baru',
+    };
+    onChange({ ...draft, [side]: [...draft[side], item] });
+  };
+
+  const updateArrow = (idx: number, patch: Partial<JciMappingData['arrows'][number]>) => {
+    onChange({
+      ...draft,
+      arrows: draft.arrows.map((a, i) => (i === idx ? { ...a, ...patch } : a)),
+    });
+  };
+
+  const itemRow = (side: 'leftItems' | 'rightItems', item: JciMappingItem) => (
+    <div key={item.id} className="flex flex-wrap items-center gap-2">
+      <input
+        value={item.code}
+        onChange={(e) => updateItem(side, item.id, { code: e.target.value })}
+        className={`${inputCls} w-24 shrink-0 font-mono font-bold`}
+        aria-label="Kode program"
+      />
+      <input
+        value={item.label}
+        onChange={(e) => updateItem(side, item.id, { label: e.target.value })}
+        className={`${inputCls} min-w-[140px] flex-1`}
+        aria-label="Nama program"
+      />
+      {side === 'rightItems' && (
+        <>
+          <select
+            value={item.fmsId ?? ''}
+            onChange={(e) =>
+              updateItem(side, item.id, {
+                fmsId: e.target.value ? (e.target.value as HvaFmsId) : undefined,
+              })
+            }
+            className={`${inputCls} w-36 shrink-0`}
+            aria-label="Tautan tabel HVA"
+          >
+            <option value="">Tanpa tautan HVA</option>
+            {HVA_FMS_ORDER.map((fmsId) => (
+              <option key={fmsId} value={fmsId}>
+                {HVA_FMS_META[fmsId].code} — {HVA_FMS_META[fmsId].shortName}
+              </option>
+            ))}
+          </select>
+          <label className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            <input
+              type="checkbox"
+              checked={Boolean(item.isNew)}
+              onChange={(e) => updateItem(side, item.id, { isNew: e.target.checked })}
+              className="h-3.5 w-3.5 accent-[#0054A6]"
+            />
+            NEW
+          </label>
+        </>
+      )}
+      <button
+        type="button"
+        onClick={() => removeItem(side, item.id)}
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-300 text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/40"
+        aria-label={`Hapus program ${item.code}`}
+        title="Hapus program"
+      >
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div>
+          <label className={labelCls}>Judul Sisi Kiri</label>
+          <input
+            value={draft.leftTitle}
+            onChange={(e) => onChange({ ...draft, leftTitle: e.target.value })}
+            className={`${inputCls} w-full`}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>Judul Sisi Kanan</label>
+          <input
+            value={draft.rightTitle}
+            onChange={(e) => onChange({ ...draft, rightTitle: e.target.value })}
+            className={`${inputCls} w-full`}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className={panelCls}>
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-sky-700 dark:text-sky-300">
+              Program {draft.leftTitle || 'Sisi Kiri'}
+            </p>
+            <button
+              type="button"
+              onClick={() => addItem('leftItems')}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#0284C7] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#0369A1]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Tambah Program
+            </button>
+          </div>
+          <div className="space-y-2">
+            {draft.leftItems.map((item) => itemRow('leftItems', item))}
+          </div>
+        </div>
+
+        <div className={panelCls}>
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+              Program {draft.rightTitle || 'Sisi Kanan'}
+            </p>
+            <button
+              type="button"
+              onClick={() => addItem('rightItems')}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#008E62] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#007052]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Tambah Program
+            </button>
+          </div>
+          <div className="space-y-2">
+            {draft.rightItems.map((item) => itemRow('rightItems', item))}
+          </div>
+        </div>
+      </div>
+
+      <div className={panelCls}>
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <p className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+            Panah Pemetaan
+          </p>
+          <button
+            type="button"
+            disabled={draft.leftItems.length === 0 || draft.rightItems.length === 0}
+            onClick={() =>
+              onChange({
+                ...draft,
+                arrows: [
+                  ...draft.arrows,
+                  {
+                    fromId: draft.leftItems[0].id,
+                    toId: draft.rightItems[0].id,
+                  },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-lg bg-[#0054A6] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#00448A] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Tambah Panah
+          </button>
+        </div>
+        <div className="space-y-2">
+          {draft.arrows.map((arrow, idx) => (
+            <div key={idx} className="flex flex-wrap items-center gap-2">
+              <select
+                value={arrow.fromId}
+                onChange={(e) => updateArrow(idx, { fromId: e.target.value })}
+                className={`${inputCls} min-w-[160px] flex-1`}
+                aria-label="Program asal panah"
+              >
+                {draft.leftItems.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.code} — {item.label}
+                  </option>
+                ))}
+              </select>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#0054A6] dark:text-sky-400" />
+              <select
+                value={arrow.toId}
+                onChange={(e) => updateArrow(idx, { toId: e.target.value })}
+                className={`${inputCls} min-w-[160px] flex-1`}
+                aria-label="Program tujuan panah"
+              >
+                {draft.rightItems.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.code} — {item.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...draft,
+                    arrows: draft.arrows.filter((_, i) => i !== idx),
+                  })
+                }
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-300 text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                aria-label="Hapus panah pemetaan"
+                title="Hapus panah"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          {draft.arrows.length === 0 && (
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Belum ada panah pemetaan. Tambahkan panah untuk menghubungkan program
+              sisi kiri ke sisi kanan.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
