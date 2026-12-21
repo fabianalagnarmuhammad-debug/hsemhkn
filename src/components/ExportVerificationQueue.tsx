@@ -7,7 +7,6 @@ import {
   Mail,
   Trash2,
   UserCheck,
-  Users,
   XCircle,
 } from 'lucide-react';
 import { SignaturePad } from './SignaturePad';
@@ -18,13 +17,11 @@ import {
   checkEmailNotificationConfigured,
   formatSignatureDateTime,
   loadExportQueue,
-  loadExportRecipients,
   notifyVerifierByEmail,
   removeExportQueueEntry,
   updateExportQueueEntry,
   type EmailNotificationResult,
   type ExportQueueEntry,
-  type ExportRecipient,
   type ExportSignature,
 } from '../utils/exportSignature';
 import type { SessionUser } from '../types/hse';
@@ -70,7 +67,6 @@ function emailStatusOf(entry: ExportQueueEntry): EmailNotificationResult {
  */
 export function ExportVerificationQueue({ user: _user }: ExportVerificationQueueProps) {
   const [entries, setEntries] = useState<ExportQueueEntry[]>([]);
-  const [recipients, setRecipients] = useState<ExportRecipient[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [signerName, setSignerName] = useState('');
   const [signature, setSignature] = useState<string | undefined>(undefined);
@@ -83,7 +79,6 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
 
   const refresh = () => {
     setEntries(loadExportQueue());
-    setRecipients(loadExportRecipients());
   };
 
   useEffect(() => {
@@ -249,36 +244,6 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
             di perangkat/browser ini (mode lokal).
           </p>
         </div>
-      </div>
-
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
-        <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-          <Users className="w-4 h-4 text-[#0054A6] shrink-0" />
-          Daftar Penerima Tujuan
-        </p>
-        {recipients.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Belum ada penerima terdaftar.
-          </p>
-        ) : (
-          <ul className="space-y-1.5">
-            {recipients.map((r) => (
-              <li
-                key={r.id}
-                className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100"
-              >
-                <span className="font-semibold">{r.name}</span> — {r.title}
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                  {r.email ? r.email : 'Belum ada alamat email'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Daftar ini dipakai sebagai pilihan "Ditujukan kepada" saat export. Penambahan, perubahan,
-          dan penghapusan penerima dilakukan Admin HSE melalui Kontrol Pengguna.
-        </p>
       </div>
 
       <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-3">
