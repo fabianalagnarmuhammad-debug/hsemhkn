@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Leaf,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -17,7 +18,6 @@ import {
   BellRing,
   FileBadge2,
   FileDown,
-  FolderArchive,
   Globe,
   Plus,
 } from 'lucide-react';
@@ -155,12 +155,12 @@ export function EnvReportWorkspace({
       <div className={`rounded-2xl border p-5 ${cardSurface}`}>
         <div className="page-header page-header-start">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <FolderArchive className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#00994A] to-[#00B85A] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Leaf className="w-6 h-6" />
             </div>
             <div className="min-w-[8.5rem]">
-              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
-                Lingkungan · Bukti Dokumen · Mayapada Hospital Kuningan
+              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-[#008742] dark:text-emerald-400">
+                Lingkungan · MHKN
               </div>
               <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
                 Laporan Lingkungan
@@ -210,7 +210,7 @@ export function EnvReportWorkspace({
             onClick={() => setActivePlatform('SKL')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activePlatform === 'SKL'
-                ? 'bg-[#0054A6] text-white'
+                ? 'bg-gradient-to-r from-[#00994A] to-[#00B85A] text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -224,7 +224,7 @@ export function EnvReportWorkspace({
             onClick={() => setActivePlatform('SIMPEL')}
             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activePlatform === 'SIMPEL'
-                ? 'bg-[#00A651] text-white'
+                ? 'bg-gradient-to-r from-[#00994A] to-[#00B85A] text-white'
                 : isDark
                   ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

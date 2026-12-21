@@ -19,10 +19,10 @@ import {
   FileDown,
   HardHat,
   Plus,
-  ShieldCheck,
   Siren,
   Wrench,
 } from 'lucide-react';
+import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   isConstructionDisasterDrillRecord,
   isContractorAuditRecord,
@@ -243,58 +243,53 @@ export function ConstructionRenovationWorkspace({
 
   return (
     <div className="space-y-4">
-      {/* Module Header */}
-      <div className="page-header">
-        <div className="space-y-1 min-w-0 flex-1">
-          <div className="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#00A651]" />
-            <span>K3 · MHKN</span>
-          </div>
-          <h1 className="text-base sm:text-lg xl:text-xl leading-snug font-bold tracking-tight text-slate-900 dark:text-slate-100 page-header-title">
-            Konstruksi dan Renovasi (PCRA / ICRA)
-          </h1>
-        </div>
-        <div className="page-header-actions">
-          <YearSelect id="konstruksi-renovasi-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
-          <ExportAllButton onExport={handleExportAllData} />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
-          <button
-            type="button"
-            onClick={handleQuickExport}
-            className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              isDark
-                ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
-                : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
-            }`}
-          >
-            <FileDown className="w-4 h-4" />
-            <span>Export Laporan</span>
-          </button>
-          {showQuickCreate && (
+            <ModuleHeaderCard
+        icon={Wrench}
+        tone="sky"
+        groupLabel="K3 · MHKN"
+        title="Konstruksi dan Renovasi (PCRA / ICRA)"
+        stripLayout="block"
+        actions={
+          <>
+            <YearSelect id="konstruksi-renovasi-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <ExportAllButton onExport={handleExportAllData} />
+            <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
             <button
               type="button"
-              onClick={handleQuickCreate}
-              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handleQuickExport}
+              className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                isDark
+                  ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
+                  : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
+              }`}
             >
-              <Plus className="w-4 h-4" />
-              <span>
-                {activePillar === 'pcra_assessment'
-                  ? 'Asesmen PCRA Baru'
-                  : activePillar === 'pcra_evaluation'
-                    ? 'Checklist Penilaian'
-                    : activePillar === 'pcra_followup'
-                      ? 'Catat Tindak Lanjut'
-                      : activePillar === 'contractor_audit'
-                        ? 'Audit Kontraktor'
-                        : 'Unggah Laporan Simulasi'}
-              </span>
+              <FileDown className="w-4 h-4" />
+              <span>Export Laporan</span>
             </button>
-          )}
-        </div>
-      </div>
+            {showQuickCreate && (
+              <button
+                type="button"
+                onClick={handleQuickCreate}
+                className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>
+                  {activePillar === 'pcra_assessment'
+                    ? 'Asesmen PCRA Baru'
+                    : activePillar === 'pcra_evaluation'
+                      ? 'Checklist Penilaian'
+                      : activePillar === 'pcra_followup'
+                        ? 'Catat Tindak Lanjut'
+                        : activePillar === 'contractor_audit'
+                          ? 'Audit Kontraktor'
+                          : 'Unggah Laporan Simulasi'}
+                </span>
+              </button>
+            )}
 
-      {/* 5 Pillars of Construction & Renovation (wraps downward cleanly like Proteksi Kebakaran, no horizontal scroll) */}
-      <div className="space-y-2.5 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+          </>
+        }
+      >
         <div className="flex flex-wrap items-center gap-2">
           {pillars.map(({ id, num, label, count, icon: Icon }) => {
             const active = activePillar === id;
@@ -305,15 +300,15 @@ export function ConstructionRenovationWorkspace({
                 onClick={() => setActivePillar(id)}
                 className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors text-left cursor-pointer ${
                   active
-                    ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
-                    : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                    ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                    : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-sky-500/60 hover:text-sky-600 dark:hover:text-sky-300'
                 }`}
               >
                 <span
                   className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
                     active
                       ? 'bg-white/20 text-white'
-                      : 'bg-[#EFF6FC] dark:bg-slate-800 text-[#0054A6] dark:text-sky-300'
+                      : 'bg-sky-50 dark:bg-slate-800 text-sky-600 dark:text-sky-300'
                   }`}
                 >
                   {num}
@@ -333,7 +328,8 @@ export function ConstructionRenovationWorkspace({
             );
           })}
         </div>
-      </div>
+
+      </ModuleHeaderCard>
 
       {/* Active Pillar Content */}
       {activePillar === 'pcra_assessment' && (

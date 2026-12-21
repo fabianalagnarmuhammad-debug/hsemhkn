@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  HeartPulse,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -14,6 +15,7 @@ import {
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
 import { Biohazard, Plus, Printer, ShieldAlert, Stethoscope } from 'lucide-react';
+import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   isInfectionRiskAreaRecord,
   isStaffInfectionExposureRecord,
@@ -194,43 +196,37 @@ export function OccupationalHealthWorkspace({
 
   return (
     <div className="space-y-5 pb-20 md:pb-8">
-      {/* Header */}
-      <div className="page-header page-header-end">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-            K3
-          </p>
-          <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-0.5 page-header-title">
-            Kesehatan Kerja
-          </h2>
-        </div>
+            <ModuleHeaderCard
+        icon={HeartPulse}
+        tone="rose"
+        groupLabel="K3 · MHKN"
+        title="Kesehatan Kerja"
+        actions={
+          <>
+            <YearSelect id="kesehatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <ExportAllButton onExport={handleExportAllData} />
+            <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
+            <button
+              type="button"
+              onClick={handleExportCurrent}
+              className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Pratinjau &amp; Export</span>
+            </button>
 
-        <div className="page-header-actions">
-          <YearSelect id="kesehatan-kerja-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
-          <ExportAllButton onExport={handleExportAllData} />
-          <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
-          <button
-            type="button"
-            onClick={handleExportCurrent}
-            className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/30 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-900/50 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Pratinjau &amp; Export</span>
-          </button>
+            <button
+              type="button"
+              onClick={handlePrimaryAction}
+              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{primaryActionLabel}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handlePrimaryAction}
-            className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{primaryActionLabel}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 3-Pillar Sub-Navigation */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+          </>
+        }
+      >
         {[
           {
             id: 'infection_exposure' as const,
@@ -262,15 +258,15 @@ export function OccupationalHealthWorkspace({
               onClick={() => setActivePillar(id)}
               className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-[#0054A6] text-white border-[#0054A6] shadow-xs'
-                  : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-[#0054A6]/60 hover:text-[#0054A6] dark:hover:text-sky-300'
+                  ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                  : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-rose-500/60 hover:text-rose-600 dark:hover:text-rose-300'
               }`}
             >
               <span
                 className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
                   active
                     ? 'bg-white/20 text-white'
-                    : 'bg-[#EFF6FC] dark:bg-slate-800 text-[#0054A6] dark:text-sky-300'
+                    : 'bg-rose-50 dark:bg-slate-800 text-rose-600 dark:text-rose-300'
                 }`}
               >
                 {num}
@@ -289,7 +285,8 @@ export function OccupationalHealthWorkspace({
             </button>
           );
         })}
-      </div>
+
+      </ModuleHeaderCard>
 
       {/* Active Pillar Content */}
       {activePillar === 'infection_exposure' ? (

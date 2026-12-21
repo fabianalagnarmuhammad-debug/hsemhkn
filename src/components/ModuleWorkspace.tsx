@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  FileCheck2,
+  Scale,
   ArrowDown,
   ArrowRight,
   CheckCircle2,
@@ -17,6 +19,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { HEADER_TONES } from './ModuleHeaderCard';
 import { K3Emblem } from './K3Emblem';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DataVerificationControl } from './DataVerificationControl';
@@ -259,6 +262,14 @@ export function ModuleWorkspace({
   onOpenPrintReport,
 }: ModuleWorkspaceProps) {
   const mod = MODULE_MAP[moduleId];
+  // Header seragam pola KDM/Air Limbah untuk modul dalam rentang
+  // Keselamatan Kerja–Pelaporan Lingkungan; modul lain tetap seperti semula.
+  const headerAccent =
+    moduleId === 'k3_laporan_p2k3'
+      ? { icon: FileCheck2, tone: HEADER_TONES.mayapadaBlue, groupLabel: 'K3 · MHKN' }
+      : moduleId === 'ling_sla'
+        ? { icon: Scale, tone: HEADER_TONES.indigo, groupLabel: 'Lingkungan · MHKN' }
+        : null;
   const isKomiteK3 = moduleId === 'k3_laporan_p2k3';
   const isDark = theme === 'dark';
   const chartGridColor = isDark ? '#1E293B' : '#E2E8F0';
@@ -541,14 +552,35 @@ export function ModuleWorkspace({
         </div>
 
         <div className="page-header page-header-start">
-          <div className="min-w-0 flex-1 max-w-3xl">
-            <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white page-header-title">
-              {mod.title}
-            </h2>
-            {mod.description && (
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">{mod.description}</p>
-            )}
-          </div>
+          {headerAccent ? (
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div
+                className={`w-11 h-11 rounded-xl ${headerAccent.tone.tile} text-white flex items-center justify-center shrink-0 shadow-sm`}
+              >
+                <headerAccent.icon className="w-6 h-6" />
+              </div>
+              <div className="min-w-[8.5rem]">
+                <div className={`whitespace-nowrap text-[11px] font-bold uppercase tracking-wider ${headerAccent.tone.label}`}>
+                  {headerAccent.groupLabel}
+                </div>
+                <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
+                  {mod.title}
+                </h1>
+                {mod.description && (
+                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">{mod.description}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1 max-w-3xl">
+              <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white page-header-title">
+                {mod.title}
+              </h2>
+              {mod.description && (
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">{mod.description}</p>
+              )}
+            </div>
+          )}
 
           <div className="page-header-actions">
             <ExportAllButton onExport={handleExportAllData} />

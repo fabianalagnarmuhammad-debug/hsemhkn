@@ -52,6 +52,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   Bar,
   BarChart,
@@ -1442,69 +1443,66 @@ export function DomesticWasteWorkspace({
 
   return (
     <div className="space-y-5 pb-20 md:pb-8">
-      {/* Page Header */}
-      <div className="page-header page-header-end">
-        <div>
-          <p className="text-xs font-semibold text-[#00A651] dark:text-emerald-400">
-            Lingkungan · Log Book TPS Digital
-          </p>
-          <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-0.5 page-header-title">
-            Sampah Domestik (Log Book TPS)
-          </h2>
-        </div>
+            <ModuleHeaderCard
+        icon={Recycle}
+        tone="emerald"
+        groupLabel="Lingkungan · MHKN"
+        title={'Sampah Domestik (Log Book TPS)'}
+        actions={
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleExcelImport}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => setQrModalOpen(true)}
+              className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-sky-50/75 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[#003B73] dark:text-sky-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-300" />
+              <span>QR Barcode TPS</span>
+            </button>
 
-        <div className="page-header-actions">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            onChange={handleExcelImport}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={() => setQrModalOpen(true)}
-            className="min-h-[40px] px-3.5 rounded-lg border border-[#0054A6]/35 dark:border-sky-500/40 bg-sky-50/75 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[#003B73] dark:text-sky-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <QrCode className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-300" />
-            <span>QR Barcode TPS</span>
-          </button>
+            <button
+              type="button"
+              disabled={importing}
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#00A651]" />
+              <span>{importing ? 'Meng-import...' : 'Import Excel (.XLSX)'}</span>
+            </button>
 
-          <button
-            type="button"
-            disabled={importing}
-            onClick={() => fileInputRef.current?.click()}
-            className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111C2E] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-          >
-            <Upload className="w-3.5 h-3.5 text-[#00A651]" />
-            <span>{importing ? 'Meng-import...' : 'Import Excel (.XLSX)'}</span>
-          </button>
+            <YearSelect id="sampah-domestik-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <MonthSelect id="sampah-domestik-month-filter" value={monthFilter} onChange={setMonthFilter} />
+            <ExportAllButton onExport={handleExportAllData} />
+            <button
+              type="button"
+              onClick={() => setExportModalOpen(true)}
+              className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008A43] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Export Excel (.xlsx)</span>
+            </button>
 
-          <YearSelect id="sampah-domestik-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
-          <MonthSelect id="sampah-domestik-month-filter" value={monthFilter} onChange={setMonthFilter} />
-          <ExportAllButton onExport={handleExportAllData} />
-          <button
-            type="button"
-            onClick={() => setExportModalOpen(true)}
-            className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008A43] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Export Excel (.xlsx)</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('quick_entry');
+                setEntryInputMode('sheet');
+              }}
+              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ClipboardPlus className="w-4 h-4" />
+              <span>Input Harian Petugas</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('quick_entry');
-              setEntryInputMode('sheet');
-            }}
-            className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ClipboardPlus className="w-4 h-4" />
-            <span>Input Harian Petugas</span>
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Feedback Banner (Import / Export) */}
       {bannerFeedback && (
