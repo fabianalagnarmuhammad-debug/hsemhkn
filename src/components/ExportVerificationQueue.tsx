@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { SignaturePad } from './SignaturePad';
+import { SignatureModalShell } from './SignatureModalShell';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   EXPORT_QUEUE_CHANGED_EVENT,
@@ -377,7 +378,16 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
               </div>
 
               {openEntry?.id === entry.id && entry.status === 'menunggu' && (
-                <div className="mt-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 space-y-3">
+                <SignatureModalShell
+                  open
+                  ariaLabel="Tanda tangani dokumen antrean verifikator"
+                  onClose={() => setOpenId(null)}
+                >
+                  <div className="px-5 py-4 space-y-3">
+                    <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                      Tanda Tangani Dokumen
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2">{entry.title}</p>
                   <div className="flex items-start gap-3">
                     {entry.exporter.signatureDataUrl && (
                       <img
@@ -446,7 +456,8 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
                       Tutup
                     </button>
                   </div>
-                </div>
+                  </div>
+                </SignatureModalShell>
               )}
             </li>
           ))}

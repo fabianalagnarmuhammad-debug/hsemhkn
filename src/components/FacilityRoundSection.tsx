@@ -21,6 +21,7 @@ import {
   Loader2,
   MapPin,
   Pencil,
+  PenTool,
   Plus,
   Printer,
   Search,
@@ -28,6 +29,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { SignatureModalShell } from './SignatureModalShell';
 import {
   FACILITY_TOUR_SECTIONS,
   FACILITY_TOUR_TEMPLATE_ITEMS,
@@ -266,7 +268,7 @@ async function compressPhotoToDataUrl(file: File, maxDim = 1024, quality = 0.8):
  * Pad tanda tangan digital Pembuat Ceklis: gambar dengan jari/mouse,
  * hasil tersimpan sebagai data URL PNG bersama ronde.
  */
-function PembuatCeklisSignaturePad({
+function PembuatCeklisSignatureCanvas({
   value,
   onChange,
   isDark,
@@ -374,6 +376,119 @@ function PembuatCeklisSignaturePad({
           {value ? 'Tanda tangan tersimpan — tampil pada dokumen ekspor.' : 'Gambar tanda tangan di kotak putih di atas.'}
         </span>
       </div>
+    </div>
+  );
+}
+
+
+/**
+ * Bidang tanda tangan Pembuat Ceklis: tombol "Tanda Tangani" membuka
+ * pop-up pad di tengah layar; hasil coretan tampil sebagai pratinjau.
+ */
+function PembuatCeklisSignaturePad({
+  value,
+  onChange,
+  isDark,
+}: {
+  value?: string;
+  onChange: (dataUrl: string) => void;
+  isDark: boolean;
+}) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+
+  const openModal = () => {
+    setDraft(value ?? '');
+    setModalOpen(true);
+  };
+
+  const handleDone = () => {
+    onChange(draft);
+    setModalOpen(false);
+  };
+
+  return (
+    <div>
+      <div
+        className={`rounded-lg border px-3 py-2.5 flex flex-col items-center justify-center gap-2 min-h-[84px] ${
+          isDark ? 'bg-white border-slate-700' : 'bg-white border-slate-300'
+        }`}
+      >
+        {value ? (
+          <img
+            src={value}
+            alt="Tanda tangan Pembuat Ceklis tersimpan"
+            className="max-h-14 w-auto max-w-full object-contain"
+          />
+        ) : (
+          <span className="text-[11px] text-slate-400">Belum ditandatangani</span>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={openModal}
+            className="min-h-[36px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003F7D] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <PenTool className="w-3.5 h-3.5" />
+            <span>{value ? 'Ubah Tanda Tangan' : 'Tanda Tangani'}</span>
+          </button>
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              className="min-h-[36px] px-3 rounded-lg border border-slate-300 text-[11px] font-semibold text-slate-600 cursor-pointer"
+            >
+              Hapus Tanda Tangan
+            </button>
+          )}
+        </div>
+      </div>
+      <span className="block mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+        {value
+          ? 'Tanda tangan tersimpan — tampil pada dokumen ekspor.'
+          : 'Ketuk Tanda Tangani lalu gambar tanda tangan pada pop-up di tengah layar.'}
+      </span>
+
+      <SignatureModalShell
+        open={modalOpen}
+        ariaLabel="Tanda tangan digital Pembuat Ceklis"
+        onClose={() => setModalOpen(false)}
+      >
+        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+          <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <PenTool className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
+            Tanda Tangan Pembuat Ceklis
+          </h3>
+          <button
+            type="button"
+            onClick={() => setModalOpen(false)}
+            aria-label="Tutup panel tanda tangan"
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-5 space-y-3.5">
+          <PembuatCeklisSignatureCanvas value={draft} onChange={setDraft} isDark={isDark} />
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="min-h-[40px] px-4 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleDone}
+              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003F7D] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Selesai</span>
+            </button>
+          </div>
+        </div>
+      </SignatureModalShell>
     </div>
   );
 }

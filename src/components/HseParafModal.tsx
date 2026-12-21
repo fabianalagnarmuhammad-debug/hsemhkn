@@ -10,6 +10,7 @@ import {
   type LogbookHseParafFields,
 } from '../utils/hseLogbookParaf';
 import { TpsInlineParafPad } from './TpsInlineParafPad';
+import { SignatureModalShell } from './SignatureModalShell';
 
 /**
  * Lencana status paraf HSE pada baris logbook: chip Terparaf/Belum,
@@ -142,13 +143,7 @@ export function HseParafModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Paraf HSE entri logbook"
-    >
-      <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl my-auto overflow-hidden">
+    <SignatureModalShell open={open} ariaLabel="Paraf HSE entri logbook" onClose={onClose}>
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#00A651] dark:text-emerald-400 inline-flex items-center gap-1.5">
@@ -306,7 +301,6 @@ export function HseParafModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </SignatureModalShell>
   );
 }
