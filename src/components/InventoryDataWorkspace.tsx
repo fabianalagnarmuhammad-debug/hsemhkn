@@ -30,7 +30,6 @@ import {
   PackageCheck,
   Plus,
   QrCode,
-  ShieldCheck,
   Table2,
 } from 'lucide-react';
 import {
@@ -221,6 +220,9 @@ export function InventoryDataWorkspace({
   };
 
   const isDark = theme === 'dark';
+  const cardSurface = isDark
+    ? 'bg-slate-900 border-slate-800'
+    : 'bg-white border-slate-200/80 shadow-xs';
   const [activePillar, setActivePillar] = useState<InventoryPillar>('b3');
   const [b3ViewMode, setB3ViewMode] = useState<'table' | 'explorer'>('table');
   const [eyeWashScanPriority, setEyeWashScanPriority] = useState(false);
@@ -476,17 +478,23 @@ export function InventoryDataWorkspace({
         </div>
       ) : (
         <>
-      {/* Module Header */}
-      <div className="page-header">
-        <div className="space-y-1 min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#00A651]" />
-            <span>Lingkungan · MHKN</span>
+      {/* Module Header — kartu yang sama dengan KDM & Air Limbah: ikon modul,
+          label cabang, judul horizontal, kontrol di kanan, alur data di bawah */}
+      <div className={`rounded-2xl border p-5 ${cardSurface}`}>
+        <div className="page-header page-header-start">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <PackageCheck className="w-6 h-6" />
+            </div>
+            <div className="min-w-[8.5rem]">
+              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+                Lingkungan · MHKN
+              </div>
+              <h1 className="whitespace-nowrap text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
+                Data Inventaris
+              </h1>
+            </div>
           </div>
-          <h1 className="text-base sm:text-lg xl:text-xl leading-snug font-bold tracking-tight text-slate-900 dark:text-slate-100 page-header-title">
-            Data Inventaris
-          </h1>
-        </div>
 
         <div className="page-header-actions">
           {activePillar === 'spill_kit' && (
@@ -494,7 +502,7 @@ export function InventoryDataWorkspace({
               type="button"
               disabled={spillKitRecords.length === 0}
               onClick={() => setBatchSpillKitQrOpen(true)}
-              className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+              className={`h-9 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
                 isDark
                   ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
                   : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
@@ -508,7 +516,7 @@ export function InventoryDataWorkspace({
             <button
               type="button"
               onClick={onOpenBarcodeScanner}
-              className="min-h-[40px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008A43] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="h-9 px-3.5 rounded-xl bg-[#00A651] hover:bg-[#008A43] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Barcode className="w-4 h-4" />
               <span>Scan Barcode QR</span>
@@ -526,7 +534,7 @@ export function InventoryDataWorkspace({
               <button
                 type="button"
                 onClick={handleQuickExport}
-                className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                className={`h-9 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   isDark
                     ? 'bg-[#111C2E] border-slate-700 text-slate-200 hover:bg-slate-800'
                     : 'bg-white border-[#DCE7F3] text-slate-700 hover:border-[#0054A6]/60 hover:text-[#0054A6]'
@@ -538,7 +546,7 @@ export function InventoryDataWorkspace({
               <button
                 type="button"
                 onClick={handleQuickCreate}
-                className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-9 px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>
@@ -554,22 +562,57 @@ export function InventoryDataWorkspace({
         </div>
       </div>
 
-      {/* Connected Flow Banner: Kategori Inventaris -> Checklist -> Pemantauan */}
-      <div
-        className={`rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-[11px] ${
-          isDark
-            ? 'bg-slate-900/70 border-slate-800 text-slate-300'
-            : 'bg-[#F4F9FD] border-[#DCE7F3] text-slate-700'
-        }`}
-      >
-        <span className="font-semibold text-[#0054A6] dark:text-sky-400">Alur Pemeriksaan:</span>
-        <span className="font-medium">1. Pendataan B3, Spill Kit &amp; Eye Washer / Body Washer</span>
-        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="font-medium">2. Scan Barcode → Ceklis Mingguan &amp; Checklist B3</span>
-        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="font-semibold text-[#00A651] dark:text-emerald-400">
-          3. Rekapitulasi Pemantauan Terpusat &amp; Tindak Lanjut
-        </span>
+        {/* Connected Alur Data Strip: Pendataan -> Checklist -> Pemantauan */}
+        <div
+          className={`mt-4 pt-4 border-t flex flex-wrap items-center gap-2 text-xs ${
+            isDark ? 'border-slate-800' : 'border-slate-100'
+          }`}
+        >
+          <span className="font-bold text-slate-500 dark:text-slate-400 mr-1">
+            Alur Data Inventaris:
+          </span>
+          <button
+            type="button"
+            onClick={() => setActivePillar('b3')}
+            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+              activePillar === 'b3' || activePillar === 'spill_kit' || activePillar === 'eye_wash'
+                ? 'bg-[#0054A6] text-white'
+                : isDark
+                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Pendataan B3, Spill Kit &amp; Eye Washer
+          </button>
+          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <button
+            type="button"
+            onClick={() => setActivePillar('checklist')}
+            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+              activePillar === 'checklist'
+                ? 'bg-[#00A651] text-white'
+                : isDark
+                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Checklist Pemeriksaan
+          </button>
+          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <button
+            type="button"
+            onClick={() => setActivePillar('monitoring')}
+            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+              activePillar === 'monitoring'
+                ? 'bg-[#0054A6] text-white'
+                : isDark
+                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Pemantauan Terpusat
+          </button>
+        </div>
       </div>
 
       {/* 5 Downward-Wrapping Pillar Buttons (same layout as Proteksi Kebakaran, zero horizontal scroll) */}
