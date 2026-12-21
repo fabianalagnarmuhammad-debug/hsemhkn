@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Droplets,
   buildRecordSheets,
   downloadExportWorkbook,
   type ExportFormat,
@@ -615,3 +614,4 @@ export function WaterManagementWorkspace({
     </div>
   );
 }
+
