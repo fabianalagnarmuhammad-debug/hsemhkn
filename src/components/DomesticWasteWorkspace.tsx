@@ -1443,12 +1443,12 @@ export function DomesticWasteWorkspace({
   return (
     <div className="space-y-5 pb-20 md:pb-8">
       {/* Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div className="page-header page-header-end">
         <div>
           <p className="text-xs font-semibold text-[#00A651] dark:text-emerald-400">
             Lingkungan · Log Book TPS Digital
           </p>
-          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white mt-0.5 text-balance">
+          <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-0.5 page-header-title">
             Sampah Domestik (Log Book TPS)
           </h2>
         </div>

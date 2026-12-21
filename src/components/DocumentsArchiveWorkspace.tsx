@@ -1425,7 +1425,7 @@ export function DocumentsArchiveWorkspace({
       {/* Executive Library Header & Global Search */}
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] overflow-hidden">
         <div className="p-5 sm:p-6 bg-gradient-to-r from-[#EFF6FC]/90 via-white to-emerald-50/50 dark:from-[#0E1E36] dark:via-[#111C2E] dark:to-[#0C2420] border-b border-slate-100 dark:border-slate-800">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="page-header">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#0054A6] dark:text-sky-400">
                 <BookOpen className="w-4 h-4 shrink-0" />
@@ -1437,7 +1437,7 @@ export function DocumentsArchiveWorkspace({
                   {branchCounts.ALL} dokumen dalam 18 sub-bagian HSE
                 </span>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 text-balance">
+              <h2 className="font-display text-xl sm:text-2xl leading-snug font-bold text-slate-900 dark:text-white mt-1 page-header-title">
                 Perpustakaan Dokumen HSE
               </h2>
             </div>
