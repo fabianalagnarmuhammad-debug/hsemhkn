@@ -33,6 +33,8 @@ import {
   type FormDraftEnvelope,
 } from '../utils/formDraft';
 import { YearSelect } from './YearSelect';
+import { MonthSelect } from './YearMonthFilter';
+import { extractMonth, filterByYearMonth } from '../utils/yearMonthFilter';
 import {
   AlertTriangle,
   Award,
@@ -353,6 +355,15 @@ function getLatestInspection(unit: AparUnit): { month: AparMonthKey; data: AparM
 function hasDamageInInspection(rec?: AparMonthlyInspection): boolean {
   if (!rec) return false;
   return APAR_CHECK_ITEMS.some((item) => rec[item.key] === 'R');
+}
+
+/** Saringan bulan unit APAR: unit mempunyai inspeksi terisi pada bulan itu. */
+function aparHasFilledInspectionInMonth(unit: AparUnit, monthFilter: string): boolean {
+  if (monthFilter === 'SEMUA') return true;
+  return Object.entries(unit.inspections ?? {}).some(([monthKey, entry]) => {
+    const month = extractMonth(monthKey) ?? extractMonth(entry?.tanggalInspeksi);
+    return month === monthFilter && isMonthlyEntryFilled(entry);
+  });
 }
 
 function getUnitCondition(unit: AparUnit): 'GOOD' | 'DAMAGED' | 'UNINSPECTED' {
@@ -732,6 +743,21 @@ export function FireProtectionWorkspace({
   const yearScopedModuleRecords = useMemo(
     () => filterRecordsByYear(moduleAllRecords, yearFilter),
     [moduleAllRecords, yearFilter]
+  );
+  // Saringan bulan pendamping tahun: hanya mempersempit daftar yang
+  // terlihat (record checklist/pelatihan, laporan drill, tabel APAR).
+  // Statistik pilar dan seluruh ekspor tetap memakai cakupan tahun
+  // (records/fireDrillReports/yearScopedModuleRecords). Bagian Hydrant,
+  // Kotak K3, Sumato, FSRA, dan Pengujian Hydrant punya saringan
+  // Tahun+Bulan sendiri sehingga prop-nya tidak diubah.
+  const [monthFilter, setMonthFilter] = useState<string>('SEMUA');
+  const visibleRecords = useMemo(
+    () => filterByYearMonth(records, 'SEMUA', monthFilter, (r) => r.date || r.createdAt),
+    [records, monthFilter]
+  );
+  const visibleFireDrillReports = useMemo(
+    () => filterByYearMonth(fireDrillReports, 'SEMUA', monthFilter, (d) => d.tanggal),
+    [fireDrillReports, monthFilter]
   );
 
   const buildAparSheets = (): ExportSheetData[] => {
@@ -1367,6 +1393,22 @@ export function FireProtectionWorkspace({
       return true;
     });
   }, [sortedUnits, selectedFloor, selectedMedia, conditionFilter, expiryFilter, expiryByUnitId, searchQuery]);
+
+  // Bulan pada tabel APAR berarti unit mempunyai inspeksi terisi pada
+  // bulan itu (pada salinan tahun terpilih bila tahun tertentu dipilih).
+  // Tahun saja tidak menyembunyikan inventaris master, seperti sebelumnya;
+  // ekspor laporan APAR tetap memakai filteredUnits.
+  const aparVisibleUnits = useMemo(
+    () =>
+      monthFilter === 'SEMUA'
+        ? filteredUnits
+        : filteredUnits.filter(
+            (u) =>
+              (yearFilter === 'SEMUA' || u.year === Number(yearFilter)) &&
+              aparHasFilledInspectionInMonth(u, monthFilter)
+          ),
+    [filteredUnits, monthFilter, yearFilter]
+  );
 
   const rekapRows = useMemo(() => {
     return APAR_FLOORS_ORDER.map((floor) => {
@@ -2081,6 +2123,10 @@ export function FireProtectionWorkspace({
           )}
 
           <YearSelect id="proteksi-kebakaran-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} label="Tahun Data:" />
+          <MonthSelect id="proteksi-kebakaran-month-filter" value={monthFilter} onChange={setMonthFilter} />
+          <span className="text-xs font-semibold opacity-80 whitespace-nowrap">
+            Menampilkan {visibleRecords.length} dari {records.length} data
+          </span>
           <ExportAllButton onExport={handleExportAllData} />
           <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
           <button
@@ -3051,7 +3097,7 @@ export function FireProtectionWorkspace({
                   Data Inventaris APAR — {selectedFloor === 'ALL' ? 'Seluruh Lantai & Area' : selectedFloor}
                 </h3>
                 <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                  Mayapada Hospital Kuningan (MHKN)
+                  Menampilkan {aparVisibleUnits.length} dari {filteredUnits.length} unit · Mayapada Hospital Kuningan (MHKN)
                 </span>
               </div>
 
@@ -3072,14 +3118,14 @@ export function FireProtectionWorkspace({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
-                    {filteredUnits.length === 0 ? (
+                    {aparVisibleUnits.length === 0 ? (
                       <tr>
                         <td colSpan={10} className="py-12 px-4 text-center text-slate-500 dark:text-slate-400">
                           Tidak ada unit APAR yang cocok dengan pencarian atau filter saat ini.
                         </td>
                       </tr>
                     ) : (
-                      filteredUnits.map((unit) => {
+                      aparVisibleUnits.map((unit) => {
                         const latest = getLatestInspection(unit);
                         const cond = getUnitCondition(unit);
                         const expEval = expiryByUnitId.get(unit.id);
@@ -4350,7 +4396,7 @@ export function FireProtectionWorkspace({
           ref={fireTrainingRef}
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
@@ -4361,7 +4407,7 @@ export function FireProtectionWorkspace({
           ref={fireDrillRef}
           token={token}
           user={user}
-          reports={fireDrillReports}
+          reports={visibleFireDrillReports}
           onCreateReport={onCreateFireDrill}
           onUpdateReport={onUpdateFireDrill}
           onDeleteReport={onDeleteFireDrill}
@@ -4403,7 +4449,7 @@ export function FireProtectionWorkspace({
           categoryKey="mcfa_check"
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
@@ -4416,7 +4462,7 @@ export function FireProtectionWorkspace({
           categoryKey={pasifTab}
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
@@ -4432,7 +4478,7 @@ export function FireProtectionWorkspace({
           mergedSubtitle={MCFA_EMERGENCY_LIFT_SUBTITLE}
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
@@ -4471,7 +4517,7 @@ export function FireProtectionWorkspace({
           categoryKey="tangga_darurat"
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
@@ -4506,7 +4552,7 @@ export function FireProtectionWorkspace({
           categoryKey="mkkg_audit"
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}

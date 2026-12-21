@@ -37,6 +37,7 @@ import type {
 import { compressEvidencePhoto } from '../utils/aparBarcode';
 import { buildFireDrillReportsExport, type PrintableReportData } from '../utils/exportHelpers';
 import { apiFetch } from '../utils/toastBus';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface FireDrillUploadPayload {
   fileName: string;
@@ -221,9 +222,11 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
 
     const summary = useMemo(() => summarizeFireDrillReports(reports), [reports]);
 
+    const ym = useYearMonthFilter(reports, (r) => r.tanggal);
+
     const filteredReports = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return reports.filter((r) => {
+      return ym.filtered.filter((r) => {
         if (scenarioFilter !== 'ALL' && r.skenario !== scenarioFilter) return false;
         if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
         if (q) {
@@ -243,7 +246,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
         }
         return true;
       });
-    }, [reports, searchQuery, scenarioFilter, statusFilter]);
+    }, [ym.filtered, searchQuery, scenarioFilter, statusFilter]);
 
     // Revoke object URL when preview closes or unmounts
     useEffect(() => {
@@ -617,6 +620,19 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                 </option>
               ))}
             </select>
+
+            <YearMonthFilter
+              idPrefix="fire-drill"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={filteredReports.length}
+              countNoun="laporan"
+            />
 
             <button
               type="button"

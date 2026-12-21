@@ -52,6 +52,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface SumatoSectionHandle {
   openCreateModal: () => void;
@@ -329,6 +330,8 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
       });
     }, [sumatoUnits]);
 
+    const ym = useYearMonthFilter(sortedUnits, (u) => u.expDate);
+
     const expiryMap = useMemo(() => {
       const now = new Date();
       const map = new Map<string, SumatoExpiryMeta>();
@@ -386,7 +389,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
 
     const filteredUnits = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return sortedUnits.filter((u) => {
+      return ym.filtered.filter((u) => {
         if (selectedFloor !== 'ALL' && u.lantai !== selectedFloor) return false;
         const meta = expiryMap.get(u.id);
         if (expiryFilter === 'ATTENTION' && !meta?.isWithin90Days) return false;
@@ -397,7 +400,7 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
         }
         return true;
       });
-    }, [sortedUnits, selectedFloor, expiryFilter, searchQuery, expiryMap]);
+    }, [ym.filtered, selectedFloor, expiryFilter, searchQuery, expiryMap]);
 
     const groupedFiltered = useMemo(() => {
       const map = new Map<SumatoFloorGroup, SumatoUnit[]>();
@@ -818,6 +821,23 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
                 </div>
               </div>
 
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <YearMonthFilter
+                  idPrefix="sumato"
+                  year={ym.year}
+                  month={ym.month}
+                  onYearChange={ym.setYear}
+                  onMonthChange={ym.setMonth}
+                  years={ym.years}
+                  yearCounts={ym.yearCounts}
+                  totalCount={ym.totalCount}
+                  countNoun="unit"
+                />
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Berdasarkan tanggal EXP (masa berlaku)
+                </span>
+              </div>
+
               <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>
                   Menampilkan{' '}
@@ -830,12 +850,18 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
                   </strong>{' '}
                   unit APAR Sumato
                 </span>
-                {(selectedFloor !== 'ALL' || expiryFilter !== 'ALL' || searchQuery) && (
+                {(selectedFloor !== 'ALL' ||
+                  expiryFilter !== 'ALL' ||
+                  ym.year !== 'SEMUA' ||
+                  ym.month !== 'SEMUA' ||
+                  searchQuery) && (
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedFloor('ALL');
                       setExpiryFilter('ALL');
+                      ym.setYear('SEMUA');
+                      ym.setMonth('SEMUA');
                       setSearchQuery('');
                     }}
                     className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"

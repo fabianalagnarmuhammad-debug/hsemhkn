@@ -69,6 +69,9 @@ import {
   DEFAULT_UNIT_HEAD_HSE_TITLE,
   signerTitleOrDefault,
 } from '../utils/signerTitles';
+import { YearMonthFilter } from './YearMonthFilter';
+import { extractMonth } from '../utils/yearMonthFilter';
+import { buildYearOptions, countByYear } from '../utils/yearOptions';
 
 export interface EyeWashInspectionSavePayload {
   month: AparMonthKey;
@@ -96,6 +99,30 @@ interface EyeWashSectionProps {
   onDeleteUnit: (id: string) => Promise<void>;
   onOpenScanner?: () => void;
   onOpenPrintReport: (report: PrintableReportData) => void;
+}
+
+/** Bulan inspeksi Eye Wash terisi bila ada minggu dengan tanggal atau
+ *  jawaban item yang terisi. */
+function isEyeWashMonthFilled(
+  entry: { weeks?: Partial<Record<EyeWashWeekKey, EyeWashWeekEntry>> } | undefined
+): boolean {
+  return Object.values(entry?.weeks ?? {}).some(
+    (wk) =>
+      Boolean(wk?.tanggal?.trim()) ||
+      Object.values(wk?.checks ?? {}).some((v) => String(v ?? '').trim() !== '')
+  );
+}
+
+/** Saringan bulan unit: unit mempunyai inspeksi terisi pada bulan itu. */
+function eyeWashHasFilledInspectionInMonth(unit: EyeWashUnit, monthFilter: string): boolean {
+  if (monthFilter === 'SEMUA') return true;
+  return Object.entries(unit.inspections ?? {}).some(([monthKey, entry]) => {
+    const firstWeekTanggal = Object.values(entry?.weeks ?? {}).find((wk) =>
+      wk?.tanggal?.trim()
+    )?.tanggal;
+    const month = extractMonth(monthKey) ?? extractMonth(firstWeekTanggal);
+    return month === monthFilter && isEyeWashMonthFilled(entry);
+  });
 }
 
 function getCurrentMonthKey(): AparMonthKey {
@@ -927,6 +954,24 @@ export function EyeWashSection({
     });
   }, [units, typeFilter, searchQuery]);
 
+  // Saringan Tahun+Bulan daftar unit: tahun menyaring unit.year, bulan
+  // berarti unit mempunyai inspeksi mingguan terisi pada bulan itu. Hanya
+  // daftar yang terlihat yang dipersempit; ringkasan dan barcode batch
+  // tetap memakai seluruh units.
+  const [ymYear, setYmYear] = useState<string>('SEMUA');
+  const [ymMonth, setYmMonth] = useState<string>('SEMUA');
+  const ymYears = useMemo(() => buildYearOptions(units.map((u) => u.year)), [units]);
+  const ymYearCounts = useMemo(() => countByYear(units, (u) => u.year ?? null), [units]);
+  const visibleUnits = useMemo(
+    () =>
+      filtered.filter(
+        (u) =>
+          (ymYear === 'SEMUA' || u.year === Number(ymYear)) &&
+          eyeWashHasFilledInspectionInMonth(u, ymMonth)
+      ),
+    [filtered, ymYear, ymMonth]
+  );
+
   const qrUnit = qrUnitId ? units.find((u) => u.id === qrUnitId) ?? null : null;
   const inspectUnit = inspectUnitId ? units.find((u) => u.id === inspectUnitId) ?? null : null;
 
@@ -1128,6 +1173,18 @@ export function EyeWashSection({
                 className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
+            <YearMonthFilter
+              idPrefix="eye-wash-unit"
+              year={ymYear}
+              month={ymMonth}
+              onYearChange={setYmYear}
+              onMonthChange={setYmMonth}
+              years={ymYears}
+              yearCounts={ymYearCounts}
+              totalCount={filtered.length}
+              shownCount={visibleUnits.length}
+              countNoun="unit"
+            />
           </div>
         </div>
 
@@ -1143,7 +1200,7 @@ export function EyeWashSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.map((u) => {
+              {visibleUnits.map((u) => {
                 const latest = getEyeWashLatestInspection(u);
                 return (
                   <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">

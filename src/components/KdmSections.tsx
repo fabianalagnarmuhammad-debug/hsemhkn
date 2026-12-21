@@ -72,6 +72,8 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { matchesYearMonth } from '../utils/yearMonthFilter';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { clearFormDraft } from '../utils/formDraft';
 
@@ -258,6 +260,8 @@ export const KdmMonitoringSection = forwardRef<
   const overview = useMemo(() => computeKdmOverview(records), [records]);
   const areaRecaps = useMemo(() => computeKdmAreaRecaps(records), [records]);
 
+  const ymAreas = useYearMonthFilter(areaRecaps, (area) => area.latestDate);
+
   const floorOptions = useMemo(() => {
     const set = new Set<string>(KDM_FLOOR_ZONES);
     areaRecaps.forEach((a) => {
@@ -268,7 +272,7 @@ export const KdmMonitoringSection = forwardRef<
 
   const filteredAreas = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return areaRecaps.filter((area) => {
+    return ymAreas.filtered.filter((area) => {
       if (floorFilter !== 'ALL' && area.floorZone !== floorFilter) return false;
       if (
         complianceFilter !== 'ALL' &&
@@ -299,7 +303,7 @@ export const KdmMonitoringSection = forwardRef<
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [areaRecaps, floorFilter, complianceFilter, signageFilter, searchQuery]);
+  }, [ymAreas.filtered, floorFilter, complianceFilter, signageFilter, searchQuery]);
 
   const chartData = useMemo(() => {
     return areaRecaps
@@ -327,13 +331,16 @@ export const KdmMonitoringSection = forwardRef<
           data.signageStatus !== 'Terpasang & Baik' ||
           record.status === 'Perlu Tindak Lanjut'
       )
+      .filter(({ record }) =>
+        matchesYearMonth(record.date, ymAreas.year, ymAreas.month)
+      )
       .sort(
         (a, b) =>
           b.record.date.localeCompare(a.record.date) ||
           b.record.createdAt.localeCompare(a.record.createdAt)
       )
       .slice(0, 5);
-  }, [records]);
+  }, [records, ymAreas.year, ymAreas.month]);
 
   useImperativeHandle(
     ref,
@@ -724,6 +731,19 @@ export const KdmMonitoringSection = forwardRef<
               })}
             </div>
 
+            <YearMonthFilter
+              idPrefix="kdm-monitoring-area"
+              year={ymAreas.year}
+              month={ymAreas.month}
+              onYearChange={ymAreas.setYear}
+              onMonthChange={ymAreas.setMonth}
+              years={ymAreas.years}
+              yearCounts={ymAreas.yearCounts}
+              totalCount={ymAreas.totalCount}
+              shownCount={filteredAreas.length}
+              countNoun="area"
+            />
+
             <select
               value={floorFilter}
               onChange={(e) => setFloorFilter(e.target.value)}
@@ -1049,6 +1069,8 @@ export const KdmChecklistSection = forwardRef<
     [records]
   );
 
+  const ymChecklist = useYearMonthFilter(kdmRecords, (rec) => rec.date);
+
   const [statusFilter, setStatusFilter] = useState<'ALL' | RecordStatus>('ALL');
   const [floorFilter, setFloorFilter] = useState<string>('ALL');
   const [followUpFilter, setFollowUpFilter] = useState<
@@ -1150,7 +1172,7 @@ export const KdmChecklistSection = forwardRef<
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return kdmRecords.filter((rec) => {
+    return ymChecklist.filtered.filter((rec) => {
       const kd = resolveKdmData(rec);
       if (statusFilter !== 'ALL' && rec.status !== statusFilter) return false;
       if (floorFilter !== 'ALL' && kd.floorZone !== floorFilter) return false;
@@ -1174,7 +1196,7 @@ export const KdmChecklistSection = forwardRef<
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [kdmRecords, statusFilter, floorFilter, followUpFilter, searchQuery]);
+  }, [ymChecklist.filtered, statusFilter, floorFilter, followUpFilter, searchQuery]);
 
   useImperativeHandle(
     ref,
@@ -1525,6 +1547,18 @@ export const KdmChecklistSection = forwardRef<
                 );
               })}
             </div>
+
+            <YearMonthFilter
+              idPrefix="kdm-checklist-archive"
+              year={ymChecklist.year}
+              month={ymChecklist.month}
+              onYearChange={ymChecklist.setYear}
+              onMonthChange={ymChecklist.setMonth}
+              years={ymChecklist.years}
+              yearCounts={ymChecklist.yearCounts}
+              totalCount={ymChecklist.totalCount}
+              countNoun="formulir"
+            />
 
             <select
               value={floorFilter}

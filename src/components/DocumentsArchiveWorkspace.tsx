@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../utils/toastBus';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import {
   ArrowUpDown,
   Biohazard,
@@ -734,6 +735,9 @@ export function DocumentsArchiveWorkspace({
 
   const normalizedQuery = search.trim().toLowerCase();
 
+  // Saringan Tahun + Bulan berdasarkan tanggal dokumen (uploadedAt)
+  const ym = useYearMonthFilter(allDocuments, (d) => d.uploadedAt);
+
   // Compute counts per Sidebar branch and per Sidebar sub-section (module)
   const { branchCounts, moduleCounts } = useMemo(() => {
     const bCounts: Record<BranchFilterTab, number> = {
@@ -759,10 +763,10 @@ export function DocumentsArchiveWorkspace({
     return { branchCounts: bCounts, moduleCounts: mCounts };
   }, [allDocuments]);
 
-  // Filter documents by search query, active branch, and selected sub-section
+  // Filter documents by year/month, search query, active branch, and selected sub-section
   const matchingDocuments = useMemo(() => {
     const tokens = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
-    return allDocuments.filter((doc) => {
+    return ym.filtered.filter((doc) => {
       if (activeBranch !== 'ALL') {
         if (activeBranch === 'ARSIP') {
           if (doc.branch !== 'ARSIP' && doc.moduleId) return false;
@@ -794,7 +798,7 @@ export function DocumentsArchiveWorkspace({
 
       return tokens.every((tok) => haystack.includes(tok));
     });
-  }, [allDocuments, activeBranch, selectedModuleId, normalizedQuery]);
+  }, [ym.filtered, activeBranch, selectedModuleId, normalizedQuery]);
 
   // Build exact Sidebar hierarchy: Branch -> Ordered Sub-Sections (Modules) -> Primary vs Individual docs
   const sidebarGroups = useMemo(() => {
@@ -1392,7 +1396,11 @@ export function DocumentsArchiveWorkspace({
   };
 
   const hasFilters =
-    Boolean(search.trim()) || activeBranch !== 'ALL' || selectedModuleId !== 'ALL';
+    Boolean(search.trim()) ||
+    activeBranch !== 'ALL' ||
+    selectedModuleId !== 'ALL' ||
+    ym.year !== 'SEMUA' ||
+    ym.month !== 'SEMUA';
 
   const branchTabs: Array<{
     id: BranchFilterTab;
@@ -1587,6 +1595,19 @@ export function DocumentsArchiveWorkspace({
               </select>
             )}
 
+            <YearMonthFilter
+              idPrefix="arsip-dokumen"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={allDocuments.length}
+              shownCount={matchingDocuments.length}
+              countNoun="dokumen"
+            />
+
             {hasFilters && (
               <button
                 type="button"
@@ -1594,6 +1615,8 @@ export function DocumentsArchiveWorkspace({
                   setSearch('');
                   setActiveBranch('ALL');
                   setSelectedModuleId('ALL');
+                  ym.setYear('SEMUA');
+                  ym.setMonth('SEMUA');
                 }}
                 className="h-8.5 px-2.5 rounded-lg text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:bg-[#EFF6FC] dark:hover:bg-sky-950/50 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
@@ -1739,6 +1762,8 @@ export function DocumentsArchiveWorkspace({
                   setSearch('');
                   setActiveBranch('ALL');
                   setSelectedModuleId('ALL');
+                  ym.setYear('SEMUA');
+                  ym.setMonth('SEMUA');
                 }}
                 className="h-9 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >

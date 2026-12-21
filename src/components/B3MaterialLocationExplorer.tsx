@@ -20,6 +20,7 @@ import {
 } from '../data/inventoryConfig';
 import type { GhsPictogramKey, HseRecord } from '../types/hse';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 interface B3MaterialLocationExplorerProps {
   theme: ThemeMode;
@@ -105,6 +106,10 @@ export function B3MaterialLocationExplorer({
 
   const b3Records = useMemo(() => records.filter(isB3InventoryRecord), [records]);
 
+  // Saringan Tahun+Bulan atas data inventaris B3 (tanggal pencatatan
+  // data); katalog per bahan dan per lokasi dibangun dari hasilnya.
+  const ym = useYearMonthFilter(b3Records, (rec) => rec.date || rec.createdAt);
+
   const unitOrderMap = useMemo(() => {
     const map = new Map<string, number>();
     OFFICIAL_B3_UNIT_LIST.forEach((u, idx) => map.set(u, idx));
@@ -115,7 +120,7 @@ export function B3MaterialLocationExplorer({
   const materialGroups = useMemo<MaterialDistributionGroup[]>(() => {
     const grouped = new Map<string, MaterialDistributionGroup>();
 
-    for (const rec of b3Records) {
+    for (const rec of ym.filtered) {
       const inv = rec.inventoryData;
       const rawName = canonicalizeB3MaterialName(
         (inv?.itemName || rec.title || 'Bahan B3').trim()
@@ -184,13 +189,13 @@ export function B3MaterialLocationExplorer({
     });
 
     return list;
-  }, [b3Records, unitOrderMap]);
+  }, [ym.filtered, unitOrderMap]);
 
   // Build Location -> Materials catalog
   const locationGroups = useMemo<LocationDistributionGroup[]>(() => {
     const grouped = new Map<string, LocationDistributionGroup>();
 
-    for (const rec of b3Records) {
+    for (const rec of ym.filtered) {
       const inv = rec.inventoryData;
       const unitName = (inv?.unitLocation || rec.location || 'Unit RS').trim();
       const ghsList: GhsPictogramKey[] =
@@ -236,7 +241,7 @@ export function B3MaterialLocationExplorer({
       if (a.orderIndex !== b.orderIndex) return a.orderIndex - b.orderIndex;
       return a.unitName.localeCompare(b.unitName, 'id-ID');
     });
-  }, [b3Records, unitOrderMap]);
+  }, [ym.filtered, unitOrderMap]);
 
   // Available GHS hazard filters from actual data
   const availableGhsKeys = useMemo(() => {
@@ -346,14 +351,19 @@ export function B3MaterialLocationExplorer({
   }, [filteredLocations, selectedUnitName]);
 
   const msdsCompliancePct = useMemo(() => {
-    if (b3Records.length === 0) return 100;
-    const ok = b3Records.filter(
+    if (ym.filtered.length === 0) return 100;
+    const ok = ym.filtered.filter(
       (r) => (r.inventoryData?.msdsStatus || 'Tersedia & Mutakhir') === 'Tersedia & Mutakhir'
     ).length;
-    return Math.round((ok / b3Records.length) * 100);
-  }, [b3Records]);
+    return Math.round((ok / ym.filtered.length) * 100);
+  }, [ym.filtered]);
 
-  const hasActiveFilter = searchQuery.trim() !== '' || ghsFilter !== 'ALL' || formFilter !== 'ALL';
+  const hasActiveFilter =
+    searchQuery.trim() !== '' ||
+    ghsFilter !== 'ALL' ||
+    formFilter !== 'ALL' ||
+    ym.year !== 'SEMUA' ||
+    ym.month !== 'SEMUA';
 
   return (
     <div className="space-y-4">
@@ -397,7 +407,7 @@ export function B3MaterialLocationExplorer({
             <Layers className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           </div>
           <p className="font-mono text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
-            {b3Records.length}
+            {ym.filtered.length}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
             Total item stok lintas unit
@@ -506,6 +516,20 @@ export function B3MaterialLocationExplorer({
           </div>
         </div>
 
+        {/* Saringan Tahun + Bulan */}
+        <YearMonthFilter
+          idPrefix="b3-material-lokasi"
+          year={ym.year}
+          month={ym.month}
+          onYearChange={ym.setYear}
+          onMonthChange={ym.setMonth}
+          years={ym.years}
+          yearCounts={ym.yearCounts}
+          totalCount={ym.totalCount}
+          shownCount={ym.shownCount}
+          countNoun="data"
+        />
+
         {/* GHS Hazard Filter Buttons */}
         <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
@@ -547,6 +571,8 @@ export function B3MaterialLocationExplorer({
                 setSearchQuery('');
                 setGhsFilter('ALL');
                 setFormFilter('ALL');
+                ym.setYear('SEMUA');
+                ym.setMonth('SEMUA');
               }}
               className="ml-auto text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
             >

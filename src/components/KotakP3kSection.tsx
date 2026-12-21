@@ -75,6 +75,9 @@ import {
 } from '../utils/monthlyCorrections';
 import { MonthlyCorrectionPanel } from './MonthlyCorrectionPanel';
 import { signerLabel, signerTitleOrDefault } from '../utils/signerTitles';
+import { YearMonthFilter } from './YearMonthFilter';
+import { extractMonth } from '../utils/yearMonthFilter';
+import { buildYearOptions, countByYear } from '../utils/yearOptions';
 
 export interface KotakP3kInspectionSavePayload {
   month: AparMonthKey;
@@ -106,6 +109,15 @@ interface KotakP3kSectionProps {
 
 function getCurrentMonthKey(): AparMonthKey {
   return KOTAK_P3K_MONTHS[new Date().getMonth()] || 'Nov';
+}
+
+/** Saringan bulan unit: unit mempunyai inspeksi terisi pada bulan itu. */
+function kotakP3kHasFilledInspectionInMonth(unit: KotakP3kUnit, monthFilter: string): boolean {
+  if (monthFilter === 'SEMUA') return true;
+  return Object.entries(unit.inspections ?? {}).some(([monthKey, entry]) => {
+    const month = extractMonth(monthKey) ?? extractMonth(entry?.tanggalDiperiksa);
+    return month === monthFilter && isMonthlyEntryFilled(entry);
+  });
 }
 
 const P3K_MARK_CYCLE: KotakP3kCheckMark[] = ['V', 'X', ''];
@@ -1022,6 +1034,24 @@ export function KotakP3kSection({
     });
   }, [units, searchQuery]);
 
+  // Saringan Tahun+Bulan daftar unit: tahun menyaring unit.year, bulan
+  // berarti unit mempunyai inspeksi terisi pada bulan itu. Hanya daftar
+  // yang terlihat yang dipersempit; ringkasan dan barcode batch tetap
+  // memakai seluruh units.
+  const [ymYear, setYmYear] = useState<string>('SEMUA');
+  const [ymMonth, setYmMonth] = useState<string>('SEMUA');
+  const ymYears = useMemo(() => buildYearOptions(units.map((u) => u.year)), [units]);
+  const ymYearCounts = useMemo(() => countByYear(units, (u) => u.year ?? null), [units]);
+  const visibleUnits = useMemo(
+    () =>
+      filtered.filter(
+        (u) =>
+          (ymYear === 'SEMUA' || u.year === Number(ymYear)) &&
+          kotakP3kHasFilledInspectionInMonth(u, ymMonth)
+      ),
+    [filtered, ymYear, ymMonth]
+  );
+
   const qrUnit = qrUnitId ? units.find((u) => u.id === qrUnitId) ?? null : null;
   const inspectUnit = inspectUnitId ? units.find((u) => u.id === inspectUnitId) ?? null : null;
 
@@ -1191,6 +1221,18 @@ export function KotakP3kSection({
                 className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
+            <YearMonthFilter
+              idPrefix="kotak-p3k-unit"
+              year={ymYear}
+              month={ymMonth}
+              onYearChange={setYmYear}
+              onMonthChange={setYmMonth}
+              years={ymYears}
+              yearCounts={ymYearCounts}
+              totalCount={filtered.length}
+              shownCount={visibleUnits.length}
+              countNoun="unit"
+            />
           </div>
         </div>
 
@@ -1206,7 +1248,7 @@ export function KotakP3kSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.map((u) => {
+              {visibleUnits.map((u) => {
                 const latest = getKotakP3kLatestMonth(u);
                 return (
                   <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">

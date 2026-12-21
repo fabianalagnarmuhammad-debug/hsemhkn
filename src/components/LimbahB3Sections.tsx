@@ -78,6 +78,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { clearFormDraft } from '../utils/formDraft';
 
@@ -339,6 +340,10 @@ export const LimbahB3MonitoringSection = forwardRef<
     searchQuery,
     todayIso,
   ]);
+
+  // Saringan Tahun+Bulan untuk tabel pemantauan (TPS & pengangkutan);
+  // ekspor rekap tetap memakai filteredRecords seperti semula.
+  const ym = useYearMonthFilter(filteredRecords, (rec) => rec.date || rec.createdAt);
 
   const activeTpsBatches = useMemo(() => {
     return monitoringRecords
@@ -990,6 +995,19 @@ export const LimbahB3MonitoringSection = forwardRef<
                 className={`h-9 w-full rounded-xl border pl-8 pr-3 text-xs outline-none ${inputSurface}`}
               />
             </div>
+
+            <YearMonthFilter
+              idPrefix="lb3-pemantauan"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={ym.shownCount}
+              countNoun="data"
+            />
           </div>
         </div>
 
@@ -1013,14 +1031,14 @@ export const LimbahB3MonitoringSection = forwardRef<
               </tr>
             </thead>
             <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-              {filteredRecords.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-12 text-center text-xs text-slate-500">
                     Tidak ada catatan pemantauan Limbah B3 yang sesuai dengan filter.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((rec) => {
+                ym.filtered.map((rec) => {
                   const d = resolveLimbahB3Data(rec);
                   const limit = evaluateLimbahB3StorageLimit(rec, todayIso);
                   const gen = Number(d.generationKg) || 0;
@@ -2036,6 +2054,10 @@ export const LimbahB3ChecklistSection = forwardRef<
     });
   }, [checklistRecords, statusFilter, searchQuery]);
 
+  // Saringan Tahun+Bulan untuk tabel arsip checklist; ekspor rekap
+  // tetap memakai filteredRecords seperti semula.
+  const ym = useYearMonthFilter(filteredRecords, (rec) => rec.date || rec.createdAt);
+
   const pillarAverages = useMemo(() => {
     return LIMBAH_B3_CHECKLIST_GROUPS.map((group) => {
       if (checklistRecords.length === 0) {
@@ -2359,6 +2381,19 @@ export const LimbahB3ChecklistSection = forwardRef<
                 className={`h-9 w-full rounded-xl border pl-8 pr-3 text-xs outline-none ${inputSurface}`}
               />
             </div>
+
+            <YearMonthFilter
+              idPrefix="lb3-checklist"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={ym.shownCount}
+              countNoun="data"
+            />
           </div>
         </div>
 
@@ -2381,14 +2416,14 @@ export const LimbahB3ChecklistSection = forwardRef<
               </tr>
             </thead>
             <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-              {filteredRecords.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center text-xs text-slate-500">
                     Belum ada formulir Checklist Pengelolaan Limbah B3 yang tercatat.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((rec) => {
+                ym.filtered.map((rec) => {
                   const comp = computeLimbahB3ChecklistCompliance(rec.checklist);
                   const d = resolveLimbahB3Data(rec);
 

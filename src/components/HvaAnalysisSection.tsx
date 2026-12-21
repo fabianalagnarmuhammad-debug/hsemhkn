@@ -69,7 +69,9 @@ import {
 } from '../utils/exportAllData';
 import { subflowFlow } from '../utils/exportFlows';
 import { buildYearOptions } from '../utils/yearOptions';
+import { extractMonth } from '../utils/yearMonthFilter';
 import { ExportAllButton } from './ExportAllButton';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface HvaAnalysisHandle {
@@ -329,6 +331,27 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
         return true;
       });
     }, [activeFmsRows, searchQuery, riskFilter]);
+
+    // Saringan Tahun+Bulan daftar peristiwa HVA: dirangkai sesudah pencarian/
+    // tingkat risiko dan hanya menyaring tampilan daftar (ringkasan, diagram,
+    // dan ekspor tetap memakai buku kerja tahun aktif utuh). HVA dianalisis
+    // per tahun dan buku kerjanya tidak punya field tanggal analisis, jadi
+    // tahun memakai tahun analisis buku kerja dan bulan memakai bulan
+    // updatedAt buku kerja (terakhir diperbarui).
+    const ym = useYearMonthFilter(
+      filteredFmsRows,
+      () =>
+        `${currentWorkbook.year}-${extractMonth(currentWorkbook.updatedAt) ?? '01'}-01`
+    );
+
+    // Ganti tahun buku kerja di kepala halaman mengembalikan saringan
+    // periode daftar ke Semua Tahun/Semua Bulan agar daftar tidak kosong
+    // tanpa sebab yang terlihat.
+    useEffect(() => {
+      ym.setYear('SEMUA');
+      ym.setMonth('SEMUA');
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeYear]);
 
     // Chart 1 data (8 FMS Relative Risk)
     const fmsChartData = useMemo(
@@ -1762,6 +1785,21 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                     </select>
                   </div>
                 </div>
+
+                <div className="mt-2.5">
+                  <YearMonthFilter
+                    idPrefix="hva-peristiwa"
+                    year={ym.year}
+                    month={ym.month}
+                    onYearChange={ym.setYear}
+                    onMonthChange={ym.setMonth}
+                    years={ym.years}
+                    yearCounts={ym.yearCounts}
+                    totalCount={ym.totalCount}
+                    shownCount={ym.shownCount}
+                    countNoun="peristiwa"
+                  />
+                </div>
               </div>
 
               {/* Editable Kaiser Permanente Matrix Table */}
@@ -1871,7 +1909,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       isDark ? 'divide-slate-800' : 'divide-slate-200'
                     }`}
                   >
-                    {filteredFmsRows.length === 0 ? (
+                    {ym.filtered.length === 0 ? (
                       <tr>
                         <td
                           colSpan={11}
@@ -1881,7 +1919,7 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                         </td>
                       </tr>
                     ) : (
-                      filteredFmsRows.map((item, idx) => {
+                      ym.filtered.map((item, idx) => {
                         const riskPct = computeHvaEventRiskPct(item);
                         const tier = getHvaRiskTier(riskPct);
                         const isEditingName = editingRowId === item.id;

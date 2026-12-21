@@ -66,6 +66,8 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
+import { MonthSelect } from './YearMonthFilter';
+import { matchesYearMonth, monthFilterLabel } from '../utils/yearMonthFilter';
 import {
   computeP2K3ReminderStatus,
   computePestControlTrend,
@@ -265,6 +267,7 @@ export function ModuleWorkspace({
   const [selectedSubFlow, setSelectedSubFlow] = useState<string>('SEMUA');
   const [statusFilter, setStatusFilter] = useState<string>('SEMUA');
   const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const [monthFilter, setMonthFilter] = useState<string>('SEMUA');
   const [searchQuery, setSearchQuery] = useState('');
   const [inspectedRecord, setInspectedRecord] = useState<HseRecord | null>(null);
   const [verifyNote, setVerifyNote] = useState('');
@@ -361,6 +364,7 @@ export function ModuleWorkspace({
     setSelectedSubFlow('SEMUA');
     setStatusFilter('SEMUA');
     setYearFilter('SEMUA');
+    setMonthFilter('SEMUA');
     setSearchQuery('');
   }, [moduleId]);
 
@@ -402,6 +406,19 @@ export function ModuleWorkspace({
     if (yearFilter === 'SEMUA') return base;
     return base.filter((r) => extractRecordYear(r) === yearFilter);
   }, [records, moduleId, selectedSubFlow, statusFilter, searchQuery, yearFilter]);
+
+  // Saringan bulan hanya mempersempit daftar yang dirender. Statistik,
+  // tren, dan ekspor tetap memakai cakupan tahun (moduleRecords /
+  // filteredRecords) seperti sebelumnya. Tahun sudah diterapkan di
+  // filteredRecords, jadi di sini hanya bulan yang dicocokkan pada
+  // tanggal record (date, lalu createdAt).
+  const displayedRecords = useMemo(
+    () =>
+      filteredRecords.filter((r) =>
+        matchesYearMonth(r.date ?? r.createdAt, 'SEMUA', monthFilter)
+      ),
+    [filteredRecords, monthFilter]
+  );
 
   const compliantCount = moduleRecords.filter((r) => r.status === 'Sesuai' || r.status === 'Selesai').length;
   const compliancePct = moduleRecords.length > 0 ? Math.round((compliantCount / moduleRecords.length) * 100) : 100;
@@ -847,6 +864,16 @@ export function ModuleWorkspace({
             years={availableYears}
           />
 
+          <MonthSelect
+            id="module-month-filter"
+            value={monthFilter}
+            onChange={setMonthFilter}
+          />
+
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
+            Menampilkan {displayedRecords.length} dari {filteredRecords.length} data
+          </span>
+
           <div className="flex items-center gap-2 shrink-0">
             <label htmlFor="module-status-filter" className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
               Status:
@@ -871,13 +898,15 @@ export function ModuleWorkspace({
         </div>
 
         {/* High-Density Data Grid */}
-        {filteredRecords.length === 0 ? (
+        {displayedRecords.length === 0 ? (
           <div className="py-12 text-center border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Belum ada data pada filter ini</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {yearFilter === 'SEMUA'
-                ? 'Tambahkan pencatatan atau unggah laporan baru untuk sub-alur ini.'
-                : `Tidak ada data pada Tahun ${yearFilter}. Pilih tahun lain atau tambahkan pencatatan baru.`}
+              {monthFilter !== 'SEMUA'
+                ? `Tidak ada data pada ${monthFilterLabel(monthFilter)}${yearFilter === 'SEMUA' ? '' : ` ${yearFilter}`}. Pilih bulan lain atau tambahkan pencatatan baru.`
+                : yearFilter === 'SEMUA'
+                  ? 'Tambahkan pencatatan atau unggah laporan baru untuk sub-alur ini.'
+                  : `Tidak ada data pada Tahun ${yearFilter}. Pilih tahun lain atau tambahkan pencatatan baru.`}
             </p>
             <button
               type="button"
@@ -904,7 +933,7 @@ export function ModuleWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
-                {filteredRecords.map((rec) => (
+                {displayedRecords.map((rec) => (
                   <tr key={rec.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="py-3 pr-4 align-top whitespace-nowrap">
                       <p className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 tabular-nums">

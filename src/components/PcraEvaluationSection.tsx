@@ -40,6 +40,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface PcraEvaluationHandle {
   openCreateModal: () => void;
@@ -119,10 +120,12 @@ export const PcraEvaluationSection = forwardRef<PcraEvaluationHandle, PcraEvalua
       [evalItems]
     );
 
+    const ym = useYearMonthFilter(evaluationRecords, (rec) => rec.date);
+
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      if (!q) return evaluationRecords;
-      return evaluationRecords.filter((rec) =>
+      if (!q) return ym.filtered;
+      return ym.filtered.filter((rec) =>
         [
           rec.code,
           rec.title,
@@ -137,7 +140,7 @@ export const PcraEvaluationSection = forwardRef<PcraEvaluationHandle, PcraEvalua
           .toLowerCase()
           .includes(q)
       );
-    }, [evaluationRecords, searchQuery]);
+    }, [ym.filtered, searchQuery]);
 
     const summary = useMemo(() => {
       const avgPct =
@@ -327,6 +330,18 @@ export const PcraEvaluationSection = forwardRef<PcraEvaluationHandle, PcraEvalua
                 className={`${inputClass} pl-8`}
               />
             </div>
+            <YearMonthFilter
+              idPrefix="pcra-evaluation"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={filteredRecords.length}
+              countNoun="evaluasi"
+            />
             <div className="flex items-center gap-2">
               <button
                 type="button"

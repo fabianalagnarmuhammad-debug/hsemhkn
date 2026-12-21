@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DataVerificationControl } from './DataVerificationControl';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -170,9 +171,12 @@ export const KotakEmergencyHubSection = forwardRef<
     return Array.from(set);
   }, [apdInventory]);
 
+  // Saringan Tahun + Bulan berdasarkan tanggal pembaruan data inventaris
+  const ym = useYearMonthFilter(apdInventory, (item) => item.updatedAt);
+
   const filteredInventory = useMemo(() => {
     const q = invSearch.trim().toLowerCase();
-    return [...apdInventory]
+    return [...ym.filtered]
       .sort((a, b) => a.no - b.no)
       .filter((item) => {
         if (positionFilter !== 'ALL' && item.posisi !== positionFilter) return false;
@@ -182,7 +186,7 @@ export const KotakEmergencyHubSection = forwardRef<
         }
         return true;
       });
-  }, [apdInventory, invSearch, positionFilter]);
+  }, [ym.filtered, invSearch, positionFilter]);
 
   const openCreateInventoryModal = () => {
     setEditingApd(null);
@@ -410,6 +414,18 @@ export const KotakEmergencyHubSection = forwardRef<
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <YearMonthFilter
+                idPrefix="kotak-emergency-inventaris"
+                year={ym.year}
+                month={ym.month}
+                onYearChange={ym.setYear}
+                onMonthChange={ym.setMonth}
+                years={ym.years}
+                yearCounts={ym.yearCounts}
+                totalCount={apdInventory.length}
+                shownCount={filteredInventory.length}
+                countNoun="item"
+              />
               <select
                 value={positionFilter}
                 onChange={(e) => setPositionFilter(e.target.value)}

@@ -70,6 +70,7 @@ import { B3WasteExportModal } from './B3WasteExportModal';
 import { TpsParafField } from './TpsInlineParafPad';
 import { HseParafBadge, HseParafModal } from './HseParafModal';
 import { hasHseParaf, type HseParafPayload } from '../utils/hseLogbookParaf';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface B3PickupPayload {
   entryIds: string[];
@@ -436,6 +437,10 @@ export function B3WasteLogbookSection({
     [baseFilteredEntries, filterParaf]
   );
 
+  // Saringan Tahun+Bulan tambahan di atas tab periode dan saringan lain;
+  // hanya menyaring tampilan daftar (ekspor memakai entries utuh).
+  const ym = useYearMonthFilter(filteredEntries, (e) => e.tanggalMasuk || e.periodLabel);
+
   const parafCounts = useMemo(
     () => ({
       signed: baseFilteredEntries.filter((e) => hasHseParaf(e)).length,
@@ -444,7 +449,7 @@ export function B3WasteLogbookSection({
     [baseFilteredEntries]
   );
 
-  const summary = useMemo(() => summarizeB3WasteEntries(filteredEntries), [filteredEntries]);
+  const summary = useMemo(() => summarizeB3WasteEntries(ym.filtered), [ym.filtered]);
 
   const pendingEntries = useMemo(
     () =>
@@ -476,7 +481,7 @@ export function B3WasteLogbookSection({
   // Analytics datasets
   const chartByJenis = useMemo(() => {
     const map = new Map<string, { jenis: string; kg: number; ton: number; count: number }>();
-    filteredEntries.forEach((e) => {
+    ym.filtered.forEach((e) => {
       const cur = map.get(e.jenisLimbah) ?? { jenis: e.jenisLimbah, kg: 0, ton: 0, count: 0 };
       cur.kg = roundB3Kg(cur.kg + (e.jumlahKg || tonToKg(e.jumlahTon || 0)));
       cur.ton = roundTon(cur.ton + (e.jumlahTon || 0));
@@ -484,11 +489,11 @@ export function B3WasteLogbookSection({
       map.set(e.jenisLimbah, cur);
     });
     return Array.from(map.values()).sort((a, b) => b.kg - a.kg);
-  }, [filteredEntries]);
+  }, [ym.filtered]);
 
   const chartBySumber = useMemo(() => {
     const map = new Map<string, { sumber: string; kg: number; count: number }>();
-    filteredEntries.forEach((e) => {
+    ym.filtered.forEach((e) => {
       const cur = map.get(e.sumberLimbah) ?? { sumber: e.sumberLimbah, kg: 0, count: 0 };
       cur.kg = roundB3Kg(cur.kg + (e.jumlahKg || tonToKg(e.jumlahTon || 0)));
       cur.count += 1;
@@ -497,7 +502,7 @@ export function B3WasteLogbookSection({
     return Array.from(map.values())
       .sort((a, b) => b.kg - a.kg)
       .slice(0, 10);
-  }, [filteredEntries]);
+  }, [ym.filtered]);
 
   const filledDraftRows = useMemo(
     () => draftRows.filter((r) => parseInputKg(r.jumlahKg) !== null && r.sumberLimbah.trim()),
@@ -927,8 +932,8 @@ export function B3WasteLogbookSection({
   );
 
   const visiblePendingEntries = useMemo(
-    () => filteredEntries.filter((e) => !e.tanggalKeluar),
-    [filteredEntries]
+    () => ym.filtered.filter((e) => !e.tanggalKeluar),
+    [ym.filtered]
   );
 
   const activeTableSelectedIds = useMemo(() => {
@@ -1329,6 +1334,20 @@ export function B3WasteLogbookSection({
             })}
           </div>
 
+          {/* Saringan Tahun + Bulan */}
+          <YearMonthFilter
+            idPrefix="logbook-b3"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="data"
+          />
+
           {/* Search & Filter Row */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <div className="sm:col-span-4 relative">
@@ -1480,7 +1499,7 @@ export function B3WasteLogbookSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {filteredEntries.length === 0 ? (
+                {ym.filtered.length === 0 ? (
                   <tr>
                     <td
                       colSpan={11}
@@ -1490,7 +1509,7 @@ export function B3WasteLogbookSection({
                     </td>
                   </tr>
                 ) : (
-                  filteredEntries.map((entry, idx) => {
+                  ym.filtered.map((entry, idx) => {
                     const isPending = !entry.tanggalKeluar;
                     const isChecked = isPending && tableSelectedPendingIds.has(entry.id);
                     return (

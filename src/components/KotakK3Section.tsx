@@ -75,6 +75,9 @@ import {
   KotakK3InspectionCardModal,
   type KotakK3InspectionSavePayload,
 } from './KotakK3InspectionCardModal';
+import { YearMonthFilter } from './YearMonthFilter';
+import { extractMonth } from '../utils/yearMonthFilter';
+import { buildYearOptions, countByYear } from '../utils/yearOptions';
 
 export interface KotakK3SectionHandle {
   openCreateModal: () => void;
@@ -156,6 +159,31 @@ function createEmptyKotakK3Form(defaultFloor: KotakK3FloorGroup): KotakK3FormSta
       ...item,
     })),
   };
+}
+
+/** Entri inspeksi bulanan Kotak K3 dianggap terisi bila ada tanggal,
+ *  pemeriksa, atau jawaban item yang terisi. */
+function isKotakK3InspectionFilled(entry: unknown): boolean {
+  if (!entry || typeof entry !== 'object') return false;
+  const e = entry as {
+    tanggalInspeksi?: string;
+    inspectorName?: string;
+    paraf?: string;
+    itemChecks?: Record<string, unknown>;
+  };
+  if (e.tanggalInspeksi?.trim()) return true;
+  if (e.inspectorName?.trim() || e.paraf?.trim()) return true;
+  return Object.values(e.itemChecks ?? {}).some((v) => String(v ?? '').trim() !== '');
+}
+
+/** Saringan bulan unit: unit mempunyai inspeksi terisi pada bulan itu. */
+function kotakK3HasFilledInspectionInMonth(unit: KotakK3Unit, monthFilter: string): boolean {
+  if (monthFilter === 'SEMUA') return true;
+  return Object.entries(unit.inspections ?? {}).some(([monthKey, entry]) => {
+    const e = entry as { tanggalInspeksi?: string } | undefined;
+    const month = extractMonth(monthKey) ?? extractMonth(e?.tanggalInspeksi);
+    return month === monthFilter && isKotakK3InspectionFilled(entry);
+  });
 }
 
 function hasAttentionIssue(unit: KotakK3Unit): boolean {
@@ -316,6 +344,30 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
         return true;
       });
     }, [sortedUnits, selectedFloor, selectedBoxType, conditionFilter, searchQuery]);
+
+    // Saringan Tahun+Bulan daftar unit: tahun menyaring unit.year, bulan
+    // berarti unit mempunyai inspeksi terisi pada bulan itu. Hanya daftar
+    // yang terlihat yang dipersempit; statistik, grafik, dan ekspor tetap
+    // memakai cakupan sortedUnits/filteredUnits.
+    const [ymYear, setYmYear] = useState<string>('SEMUA');
+    const [ymMonth, setYmMonth] = useState<string>('SEMUA');
+    const ymYears = useMemo(
+      () => buildYearOptions(sortedUnits.map((u) => u.year)),
+      [sortedUnits]
+    );
+    const ymYearCounts = useMemo(
+      () => countByYear(sortedUnits, (u) => u.year ?? null),
+      [sortedUnits]
+    );
+    const visibleUnits = useMemo(
+      () =>
+        filteredUnits.filter(
+          (u) =>
+            (ymYear === 'SEMUA' || u.year === Number(ymYear)) &&
+            kotakK3HasFilledInspectionInMonth(u, ymMonth)
+        ),
+      [filteredUnits, ymYear, ymMonth]
+    );
 
     const floorChartData = useMemo(() => {
       return activeFloors.map((floor) => {
@@ -785,11 +837,24 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                 </div>
               </div>
 
+              <YearMonthFilter
+                idPrefix="kotak-k3-unit"
+                year={ymYear}
+                month={ymMonth}
+                onYearChange={setYmYear}
+                onMonthChange={setYmMonth}
+                years={ymYears}
+                yearCounts={ymYearCounts}
+                totalCount={filteredUnits.length}
+                shownCount={visibleUnits.length}
+                countNoun="unit"
+              />
+
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>
                   Menampilkan{' '}
                   <strong className="font-mono text-slate-900 dark:text-white tabular-nums">
-                    {filteredUnits.length}
+                    {visibleUnits.length}
                   </strong>{' '}
                   dari{' '}
                   <strong className="font-mono text-slate-900 dark:text-white tabular-nums">
@@ -800,6 +865,8 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                 {(selectedFloor !== 'ALL' ||
                   selectedBoxType !== 'ALL' ||
                   conditionFilter !== 'ALL' ||
+                  ymYear !== 'SEMUA' ||
+                  ymMonth !== 'SEMUA' ||
                   searchQuery) && (
                   <button
                     type="button"
@@ -807,6 +874,8 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                       setSelectedFloor('ALL');
                       setSelectedBoxType('ALL');
                       setConditionFilter('ALL');
+                      setYmYear('SEMUA');
+                      setYmMonth('SEMUA');
                       setSearchQuery('');
                     }}
                     className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline cursor-pointer"
@@ -818,7 +887,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
             </div>
 
             {/* Unified Single Inventory Table for All Kotak Emergency */}
-            {filteredUnits.length === 0 ? (
+            {visibleUnits.length === 0 ? (
               <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl py-12 px-4 text-center">
                 <div className="max-w-sm mx-auto space-y-2">
                   <BriefcaseMedical className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
@@ -850,7 +919,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                     </p>
                   </div>
                   <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                    {filteredUnits.length} unit · {filteredUnits.reduce((acc, u) => acc + u.items.reduce((s, it) => s + it.jumlah, 0), 0)} peralatan
+                    {visibleUnits.length} unit · {visibleUnits.reduce((acc, u) => acc + u.items.reduce((s, it) => s + it.jumlah, 0), 0)} peralatan
                   </span>
                 </div>
 
@@ -868,7 +937,7 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {filteredUnits.map((unit, rowIdx) => {
+                      {visibleUnits.map((unit, rowIdx) => {
                         const totalQty = unit.items.reduce((acc, it) => acc + it.jumlah, 0);
                         const issueItems = unit.items.filter(
                           (it) => it.keterangan !== 'BAIK' || it.jumlah === 0

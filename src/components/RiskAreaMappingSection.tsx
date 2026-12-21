@@ -40,6 +40,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface RiskAreaMappingHandle {
   openCreateModal: (defaultCategory?: RiskAreaCategory) => void;
@@ -97,6 +98,8 @@ export const RiskAreaMappingSection = forwardRef<
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
     [records]
   );
+
+  const ym = useYearMonthFilter(areaRecords, (rec) => rec.date);
 
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | RiskAreaCategory>('ALL');
   const [riskFilter, setRiskFilter] = useState<'ALL' | RiskLevel>('ALL');
@@ -166,7 +169,7 @@ export const RiskAreaMappingSection = forwardRef<
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return areaRecords.filter((rec) => {
+    return ym.filtered.filter((rec) => {
       const cat = resolveRiskAreaCategory(rec);
       if (categoryFilter !== 'ALL' && cat !== categoryFilter) return false;
       if (riskFilter !== 'ALL' && (rec.riskLevel || 'Tinggi') !== riskFilter) return false;
@@ -184,7 +187,7 @@ export const RiskAreaMappingSection = forwardRef<
         .toLowerCase()
         .includes(q);
     });
-  }, [areaRecords, categoryFilter, riskFilter, searchQuery]);
+  }, [ym.filtered, categoryFilter, riskFilter, searchQuery]);
 
   const openCreateModal = (defaultCategory?: RiskAreaCategory) => {
     setCategory(defaultCategory ?? (categoryFilter !== 'ALL' ? categoryFilter : 'Keselamatan'));
@@ -403,7 +406,19 @@ export const RiskAreaMappingSection = forwardRef<
           })}
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 lg:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          <YearMonthFilter
+            idPrefix="risk-area-mapping"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={filteredRecords.length}
+            countNoun="area"
+          />
           <select
             value={riskFilter}
             onChange={(e) => setRiskFilter(e.target.value as 'ALL' | RiskLevel)}

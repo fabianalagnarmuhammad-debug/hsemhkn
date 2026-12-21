@@ -22,6 +22,7 @@ import {
   buildAparSpareInventoryReport,
   type PrintableReportData,
 } from '../utils/exportHelpers';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 interface AparSpareSectionProps {
   user: SessionUser;
@@ -50,6 +51,43 @@ function createEmptySpareForm(): SpareFormState {
     jumlah: '1',
     keterangan: 'ISI',
   };
+}
+
+const SPARE_EXP_MONTHS: Record<string, string> = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  mei: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  agu: '08',
+  sep: '09',
+  oct: '10',
+  okt: '10',
+  nov: '11',
+  dec: '12',
+  des: '12',
+};
+
+/**
+ * Nilai tanggal untuk saringan Tahun+Bulan APAR cadangan: tanggal
+ * kedaluwarsa (expDate). Format stok memakai "27-Feb-28" (tahun 2 digit),
+ * dinormalkan menjadi ISO agar terbaca util saringan bersama.
+ */
+function spareExpDateValue(expDate: string): string {
+  const match = expDate.trim().match(/^(\d{1,2})-([A-Za-z]{3,})-(\d{2,4})$/);
+  if (match) {
+    const month = SPARE_EXP_MONTHS[match[2].slice(0, 3).toLowerCase()];
+    if (month) {
+      const yearNum = Number(match[3]);
+      const year = match[3].length === 2 ? 2000 + yearNum : yearNum;
+      return `${year}-${month}-${match[1].padStart(2, '0')}`;
+    }
+  }
+  return expDate;
 }
 
 function getMediaBadgeClass(jenis: AparMediaType): string {
@@ -113,9 +151,14 @@ export function AparSpareSection({
       });
   }, [entries, conditionFilter, mediaFilter]);
 
+  // Saringan Tahun+Bulan tampilan berdasarkan tanggal kedaluwarsa (expDate);
+  // ekspor tetap memakai filteredEntries (saringan keterangan/media saja).
+  const ym = useYearMonthFilter(filteredEntries, (e) => spareExpDateValue(e.expDate));
+  const visibleEntries = ym.filtered;
+
   const filteredTotal = useMemo(
-    () => filteredEntries.reduce((sum, e) => sum + e.jumlah, 0),
-    [filteredEntries]
+    () => visibleEntries.reduce((sum, e) => sum + e.jumlah, 0),
+    [visibleEntries]
   );
 
   const openCreateModal = () => {
@@ -323,6 +366,19 @@ export function AparSpareSection({
             </button>
           ))}
         </div>
+
+        <YearMonthFilter
+          idPrefix="apar-spare"
+          year={ym.year}
+          month={ym.month}
+          onYearChange={ym.setYear}
+          onMonthChange={ym.setMonth}
+          years={ym.years}
+          yearCounts={ym.yearCounts}
+          totalCount={ym.totalCount}
+          shownCount={ym.shownCount}
+          countNoun="baris"
+        />
       </div>
 
       {/* Official Table */}
@@ -341,7 +397,7 @@ export function AparSpareSection({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-            {filteredEntries.length === 0 ? (
+            {visibleEntries.length === 0 ? (
               <tr>
                 <td
                   colSpan={canManage ? 8 : 7}
@@ -351,7 +407,7 @@ export function AparSpareSection({
                 </td>
               </tr>
             ) : (
-              filteredEntries.map((entry, idx) => (
+              visibleEntries.map((entry, idx) => (
                 <tr
                   key={entry.id}
                   className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
@@ -429,7 +485,7 @@ export function AparSpareSection({
                 {filteredTotal}
               </td>
               <td colSpan={canManage ? 2 : 1} className="py-2.5 px-3 text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                {filteredEntries.length} baris inventaris
+                {visibleEntries.length} baris inventaris
               </td>
             </tr>
           </tfoot>

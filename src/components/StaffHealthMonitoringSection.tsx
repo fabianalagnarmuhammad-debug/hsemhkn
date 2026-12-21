@@ -51,6 +51,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface StaffHealthMonitoringHandle {
   openCreateModal: () => void;
@@ -97,6 +98,8 @@ export const StaffHealthMonitoringSection = forwardRef<
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
     [records]
   );
+
+  const ym = useYearMonthFilter(mcuRecords, (rec) => rec.date);
 
   const [examTypeFilter, setExamTypeFilter] = useState<'ALL' | McuExamType>('ALL');
   const [scheduleFilter, setScheduleFilter] = useState<'ALL' | 'aman' | 'segera' | 'lewat'>('ALL');
@@ -170,7 +173,7 @@ export const StaffHealthMonitoringSection = forwardRef<
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return mcuRecords.filter((rec) => {
+    return ym.filtered.filter((rec) => {
       const type = resolveMcuExamType(rec);
       if (examTypeFilter !== 'ALL' && type !== examTypeFilter) return false;
       if (scheduleFilter !== 'ALL') {
@@ -191,7 +194,7 @@ export const StaffHealthMonitoringSection = forwardRef<
         .toLowerCase()
         .includes(q);
     });
-  }, [mcuRecords, examTypeFilter, scheduleFilter, searchQuery]);
+  }, [ym.filtered, examTypeFilter, scheduleFilter, searchQuery]);
 
   const openCreateModal = () => {
     setExamType(examTypeFilter !== 'ALL' ? examTypeFilter : 'MCU Berkala Tahunan');
@@ -411,6 +414,18 @@ export const StaffHealthMonitoringSection = forwardRef<
       {/* Filter Bar */}
       <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 ${cardSurface}`}>
         <div className="flex flex-wrap items-center gap-2">
+          <YearMonthFilter
+            idPrefix="staff-health-mcu"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={filteredRecords.length}
+            countNoun="data"
+          />
           <select
             value={examTypeFilter}
             onChange={(e) => setExamTypeFilter(e.target.value as 'ALL' | McuExamType)}

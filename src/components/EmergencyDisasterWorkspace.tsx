@@ -81,6 +81,8 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
+import { MonthSelect } from './YearMonthFilter';
+import { matchesYearMonth } from '../utils/yearMonthFilter';
 
 interface EmergencyDisasterWorkspaceProps {
   user: SessionUser;
@@ -158,6 +160,7 @@ export function EmergencyDisasterWorkspace({
 }: EmergencyDisasterWorkspaceProps) {
   // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
   const [yearFilter, setYearFilter] = useState<string>('SEMUA');
+  const [monthFilter, setMonthFilter] = useState<string>('SEMUA');
   const moduleAllRecords = useMemo(
     () => allRecords.filter((r) => r.moduleId === 'k3_kedaruratan_bencana'),
     [allRecords]
@@ -178,6 +181,28 @@ export function EmergencyDisasterWorkspace({
   const yearScopedModuleRecords = useMemo(
     () => filterRecordsByYear(moduleAllRecords, yearFilter),
     [moduleAllRecords, yearFilter]
+  );
+
+  // Saringan bulan hanya mempersempit daftar record yang dirender
+  // (daftar Disaster Drill). Hitungan pilar, statistik, dan ekspor tetap
+  // memakai cakupan tahun (records / yearScopedModuleRecords / yearFilter)
+  // seperti sebelumnya; inventaris evakuasi adalah data master dan tidak
+  // disaring bulan. Tahun sudah diterapkan di records, jadi di sini hanya
+  // bulan yang dicocokkan pada tanggal record (date, lalu createdAt).
+  const displayedRecords = useMemo(
+    () =>
+      records.filter((r) =>
+        matchesYearMonth(r.date ?? r.createdAt, 'SEMUA', monthFilter)
+      ),
+    [records, monthFilter]
+  );
+  const drillYearScopedCount = useMemo(
+    () => records.filter(isDisasterDrillRecord).length,
+    [records]
+  );
+  const drillDisplayedCount = useMemo(
+    () => displayedRecords.filter(isDisasterDrillRecord).length,
+    [displayedRecords]
   );
 
   const buildEvacuationSheets = (): ExportSheetData[] => [
@@ -602,6 +627,10 @@ export function EmergencyDisasterWorkspace({
 
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <YearSelect id="kedaruratan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+          <MonthSelect id="kedaruratan-month-filter" value={monthFilter} onChange={setMonthFilter} />
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
+            Menampilkan {drillDisplayedCount} dari {drillYearScopedCount} data
+          </span>
           <ExportAllButton onExport={handleExportAllData} label="Ekspor Semua Data" />
           <ExportAllButton onExport={handleExportSubbagian} label="Ekspor Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
           <button
@@ -713,7 +742,7 @@ export function EmergencyDisasterWorkspace({
           ref={drillRef}
           user={user}
           theme={theme}
-          records={records}
+          records={displayedRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}

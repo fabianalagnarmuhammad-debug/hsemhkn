@@ -51,6 +51,7 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface PcraAssessmentHandle {
   openCreateModal: () => void;
@@ -213,9 +214,11 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
       };
     }, [assessmentRecords]);
 
+    const ym = useYearMonthFilter(assessmentRecords, (rec) => rec.date);
+
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return assessmentRecords.filter((rec) => {
+      return ym.filtered.filter((rec) => {
         const rc = (rec.pcraData?.riskClass || rec.documentRef || '') as PcraRiskClass;
         if (riskClassFilter !== 'ALL' && rc !== riskClassFilter) return false;
         if (!q) return true;
@@ -233,7 +236,7 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
           .toLowerCase()
           .includes(q);
       });
-    }, [assessmentRecords, riskClassFilter, searchQuery]);
+    }, [ym.filtered, riskClassFilter, searchQuery]);
 
     const resetForm = () => {
       const todayIso = new Date().toISOString().slice(0, 10);
@@ -538,6 +541,18 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                 <option value="Kelas II">ICRA Kelas II (Sedang)</option>
                 <option value="Kelas I">ICRA Kelas I (Rendah)</option>
               </select>
+              <YearMonthFilter
+                idPrefix="pcra-assessment"
+                year={ym.year}
+                month={ym.month}
+                onYearChange={ym.setYear}
+                onMonthChange={ym.setMonth}
+                years={ym.years}
+                yearCounts={ym.yearCounts}
+                totalCount={ym.totalCount}
+                shownCount={filteredRecords.length}
+                countNoun="penilaian"
+              />
             </div>
             <div className="flex items-center gap-2">
               <button

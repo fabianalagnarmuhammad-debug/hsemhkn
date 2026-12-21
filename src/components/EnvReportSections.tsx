@@ -7,6 +7,8 @@ import {
   type FormEvent,
 } from 'react';
 import { buildYearOptions } from '../utils/yearOptions';
+import { matchesYearMonth } from '../utils/yearMonthFilter';
+import { MonthSelect } from './YearMonthFilter';
 import { ExportAllButton } from './ExportAllButton';
 import { buildRecordSheets, downloadExportWorkbook, type ExportFormat } from '../utils/exportAllData';
 import { catalogFlow } from '../utils/exportFlows';
@@ -126,6 +128,7 @@ export const EnvReportPlatformSection = forwardRef<
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterYear, setFilterYear] = useState<string>('ALL');
+  const [filterMonth, setFilterMonth] = useState<string>('SEMUA');
   const [filterDocType, setFilterDocType] = useState<string>('ALL');
   const [filterReminder, setFilterReminder] = useState<string>('ALL');
 
@@ -258,6 +261,18 @@ export const EnvReportPlatformSection = forwardRef<
     filterDocType,
     filterReminder,
   ]);
+
+  // Saringan Bulan tampilan: bulan tanggal submit laporan (submittedDate),
+  // jatuh kembali ke tanggal record. Tahun tetap memakai reportingYear dan
+  // ekspor tetap memakai filteredRecords + filterYear seperti sebelumnya.
+  const visibleRecords = useMemo(
+    () =>
+      filteredRecords.filter((r) => {
+        const d = resolveEnvReportData(r);
+        return matchesYearMonth(d.submittedDate || r.date, 'SEMUA', filterMonth);
+      }),
+    [filteredRecords, filterMonth]
+  );
 
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
@@ -777,7 +792,7 @@ export const EnvReportPlatformSection = forwardRef<
               : 'border-slate-100 bg-slate-50/70'
           }`}
         >
-          <div className="relative lg:col-span-4">
+          <div className="relative lg:col-span-3">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -804,6 +819,16 @@ export const EnvReportPlatformSection = forwardRef<
             </select>
           </div>
 
+          <div className="lg:col-span-2">
+            <MonthSelect
+              id={`env-report-${platform.toLowerCase()}-month-filter`}
+              value={filterMonth}
+              onChange={setFilterMonth}
+              className="w-full"
+              selectClassName={`h-9 px-2.5 rounded-lg border text-xs outline-none flex-1 min-w-0 ${inputSurface}`}
+            />
+          </div>
+
           <div className="lg:col-span-3">
             <select
               value={filterDocType}
@@ -820,7 +845,7 @@ export const EnvReportPlatformSection = forwardRef<
             </select>
           </div>
 
-          <div className="lg:col-span-3 flex items-center gap-2">
+          <div className="lg:col-span-2 flex items-center gap-2">
             <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" />
             <select
               value={filterReminder}
@@ -835,6 +860,10 @@ export const EnvReportPlatformSection = forwardRef<
               <option value="Terjadwal">Terjadwal</option>
             </select>
           </div>
+        </div>
+
+        <div className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          Menampilkan {visibleRecords.length} dari {filteredRecords.length} data
         </div>
 
         {/* Table */}
@@ -866,7 +895,7 @@ export const EnvReportPlatformSection = forwardRef<
                   : 'divide-y divide-slate-100'
               }
             >
-              {filteredRecords.length === 0 ? (
+              {visibleRecords.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
@@ -876,7 +905,7 @@ export const EnvReportPlatformSection = forwardRef<
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((rec) => {
+                visibleRecords.map((rec) => {
                   const d = resolveEnvReportData(rec);
                   const rem = evaluateEnvReportReminder(rec);
                   const receipt = d.receiptNumber || rec.documentRef;

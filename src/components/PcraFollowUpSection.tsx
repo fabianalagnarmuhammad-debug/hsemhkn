@@ -41,6 +41,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface PcraFollowUpHandle {
   openCreateModal: () => void;
@@ -153,9 +154,11 @@ export const PcraFollowUpSection = forwardRef<PcraFollowUpHandle, PcraFollowUpSe
       return { total: followUpRecords.length, completed, inProgress, avgProgress };
     }, [followUpRecords]);
 
+    const ym = useYearMonthFilter(followUpRecords, (rec) => rec.date || rec.dueDate);
+
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
-      return followUpRecords.filter((rec) => {
+      return ym.filtered.filter((rec) => {
         const st = (rec.pcraData?.followUpStage ||
           (rec.status === 'Selesai' ? 'Selesai' : 'Dalam Proses')) as FollowUpStage;
         if (stageFilter !== 'ALL' && st !== stageFilter) return false;
@@ -174,7 +177,7 @@ export const PcraFollowUpSection = forwardRef<PcraFollowUpHandle, PcraFollowUpSe
           .toLowerCase()
           .includes(q);
       });
-    }, [followUpRecords, searchQuery, stageFilter]);
+    }, [ym.filtered, searchQuery, stageFilter]);
 
     const resetForm = () => {
       const firstProj = assessmentProjects[0];
@@ -395,6 +398,18 @@ export const PcraFollowUpSection = forwardRef<PcraFollowUpHandle, PcraFollowUpSe
                 <option value="Selesai">Selesai</option>
                 <option value="Terverifikasi">Terverifikasi</option>
               </select>
+              <YearMonthFilter
+                idPrefix="pcra-follow-up"
+                year={ym.year}
+                month={ym.month}
+                onYearChange={ym.setYear}
+                onMonthChange={ym.setMonth}
+                years={ym.years}
+                yearCounts={ym.yearCounts}
+                totalCount={ym.totalCount}
+                shownCount={filteredRecords.length}
+                countNoun="tindak lanjut"
+              />
             </div>
             <div className="flex items-center gap-2">
               <button

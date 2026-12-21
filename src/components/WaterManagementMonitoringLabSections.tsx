@@ -65,6 +65,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface WaterLabPrefill {
@@ -205,6 +206,10 @@ export const WaterMonitoringSection = forwardRef<
         .includes(q);
     });
   }, [monitoringRows, sourceFilter, complianceFilter, searchQuery]);
+
+  // Saringan Tahun+Bulan untuk tabel rekapitulasi pemantauan air
+  // (KPI, grafik, dan ekspor tetap memakai records seperti semula).
+  const ym = useYearMonthFilter(filteredRows, (row) => row.date);
 
   const optimalCount = useMemo(
     () =>
@@ -527,6 +532,18 @@ export const WaterMonitoringSection = forwardRef<
             <option value="COMPLIANT">Memenuhi Baku Mutu</option>
             <option value="DEVIATION">Perlu Evaluasi / Deviasi</option>
           </select>
+          <YearMonthFilter
+            idPrefix="pemantauan-air"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="data"
+          />
         </div>
 
         <div className="overflow-x-auto">
@@ -553,14 +570,14 @@ export const WaterMonitoringSection = forwardRef<
                 isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'
               }
             >
-              {filteredRows.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                     Tidak ada data pemantauan yang sesuai filter.
                   </td>
                 </tr>
               ) : (
-                filteredRows.map((row) => (
+                ym.filtered.map((row) => (
                   <tr
                     key={row.recordId}
                     className={
@@ -993,6 +1010,10 @@ export const WaterLabMeasurementSection = forwardRef<
     });
   }, [labRecords, searchQuery, categoryFilter]);
 
+  // Saringan Tahun+Bulan untuk tabel hasil uji laboratorium (ekspor
+  // arsip tetap memakai labRecords seperti semula).
+  const ym = useYearMonthFilter(filteredLabRecords, (rec) => rec.date || rec.createdAt);
+
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
@@ -1270,6 +1291,18 @@ export const WaterLabMeasurementSection = forwardRef<
               </option>
             ))}
           </select>
+          <YearMonthFilter
+            idPrefix="uji-lab-air"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="data"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1321,14 +1354,14 @@ export const WaterLabMeasurementSection = forwardRef<
                 isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'
               }
             >
-              {filteredLabRecords.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
                     Belum ada hasil uji laboratorium.
                   </td>
                 </tr>
               ) : (
-                filteredLabRecords.map((rec) => {
+                ym.filtered.map((rec) => {
                   const wd = rec.waterData;
                   const params = wd?.labParameters ?? [];
                   const sum = summarizeLabMeasurement(params);

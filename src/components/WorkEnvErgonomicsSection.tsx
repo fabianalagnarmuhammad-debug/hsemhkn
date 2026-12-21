@@ -58,6 +58,7 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import type { WorkEnvSectionHandle } from './WorkEnvironmentSections';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface WorkEnvErgonomicsSectionProps {
@@ -224,6 +225,14 @@ export const WorkEnvErgonomicsSection = forwardRef<
       return true;
     });
   }, [ergRecords, searchQuery, methodFilter, riskFilter]);
+
+  // Saringan Tahun+Bulan tampilan berdasarkan tanggal penilaian ergonomi;
+  // ekspor rekap tetap memakai seluruh records seperti sebelumnya.
+  const ym = useYearMonthFilter(
+    filteredRecords,
+    (rec) => rec.workEnvData?.actualDate || rec.date
+  );
+  const visibleRecords = ym.filtered;
 
   useImperativeHandle(ref, () => ({
     openCreateModal: () => {
@@ -623,6 +632,19 @@ export const WorkEnvErgonomicsSection = forwardRef<
                 </option>
               ))}
             </select>
+
+            <YearMonthFilter
+              idPrefix="workenv-ergonomics"
+              year={ym.year}
+              month={ym.month}
+              onYearChange={ym.setYear}
+              onMonthChange={ym.setMonth}
+              years={ym.years}
+              yearCounts={ym.yearCounts}
+              totalCount={ym.totalCount}
+              shownCount={ym.shownCount}
+              countNoun="penilaian"
+            />
           </div>
 
           <div className="flex items-center gap-2">
@@ -674,7 +696,7 @@ export const WorkEnvErgonomicsSection = forwardRef<
               </tr>
             </thead>
             <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-              {filteredRecords.map((rec) => {
+              {visibleRecords.map((rec) => {
                 const wd = rec.workEnvData;
                 const recMethod = wd?.ergonomicsMethod ?? 'REBA';
                 const recScore = wd?.ergonomicsScore ?? rec.secondaryValue ?? 0;
@@ -795,7 +817,7 @@ export const WorkEnvErgonomicsSection = forwardRef<
                 );
               })}
 
-              {filteredRecords.length === 0 && (
+              {visibleRecords.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-10 px-4 text-center text-slate-500 dark:text-slate-400">
                     Tidak ada data penilaian ergonomi yang sesuai filter pencarian.

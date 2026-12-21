@@ -71,6 +71,7 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface FacilityRoundSectionHandle {
   openCreateModal: () => void;
@@ -541,9 +542,19 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
       });
     }, [scopedRecords, searchQuery, floorFilter, statusFilter]);
 
+    // Saringan Tahun+Bulan riwayat ronde: dirangkai sesudah pencarian/lantai/
+    // status dan hanya menyaring tampilan riwayat (KPI dan ekspor rekap tetap
+    // memakai filteredRecords). Tanggal ronde = tanggal inspeksi pada data
+    // ronde, lalu tanggal record, lalu createdAt.
+    const ym = useYearMonthFilter(
+      filteredRecords,
+      (rec) =>
+        resolveFacilityTourData(rec).gambaranUmum.tanggalInspeksi || rec.date || rec.createdAt
+    );
+
     const groupedByFloor = useMemo(() => {
       const groups = new Map<string, HseRecord[]>();
-      for (const rec of filteredRecords) {
+      for (const rec of ym.filtered) {
         const data = resolveFacilityTourData(rec);
         const floor = data.gambaranUmum.namaSatkerRuangan || rec.location || 'Area Lainnya';
         const list = groups.get(floor) ?? [];
@@ -551,7 +562,7 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
         groups.set(floor, list);
       }
       return Array.from(groups.entries()).sort((a, b) => (b[1][0]?.date ?? '').localeCompare(a[1][0]?.date ?? ''));
-    }, [filteredRecords]);
+    }, [ym.filtered]);
 
     const kpis = useMemo(() => {
       let totalFindings = 0;
@@ -1673,8 +1684,8 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
         </div>
 
         {/* Filter */}
-        <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 ${cardSurface}`}>
-          <div className="relative flex-1 min-w-0">
+        <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-3 ${cardSurface}`}>
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -1709,6 +1720,18 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
             <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
             <option value="Selesai">Selesai</option>
           </select>
+          <YearMonthFilter
+            idPrefix="ronde-fasilitas"
+            year={ym.year}
+            month={ym.month}
+            onYearChange={ym.setYear}
+            onMonthChange={ym.setMonth}
+            years={ym.years}
+            yearCounts={ym.yearCounts}
+            totalCount={ym.totalCount}
+            shownCount={ym.shownCount}
+            countNoun="ronde"
+          />
         </div>
 
         {roundDeleteError && (

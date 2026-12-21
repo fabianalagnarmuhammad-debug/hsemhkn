@@ -16,6 +16,8 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
+import { MonthSelect } from './YearMonthFilter';
+import { filterByYearMonth } from '../utils/yearMonthFilter';
 import {
   Activity,
   ArrowRight,
@@ -134,6 +136,15 @@ export function InventoryDataWorkspace({
   const eyeWashUnits = useMemo(
     () => filterByYear(allEyeWashUnits, yearFilter, (u) => u.year),
     [allEyeWashUnits, yearFilter]
+  );
+  // Saringan bulan pendamping tahun: hanya mempersempit daftar record yang
+  // terlihat di tiap subbagian. Hitungan pilar, ekspor, dan kartu Spill Kit
+  // terakhir tetap memakai cakupan tahun (records). Daftar Eye Wash punya
+  // saringan Tahun+Bulan sendiri di EyeWashSection.
+  const [monthFilter, setMonthFilter] = useState<string>('SEMUA');
+  const visibleRecords = useMemo(
+    () => filterByYearMonth(records, 'SEMUA', monthFilter, (r) => r.date || r.createdAt),
+    [records, monthFilter]
   );
   const handleExportAllData = async (format: ExportFormat) => {
     await downloadExportWorkbook({
@@ -424,7 +435,7 @@ export function InventoryDataWorkspace({
           <div className="flex items-center gap-2 pt-2">
             <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Data Inventaris Spill Kit ({spillKitRecords.length} Titik)
+              Data Inventaris Spill Kit ({visibleRecords.filter(isSpillKitInventoryRecord).length} Titik)
             </span>
             <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
           </div>
@@ -433,7 +444,7 @@ export function InventoryDataWorkspace({
             ref={spillKitRef}
             user={user}
             theme={theme}
-            records={records}
+            records={visibleRecords}
             onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
             onVerifyRecord={onVerifyRecord}
@@ -506,6 +517,10 @@ export function InventoryDataWorkspace({
           {activePillar !== 'eye_wash' && (
             <>
               <YearSelect id="inventaris-lingkungan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+              <MonthSelect id="inventaris-lingkungan-month-filter" value={monthFilter} onChange={setMonthFilter} />
+              <span className="text-xs font-semibold opacity-80 whitespace-nowrap">
+                Menampilkan {visibleRecords.length} dari {records.length} data
+              </span>
               <ExportAllButton onExport={handleExportAllData} />
               <ExportAllButton onExport={handleExportSubbagian} label="Export Subbagian Ini" title="Unduh data subbagian yang sedang dibuka sebagai Excel, PDF, atau Word" />
               <button
@@ -643,7 +658,7 @@ export function InventoryDataWorkspace({
               ref={b3Ref}
               user={user}
               theme={theme}
-              records={records}
+              records={visibleRecords}
               onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
               onVerifyRecord={onVerifyRecord}
@@ -653,7 +668,7 @@ export function InventoryDataWorkspace({
           ) : (
             <B3MaterialLocationExplorer
               theme={theme}
-              records={records}
+              records={visibleRecords}
               onStartChecklistForItem={handleStartChecklistForItem}
             />
           )}
@@ -665,7 +680,7 @@ export function InventoryDataWorkspace({
           ref={spillKitRef}
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
@@ -699,7 +714,7 @@ export function InventoryDataWorkspace({
           ref={checklistRef}
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
@@ -712,7 +727,7 @@ export function InventoryDataWorkspace({
         <InventoryMonitoringSection
           user={user}
           theme={theme}
-          records={records}
+          records={visibleRecords}
           onStartChecklistForItem={handleStartChecklistForItem}
           onOpenPrintReport={onOpenPrintReport}
         />

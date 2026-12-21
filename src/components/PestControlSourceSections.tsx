@@ -52,6 +52,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface PestSectionHandle {
@@ -159,11 +160,6 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
       [records]
     );
 
-    const monthOptions = useMemo(() => {
-      const set = new Set(complaintRecords.map((r) => r.date.slice(0, 7)).filter((m) => m.length === 7));
-      return Array.from(set).sort((a, b) => b.localeCompare(a));
-    }, [complaintRecords]);
-
     const unitOptions = useMemo(() => {
       const set = new Set([...PEST_HOSPITAL_UNITS, ...complaintRecords.map((r) => r.location)]);
       return Array.from(set).sort((a, b) => a.localeCompare(b));
@@ -172,7 +168,6 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
     const [searchQuery, setSearchQuery] = useState('');
     const [unitFilter, setUnitFilter] = useState('ALL');
     const [pestFilter, setPestFilter] = useState('ALL');
-    const [monthFilter, setMonthFilter] = useState('ALL');
 
     // Create modal state
     const [formOpen, setFormOpen] = useState(false);
@@ -200,12 +195,11 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
 
-    const filteredRecords = useMemo(() => {
+    const searchedRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
       return complaintRecords.filter((rec) => {
         if (unitFilter !== 'ALL' && rec.location !== unitFilter) return false;
         if (pestFilter !== 'ALL' && (rec.pestData?.pestType ?? 'Lainnya') !== pestFilter) return false;
-        if (monthFilter !== 'ALL' && !rec.date.startsWith(monthFilter)) return false;
         if (!q) return true;
         return [
           rec.code,
@@ -221,7 +215,13 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
           .toLowerCase()
           .includes(q);
       });
-    }, [complaintRecords, monthFilter, pestFilter, searchQuery, unitFilter]);
+    }, [complaintRecords, pestFilter, searchQuery, unitFilter]);
+
+    // Saringan Tahun+Bulan menggantikan dropdown periode "YYYY-MM" lama:
+    // menyaring tanggal laporan (rec.date) dan tetap menjadi dasar ringkasan
+    // serta ekspor komplain, sama seperti perilaku saringan periode sebelumnya.
+    const ym = useYearMonthFilter(searchedRecords, (r) => r.date);
+    const filteredRecords = ym.filtered;
 
     const summary = useMemo(() => {
       const totalCases = filteredRecords.reduce((acc, r) => acc + getPestCaseCount(r), 0);
@@ -433,18 +433,18 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
                   className={`${inputClass} pl-8`}
                 />
               </div>
-              <select
-                value={monthFilter}
-                onChange={(e) => setMonthFilter(e.target.value)}
-                className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
-              >
-                <option value="ALL">Semua Periode</option>
-                {monthOptions.map((m) => (
-                  <option key={m} value={m}>
-                    {formatPestMonthLabel(m, true)}
-                  </option>
-                ))}
-              </select>
+              <YearMonthFilter
+                idPrefix="pest-complaint"
+                year={ym.year}
+                month={ym.month}
+                onYearChange={ym.setYear}
+                onMonthChange={ym.setMonth}
+                years={ym.years}
+                yearCounts={ym.yearCounts}
+                totalCount={ym.totalCount}
+                shownCount={ym.shownCount}
+                countNoun="laporan"
+              />
               <select
                 value={pestFilter}
                 onChange={(e) => setPestFilter(e.target.value)}
@@ -1022,6 +1022,11 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
       });
     }, [findingRecords, pestFilter, searchQuery, sourceFilter, unitFilter]);
 
+    // Saringan Tahun+Bulan tampilan berdasarkan tanggal temuan (rec.date);
+    // ringkasan dan ekspor tetap memakai filteredRecords seperti sebelumnya.
+    const ym = useYearMonthFilter(filteredRecords, (r) => r.date);
+    const visibleRecords = ym.filtered;
+
     const summary = useMemo(() => {
       const totalSpots = filteredRecords.reduce((acc, r) => acc + getPestCaseCount(r), 0);
       const byVendor = filteredRecords.filter(
@@ -1260,6 +1265,18 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
                   </option>
                 ))}
               </select>
+              <YearMonthFilter
+                idPrefix="pest-finding"
+                year={ym.year}
+                month={ym.month}
+                onYearChange={ym.setYear}
+                onMonthChange={ym.setMonth}
+                years={ym.years}
+                yearCounts={ym.yearCounts}
+                totalCount={ym.totalCount}
+                shownCount={ym.shownCount}
+                countNoun="temuan"
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1295,14 +1312,14 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
-                {filteredRecords.length === 0 ? (
+                {visibleRecords.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-slate-500">
                       Belum ada catatan temuan petugas HSE / vendor pest control.
                     </td>
                   </tr>
                 ) : (
-                  filteredRecords.map((rec) => {
+                  visibleRecords.map((rec) => {
                     const d = rec.pestData;
                     const count = getPestCaseCount(rec);
                     return (

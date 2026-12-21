@@ -53,6 +53,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { clearFormDraft } from '../utils/formDraft';
 
@@ -233,6 +234,10 @@ export const SafetyChecklistSection = forwardRef<
         .includes(q);
     });
   }, [scopedRecords, statusFilter, searchQuery]);
+
+  // Saringan Tahun+Bulan hanya menyaring daftar yang terlihat; KPI dan
+  // Export Rekap tetap memakai cakupan filteredRecords/scopedRecords.
+  const ym = useYearMonthFilter(filteredRecords, (r) => r.date || r.createdAt);
 
   const openCreateModal = () => {
     setTitle('');
@@ -521,6 +526,19 @@ export const SafetyChecklistSection = forwardRef<
           <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
           <option value="Selesai">Selesai</option>
         </select>
+
+        <YearMonthFilter
+          idPrefix={`safety-checklist-${mode}`}
+          year={ym.year}
+          month={ym.month}
+          onYearChange={ym.setYear}
+          onMonthChange={ym.setMonth}
+          years={ym.years}
+          yearCounts={ym.yearCounts}
+          totalCount={ym.totalCount}
+          shownCount={ym.shownCount}
+          countNoun="data"
+        />
       </div>
 
       {/* Table */}
@@ -546,7 +564,7 @@ export const SafetyChecklistSection = forwardRef<
               </tr>
             </thead>
             <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-[#EDF3F9]'}>
-              {filteredRecords.length === 0 ? (
+              {ym.filtered.length === 0 ? (
                 <tr>
                   <td colSpan={mode === 'kotak_p3k' ? 8 : 7} className="py-10 px-4 text-center">
                     <p className={`text-sm font-medium ${subtleText}`}>
@@ -563,7 +581,7 @@ export const SafetyChecklistSection = forwardRef<
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((rec) => {
+                ym.filtered.map((rec) => {
                   const score = computeSafetyChecklistScore(rec.checklist);
                   const expiry = mode === 'kotak_p3k' ? evaluateP3kExpiryStatus(rec.dueDate) : null;
                   return (
