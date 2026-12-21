@@ -1,4 +1,4 @@
-# Pintu Data hsemhkn — Google Sheets + Drive (Tahap 0)
+# Pintu Data hsemhkn — Google Sheets + Drive (Tahap 0–1)
 
 Berkas ini adalah panduan memasang **Apps Script** sebagai pintu data antara
 web app hsemhkn dan Google Sheets + Drive. Pemasangan dilakukan oleh Admin
@@ -84,6 +84,37 @@ Nama berkas mengikuti kode datanya (contoh `ronde-2026-12-lantai-3-001.jpg`)
 agar mudah dicocokkan dengan baris Sheets. Penghapusan foto hanya lewat web
 app agar baris dan berkasnya tetap sejalan.
 
+## Tahap 1: kiriman TPS publik
+
+Sesudah kode Tahap 1 tayang, perbarui Apps Script yang sudah terpasang:
+
+1. Buka proyek Apps Script **Pintu Data HSE MHKN**, ganti seluruh isi
+   `Kode.gs` dengan isi `Code.gs` terbaru dari folder ini, lalu simpan.
+   Properti `HSE_SECRET` dan `SPREADSHEET_ID` tidak berubah.
+2. Klik **Deploy → Manage deployments → Edit (pensil)**, pilih
+   **Version: New version**, lalu **Deploy**. Alamat `/exec` tetap sama.
+3. Di Vercel (project hsemhkn), tambahkan environment variable
+   Production: `HSE_SHEETS_URL` (alamat `/exec` yang sama) dan
+   `HSE_SHEETS_SECRET` (kunci yang sama dengan `HSE_SECRET`), lalu
+   tayangkan ulang. Kunci ini hanya hidup di server; pengirim publik
+   tidak pernah melihatnya.
+4. Di hsemhkn → Kontrol Pengguna, pastikan Uji Sambungan berhasil,
+   lalu alihkan saklar **Logbook B3, Sampah Domestik & TPS** ke Sheets.
+
+Alur kiriman: formulir publik TPS mengirim baris ke tab `kiriman_tps`
+(status `menunggu`) dan paraf petugas ke Drive folder `logbook`.
+Admin meninjau kiriman di halaman Sampah Domestik (panel Kiriman TPS):
+**Terima** memasukkannya ke Log Book, **Tolak** menandainya ditolak
+dengan catatan. Bila jaringan pengirim gagal, kiriman antre di
+perangkat pengirim dan terkirim lagi otomatis. Mengembalikan saklar
+ke **Lokal** menghentikan kiriman Sheets baru (rollback); data yang
+sudah masuk tidak terhapus.
+
+Batas jujur Tahap 1: formulir publik terbuka bagi siapa pun yang
+membuka halamannya, jadi kiriman palsu mungkin masuk — perlindungannya
+adalah tinjauan Admin sebelum kiriman masuk Log Book. Entri manual
+Admin dan Log Book B3 tetap lokal pada tahap ini.
+
 ## Keamanan dan batas jujur
 
 - Setiap permintaan wajib membawa kunci `HSE_SECRET`. Kunci berada di sisi
@@ -98,3 +129,4 @@ app agar baris dan berkasnya tetap sejalan.
 - Bila nanti pindah ke database lain atau ganti akun Google, data Sheets
   dapat diekspor dan berkas Drive dipindahkan kepemilikannya; tidak ada
   penguncian permanen.
+
