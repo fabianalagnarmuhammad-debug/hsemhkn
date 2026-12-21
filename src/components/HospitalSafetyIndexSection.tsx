@@ -717,6 +717,38 @@ export const HospitalSafetyIndexSection = forwardRef<
     [currentWorkbook, activeSubTab, selectedModuleId, user.name]
   );
 
+  // Palet gradasi semantik mengikuti gaya alur Pelaporan Insiden:
+  // kategori A hijau, B kuning/oranye, C merah.
+  const hsiCategoryGradient = (category: string) =>
+    category === 'A'
+      ? {
+          bar: 'bg-gradient-to-r from-[#00A651] via-emerald-500 to-teal-400',
+          card: 'border-emerald-200/90 dark:border-emerald-800/70 bg-gradient-to-b from-emerald-50/95 via-white to-teal-50/50 dark:from-emerald-950/50 dark:via-[#0F2422] dark:to-[#111C2E]',
+          badge: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white border-emerald-600/40',
+          value: 'text-emerald-700 dark:text-emerald-400',
+          chip: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+          ring: 'ring-2 ring-emerald-500/40 border-emerald-500',
+        }
+      : category === 'B'
+        ? {
+            bar: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400',
+            card: 'border-amber-200/90 dark:border-amber-800/65 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/40 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E]',
+            badge: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white border-amber-600/40',
+            value: 'text-amber-700 dark:text-amber-400',
+            chip: 'bg-gradient-to-br from-amber-500 to-orange-500',
+            ring: 'ring-2 ring-amber-500/40 border-amber-500',
+          }
+        : {
+            bar: 'bg-gradient-to-r from-red-500 via-rose-500 to-red-400',
+            card: 'border-red-200/90 dark:border-red-800/65 bg-gradient-to-b from-red-50/95 via-white to-rose-50/40 dark:from-red-950/45 dark:via-[#241418] dark:to-[#111C2E]',
+            badge: 'bg-gradient-to-br from-red-500 to-rose-600 text-white border-red-600/40',
+            value: 'text-red-700 dark:text-red-400',
+            chip: 'bg-gradient-to-br from-red-500 to-rose-600',
+            ring: 'ring-2 ring-red-500/40 border-red-500',
+          };
+  const overallGradient = hsiCategoryGradient(summary.overallCategory);
+  const weakestGradient = hsiCategoryGradient(summary.weakestModule.category);
+
   const chartAxisStroke = isDark ? '#94A3B8' : '#475569';
   const chartGridStroke = isDark ? '#1E293B' : '#E2E8F0';
 
@@ -724,13 +756,18 @@ export const HospitalSafetyIndexSection = forwardRef<
     <div className="space-y-5">
       {/* Top Executive Workbook Header */}
       <div
-        className={`rounded-xl border p-4 sm:p-5 ${
+        className={`overflow-hidden rounded-xl border ${
           isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
         }`}
       >
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62]" />
+        <div className="p-4 sm:p-5">
         <div className="page-header">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0054A6] to-[#0EA5E9] text-white shadow-sm">
+                <ShieldCheck className="h-5 w-5" />
+              </span>
               <h2
                 className={`text-lg font-bold tracking-tight sm:text-xl page-header-title ${
                   isDark ? 'text-slate-100' : 'text-slate-900'
@@ -909,148 +946,143 @@ export const HospitalSafetyIndexSection = forwardRef<
         {hasWorkbook && (<>
         {/* 4 Executive KPI Cards */}
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div
-            className={`rounded-lg border p-3.5 ${
-              isDark
-                ? 'border-slate-800 bg-slate-950/50'
-                : 'border-slate-200 bg-slate-50/70'
-            }`}
-          >
-            <p
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
-                isDark ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              Indeks Keselamatan Keseluruhan
-            </p>
-            <div className="mt-1.5 flex items-baseline gap-2.5">
-              <span
-                className={`font-mono text-2xl font-bold tabular-nums ${overallGradeStyle.textClass}`}
-              >
+          <div className={`overflow-hidden rounded-xl border shadow-sm ${overallGradient.card}`}>
+            <div className={`h-1.5 w-full ${overallGradient.bar}`} />
+            <div className="p-3.5">
+            <div className="flex items-center gap-2">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-sm ${overallGradient.chip}`}>
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Indeks Keselamatan Keseluruhan
+              </p>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2.5">
+              <span className={`font-mono text-3xl font-bold tabular-nums ${overallGradient.value}`}>
                 {fmt2(summary.overallSafetyIndex)}
               </span>
-              <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-xs font-bold ${overallGradeStyle.bgClass} ${overallGradeStyle.borderClass} ${overallGradeStyle.textClass}`}
-              >
+              <span className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold shadow-sm ${overallGradient.badge}`}>
                 Kategori {summary.overallCategory}
               </span>
             </div>
-            <p
-              className={`mt-1 font-mono text-[11px] tabular-nums ${
-                isDark ? 'text-slate-400' : 'text-slate-600'
-              }`}
-            >
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/60">
+              <div
+                className={`h-full rounded-full ${overallGradient.bar}`}
+                style={{ width: `${Math.min(100, Math.max(0, summary.overallSafetyIndex * 100))}%` }}
+              />
+            </div>
+            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-400">
               Nilai eksak: {summary.overallSafetyIndex.toFixed(6)} · Rentang{' '}
               {overallRec.rangeLabel}
             </p>
+            </div>
           </div>
 
-          <div
-            className={`rounded-lg border p-3.5 ${
-              isDark
-                ? 'border-slate-800 bg-slate-950/50'
-                : 'border-slate-200 bg-slate-50/70'
-            }`}
-          >
-            <p
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
-                isDark ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              Indeks Kerentanan Keseluruhan
-            </p>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
+          <div className="overflow-hidden rounded-xl border border-red-200/90 bg-gradient-to-b from-red-50/95 via-white to-rose-50/40 shadow-sm dark:border-red-800/65 dark:from-red-950/45 dark:via-[#241418] dark:to-[#111C2E]">
+            <div className="h-1.5 w-full bg-gradient-to-r from-red-500 via-rose-500 to-red-400" />
+            <div className="p-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-sm">
+                <AlertTriangle className="h-4 w-4" />
+              </span>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Indeks Kerentanan Keseluruhan
+              </p>
+            </div>
+            <div className="mt-2 flex flex-wrap items-baseline gap-2">
+              <span className="font-mono text-3xl font-bold tabular-nums text-red-700 dark:text-red-400">
                 {fmt3(summary.overallVulnerabilityIndex)}
               </span>
-              <span
-                className={`font-mono text-xs tabular-nums ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                ({(summary.overallVulnerabilityIndex * 100).toFixed(1)}%)
+              <span className="rounded-full border border-red-600/40 bg-gradient-to-br from-red-500 to-rose-600 px-2 py-0.5 font-mono text-xs font-bold text-white shadow-sm">
+                {(summary.overallVulnerabilityIndex * 100).toFixed(1)}%
               </span>
             </div>
-            <p
-              className={`mt-1 text-xs ${
-                isDark ? 'text-slate-400' : 'text-slate-600'
-              }`}
-            >
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/60">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-red-500 via-rose-500 to-red-400"
+                style={{ width: `${Math.min(100, Math.max(0, summary.overallVulnerabilityIndex * 100))}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
               Komplemen keamanan (1 − Indeks Keselamatan)
             </p>
+            </div>
           </div>
 
-          <div
-            className={`rounded-lg border p-3.5 ${
-              isDark
-                ? 'border-slate-800 bg-slate-950/50'
-                : 'border-slate-200 bg-slate-50/70'
-            }`}
-          >
-            <p
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
-                isDark ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              Distribusi {summary.totalItems} Item
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 font-mono text-sm font-bold tabular-nums">
-              <span className="text-emerald-700 dark:text-emerald-400">
+          <div className="overflow-hidden rounded-xl border border-sky-200/90 bg-gradient-to-b from-sky-50/95 via-white to-teal-50/40 shadow-sm dark:border-sky-800/65 dark:from-sky-950/50 dark:via-[#122238] dark:to-[#111C2E]">
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#38BDF8]" />
+            <div className="p-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0054A6] to-[#0EA5E9] text-white shadow-sm">
+                <BarChart3 className="h-4 w-4" />
+              </span>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Distribusi {summary.totalItems} Item
+              </p>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-xs font-bold tabular-nums">
+              <span className="rounded-full border border-emerald-600/40 bg-gradient-to-br from-emerald-500 to-teal-600 px-2 py-0.5 text-white shadow-sm">
                 {summary.totalHigh} Tinggi
               </span>
-              <span className="text-amber-700 dark:text-amber-400">
+              <span className="rounded-full border border-amber-600/40 bg-gradient-to-br from-amber-500 to-orange-500 px-2 py-0.5 text-white shadow-sm">
                 {summary.totalAverage} Sedang
               </span>
-              <span className="text-red-600 dark:text-red-400">
+              <span className="rounded-full border border-red-600/40 bg-gradient-to-br from-red-500 to-rose-600 px-2 py-0.5 text-white shadow-sm">
                 {summary.totalLow} Rendah
               </span>
             </div>
-            <p
-              className={`mt-1 text-xs ${
-                isDark ? 'text-slate-400' : 'text-slate-600'
-              }`}
-            >
+            <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/60">
+              <div className="h-full bg-gradient-to-r from-[#00A651] to-emerald-500" style={{ width: `${summary.totalItems ? (summary.totalHigh / summary.totalItems) * 100 : 0}%` }} />
+              <div className="h-full bg-gradient-to-r from-amber-500 to-orange-500" style={{ width: `${summary.totalItems ? (summary.totalAverage / summary.totalItems) * 100 : 0}%` }} />
+              <div className="h-full bg-gradient-to-r from-red-500 to-rose-500" style={{ width: `${summary.totalItems ? (summary.totalLow / summary.totalItems) * 100 : 0}%` }} />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
               Tidak diisi:{' '}
               <span className="font-mono font-semibold tabular-nums">
                 {summary.totalBlank}
               </span>{' '}
               item
             </p>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => handleJumpToModule(summary.weakestModule.moduleId)}
-            className={`rounded-lg border p-3.5 text-left transition-colors ${
-              isDark
-                ? 'border-slate-800 bg-slate-950/50 hover:border-slate-700'
-                : 'border-slate-200 bg-slate-50/70 hover:border-slate-300'
-            }`}
+            className={`overflow-hidden rounded-xl border text-left shadow-sm transition-all hover:shadow-md ${weakestGradient.card}`}
           >
-            <p
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
-                isDark ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              Prioritas Peningkatan
-            </p>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
+            <div className={`h-1.5 w-full ${weakestGradient.bar}`} />
+            <div className="p-3.5">
+            <div className="flex items-center gap-2">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-sm ${weakestGradient.chip}`}>
+                <ChevronRight className="h-4 w-4" />
+              </span>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Prioritas Peningkatan
+              </p>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className={`font-mono text-3xl font-bold tabular-nums ${weakestGradient.value}`}>
                 {HSI_MODULES_META[summary.weakestModule.moduleId].code}
               </span>
               <span className="font-mono text-sm font-bold tabular-nums text-slate-700 dark:text-slate-200">
-                {fmt3(summary.weakestModule.safetyIndex)} (Kat.{' '}
-                {summary.weakestModule.category})
+                {fmt3(summary.weakestModule.safetyIndex)}
+              </span>
+              <span className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold shadow-sm ${weakestGradient.badge}`}>
+                Kat. {summary.weakestModule.category}
               </span>
             </div>
-            <p
-              className={`mt-1 truncate text-xs ${
-                isDark ? 'text-slate-400' : 'text-slate-600'
-              }`}
-            >
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/60">
+              <div
+                className={`h-full rounded-full ${weakestGradient.bar}`}
+                style={{ width: `${Math.min(100, Math.max(0, summary.weakestModule.safetyIndex * 100))}%` }}
+              />
+            </div>
+            <p className="mt-1.5 truncate text-xs text-slate-600 dark:text-slate-400">
               {HSI_MODULES_META[summary.weakestModule.moduleId].shortName} · Klik untuk
               audit
             </p>
+            </div>
           </button>
         </div>
 
@@ -1115,6 +1147,7 @@ export const HospitalSafetyIndexSection = forwardRef<
           })}
         </div>
         </>)}
+        </div>
       </div>
 
       {!hasWorkbook && (
@@ -1848,7 +1881,7 @@ export const HospitalSafetyIndexSection = forwardRef<
             {HSI_MODULE_ORDER.map((id) => {
               const meta = HSI_MODULES_META[id];
               const st = summary.byModule[id];
-              const gStyle = getHsiCategoryStyle(st.category);
+              const grad = hsiCategoryGradient(st.category);
               const selected = id === selectedModuleId;
               return (
                 <button
@@ -1860,42 +1893,47 @@ export const HospitalSafetyIndexSection = forwardRef<
                     setEditingItemId(null);
                     setConfirmDeleteId(null);
                   }}
-                  className={`rounded-xl border p-3.5 text-left transition-colors ${
-                    selected
-                      ? 'border-[#0054A6] bg-[#0054A6]/8 dark:border-sky-400 dark:bg-sky-950/40'
-                      : isDark
-                        ? 'border-slate-800 bg-slate-900 hover:border-slate-700'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                  className={`overflow-hidden rounded-xl border text-left shadow-sm transition-all hover:shadow-md ${grad.card} ${
+                    selected ? grad.ring : ''
                   }`}
                 >
+                  <div className={`h-1.5 w-full ${grad.bar}`} />
+                  <div className="p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                       {meta.indonesianTitle}
                     </span>
                     <span
-                      className={`rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold ${gStyle.bgClass} ${gStyle.borderClass} ${gStyle.textClass}`}
+                      className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold shadow-sm ${grad.badge}`}
                     >
                       Kat. {st.category}
                     </span>
                   </div>
-                  <div className="mt-2 flex items-baseline justify-between font-mono text-xs tabular-nums">
-                    <span className="font-bold text-[#0054A6] dark:text-sky-400">
+                  <div className="mt-2 flex items-baseline justify-between gap-2 font-mono text-xs tabular-nums">
+                    <span className={`font-bold ${grad.value}`}>
                       Keselamatan: {fmt3(st.safetyIndex)}
                     </span>
                     <span className="text-slate-500 dark:text-slate-400">
                       {st.totalItems} item · Bobot {st.verticalWeight}%
                     </span>
                   </div>
-                  <div className="mt-1.5 flex items-center gap-3 font-mono text-[11px] tabular-nums">
-                    <span className="text-emerald-700 dark:text-emerald-400">
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/60">
+                    <div
+                      className={`h-full rounded-full ${grad.bar}`}
+                      style={{ width: `${Math.min(100, Math.max(0, st.safetyIndex * 100))}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[11px] font-bold tabular-nums">
+                    <span className="rounded-full border border-emerald-600/40 bg-gradient-to-br from-emerald-500 to-teal-600 px-2 py-0.5 text-white shadow-sm">
                       Tinggi: {st.countHigh}
                     </span>
-                    <span className="text-amber-700 dark:text-amber-400">
+                    <span className="rounded-full border border-amber-600/40 bg-gradient-to-br from-amber-500 to-orange-500 px-2 py-0.5 text-white shadow-sm">
                       Sedang: {st.countAverage}
                     </span>
-                    <span className="text-red-600 dark:text-red-400">
+                    <span className="rounded-full border border-red-600/40 bg-gradient-to-br from-red-500 to-rose-600 px-2 py-0.5 text-white shadow-sm">
                       Rendah: {st.countLow}
                     </span>
+                  </div>
                   </div>
                 </button>
               );
