@@ -106,6 +106,7 @@ export function EnvReportWorkspace({
     }, format);
   };
 
+  const isDark = theme === 'dark';
   const [activePlatform, setActivePlatform] =
     useState<EnvReportPlatform>('SKL');
 
@@ -141,90 +142,92 @@ export function EnvReportWorkspace({
     onClearInitialInspect?.();
   }, [initialInspectRecordId, envRecords, onClearInitialInspect]);
 
+  const cardSurface = isDark
+    ? 'bg-slate-900 border-slate-800'
+    : 'bg-white border-slate-200/80 shadow-xs';
+
   const sklAlerts = sklSummary.overdueCount + sklSummary.upcomingCount;
   const simpelAlerts = simpelSummary.overdueCount + simpelSummary.upcomingCount;
 
   return (
     <div className="space-y-5">
-      {/* Header Card — mengikuti banner gradasi biru-hijau Alur Pelaporan Insiden */}
-      <div className="overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_12px_32px_-16px_rgba(0,84,166,0.22)] dark:border-slate-800 dark:bg-[#111C2E]">
-        <div className="bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] px-5 py-4 text-white">
-          <div className="page-header page-header-start">
-            <div className="flex min-w-0 items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-sm backdrop-blur-xs">
-                <FolderArchive className="h-6 w-6" />
-              </div>
-              <div className="min-w-[8.5rem]">
-                <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-sky-100/90">
-                  Lingkungan · Bukti Dokumen · Mayapada Hospital Kuningan
-                </div>
-                <h1 className="page-header-title mt-0.5 text-lg font-extrabold leading-snug tracking-tight text-white sm:text-2xl">
-                  Laporan Lingkungan
-                </h1>
-              </div>
+      {/* Header Card */}
+      <div className={`rounded-2xl border p-5 ${cardSurface}`}>
+        <div className="page-header page-header-start">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <FolderArchive className="w-6 h-6" />
             </div>
+            <div className="min-w-[8.5rem]">
+              <div className="break-normal text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+                Lingkungan · Bukti Dokumen · Mayapada Hospital Kuningan
+              </div>
+              <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">
+                Laporan Lingkungan
+              </h1>
+            </div>
+          </div>
 
-            <div className="page-header-actions">
-              <YearSelect
-                id="laporan-lingkungan-year-filter"
-                value={yearFilter}
-                onChange={setYearFilter}
-                years={availableYears}
-                className="text-white"
-                selectClassName="h-9 cursor-pointer rounded-xl border border-white/25 bg-white/15 px-3 text-xs font-semibold text-white shadow-xs backdrop-blur-xs focus:outline-none [&>option]:text-slate-900"
-              />
-              <ExportAllButton
-                onExport={handleExportAllData}
-                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25 disabled:cursor-wait disabled:opacity-60"
-              />
-              <button
-                type="button"
-                onClick={() => sectionRef.current?.openExportReport()}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25"
-              >
-                <FileDown className="h-4 w-4" />
-                Export Laporan
-              </button>
-              <button
-                type="button"
-                onClick={() => sectionRef.current?.openCreateModal()}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 text-xs font-semibold text-white shadow-sm transition-all hover:from-amber-400 hover:to-orange-400"
-              >
-                <Plus className="h-4 w-4" />
-                {activePlatform === 'SKL'
-                  ? 'Input & Unggah Bukti SKL'
-                  : 'Input & Unggah TTE SIMPEL'}
-              </button>
-            </div>
+          <div className="page-header-actions">
+            <YearSelect id="laporan-lingkungan-year-filter" value={yearFilter} onChange={setYearFilter} years={availableYears} />
+            <ExportAllButton onExport={handleExportAllData} />
+            <button
+              type="button"
+              onClick={() => sectionRef.current?.openExportReport()}
+              className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                isDark
+                  ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <FileDown className="w-4 h-4" />
+              Export Laporan
+            </button>
+            <button
+              type="button"
+              onClick={() => sectionRef.current?.openCreateModal()}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              {activePlatform === 'SKL'
+                ? 'Input & Unggah Bukti SKL'
+                : 'Input & Unggah TTE SIMPEL'}
+            </button>
           </div>
         </div>
 
         {/* Clean Bukti Dokumen Platform Strip (Zero Numeric Prefixes) */}
-        <div className="flex flex-wrap items-center gap-2 bg-gradient-to-r from-sky-50/95 via-white to-emerald-50/90 px-5 py-3.5 text-xs dark:from-[#0C2038] dark:via-[#0B2532] dark:to-[#0A2622]">
-          <span className="mr-1 font-bold text-[#003B73] dark:text-sky-200">
+        <div
+          className={`mt-4 pt-4 border-t flex flex-wrap items-center gap-2 text-xs ${
+            isDark ? 'border-slate-800' : 'border-slate-100'
+          }`}
+        >
+          <span className="font-bold text-slate-500 dark:text-slate-400 mr-1">
             Bukti Dokumen Pelaporan:
           </span>
           <button
             type="button"
-            aria-pressed={activePlatform === 'SKL'}
             onClick={() => setActivePlatform('SKL')}
-            className={`cursor-pointer rounded-lg px-2.5 py-1 font-semibold transition-all ${
+            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activePlatform === 'SKL'
-                ? 'bg-gradient-to-r from-[#0054A6] to-[#0EA5E9] text-white shadow-sm'
-                : 'border border-sky-200 bg-white/80 text-[#0054A6] hover:border-[#0284C7] hover:bg-sky-50 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300 dark:hover:bg-sky-900/60'
+                ? 'bg-[#0054A6] text-white'
+                : isDark
+                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
             SKL
           </button>
-          <span className="text-teal-500 dark:text-teal-400">·</span>
+          <span className="text-slate-400">·</span>
           <button
             type="button"
-            aria-pressed={activePlatform === 'SIMPEL'}
             onClick={() => setActivePlatform('SIMPEL')}
-            className={`cursor-pointer rounded-lg px-2.5 py-1 font-semibold transition-all ${
+            className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
               activePlatform === 'SIMPEL'
-                ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm'
-                : 'border border-emerald-200 bg-white/80 text-emerald-700 hover:border-emerald-500 hover:bg-emerald-50 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60'
+                ? 'bg-[#00A651] text-white'
+                : isDark
+                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
             SIMPEL (KLHK)

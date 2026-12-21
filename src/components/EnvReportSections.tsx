@@ -494,43 +494,31 @@ export const EnvReportPlatformSection = forwardRef<
 
   const reminderBadgeStyle = (state: EnvReportReminderState) => {
     if (state === 'Sudah di-Submit') {
-      return 'border-emerald-300 bg-gradient-to-r from-emerald-100 to-teal-100 text-emerald-800 shadow-xs dark:border-emerald-700/70 dark:from-emerald-900/70 dark:to-teal-900/60 dark:text-emerald-200';
+      return isDark
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : 'bg-emerald-50 text-[#008742] border-emerald-200';
     }
     if (state === 'Terlambat Submit') {
-      return 'border-rose-300 bg-gradient-to-r from-rose-100 to-red-100 text-rose-800 shadow-xs dark:border-rose-700/70 dark:from-rose-900/70 dark:to-red-900/60 dark:text-rose-200';
+      return isDark
+        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+        : 'bg-rose-50 text-rose-700 border-rose-200';
     }
     if (state === 'Segera Jatuh Tempo') {
-      return 'border-amber-300 bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 shadow-xs dark:border-amber-700/70 dark:from-amber-900/70 dark:to-orange-900/60 dark:text-amber-200';
+      return isDark
+        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+        : 'bg-amber-50 text-amber-800 border-amber-200';
     }
-    return 'border-sky-300 bg-gradient-to-r from-sky-100 to-indigo-100 text-[#0054A6] shadow-xs dark:border-sky-700/70 dark:from-sky-900/70 dark:to-indigo-900/60 dark:text-sky-200';
+    return isDark
+      ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+      : 'bg-sky-50 text-[#0054A6] border-sky-200';
   };
 
-  const reminderCardStyle = (state: EnvReportReminderState) => {
-    if (state === 'Sudah di-Submit') {
-      return 'border-emerald-200/90 border-t-emerald-500 bg-gradient-to-b from-emerald-50/95 via-white to-teal-50/45 dark:border-emerald-800/70 dark:border-t-emerald-400 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]';
-    }
-    if (state === 'Terlambat Submit') {
-      return 'border-rose-200/90 border-t-rose-500 bg-gradient-to-b from-rose-50/95 via-white to-red-50/40 dark:border-rose-800/70 dark:border-t-rose-400 dark:from-rose-950/45 dark:via-[#25151D] dark:to-[#111C2E]';
-    }
-    if (state === 'Segera Jatuh Tempo') {
-      return 'border-amber-200/90 border-t-amber-500 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/35 dark:border-amber-800/65 dark:border-t-amber-400 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E]';
-    }
-    return 'border-sky-200/90 border-t-[#0284C7] bg-gradient-to-b from-sky-50/95 via-white to-indigo-50/40 dark:border-sky-800/70 dark:border-t-sky-400 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E]';
-  };
-
-  const cardSurface =
-    'border-slate-200/90 bg-white shadow-[0_12px_32px_-16px_rgba(0,84,166,0.16)] dark:border-slate-800 dark:bg-[#111C2E]';
+  const cardSurface = isDark
+    ? 'bg-slate-900 border-slate-800'
+    : 'bg-white border-slate-200/80 shadow-xs';
   const inputSurface = isDark
-    ? `bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-500 ${
-        isSimpel
-          ? 'focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20'
-          : 'focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20'
-      }`
-    : `bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 ${
-        isSimpel
-          ? 'focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15'
-          : 'focus:border-[#0284C7] focus:ring-2 focus:ring-sky-500/15'
-      }`;
+    ? 'bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-sky-500'
+    : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-[#0054A6]';
 
   const canVerify = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
 
@@ -538,38 +526,29 @@ export const EnvReportPlatformSection = forwardRef<
     <div className="space-y-5">
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <div className="overflow-hidden rounded-2xl border border-sky-200/90 bg-gradient-to-b from-sky-50/95 via-white to-sky-50/40 shadow-[0_12px_32px_-16px_rgba(0,84,166,0.18)] dark:border-sky-800/70 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E]">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#38BDF8]" />
-          <div className="p-4">
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-sky-300">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               {isSimpel ? 'Total Pelaporan SIMPEL' : 'Total Dokumen SKL'}
             </span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0054A6] to-[#0EA5E9] text-white shadow-sm">
-              <FileText className="h-4.5 w-4.5" />
-            </span>
+            <FileText className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums">
             {summary.total}
           </p>
-          <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
             {isSimpel
               ? 'RKL-RPL / UKL-UPL / SIRAJA / Swapantau'
               : 'Surat Kelayakan & Tanda Terima SKL'}
           </p>
-          </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-emerald-200/90 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 shadow-[0_12px_32px_-16px_rgba(0,166,81,0.18)] dark:border-emerald-800/70 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#00A651] via-emerald-500 to-teal-400" />
-          <div className="p-4">
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               {isSimpel ? 'Terbit TTE / Selesai' : 'Sudah di-Submit'}
             </span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
-              <CheckCircle2 className="h-4.5 w-4.5" />
-            </span>
+            <CheckCircle2 className="w-4 h-4 text-[#00A651]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <p className="font-mono text-2xl font-bold text-[#008742] dark:text-emerald-400 tabular-nums">
@@ -579,22 +558,17 @@ export const EnvReportPlatformSection = forwardRef<
               ({summary.compliancePct}%)
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
             {summary.withReceiptCount} nomor {isSimpel ? 'TTE' : 'tanda terima'} tercatat
           </p>
-          </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-indigo-200/90 bg-gradient-to-b from-indigo-50/95 via-white to-blue-50/45 shadow-[0_12px_32px_-16px_rgba(79,70,229,0.18)] dark:border-indigo-800/70 dark:from-indigo-950/50 dark:via-[#161D38] dark:to-[#111C2E]">
-          <div className="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-[#0054A6] to-[#00A651]" />
-          <div className="p-4">
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               {isSimpel ? 'Berkas TTE Terunggah' : 'Dokumen Bukti Terunggah'}
             </span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-[#003B73] text-white shadow-sm">
-              <Paperclip className="h-4.5 w-4.5" />
-            </span>
+            <Paperclip className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums">
             {summary.withAttachmentCount}
@@ -603,30 +577,25 @@ export const EnvReportPlatformSection = forwardRef<
               / {summary.total}
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
             Arsip digital PDF / pindaian resmi
           </p>
-          </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-amber-200/90 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/35 shadow-[0_12px_32px_-16px_rgba(245,158,11,0.2)] dark:border-amber-800/65 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E]">
-          <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400" />
-          <div className="p-4">
+        <div className={`rounded-2xl border p-4 ${cardSurface}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Notifikasi Tenggat Aktif
             </span>
-            <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${
+            <BellRing
+              className={`w-4 h-4 ${
                 summary.overdueCount > 0
-                  ? 'bg-gradient-to-br from-rose-500 to-red-600'
+                  ? 'text-rose-500'
                   : summary.upcomingCount > 0
-                    ? 'bg-gradient-to-br from-amber-500 to-orange-500'
-                    : 'bg-gradient-to-br from-emerald-500 to-teal-600'
+                    ? 'text-amber-500'
+                    : 'text-[#00A651]'
               }`}
-            >
-              <BellRing className="h-4.5 w-4.5" />
-            </span>
+            />
           </div>
           <p
             className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
@@ -639,38 +608,35 @@ export const EnvReportPlatformSection = forwardRef<
           >
             {summary.overdueCount + summary.upcomingCount}
           </p>
-          <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
             {summary.overdueCount} terlambat · {summary.upcomingCount} segera jatuh tempo
           </p>
-          </div>
         </div>
       </div>
 
       {/* Reminder & Notification Strip ("Notifikasi seperti biasa") */}
-      <div className={`overflow-hidden rounded-2xl border ${cardSurface}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] px-5 py-4 text-white">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-sm backdrop-blur-xs">
-              <Bell className="h-4.5 w-4.5" />
+      <div className={`rounded-2xl border p-5 ${cardSurface}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0054A6]/10 dark:bg-sky-500/15 text-[#0054A6] dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Bell className="w-4 h-4" />
             </div>
-            <h3 className="font-display text-sm font-bold text-white">
+            <h3 className="font-display font-bold text-sm">
               Notifikasi &amp; Pengingat Jadwal Pelaporan{' '}
               {isSimpel ? 'SIMPEL (KLHK)' : 'SKL'}
             </h3>
           </div>
 
           {remindFeedback && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white shadow-xs backdrop-blur-xs">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008742] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 px-3 py-1.5 rounded-lg">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               {remindFeedback}
             </span>
           )}
         </div>
 
-        <div className="p-5">
-
         {summary.reminders.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-sky-300 bg-gradient-to-r from-sky-50/90 via-white to-emerald-50/90 py-4 text-center text-xs text-slate-600 dark:border-sky-800/70 dark:from-sky-950/50 dark:via-[#111C2E] dark:to-emerald-950/50 dark:text-slate-300">
+          <div className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
             Belum ada jadwal pelaporan {isSimpel ? 'SIMPEL KLHK' : 'SKL'} yang dicatat.
           </div>
         ) : (
@@ -681,19 +647,15 @@ export const EnvReportPlatformSection = forwardRef<
               return (
                 <div
                   key={rem.id}
-                  className={`flex flex-col justify-between gap-2.5 rounded-xl border border-t-4 p-3.5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md ${reminderCardStyle(
-                    rem.reminderState
-                  )}`}
+                  className={`p-3.5 rounded-xl border transition-colors flex flex-col justify-between gap-2.5 ${
+                    isDark
+                      ? 'border-slate-800 bg-slate-950/50'
+                      : 'border-slate-200 bg-slate-50/70'
+                  }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`font-mono text-xs font-bold ${
-                          isSimpel
-                            ? 'text-emerald-700 dark:text-emerald-300'
-                            : 'text-[#0054A6] dark:text-sky-300'
-                        }`}
-                      >
+                      <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-200">
                         {rem.code}
                       </span>
                       <span
@@ -768,7 +730,7 @@ export const EnvReportPlatformSection = forwardRef<
                           ? isDark
                             ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                             : 'bg-slate-200/80 text-slate-700 hover:bg-slate-200'
-                          : 'bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#008E62] text-white shadow-sm hover:from-[#004182] hover:via-[#0369A1] hover:to-[#007A55]'
+                          : 'bg-[#0054A6] hover:bg-[#004182] text-white'
                       }`}
                     >
                       {isSending ? (
@@ -784,42 +746,52 @@ export const EnvReportPlatformSection = forwardRef<
             })}
           </div>
         )}
-        </div>
       </div>
 
       {/* Filter & Archive Rekapitulasi Table */}
       <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] px-4 py-4 text-white">
-          <h3 className="font-display text-sm font-bold text-white">
+        <div
+          className={`p-4 border-b flex flex-wrap items-center justify-between gap-3 ${
+            isDark ? 'border-slate-800' : 'border-slate-100'
+          }`}
+        >
+          <h3 className="font-display font-bold text-sm">
             Rekapitulasi &amp; Arsip Bukti Dokumen{' '}
             {isSimpel ? 'SIMPEL (KLHK)' : 'SKL'}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            <ExportAllButton
-              onExport={handleExportAllData}
-              className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/25 bg-white/15 px-3 text-xs font-semibold text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25 disabled:cursor-wait disabled:opacity-60"
-            />
+            <ExportAllButton onExport={handleExportAllData} />
             <button
               type="button"
               onClick={openExportReport}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 text-xs font-semibold text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25"
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                isDark
+                  ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+              }`}
             >
-              <FileDown className="h-3.5 w-3.5" />
+              <FileDown className="w-3.5 h-3.5" />
               Export Rekap {platform}
             </button>
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3 text-xs font-semibold text-white shadow-sm transition-all hover:from-amber-400 hover:to-orange-400"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="w-3.5 h-3.5" />
               {isSimpel ? 'Input & Unggah TTE' : 'Input & Unggah SKL'}
             </button>
           </div>
         </div>
 
         {/* Filter Controls */}
-        <div className="grid grid-cols-1 gap-2.5 border-b border-sky-100 bg-gradient-to-r from-sky-50/95 via-white to-emerald-50/90 px-4 py-3 dark:border-slate-800 dark:from-[#0C2038] dark:via-[#0B2532] dark:to-[#0A2622] sm:grid-cols-2 lg:grid-cols-12">
+        <div
+          className={`px-4 py-3 border-b grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 ${
+            isDark
+              ? 'border-slate-800 bg-slate-950/40'
+              : 'border-slate-100 bg-slate-50/70'
+          }`}
+        >
           <div className="relative lg:col-span-3">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -890,12 +862,7 @@ export const EnvReportPlatformSection = forwardRef<
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full ${
-              isSimpel ? 'bg-emerald-500' : 'bg-[#0284C7]'
-            }`}
-          />
+        <div className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
           Menampilkan {visibleRecords.length} dari {filteredRecords.length} data
         </div>
 
@@ -903,7 +870,13 @@ export const EnvReportPlatformSection = forwardRef<
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-white/10 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] text-white">
+              <tr
+                className={
+                  isDark
+                    ? 'bg-slate-950/70 text-slate-300 border-b border-slate-800'
+                    : 'bg-slate-50 text-slate-600 border-b border-slate-200'
+                }
+              >
                 <th className="py-3 px-4 font-bold">Kode &amp; Judul Arsip</th>
                 <th className="py-3 px-3 font-bold">Periode &amp; Jenis</th>
                 <th className="py-3 px-3 font-bold">Instansi Tujuan</th>
@@ -940,9 +913,9 @@ export const EnvReportPlatformSection = forwardRef<
                     <tr
                       key={rec.id}
                       className={
-                        isSimpel
-                          ? 'transition-colors hover:bg-emerald-50/80 dark:hover:bg-emerald-950/30'
-                          : 'transition-colors hover:bg-sky-50/80 dark:hover:bg-sky-950/30'
+                        isDark
+                          ? 'hover:bg-slate-800/40 transition-colors'
+                          : 'hover:bg-slate-50/90 transition-colors'
                       }
                     >
                       <td className="py-3 px-4 align-top max-w-[260px]">
@@ -1034,7 +1007,11 @@ export const EnvReportPlatformSection = forwardRef<
                             type="button"
                             onClick={() => openDetail(rec)}
                             title="Lihat Detail & Lampiran"
-                            className="cursor-pointer rounded-lg border border-sky-200 bg-sky-50 p-1.5 text-[#0054A6] transition-colors hover:border-[#0284C7] hover:bg-sky-100 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300 dark:hover:bg-sky-900/60"
+                            className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+                              isDark
+                                ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -1046,7 +1023,11 @@ export const EnvReportPlatformSection = forwardRef<
                               )
                             }
                             title="Cetak / Export Bukti Arsip"
-                            className="cursor-pointer rounded-lg border border-indigo-200 bg-indigo-50 p-1.5 text-indigo-700 transition-colors hover:border-indigo-500 hover:bg-indigo-100 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                            className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+                              isDark
+                                ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
                           >
                             <FileDown className="w-3.5 h-3.5" />
                           </button>
@@ -1081,16 +1062,22 @@ export const EnvReportPlatformSection = forwardRef<
           <div
             className={`w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
               isDark
-                ? 'border-slate-700 bg-[#111C2E] text-slate-100'
-                : 'border-sky-200/90 bg-white text-slate-900'
+                ? 'bg-slate-900 border-slate-700 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
             }`}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] px-5 py-4 text-white shadow-sm">
+            <div
+              className={`sticky top-0 z-10 px-5 py-4 border-b flex items-center justify-between gap-3 ${
+                isDark
+                  ? 'bg-slate-900 border-slate-800'
+                  : 'bg-white border-slate-100'
+              }`}
+            >
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-sky-100/90">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
                   Bukti Dokumen · {isSimpel ? 'SIMPEL (KLHK)' : 'SKL'}
                 </div>
-                <h2 className="mt-0.5 text-base font-extrabold text-white">
+                <h2 className="text-base font-extrabold mt-0.5">
                   {isSimpel
                     ? 'Input & Unggah Bukti TTE SIMPEL KLHK'
                     : 'Input & Unggah Dokumen / Tanda Terima SKL'}
@@ -1099,7 +1086,7 @@ export const EnvReportPlatformSection = forwardRef<
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="cursor-pointer rounded-lg border border-white/25 bg-white/15 p-1.5 text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1305,16 +1292,22 @@ export const EnvReportPlatformSection = forwardRef<
               </div>
 
               {/* Reminder Notification Settings */}
-              <div className="rounded-xl border border-amber-200/90 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/35 p-3.5 dark:border-amber-800/65 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E]">
+              <div
+                className={`p-3.5 rounded-xl border ${
+                  isDark
+                    ? 'border-slate-800 bg-slate-950/60'
+                    : 'border-slate-200 bg-slate-50/80'
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
                     <input
                       type="checkbox"
                       checked={reminderEnabled}
                       onChange={(e) => setReminderEnabled(e.target.checked)}
-                      className="rounded border-amber-300 text-amber-600"
+                      className="rounded border-slate-300 text-[#0054A6]"
                     />
-                    <Bell className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />
+                    <Bell className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
                     Aktifkan Notifikasi Pengingat Jatuh Tempo
                   </label>
                   {reminderEnabled && (
@@ -1351,9 +1344,9 @@ export const EnvReportPlatformSection = forwardRef<
                 </label>
                 <div
                   className={`rounded-xl border border-dashed p-3.5 ${
-                    isSimpel
-                      ? 'border-emerald-300 bg-gradient-to-b from-emerald-50/95 via-white to-teal-50/45 dark:border-emerald-800/70 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]'
-                      : 'border-sky-300 bg-gradient-to-b from-sky-50/95 via-white to-sky-50/40 dark:border-sky-800/70 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E]'
+                    isDark
+                      ? 'border-slate-700 bg-slate-950/40'
+                      : 'border-slate-300 bg-slate-50/60'
                   }`}
                 >
                   {attachment ? (
@@ -1380,13 +1373,7 @@ export const EnvReportPlatformSection = forwardRef<
                     </div>
                   ) : (
                     <label className="flex flex-col items-center justify-center py-2 cursor-pointer text-center">
-                      <Upload
-                        className={`mb-1 h-5 w-5 ${
-                          isSimpel
-                            ? 'text-emerald-600 dark:text-emerald-300'
-                            : 'text-[#0054A6] dark:text-sky-300'
-                        }`}
-                      />
+                      <Upload className="w-5 h-5 text-[#0054A6] dark:text-sky-400 mb-1" />
                       <span className="font-semibold text-slate-700 dark:text-slate-200">
                         Klik untuk unggah berkas PDF / Scan Gambar
                       </span>
@@ -1432,7 +1419,7 @@ export const EnvReportPlatformSection = forwardRef<
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 font-semibold text-white shadow-sm transition-all hover:from-emerald-400 hover:to-teal-500 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   Simpan &amp; Arsipkan Bukti
@@ -1455,14 +1442,20 @@ export const EnvReportPlatformSection = forwardRef<
             <div
               className={`w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
                 isDark
-                  ? 'border-slate-700 bg-[#111C2E] text-slate-100'
-                  : 'border-sky-200/90 bg-white text-slate-900'
+                  ? 'bg-slate-900 border-slate-700 text-slate-100'
+                  : 'bg-white border-slate-200 text-slate-900'
               }`}
             >
-              <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] px-5 py-4 text-white shadow-sm">
+              <div
+                className={`sticky top-0 z-10 px-5 py-4 border-b flex items-start justify-between gap-3 ${
+                  isDark
+                    ? 'bg-slate-900 border-slate-800'
+                    : 'bg-white border-slate-100'
+                }`}
+              >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-white/25 bg-white/15 px-2 py-0.5 font-mono text-xs font-bold text-white shadow-xs backdrop-blur-xs">
+                    <span className="font-mono text-xs font-bold text-[#0054A6] dark:text-sky-400">
                       {selectedRecord.code}
                     </span>
                     <span
@@ -1473,14 +1466,14 @@ export const EnvReportPlatformSection = forwardRef<
                       {rem.reminderState}
                     </span>
                   </div>
-                  <h2 className="mt-1 text-base font-extrabold text-white">
+                  <h2 className="text-base font-extrabold mt-1">
                     {selectedRecord.title}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(null)}
-                  className="cursor-pointer rounded-lg border border-white/25 bg-white/15 p-1.5 text-white shadow-xs backdrop-blur-xs transition-colors hover:bg-white/25"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1488,8 +1481,14 @@ export const EnvReportPlatformSection = forwardRef<
 
               <div className="p-5 space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-sky-200/90 bg-gradient-to-b from-sky-50/95 via-white to-sky-50/40 p-3 dark:border-sky-800/70 dark:from-sky-950/55 dark:via-[#122238] dark:to-[#111C2E]">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-sky-300">
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
                       Platform &amp; Jenis Dokumen
                     </p>
                     <p className="font-semibold mt-1">{d.documentType}</p>
@@ -1498,8 +1497,14 @@ export const EnvReportPlatformSection = forwardRef<
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-emerald-200/90 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 p-3 dark:border-emerald-800/70 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
                       {d.platform === 'SIMPEL'
                         ? 'Nomor TTE (SIMPEL KLHK)'
                         : 'Nomor Tanda Terima SKL'}
@@ -1512,8 +1517,14 @@ export const EnvReportPlatformSection = forwardRef<
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-amber-200/90 bg-gradient-to-b from-amber-50/95 via-white to-orange-50/35 p-3 dark:border-amber-800/65 dark:from-amber-950/45 dark:via-[#1F1C18] dark:to-[#111C2E]">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
                       Tanggal Submit &amp; Batas Waktu
                     </p>
                     <p className="font-mono mt-1">
@@ -1524,8 +1535,14 @@ export const EnvReportPlatformSection = forwardRef<
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-indigo-200/90 bg-gradient-to-b from-indigo-50/95 via-white to-blue-50/45 p-3 dark:border-indigo-800/70 dark:from-indigo-950/50 dark:via-[#161D38] dark:to-[#111C2E]">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                  <div
+                    className={`p-3 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
                       PIC &amp; Verifikasi
                     </p>
                     <p className="font-semibold mt-1">
@@ -1540,8 +1557,14 @@ export const EnvReportPlatformSection = forwardRef<
                 </div>
 
                 {(d.complianceNotes || selectedRecord.notes) && (
-                  <div className="rounded-xl border border-sky-200/90 bg-gradient-to-r from-sky-50/90 via-teal-50/70 to-emerald-50/90 p-3.5 dark:border-teal-800/60 dark:from-[#0C2038] dark:via-[#0B2532] dark:to-[#0A2622]">
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-300">
+                  <div
+                    className={`p-3.5 rounded-xl border ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/40'
+                        : 'border-slate-200 bg-slate-50/50'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-400 mb-1">
                       Catatan Kepatuhan
                     </p>
                     <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
@@ -1551,9 +1574,15 @@ export const EnvReportPlatformSection = forwardRef<
                 )}
 
                 {/* Attachment Preview / Download */}
-                <div className="rounded-xl border border-emerald-200/90 bg-gradient-to-b from-emerald-50/90 via-white to-teal-50/45 p-3.5 dark:border-emerald-800/70 dark:from-emerald-950/45 dark:via-[#0F2422] dark:to-[#111C2E]">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <div
+                  className={`p-3.5 rounded-xl border ${
+                    isDark
+                      ? 'border-slate-800 bg-slate-950/40'
+                      : 'border-slate-200 bg-slate-50/50'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
                       {d.platform === 'SIMPEL'
                         ? 'Lampiran Bukti Tanda Terima Elektronik (TTE)'
                         : 'Lampiran Dokumen / Tanda Terima SKL'}
@@ -1607,7 +1636,7 @@ export const EnvReportPlatformSection = forwardRef<
                     type="button"
                     disabled={remindingId === selectedRecord.id}
                     onClick={() => handleTriggerReminder(selectedRecord.id)}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0054A6] via-[#0284C7] to-[#008E62] px-3.5 font-semibold text-white shadow-sm transition-all hover:from-[#004182] hover:via-[#0369A1] hover:to-[#007A55] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#0054A6] hover:bg-[#004182] text-white font-semibold cursor-pointer disabled:opacity-60"
                   >
                     {remindingId === selectedRecord.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1623,7 +1652,11 @@ export const EnvReportPlatformSection = forwardRef<
                         buildSingleEnvReportDetail(selectedRecord, user.name)
                       )
                     }
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 font-semibold text-indigo-700 transition-colors hover:border-indigo-500 hover:bg-indigo-100 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                    className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border font-semibold cursor-pointer ${
+                      isDark
+                        ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                        : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Cetak / Export Bukti Arsip
@@ -1634,12 +1667,14 @@ export const EnvReportPlatformSection = forwardRef<
                 {canVerify && (
                   <form
                     onSubmit={handleVerifySubmit}
-                    className="space-y-3 rounded-xl border border-indigo-200/90 bg-gradient-to-b from-indigo-50/95 via-white to-blue-50/45 p-4 dark:border-indigo-800/70 dark:from-indigo-950/50 dark:via-[#161D38] dark:to-[#111C2E]"
+                    className={`p-4 rounded-xl border space-y-3 ${
+                      isDark
+                        ? 'border-slate-800 bg-slate-950/60'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
                   >
                     <div className="flex items-center gap-2 font-bold">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-[#003B73] text-white shadow-sm">
-                        <ShieldCheck className="h-4 w-4" />
-                      </span>
+                      <ShieldCheck className="w-4 h-4 text-[#00A651]" />
                       Verifikasi Status Pelaporan (Admin / Verifikator)
                     </div>
                     {verifyError && (
@@ -1675,7 +1710,7 @@ export const EnvReportPlatformSection = forwardRef<
                       <button
                         type="submit"
                         disabled={verifying}
-                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 px-3.5 font-semibold text-white shadow-sm transition-all hover:from-emerald-400 hover:to-teal-500 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008742] text-white font-semibold cursor-pointer disabled:opacity-60"
                       >
                         {verifying && (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
