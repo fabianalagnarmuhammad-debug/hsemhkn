@@ -19,6 +19,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Trash2,
   Upload,
   Waves,
   X,
@@ -62,6 +63,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface WaterSectionHandle {
   openCreateModal: () => void;
@@ -74,6 +76,7 @@ interface WaterSourceSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -151,7 +154,7 @@ export const WastewaterDebitSection = forwardRef<
   WaterSectionHandle,
   WaterSourceSectionProps
 >(function WastewaterDebitSection(
-  { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+  { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
   ref
 ) {
   const isDark = theme === 'dark';
@@ -210,6 +213,9 @@ export const WastewaterDebitSection = forwardRef<
   // Verify state
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const openCreateModal = () => {
     const latest = wastewaterRecords[0]?.waterData;
@@ -402,6 +408,21 @@ export const WastewaterDebitSection = forwardRef<
       setInspectRecord(null);
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -681,18 +702,33 @@ export const WastewaterDebitSection = forwardRef<
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setInspectRecord(rec)}
-                          className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
-                            isDark
-                              ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
-                              : 'border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          Detail
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setInspectRecord(rec)}
+                            className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                              isDark
+                                ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                                : 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Detail
+                          </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(rec);
+                              }}
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Hapus
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1343,6 +1379,23 @@ export const WastewaterDebitSection = forwardRef<
           </div>
         </div>
       )}
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={
+          deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+        }
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });
@@ -1355,7 +1408,7 @@ export const CleanWaterRoSection = forwardRef<
   WaterSectionHandle,
   WaterSourceSectionProps
 >(function CleanWaterRoSection(
-  { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+  { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
   ref
 ) {
   const isDark = theme === 'dark';
@@ -1409,6 +1462,9 @@ export const CleanWaterRoSection = forwardRef<
 
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const isRoSelected = isRoSystemType(waterSystemType);
   const isRoHdSelected = waterSystemType === 'Instalasi RO Hemodialisa';
@@ -1665,6 +1721,21 @@ export const CleanWaterRoSection = forwardRef<
       setInspectRecord(null);
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1964,18 +2035,33 @@ export const CleanWaterRoSection = forwardRef<
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setInspectRecord(rec)}
-                          className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
-                            isDark
-                              ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
-                              : 'border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          Detail
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setInspectRecord(rec)}
+                            className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                              isDark
+                                ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                                : 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Detail
+                          </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(rec);
+                              }}
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Hapus
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -2581,6 +2667,23 @@ export const CleanWaterRoSection = forwardRef<
           </div>
         </div>
       )}
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={
+          deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+        }
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });

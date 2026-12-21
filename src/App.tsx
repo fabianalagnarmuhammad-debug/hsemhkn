@@ -1022,6 +1022,19 @@ export default function App() {
       throw new Error(data.error || 'Gagal menghapus data.');
     }
     setRecords((prev) => prev.filter((r) => r.id !== recordId));
+    // Bersihkan draf formulir yang terikat pada data yang dihapus
+    // (kunci draf per data mengandung id data), agar draf yatim tidak
+    // muncul lagi untuk data yang sudah tidak ada.
+    try {
+      const orphanKeys: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        if (key && key.includes(recordId)) orphanKeys.push(key);
+      }
+      orphanKeys.forEach((key) => window.localStorage.removeItem(key));
+    } catch {
+      // Penyimpanan tidak tersedia; penghapusan data tetap berhasil.
+    }
     if (data.notification) showToast(data.notification);
   };
 
@@ -2600,6 +2613,7 @@ export default function App() {
               onOpenPrintReport={setPrintReport}
               theme={theme}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               initialInspectRiskAreaId={inspectRiskAreaId}
               onClearInitialInspectRiskArea={() => setInspectRiskAreaId(null)}
@@ -2751,6 +2765,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2826,6 +2841,7 @@ export default function App() {
               onUpdateItem={handleUpdateEvacuationItem}
               onDeleteItem={handleDeleteEvacuationItem}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onAddRecord={(moduleId, defaultSubCategory) =>
                 setRecordModalState({ open: true, moduleId, defaultSubCategory })
               }
@@ -2840,6 +2856,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2851,6 +2868,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2872,6 +2890,7 @@ export default function App() {
               onSaveEyeWashInspection={handleSaveEyeWashInspection}
               onDeleteEyeWash={handleDeleteEyeWash}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2883,6 +2902,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2894,6 +2914,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2905,6 +2926,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2924,6 +2946,7 @@ export default function App() {
               onPickupB3Waste={handlePickupB3Waste}
               onOpenB3TpsScanMode={enterB3TpsScanMode}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -2935,6 +2958,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onSendReminder={handleSendEnvReportReminder}
               onOpenPrintReport={setPrintReport}

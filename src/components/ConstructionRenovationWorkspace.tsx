@@ -61,6 +61,7 @@ interface ConstructionRenovationWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -79,6 +80,7 @@ export function ConstructionRenovationWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: ConstructionRenovationWorkspaceProps) {
@@ -341,6 +343,7 @@ export function ConstructionRenovationWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -353,6 +356,7 @@ export function ConstructionRenovationWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -365,6 +369,7 @@ export function ConstructionRenovationWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -377,6 +382,7 @@ export function ConstructionRenovationWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
@@ -389,6 +395,7 @@ export function ConstructionRenovationWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

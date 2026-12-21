@@ -31,6 +31,7 @@ import {
   Plus,
   Search,
   ShieldAlert,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
@@ -64,6 +65,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface WaterLabPrefill {
   category: WaterLabMeasurementCategory;
@@ -143,6 +145,7 @@ interface WaterMonitoringSectionProps {
     recordId: string,
     sourceKind: 'wastewater_debit' | 'clean_water_ro'
   ) => void;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onStartLabMeasurement: (prefill: WaterLabPrefill) => void;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -156,6 +159,7 @@ export const WaterMonitoringSection = forwardRef<
     theme,
     records,
     onInspectSourceRecord,
+    onDeleteRecord,
     onStartLabMeasurement,
     onOpenPrintReport,
   },
@@ -166,6 +170,9 @@ export const WaterMonitoringSection = forwardRef<
   const [sourceFilter, setSourceFilter] = useState<'ALL' | 'wastewater_debit' | 'clean_water_ro'>('ALL');
   const [complianceFilter, setComplianceFilter] = useState<'ALL' | 'COMPLIANT' | 'DEVIATION'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const summary = useMemo(() => computeWaterOperationalSummary(records), [records]);
   const wastewaterSeries = useMemo(() => buildWastewaterChartSeries(records), [records]);
@@ -215,6 +222,20 @@ export const WaterMonitoringSection = forwardRef<
 
   const handleExport = () => {
     onOpenPrintReport(buildWaterMonitoringBalanceReport(records, user.name));
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   useImperativeHandle(ref, () => ({
@@ -638,6 +659,24 @@ export const WaterMonitoringSection = forwardRef<
                           <FlaskConical className="w-3.5 h-3.5" />
                           Catat Uji Lab
                         </button>
+                        {onDeleteRecord && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const target = records.find(
+                                (r) => r.id === row.recordId
+                              );
+                              if (target) {
+                                setDeleteError(null);
+                                setDeleteTarget(target);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Hapus
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -647,6 +686,23 @@ export const WaterMonitoringSection = forwardRef<
           </table>
         </div>
       </div>
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={
+          deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+        }
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });
@@ -666,6 +722,7 @@ interface WaterLabMeasurementSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -674,7 +731,7 @@ export const WaterLabMeasurementSection = forwardRef<
   WaterLabMeasurementHandle,
   WaterLabMeasurementSectionProps
 >(function WaterLabMeasurementSection(
-  { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+  { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
   ref
 ) {
   const isDark = theme === 'dark';
@@ -721,6 +778,9 @@ export const WaterLabMeasurementSection = forwardRef<
 
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const openModalWithOptionalPrefill = (prefill?: WaterLabPrefill) => {
     const nowDate = new Date().toISOString().slice(0, 10);
@@ -870,6 +930,21 @@ export const WaterLabMeasurementSection = forwardRef<
       setInspectRecord(null);
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1362,6 +1437,19 @@ export const WaterLabMeasurementSection = forwardRef<
                             <FileDown className="w-3.5 h-3.5" />
                             Export
                           </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(rec);
+                              }}
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Hapus
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1926,6 +2014,23 @@ export const WaterLabMeasurementSection = forwardRef<
           </div>
         </div>
       )}
+
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={
+          deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+        }
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });

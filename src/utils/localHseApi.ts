@@ -931,6 +931,23 @@ export async function handleLocalApiRequest(
     }
     return jsonResponse({ workersByYear });
   }
+  if (pathname === '/api/work-accident/workers' && method === 'DELETE') {
+    const year = Number(urlObj.searchParams.get('year') ?? body.year);
+    if (!isValidWorkAccidentYear(year)) {
+      return jsonResponse({ error: 'Tahun tidak valid.' }, 400);
+    }
+    const workersByYear = normalizeWorkersByYear(store.workAccidentWorkersByYear);
+    delete workersByYear[String(year)];
+    store.workAccidentWorkersByYear = workersByYear;
+    persistStore(store);
+    return jsonResponse({
+      year,
+      deleted: true,
+      workersByMonth: normalizeWorkersByMonth(undefined),
+      workersByYear,
+      notification: `Pengaturan jumlah pekerja Tahun ${year} dihapus.`,
+    });
+  }
   if (
     pathname === '/api/work-accident/workers/month' &&
     (method === 'PUT' || method === 'POST')

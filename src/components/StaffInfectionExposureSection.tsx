@@ -23,7 +23,9 @@ import {
   Users,
   X,
   XCircle,
+  Trash2,
 } from 'lucide-react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   HOSPITAL_HEALTH_UNITS,
   INFECTION_AREA_CONTROL_ITEMS,
@@ -67,6 +69,7 @@ interface StaffInfectionExposureSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -94,7 +97,7 @@ export const StaffInfectionExposureSection = forwardRef<
   StaffInfectionExposureHandle,
   StaffInfectionExposureSectionProps
 >(function StaffInfectionExposureSection(
-  { user, theme, records, onCreateRecord, onVerifyRecord, onOpenPrintReport },
+  { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
   ref
 ) {
   const isDark = theme === 'dark';
@@ -130,6 +133,24 @@ export const StaffInfectionExposureSection = forwardRef<
   const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
   const [verifyNote, setVerifyNote] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteRecord) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteRecord(deleteTarget.id);
+      if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const staffRecords = useMemo(
     () =>
@@ -655,6 +676,24 @@ export const StaffInfectionExposureSection = forwardRef<
                           >
                             <FileDown className="w-3.5 h-3.5" />
                           </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(rec);
+                              }}
+                              aria-label={`Hapus ${rec.code}`}
+                              className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                                isDark
+                                  ? 'border-red-800 text-red-300 hover:bg-red-950/40'
+                                  : 'border-red-200 text-red-600 hover:bg-red-50'
+                              }`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1184,10 +1223,39 @@ export const StaffInfectionExposureSection = forwardRef<
                   </div>
                 </div>
               )}
+              {onDeleteRecord && (
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteTarget(inspectRecord);
+                    }}
+                    className="min-h-[38px] px-3.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Hapus Data Ini
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
+      {deleteError && (
+        <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+        itemDetail={deleteTarget ? deleteTarget.code : undefined}
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 });

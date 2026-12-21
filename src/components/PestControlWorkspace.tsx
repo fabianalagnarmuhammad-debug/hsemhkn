@@ -55,6 +55,7 @@ interface PestControlWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -70,6 +71,7 @@ export function PestControlWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: PestControlWorkspaceProps) {
@@ -420,6 +422,7 @@ export function PestControlWorkspace({
           theme={theme}
           records={pestRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onStartRcaForPrefill={handleStartRcaForPrefill}
           onOpenPrintReport={onOpenPrintReport}
@@ -433,6 +436,7 @@ export function PestControlWorkspace({
           theme={theme}
           records={pestRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onStartRcaForPrefill={handleStartRcaForPrefill}
           onOpenPrintReport={onOpenPrintReport}
@@ -457,6 +461,7 @@ export function PestControlWorkspace({
           theme={theme}
           records={pestRecords}
           onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

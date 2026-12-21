@@ -18,6 +18,7 @@ import {
   Plus,
   Search,
   ShieldAlert,
+  Trash2,
   Upload,
   Wrench,
   X,
@@ -51,6 +52,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 export interface PestSectionHandle {
   openCreateModal: () => void;
@@ -70,6 +72,7 @@ interface PestSourceSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onStartRcaForPrefill: (prefill: PestRcaPrefill) => void;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -138,6 +141,7 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
       theme,
       records,
       onCreateRecord,
+      onDeleteRecord,
       onVerifyRecord,
       onStartRcaForPrefill,
       onOpenPrintReport,
@@ -192,6 +196,9 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
     const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
     const [verifyNote, setVerifyNote] = useState('');
     const [verifying, setVerifying] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
@@ -341,6 +348,21 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
         setVerifyNote('');
       } finally {
         setVerifying(false);
+      }
+    };
+
+    const handleConfirmDelete = async () => {
+      if (!deleteTarget || !onDeleteRecord) return;
+      setDeleting(true);
+      setDeleteError(null);
+      try {
+        await onDeleteRecord(deleteTarget.id);
+        if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+        setDeleteTarget(null);
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+      } finally {
+        setDeleting(false);
       }
     };
 
@@ -576,6 +598,19 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
                               <Eye className="w-3.5 h-3.5" />
                               Detail
                             </button>
+                            {onDeleteRecord && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(rec);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-[11px] font-semibold cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -873,6 +908,23 @@ export const PestComplaintSection = forwardRef<PestSectionHandle, PestSourceSect
             </div>
           </div>
         )}
+
+        {deleteError && (
+          <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+            {deleteError}
+          </p>
+        )}
+
+        <ConfirmDeleteModal
+          open={Boolean(deleteTarget)}
+          itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+          itemDetail={
+            deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+          }
+          deleting={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
       </div>
     );
   }
@@ -888,6 +940,7 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
       theme,
       records,
       onCreateRecord,
+      onDeleteRecord,
       onVerifyRecord,
       onStartRcaForPrefill,
       onOpenPrintReport,
@@ -941,6 +994,9 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
     const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
     const [verifyNote, setVerifyNote] = useState('');
     const [verifying, setVerifying] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
 
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
@@ -1083,6 +1139,21 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
         setVerifyNote('');
       } finally {
         setVerifying(false);
+      }
+    };
+
+    const handleConfirmDelete = async () => {
+      if (!deleteTarget || !onDeleteRecord) return;
+      setDeleting(true);
+      setDeleteError(null);
+      try {
+        await onDeleteRecord(deleteTarget.id);
+        if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+        setDeleteTarget(null);
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus data.');
+      } finally {
+        setDeleting(false);
       }
     };
 
@@ -1322,6 +1393,19 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
                               <Eye className="w-3.5 h-3.5" />
                               Detail
                             </button>
+                            {onDeleteRecord && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(rec);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-700 dark:text-red-300 text-[11px] font-semibold cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1670,6 +1754,23 @@ export const PestFindingSection = forwardRef<PestSectionHandle, PestSourceSectio
             </div>
           </div>
         )}
+
+        {deleteError && (
+          <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
+            {deleteError}
+          </p>
+        )}
+
+        <ConfirmDeleteModal
+          open={Boolean(deleteTarget)}
+          itemName={deleteTarget ? deleteTarget.reportTitle || deleteTarget.title : ''}
+          itemDetail={
+            deleteTarget ? `${deleteTarget.code} · ${deleteTarget.date}` : undefined
+          }
+          deleting={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
       </div>
     );
   }

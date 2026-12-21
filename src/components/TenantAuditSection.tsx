@@ -93,6 +93,7 @@ interface TenantAuditSectionProps {
   onDeleteTenant: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -241,6 +242,7 @@ export const TenantAuditSection = forwardRef<
     onDeleteTenant,
     onCreateRecord,
     onUpdateRecord,
+    onDeleteRecord,
     onVerifyRecord,
     onOpenPrintReport,
   },
@@ -277,6 +279,11 @@ export const TenantAuditSection = forwardRef<
   const [savingTenant, setSavingTenant] = useState(false);
   const [tenantFormError, setTenantFormError] = useState('');
   const [confirmDeleteTenantId, setConfirmDeleteTenantId] = useState<string | null>(null);
+  // Hapus hasil inspeksi tenant tersimpan (pop-up peringatan bersama).
+  const [deleteRecordTarget, setDeleteRecordTarget] = useState<HseRecord | null>(null);
+  const [deletingRecord, setDeletingRecord] = useState(false);
+  const [deleteTenantName, setDeleteTenantName] = useState('');
+  const [deletingTenant, setDeletingTenant] = useState(false);
   const [tenantFeedback, setTenantFeedback] = useState<{
     type: 'ok' | 'err';
     text: string;
@@ -553,6 +560,43 @@ export const TenantAuditSection = forwardRef<
     setSavedDraft(null);
     setDraftBannerVisible(false);
     setDraftDiscardOpen(false);
+  };
+
+  const handleDeleteTenantProfile = async () => {
+    if (!confirmDeleteTenantId) return;
+    setDeletingTenant(true);
+    try {
+      await onDeleteTenant(confirmDeleteTenantId);
+      setConfirmDeleteTenantId(null);
+      setSelectedTenantFilter((cur) => (cur === confirmDeleteTenantId ? 'ALL' : cur));
+      setTenantFeedback({
+        type: 'ok',
+        text: `Tenant "${deleteTenantName}" dihapus dari daftar.`,
+      });
+    } catch (err) {
+      setTenantFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal menghapus tenant.',
+      });
+    } finally {
+      setDeletingTenant(false);
+    }
+  };
+
+  const handleDeleteResultRecord = async () => {
+    if (!deleteRecordTarget || !onDeleteRecord) return;
+    setDeletingRecord(true);
+    try {
+      await onDeleteRecord(deleteRecordTarget.id);
+      // Draf edit hasil yang dihapus ikut dibersihkan agar tidak muncul lagi.
+      clearFormDraft(tenantAuditEditDraftKey(deleteRecordTarget.id));
+      if (inspectRecord?.id === deleteRecordTarget.id) setInspectRecord(null);
+      setDeleteRecordTarget(null);
+    } catch {
+      // Pesan kegagalan ditampilkan lewat toast global; pop-up tetap terbuka.
+    } finally {
+      setDeletingRecord(false);
+    }
   };
 
   const openCreateTenantModal = () => {
@@ -1107,53 +1151,20 @@ export const TenantAuditSection = forwardRef<
                       >
                         <Pencil className="w-3 h-3" />
                       </button>
-                      {isAdmin &&
-                        (confirmDeleteTenantId === tenant.id ? (
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                try {
-                                  await onDeleteTenant(tenant.id);
-                                  setConfirmDeleteTenantId(null);
-                                  if (isSelected) setSelectedTenantFilter('ALL');
-                                  setTenantFeedback({
-                                    type: 'ok',
-                                    text: `Tenant "${tenant.name}" dihapus dari daftar.`,
-                                  });
-                                } catch (err) {
-                                  setTenantFeedback({
-                                    type: 'err',
-                                    text:
-                                      err instanceof Error
-                                        ? err.message
-                                        : 'Gagal menghapus tenant.',
-                                  });
-                                }
-                              }}
-                              className="h-7 px-2 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-semibold cursor-pointer"
-                            >
-                              Hapus
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteTenantId(null)}
-                              className="h-7 px-1.5 rounded border border-slate-200 dark:border-slate-700 text-[10px] cursor-pointer"
-                            >
-                              Batal
-                            </button>
-                          </div>
-                        ) : (
+                      {isAdmin && (
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteTenantId(tenant.id)}
+                            onClick={() => {
+                              setConfirmDeleteTenantId(tenant.id);
+                              setDeleteTenantName(tenant.name);
+                            }}
                             aria-label={`Hapus tenant ${tenant.name}`}
                             title="Hapus tenant"
                             className="h-7 w-7 rounded-md border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center justify-center cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
-                        ))}
+                      )}
                     </div>
                   </div>
 
@@ -1465,6 +1476,21 @@ export const TenantAuditSection = forwardRef<
                             <FileDown className="w-3.5 h-3.5" />
                             <span>Export Ceklist</span>
                           </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteRecordTarget(rec)}
+                              aria-label={`Hapus hasil inspeksi tenant ${ta.namaTenant || rec.code}`}
+                              className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                                isDark
+                                  ? 'border-red-700/70 text-red-300 hover:bg-red-950/50'
+                                  : 'border-red-200 text-red-700 hover:bg-red-50'
+                              }`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2427,6 +2453,16 @@ export const TenantAuditSection = forwardRef<
                   <FileDown className="w-3.5 h-3.5" />
                   <span>Export Ceklist Tenant</span>
                 </button>
+                {onDeleteRecord && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteRecordTarget(inspectRecord)}
+                    className="h-8 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Hapus Hasil</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setInspectRecord(null)}
@@ -2996,6 +3032,32 @@ export const TenantAuditSection = forwardRef<
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={confirmDeleteTenantId !== null}
+        itemName={deleteTenantName ? `Tenant ${deleteTenantName}` : 'Tenant'}
+        itemDetail="Profil tenant hilang dari daftar; hasil inspeksi tersimpan tidak ikut terhapus"
+        deleting={deletingTenant}
+        onCancel={() => setConfirmDeleteTenantId(null)}
+        onConfirm={handleDeleteTenantProfile}
+      />
+
+      <ConfirmDeleteModal
+        open={deleteRecordTarget !== null}
+        itemName={
+          deleteRecordTarget
+            ? `Hasil inspeksi tenant ${resolveTenantAuditData(deleteRecordTarget).namaTenant || deleteRecordTarget.title}`
+            : ''
+        }
+        itemDetail={
+          deleteRecordTarget
+            ? `${deleteRecordTarget.code} · ${resolveTenantAuditData(deleteRecordTarget).periodeAudit || formatDateId(deleteRecordTarget.date)}`
+            : undefined
+        }
+        deleting={deletingRecord}
+        onCancel={() => setDeleteRecordTarget(null)}
+        onConfirm={handleDeleteResultRecord}
+      />
 
       <ConfirmDeleteModal
         open={draftDiscardOpen}

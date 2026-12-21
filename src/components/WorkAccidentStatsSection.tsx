@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Table2,
   Users,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -55,6 +56,7 @@ import {
   readWorkAccidentWorkers,
 } from '../utils/workAccidentWorkers';
 import { GlassChartTooltip } from './GlassChartTooltip';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface WorkAccidentStatsSectionProps {
   incidents: IncidentReport[];
@@ -188,6 +190,8 @@ export function WorkAccidentStatsSection({
   // kotak menampilkan rata-rata tahunan tersimpan saat ini.
   const [singleWorkersDraft, setSingleWorkersDraft] = useState<string | null>(null);
   const [savingAllWorkers, setSavingAllWorkers] = useState(false);
+  const [deleteWorkersOpen, setDeleteWorkersOpen] = useState(false);
+  const [deletingWorkers, setDeletingWorkers] = useState(false);
   const lastExternalWorkersRef = useRef<string>('');
 
   useEffect(() => {
@@ -351,6 +355,42 @@ export function WorkAccidentStatsSection({
   // Kotak tunggal di panel: satu angka menjadi jumlah pekerja untuk
   // seluruh bulan pada tahun terpilih. Bila bulan-bulan sebelumnya berbeda
   // (diatur lewat kolom tabel), menerapkan angka baru menyamakan semuanya.
+    const handleDeleteWorkersYear = async () => {
+    setDeletingWorkers(true);
+    setWorkersSaveError(null);
+    setWorkersSavedNotice(null);
+    try {
+      const res = await apiFetch(
+        `/api/work-accident/workers?year=${effectiveYear}`,
+        { method: 'DELETE' }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        workersByMonth?: number[];
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal menghapus pengaturan jumlah pekerja.');
+      }
+      const saved = normalizeWorkersByMonth(data.workersByMonth);
+      setWorkersByMonth(saved);
+      setWorkerDrafts(saved.map(String));
+      setSingleWorkersDraft(null);
+      onWorkersChange?.(effectiveYear, saved);
+      setDeleteWorkersOpen(false);
+      setWorkersSavedNotice(
+        `Pengaturan jumlah pekerja Tahun ${effectiveYear} dihapus dan kembali ke nilai bawaan.`
+      );
+    } catch (err) {
+      setWorkersSaveError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menghapus pengaturan jumlah pekerja. Coba lagi.'
+      );
+    } finally {
+      setDeletingWorkers(false);
+    }
+  };
+
   const applySingleWorkers = () => {
     const parsed = Number(
       (singleWorkersDraft ?? String(averageWorkers(workersByMonth))).trim()
@@ -1396,6 +1436,15 @@ export function WorkAccidentStatsSection({
                 >
                   {savingAllWorkers ? 'Menyimpan…' : 'Terapkan'}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteWorkersOpen(true)}
+                  disabled={savingAllWorkers || deletingWorkers}
+                  className="min-h-[36px] px-3.5 rounded-lg border border-red-200 dark:border-red-700/70 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Hapus Pengaturan Tahun Ini
+                </button>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 pb-1.5">
                   Berlaku untuk seluruh bulan tahun {stats.year}.
                 </span>
@@ -1725,6 +1774,15 @@ export function WorkAccidentStatsSection({
           </div>
         )}
       </div>
+    
+      <ConfirmDeleteModal
+        open={deleteWorkersOpen}
+        itemName={`Pengaturan jumlah pekerja Tahun ${stats.year}`}
+        itemDetail="Jumlah pekerja kembali ke nilai bawaan dan persentase dihitung ulang"
+        deleting={deletingWorkers}
+        onCancel={() => setDeleteWorkersOpen(false)}
+        onConfirm={handleDeleteWorkersYear}
+      />
     </section>
   );
 }

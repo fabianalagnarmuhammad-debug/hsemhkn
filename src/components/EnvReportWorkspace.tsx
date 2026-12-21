@@ -45,6 +45,7 @@ interface EnvReportWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (
     recordId: string,
     status: RecordStatus,
@@ -61,6 +62,7 @@ export function EnvReportWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onSendReminder,
   onOpenPrintReport,
@@ -363,6 +365,7 @@ export function EnvReportWorkspace({
         theme={theme}
         records={envRecords}
         onCreateRecord={onCreateRecord}
+          onDeleteRecord={onDeleteRecord}
         onVerifyRecord={onVerifyRecord}
         onSendReminder={onSendReminder}
         onOpenPrintReport={onOpenPrintReport}

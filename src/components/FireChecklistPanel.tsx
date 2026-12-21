@@ -17,6 +17,7 @@ import {
   ClipboardCheck,
   Download,
   Eye,
+  Trash2,
   FileDown,
   MapPin,
   Paperclip,
@@ -72,6 +73,7 @@ interface FireChecklistPanelProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -158,6 +160,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
       theme,
       records,
       onCreateRecord,
+      onDeleteRecord,
       onVerifyRecord,
       onOpenPrintReport,
     },
@@ -197,6 +200,8 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
     const [searchQuery, setSearchQuery] = useState('');
     const [formOpen, setFormOpen] = useState(false);
     const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     // Form state
     const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -509,6 +514,20 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
         setFormError(err instanceof Error ? err.message : 'Gagal menyimpan checklist.');
       } finally {
         setSubmitting(false);
+      }
+    };
+
+    const handleDeleteRecord = async () => {
+      if (!deleteTarget || !onDeleteRecord) return;
+      setDeleting(true);
+      try {
+        await onDeleteRecord(deleteTarget.id);
+        if (inspectRecord?.id === deleteTarget.id) setInspectRecord(null);
+        setDeleteTarget(null);
+      } catch {
+        // Pesan kegagalan tampil lewat toast global; pop-up tetap terbuka.
+      } finally {
+        setDeleting(false);
       }
     };
 
@@ -865,6 +884,21 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                             <Eye className="h-3.5 w-3.5" />
                             <span>Lihat Checklist</span>
                           </button>
+                          {onDeleteRecord && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(rec)}
+                              aria-label={`Hapus checklist ${rec.code}`}
+                              className={`ml-1.5 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                                isDark
+                                  ? 'border-red-700/70 bg-red-950/40 text-red-300 hover:bg-red-950/70'
+                                  : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                              }`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -1225,6 +1259,15 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
             </div>
           </div>
         )}
+
+        <ConfirmDeleteModal
+          open={deleteTarget !== null}
+          itemName={deleteTarget ? `${deleteTarget.code} — ${deleteTarget.title}` : ''}
+          itemDetail={deleteTarget ? deleteTarget.location : undefined}
+          deleting={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleDeleteRecord}
+        />
 
         <ConfirmDeleteModal
           open={draftDiscardOpen}

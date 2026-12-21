@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { SessionUser, UserRole, VerifikatorUnit } from '../types/hse';
 import { MayapadaLogo } from './MayapadaLogo';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { TableShimmerSkeleton } from './SkeletonLoader';
 import { UserAvatar } from './UserAvatar';
 import { removeLogoBackground } from '../utils/logoBackgroundRemoval';
@@ -39,6 +40,8 @@ export function AdminUserManagement({
   onLogoUpdated,
 }: AdminUserManagementProps) {
   const [users, setUsers] = useState<SessionUser[]>([]);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<SessionUser | null>(null);
+  const [deletingUser, setDeletingUser] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -235,6 +238,7 @@ export function AdminUserManagement({
   const handleDeleteUser = async (target: SessionUser) => {
     setFeedback(null);
     setError(null);
+    setDeletingUser(true);
     try {
       const res = await apiFetch(`/api/admin/users/${encodeURIComponent(target.id)}`, {
         method: 'DELETE',
@@ -244,8 +248,11 @@ export function AdminUserManagement({
       if (!res.ok) throw new Error(data.error || 'Gagal menghapus akun.');
       setUsers((prev) => prev.filter((u) => u.id !== target.id));
       setFeedback(`Akun ${target.name} telah dihapus.`);
+      setDeleteUserTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menghapus akun.');
+    } finally {
+      setDeletingUser(false);
     }
   };
 
@@ -520,7 +527,7 @@ export function AdminUserManagement({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteUser(u)}
+                                onClick={() => setDeleteUserTarget(u)}
                                 aria-label={`Hapus akun ${u.name}`}
                                 className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-[#EFF6FC] dark:hover:bg-sky-950/40 text-slate-500 hover:text-[#0054A6] dark:hover:text-sky-300 cursor-pointer"
                               >
@@ -814,6 +821,17 @@ export function AdminUserManagement({
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={deleteUserTarget !== null}
+        itemName={deleteUserTarget ? `Akun ${deleteUserTarget.name}` : ''}
+        itemDetail={deleteUserTarget ? deleteUserTarget.email : undefined}
+        deleting={deletingUser}
+        onCancel={() => setDeleteUserTarget(null)}
+        onConfirm={() => {
+          if (deleteUserTarget) void handleDeleteUser(deleteUserTarget);
+        }}
+      />
     </div>
   );
 }

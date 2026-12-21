@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   AlertTriangle,
   Calendar,
@@ -210,6 +211,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
 
     // Inline delete confirmation
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+    const [deleteReportName, setDeleteReportName] = useState('');
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [verifyingId, setVerifyingId] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -800,35 +802,19 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
 
-                            {isAdmin &&
-                              (confirmDeleteId === r.id ? (
-                                <div className="inline-flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    disabled={deletingId === r.id}
-                                    onClick={() => handleDelete(r.id)}
-                                    className="h-8 px-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
-                                  >
-                                    {deletingId === r.id ? '...' : 'Hapus'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteId(null)}
-                                    className="h-8 px-2 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer"
-                                  >
-                                    Batal
-                                  </button>
-                                </div>
-                              ) : (
+                            {isAdmin && (
                                 <button
                                   type="button"
-                                  onClick={() => setConfirmDeleteId(r.id)}
+                                  onClick={() => {
+                                    setConfirmDeleteId(r.id);
+                                    setDeleteReportName(r.code);
+                                  }}
                                   aria-label={`Hapus ${r.code}`}
                                   className="h-8 w-8 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:border-rose-200 dark:hover:border-rose-800 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 inline-flex items-center justify-center cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
-                              ))}
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1479,6 +1465,16 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
             </div>
           </div>
         )}
+
+        <ConfirmDeleteModal
+          open={confirmDeleteId !== null}
+          itemName={deleteReportName || 'Laporan Fire Drill'}
+          deleting={deletingId !== null}
+          onCancel={() => setConfirmDeleteId(null)}
+          onConfirm={() => {
+            if (confirmDeleteId) void handleDelete(confirmDeleteId);
+          }}
+        />
       </div>
     );
   }
