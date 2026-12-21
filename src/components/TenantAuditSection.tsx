@@ -1903,10 +1903,10 @@ export const TenantAuditSection = forwardRef<
                           >
                             <table
                               className="w-full text-left border-separate border-spacing-0 table-fixed text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800"
-                              style={{ minWidth: 984 + visibleWeekDefs.length * 124 }}
+                              style={{ minWidth: 996 + visibleWeekDefs.length * 124 }}
                             >
                               <colgroup>
-                                <col style={{ width: 44 }} />
+                                <col style={{ width: 56 }} />
                                 <col style={{ width: 150 }} />
                                 <col style={{ width: 240 }} />
                                 {visibleWeekDefs.map((wk) => (
@@ -1925,14 +1925,14 @@ export const TenantAuditSection = forwardRef<
                                   }`}
                                 >
                                   <th
-                                    className={`py-2 px-2.5 text-center sticky left-0 z-30 whitespace-normal break-words leading-tight align-middle ${
+                                    className={`py-2 px-1 text-center sticky left-0 z-30 whitespace-nowrap leading-tight align-middle ${
                                       isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                     }`}
                                   >
                                     No
                                   </th>
                                   <th
-                                    className={`py-2 px-2.5 sticky left-[44px] z-30 whitespace-normal break-words leading-tight align-middle border-r border-white/25 dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.35)] ${
+                                    className={`py-2 px-2.5 sticky left-[56px] z-30 whitespace-normal break-words leading-tight align-middle border-r border-white/25 dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.35)] ${
                                       isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                     }`}
                                   >
@@ -1985,12 +1985,12 @@ export const TenantAuditSection = forwardRef<
                                   return (
                                     <tr key={tpl.id} className={rowSolidBg}>
                                       <td
-                                        className={`py-2 px-2.5 text-center font-mono text-[11px] text-slate-500 sticky left-0 z-20 align-top ${rowSolidBg}`}
+                                        className={`py-2 px-1 text-center font-mono text-[11px] text-slate-500 sticky left-0 z-20 align-top whitespace-nowrap ${rowSolidBg}`}
                                       >
                                         {tpl.no}
                                       </td>
                                       <td
-                                        className={`py-2 px-2.5 text-[12px] font-semibold leading-snug break-words sticky left-[44px] z-20 align-top border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.18)] ${rowSolidBg}`}
+                                        className={`py-2 px-2.5 text-[12px] font-semibold leading-snug break-words sticky left-[56px] z-20 align-top border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.18)] ${rowSolidBg}`}
                                       >
                                         <div>{tpl.item}</div>
                                         {tpl.isAddedItem && (
@@ -2629,9 +2629,9 @@ export const TenantAuditSection = forwardRef<
                           }}
                           className="overflow-x-auto pb-1 overscroll-x-contain"
                         >
-                          <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[1240px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
+                          <table className="w-full text-left border-separate border-spacing-0 table-fixed min-w-[1252px] text-xs [&_td]:border-b [&_td]:border-slate-200/70 dark:[&_td]:border-slate-800">
                             <colgroup>
-                              <col style={{ width: 44 }} />
+                              <col style={{ width: 56 }} />
                               <col style={{ width: 150 }} />
                               <col style={{ width: 240 }} />
                               {TENANT_AUDIT_WEEKS.map((wk) => (
@@ -2650,14 +2650,14 @@ export const TenantAuditSection = forwardRef<
                                 }`}
                               >
                                 <th
-                                  className={`py-2 px-2.5 text-center sticky left-0 z-30 whitespace-normal break-words leading-tight align-middle ${
+                                  className={`py-2 px-1 text-center sticky left-0 z-30 whitespace-nowrap leading-tight align-middle ${
                                     isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                   }`}
                                 >
                                   No
                                 </th>
                                 <th
-                                  className={`py-2 px-2.5 sticky left-[44px] z-30 whitespace-normal break-words leading-tight align-middle border-r border-white/25 dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.35)] ${
+                                  className={`py-2 px-2.5 sticky left-[56px] z-30 whitespace-normal break-words leading-tight align-middle border-r border-white/25 dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.35)] ${
                                     isDark ? 'bg-[#0B1728]' : 'bg-[#003B73]'
                                   }`}
                                 >
@@ -2701,12 +2701,12 @@ export const TenantAuditSection = forwardRef<
                                 return (
                                   <tr key={tpl.id} className={detailRowBg}>
                                     <td
-                                      className={`py-2 px-2.5 text-center font-mono text-slate-500 sticky left-0 z-20 align-top ${detailRowBg}`}
+                                      className={`py-2 px-1 text-center font-mono text-slate-500 sticky left-0 z-20 align-top whitespace-nowrap ${detailRowBg}`}
                                     >
                                       {tpl.no}
                                     </td>
                                     <td
-                                      className={`py-2 px-2.5 text-[12px] font-semibold leading-snug break-words sticky left-[44px] z-20 align-top border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.18)] ${detailRowBg}`}
+                                      className={`py-2 px-2.5 text-[12px] font-semibold leading-snug break-words sticky left-[56px] z-20 align-top border-r border-[#DCE7F3] dark:border-slate-700 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.18)] ${detailRowBg}`}
                                     >
                                       {tpl.item}
                                     </td>
