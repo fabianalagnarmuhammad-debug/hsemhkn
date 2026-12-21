@@ -273,8 +273,8 @@ export function WaterManagementWorkspace({
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0054A6] to-[#00A651] text-white flex items-center justify-center shrink-0 shadow-sm">
               <Waves className="w-6 h-6" />
             </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
+            <div>
+              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
                 Lingkungan · MHKN
               </div>
               <h1 className="text-lg sm:text-2xl leading-snug font-extrabold tracking-tight mt-0.5 page-header-title">

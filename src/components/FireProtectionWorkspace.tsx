@@ -2250,7 +2250,7 @@ export function FireProtectionWorkspace({
         {/* Level 2 Sub-Navigation for Pillar 4: Proteksi Kebakaran Aktif */}
         {pillar === 'aktif' && (
           <div className="rounded-xl bg-[#F4F9FD] dark:bg-[#0C1A2E] border border-[#DCE7F3] dark:border-slate-800 p-2 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#0054A6] dark:text-sky-300 px-2">
+            <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-[#0054A6] dark:text-sky-300 px-2">
               Sub-Bagian Proteksi Aktif:
             </span>
             {[
@@ -2291,7 +2291,7 @@ export function FireProtectionWorkspace({
         {/* Level 2 Sub-Navigation for Pillar 5: Proteksi Kebakaran Pasif */}
         {pillar === 'pasif' && (
           <div className="rounded-xl bg-[#F4F9FD] dark:bg-[#0C1A2E] border border-[#DCE7F3] dark:border-slate-800 p-2 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#0054A6] dark:text-sky-300 px-2">
+            <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-[#0054A6] dark:text-sky-300 px-2">
               Sub-Bagian Proteksi Pasif:
             </span>
             {[
@@ -2331,7 +2331,7 @@ export function FireProtectionWorkspace({
         {/* Level 2 Sub-Navigation for Pillar 6: Pemeriksaan Uji Coba & Pemeliharaan */}
         {pillar === 'uji_pemeliharaan' && (
           <div className="rounded-xl bg-[#F4F9FD] dark:bg-[#0C1A2E] border border-[#DCE7F3] dark:border-slate-800 p-2 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#0054A6] dark:text-sky-300 px-2">
+            <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-[#0054A6] dark:text-sky-300 px-2">
               Sub-Bagian Uji Coba &amp; Pemeliharaan:
             </span>
             {[

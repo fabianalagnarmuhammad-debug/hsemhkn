@@ -534,7 +534,7 @@ function SidebarRail({
           {/* Primary Workspaces */}
           {!normalizedQuery && (
             <div className="space-y-1">
-              <p className="px-2.5 pb-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#0054A6]/80 dark:text-sky-300/80">
+              <p className="px-2.5 pb-1 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#0054A6]/80 dark:text-sky-300/80">
                 Ruang Kerja Utama
               </p>
 
@@ -588,7 +588,7 @@ function SidebarRail({
                         : NAV_COLOR_STYLES.indigo.icon
                     }`}
                   />
-                  <span className="min-w-0 leading-snug">Perpustakaan Dokumen</span>
+                  <span className="min-w-[5rem] leading-snug">Perpustakaan Dokumen</span>
                 </span>
                 {storedDocumentCount > 0 && (
                   <span
@@ -693,13 +693,13 @@ function SidebarRail({
                     aria-expanded={isOpen}
                     className="relative z-[1] w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left bg-white/55 dark:bg-[#0C274B]/55 border border-[#0054A6]/12 dark:border-sky-400/15 hover:bg-[#0054A6]/[0.08] dark:hover:bg-sky-400/15 transition-colors cursor-pointer"
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-center gap-2.5">
                       {branchEmblem(branch.id)}
-                      <span className="min-w-0">
-                        <span title={branch.sidebarLabel} className="block text-xs font-bold text-[#003B73] dark:text-sky-100 leading-snug">
+                      <span>
+                        <span title={branch.sidebarLabel} className="block whitespace-nowrap text-[11px] font-bold text-[#003B73] dark:text-sky-100 leading-snug">
                           {branch.sidebarLabel}
                         </span>
-                        <span className="block text-[10px] font-mono text-[#0054A6]/75 dark:text-sky-300/75 tabular-nums">
+                        <span className="block whitespace-nowrap text-[10px] font-mono text-[#0054A6]/75 dark:text-sky-300/75 tabular-nums">
                           {modules.length} modul
                         </span>
                       </span>
@@ -766,7 +766,7 @@ function SidebarRail({
                                   isClicked ? 'mhkn-sidebar-icon-pop' : ''
                                 } ${active ? 'text-white' : NAV_COLOR_STYLES[modTone].icon}`}
                               />
-                              <span className="min-w-0 leading-snug">{mod.shortTitle}</span>
+                              <span className="min-w-[5rem] leading-snug">{mod.shortTitle}</span>
                               {isRiskRegister && (
                                 <span className="sr-only">
                                   (tautan eksternal, membuka tab baru)
