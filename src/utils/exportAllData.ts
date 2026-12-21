@@ -1026,6 +1026,7 @@ function recordRow(rec: HseRecord): ExportCellValue[] {
     rec.kdmData,
     rec.b3WasteData,
     rec.envReportData,
+    rec.hydrantTestData,
   ]
     .filter((p) => p !== undefined && p !== null)
     .map((p) => summarizeScalar(p))

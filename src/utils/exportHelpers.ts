@@ -6,6 +6,11 @@ import {
   HYDRANT_DOCUMENT_CODE,
   HYDRANT_FLOORS_ORDER,
 } from '../data/hydrantConfig';
+import {
+  formatHydrantFlow,
+  formatHydrantPressure,
+  resolveHydrantTestData,
+} from '../data/hydrantTestConfig';
 import { SUMATO_FLOORS_ORDER } from '../data/sumatoSeed';
 import { KOTAK_K3_FLOORS_ORDER, summarizeKotakK3Equipment } from '../data/kotakK3Seed';
 import {
@@ -3458,6 +3463,124 @@ export function buildSingleFireChecklistReport(
     rows,
     signatories: [
       { heading: 'Petugas / Auditor,', name: record.pic, role: 'Tim HSE / FMSGA' },
+      { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+    ],
+  };
+}
+
+/** Rekap hasil Pengujian Hydrant berkala untuk Pratinjau & Export. */
+export function buildHydrantTestReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows: string[][] = sorted.map((rec, idx) => {
+    const data = resolveHydrantTestData(rec);
+    const conditionSummary = `Selang: ${data.hoseCondition}; Nozzle: ${data.nozzleCondition}; Box: ${data.boxCondition}; Kebocoran: ${data.leakage}${data.leakageNote?.trim() ? ` (${data.leakageNote.trim()})` : ''}`;
+    return [
+      String(idx + 1),
+      rec.code,
+      rec.date,
+      data.hydrantPoint,
+      data.testerName,
+      formatHydrantPressure(data.pressureBar),
+      formatHydrantFlow(data.flowRateLpm),
+      conditionSummary,
+      data.conclusion,
+      data.followUpNote?.trim() || rec.notes?.trim() || '-',
+      rec.status,
+    ];
+  });
+
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', 'Belum ada data Pengujian Hydrant.', '-', '-', '-', '-', '-', '-', '-']);
+  }
+
+  const goodCount = sorted.filter(
+    (r) => resolveHydrantTestData(r).conclusion === 'Berfungsi Baik'
+  ).length;
+
+  return {
+    title: 'REKAPITULASI PENGUJIAN HYDRANT BERKALA — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      'Unit : Health Safety Environment (HSE) · Proteksi Kebakaran — Uji Coba & Pemeliharaan',
+      `Total Pengujian Tercatat : ${sorted.length} Titik · Berfungsi Baik : ${goodCount} · Perlu Perbaikan : ${sorted.length - goodCount}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `rekap-pengujian-hydrant-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: [
+      'NO',
+      'KODE',
+      'TANGGAL',
+      'TITIK HYDRANT',
+      'PETUGAS PENGUJI',
+      'TEKANAN AIR',
+      'DEBIT / ALIRAN',
+      'KONDISI SELANG, NOZZLE, BOX & KEBOCORAN',
+      'KESIMPULAN',
+      'CATATAN TINDAK LANJUT',
+      'STATUS',
+    ],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+      { heading: 'Diketahui Oleh,', name: 'Suwari', role: 'Kadep FMSGA' },
+    ],
+  };
+}
+
+/** Lembar hasil satu Pengujian Hydrant untuk Pratinjau & Export. */
+export function buildSingleHydrantTestReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const data = resolveHydrantTestData(record);
+  const rows: string[][] = [
+    ['1', 'Tekanan Air', formatHydrantPressure(data.pressureBar), 'Hasil ukur tekanan pada titik hydrant saat pengujian'],
+    ['2', 'Debit / Aliran Air', formatHydrantFlow(data.flowRateLpm), 'Hasil ukur debit aliran saat pengujian'],
+    ['3', 'Kondisi Selang', data.hoseCondition, data.hoseCondition === 'Baik' ? 'Selang utuh dan siap pakai' : 'Perlu perbaikan / penggantian selang'],
+    ['4', 'Kondisi Nozzle', data.nozzleCondition, data.nozzleCondition === 'Baik' ? 'Nozzle utuh dan berfungsi' : 'Perlu perbaikan / penggantian nozzle'],
+    ['5', 'Kondisi Box Hydrant', data.boxCondition, data.boxCondition === 'Baik' ? 'Box hydrant utuh, bersih, dan mudah diakses' : 'Perlu perbaikan box hydrant'],
+    [
+      '6',
+      'Kebocoran',
+      data.leakage,
+      data.leakageNote?.trim() ||
+        (data.leakage === 'Ada Kebocoran' ? 'Perlu perbaikan kebocoran' : 'Tidak ditemukan kebocoran saat pengujian'),
+    ],
+    [
+      'KESIMPULAN',
+      `Hasil Pengujian — ${data.hydrantPoint}`,
+      data.conclusion,
+      data.followUpNote?.trim() || record.notes?.trim() || `Status: ${record.status}`,
+    ],
+  ];
+
+  return {
+    title: `PENGUJIAN HYDRANT BERKALA — ${record.code}`,
+    subtitle: '',
+    metaLines: [
+      `Titik Hydrant : ${data.hydrantPoint}`,
+      `Tanggal Pengujian : ${record.date}`,
+      `Petugas Penguji : ${data.testerName} · Status : ${record.status}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `pengujian-hydrant-${record.code.toLowerCase()}-${record.date}`,
+    summaryMetrics: [],
+    headers: ['NO', 'PARAMETER PENGUJIAN', 'HASIL', 'KETERANGAN / TINDAK LANJUT'],
+    rows,
+    signatories: [
+      { heading: 'Petugas Penguji,', name: data.testerName, role: 'Tim HSE / FMSGA' },
       { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
     ],
   };
