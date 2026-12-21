@@ -2805,6 +2805,8 @@ export default function App() {
               onUpdateFireDrill={handleUpdateFireDrill}
               onDeleteFireDrill={handleDeleteFireDrill}
               onCreateRecord={handleCreateRecord}
+              onUpdateRecord={handleUpdateRecord}
+              onDeleteRecord={handleDeleteRecord}
               onAddFireRecord={(moduleId, defaultSubCategory) =>
                 setRecordModalState({ open: true, moduleId, defaultSubCategory })
               }

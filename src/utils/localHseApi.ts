@@ -1761,6 +1761,12 @@ export async function handleLocalApiRequest(
       'checklist',
       'facilityTourData',
       'tenantAuditData',
+      'hydrantTestData',
+      'numericValue',
+      'numericTarget',
+      'numericUnit',
+      'secondaryValue',
+      'secondaryLabel',
       'attachment',
       'notes',
     ] as const;

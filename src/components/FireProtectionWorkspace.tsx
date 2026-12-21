@@ -52,6 +52,7 @@ import {
   FileCheck2,
   FileText,
   Flame,
+  Gauge,
   GraduationCap,
   Image as ImageIcon,
   Layers,
@@ -211,6 +212,17 @@ import {
   type FireTrainingSectionHandle,
 } from './FireTrainingSection';
 import { HydrantSection, type HydrantSectionHandle } from './HydrantSection';
+import {
+  HydrantTestSection,
+  type HydrantTestSectionHandle,
+} from './HydrantTestSection';
+import {
+  formatHydrantFlow,
+  formatHydrantPressure,
+  matchesHydrantTestRecord,
+  resolveHydrantTestData,
+  summarizeHydrantTests,
+} from '../data/hydrantTestConfig';
 import { KotakK3Section, type KotakK3SectionHandle } from './KotakK3Section';
 import {
   KotakEmergencyHubSection,
@@ -284,6 +296,8 @@ interface FireProtectionWorkspaceProps {
   onUpdateFireDrill: (id: string, payload: Partial<FireDrillSubmitPayload>) => Promise<void>;
   onDeleteFireDrill: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord: (recordId: string) => Promise<void>;
   onAddFireRecord?: (moduleId: ModuleId, defaultSubCategory?: string) => void;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -303,6 +317,7 @@ type PasifSubTab = 'jalur_evakuasi' | 'titik_kumpul' | 'tangga_darurat';
 type UjiSubTab =
   | 'apar_check'
   | 'hydrant_check'
+  | 'hydrant_test'
   // Item gabungan MCFA & Emergency Lift (data lama kedua kategori tetap terbaca).
   | 'mcfa_emergency_lift'
   | 'kotak_k3'
@@ -683,6 +698,8 @@ export function FireProtectionWorkspace({
   onUpdateFireDrill,
   onDeleteFireDrill,
   onCreateRecord,
+  onUpdateRecord,
+  onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
 }: FireProtectionWorkspaceProps) {
@@ -778,6 +795,63 @@ export function FireProtectionWorkspace({
           ])
         ),
     },
+    ];
+  };
+
+  /** Sheet hasil Pengujian Hydrant berkala (mengikuti saringan tahun ekspor). */
+  const buildHydrantTestSheets = (): ExportSheetData[] => {
+    const testRecords = yearScopedModuleRecords
+      .filter(matchesHydrantTestRecord)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const summary = summarizeHydrantTests(testRecords);
+    return [
+      {
+        name: 'Pengujian Hydrant',
+        headers: [
+          'Kode',
+          'Tanggal Pengujian',
+          'Titik / Lokasi Hydrant',
+          'Petugas Penguji',
+          'Tekanan Air',
+          'Debit / Aliran',
+          'Kondisi Selang',
+          'Kondisi Nozzle',
+          'Kondisi Box Hydrant',
+          'Kebocoran',
+          'Rincian Kebocoran',
+          'Kesimpulan',
+          'Catatan Tindak Lanjut',
+          'Status',
+          'Diverifikasi Oleh',
+          'Tanggal Verifikasi',
+          'Catatan Verifikasi',
+          'Foto Dokumentasi',
+        ],
+        rows: testRecords.map((rec) => {
+          const data = resolveHydrantTestData(rec);
+          return [
+            rec.code,
+            rec.date,
+            data.hydrantPoint,
+            data.testerName,
+            formatHydrantPressure(data.pressureBar),
+            formatHydrantFlow(data.flowRateLpm),
+            data.hoseCondition,
+            data.nozzleCondition,
+            data.boxCondition,
+            data.leakage,
+            data.leakageNote ?? '',
+            data.conclusion,
+            data.followUpNote ?? rec.notes ?? '',
+            rec.status,
+            rec.verifiedBy ?? '',
+            rec.verifiedAt ?? '',
+            rec.verificationNote ?? '',
+            rec.attachment ? rec.attachment.fileName : '',
+          ];
+        }),
+        note: `Hasil Pengujian Hydrant berkala: ${summary.total} pengujian, ${summary.goodCount} berfungsi baik (${summary.goodPct}%), ${summary.repairCount} perlu perbaikan, ${summary.leakageCount} dengan kebocoran.`,
+      },
     ];
   };
 
@@ -884,6 +958,7 @@ export function FireProtectionWorkspace({
       sheets: [
         ...buildAparSheets(),
         ...buildHydrantSheets(),
+        ...buildHydrantTestSheets(),
         objectsToSheet('Sumato', sumatoUnits as unknown as Record<string, unknown>[]),
         ...buildKotakK3Sheets(),
         objectsToSheet('APD', apdInventory as unknown as Record<string, unknown>[]),
@@ -944,7 +1019,7 @@ export function FireProtectionWorkspace({
         ...base,
         title: 'Export Subbagian - Uji Coba & Pemeliharaan',
         slug: 'proteksi-kebakaran-uji-pemeliharaan',
-        sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter), ...verificationSheets(['apar', 'hydrant', 'kotak-k3']), ...dataVerificationSheets(['apar-unit', 'hydrant-unit', 'kotak-k3-unit', 'record'])],
+        sheets: [...buildAparSheets(), ...buildHydrantSheets(), ...buildHydrantTestSheets(), ...buildKotakK3Sheets(), ...buildRecordSheets(yearScopedModuleRecords), buildMonthlyCorrectionSheet(['apar', 'hydrant', 'kotak-k3'], yearFilter), ...verificationSheets(['apar', 'hydrant', 'kotak-k3']), ...dataVerificationSheets(['apar-unit', 'hydrant-unit', 'kotak-k3-unit', 'record'])],
       }, format);
       return;
     }
@@ -971,6 +1046,7 @@ export function FireProtectionWorkspace({
   const [batchBarcodeCategory, setBatchBarcodeCategory] = useState<'apar' | 'hydrant' | null>(null);
 
   const hydrantRef = useRef<HydrantSectionHandle | null>(null);
+  const hydrantTestRef = useRef<HydrantTestSectionHandle | null>(null);
   const sumatoRef = useRef<SumatoSectionHandle | null>(null);
   const kotakK3Ref = useRef<KotakK3SectionHandle | null>(null);
   const emergencyHubRef = useRef<KotakEmergencyHubHandle | null>(null);
@@ -1320,6 +1396,11 @@ export function FireProtectionWorkspace({
     [records]
   );
 
+  const hydrantTestCount = useMemo(
+    () => moduleAllRecords.filter(matchesHydrantTestRecord).length,
+    [moduleAllRecords]
+  );
+
   const pillarCounts = useMemo(() => {
     const fsra = fsraItemCount;
     const pelatihan = fireRecords.filter(
@@ -1361,7 +1442,8 @@ export function FireProtectionWorkspace({
         emergencyCallLift +
         kotakK3Units.length +
         kotakK3Check +
-        tanggaDarurat,
+        tanggaDarurat +
+        hydrantTestCount,
       mkkg,
     };
   }, [
@@ -1372,6 +1454,7 @@ export function FireProtectionWorkspace({
     hydrantUnits.length,
     sumatoUnits.length,
     kotakK3Units.length,
+    hydrantTestCount,
   ]);
 
   const isAparVisible =
@@ -1382,6 +1465,7 @@ export function FireProtectionWorkspace({
     (pillar === 'uji_pemeliharaan' && ujiTab === 'hydrant_check');
   const isSumatoVisible = pillar === 'aktif' && aktifTab === 'sumato';
   const isKotakK3InventoryVisible = pillar === 'uji_pemeliharaan' && ujiTab === 'kotak_k3';
+  const isHydrantTestVisible = pillar === 'uji_pemeliharaan' && ujiTab === 'hydrant_test';
   const isChecklistPanelVisible =
     pillar === 'mkkg' ||
     (pillar === 'aktif' && aktifTab === 'mcfa') ||
@@ -1688,6 +1772,11 @@ export function FireProtectionWorkspace({
       return;
     }
 
+    if (isHydrantTestVisible) {
+      hydrantTestRef.current?.openExportReport();
+      return;
+    }
+
     if (pillar === 'simulasi') {
       fireDrillRef.current?.openExportReport();
       return;
@@ -1774,6 +1863,7 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'uji_pemeliharaan') {
       if (ujiTab === 'mcfa_emergency_lift') return 'Input MCFA & Emergency Lift';
+      if (ujiTab === 'hydrant_test') return 'Input Pengujian Hydrant';
       return 'Input Check Tangga';
     }
     return 'Input Data';
@@ -1808,6 +1898,10 @@ export function FireProtectionWorkspace({
     }
     if (isKotakK3InventoryVisible) {
       kotakK3Ref.current?.openCreateModal();
+      return;
+    }
+    if (isHydrantTestVisible) {
+      hydrantTestRef.current?.openCreateModal();
       return;
     }
     if (pillar === 'simulasi') {
@@ -2197,6 +2291,7 @@ export function FireProtectionWorkspace({
             {[
               { id: 'apar_check' as const, label: 'Checklist APAR', count: aparStats.total, Icon: Flame },
               { id: 'hydrant_check' as const, label: 'Checklist Hydrant', count: hydrantUnits.length, Icon: Droplets },
+              { id: 'hydrant_test' as const, label: 'Pengujian Hydrant', count: hydrantTestCount, Icon: Gauge },
               {
                 id: 'mcfa_emergency_lift' as const,
                 label: 'MCFA & Emergency Lift',
@@ -4336,6 +4431,19 @@ export function FireProtectionWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      ) : pillar === 'uji_pemeliharaan' && ujiTab === 'hydrant_test' ? (
+        <HydrantTestSection
+          ref={hydrantTestRef}
+          user={user}
+          theme={theme}
+          records={moduleAllRecords}
+          hydrantUnits={hydrantUnits}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

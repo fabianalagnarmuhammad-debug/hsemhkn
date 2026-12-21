@@ -754,6 +754,50 @@ export interface EnvReportRecordPayload {
   reminderDaysBefore?: number;
 }
 
+/** Kondisi komponen hydrant pada hasil pengujian berkala. */
+export type HydrantTestCondition = 'Baik' | 'Perlu Perbaikan';
+
+/** Kesimpulan hasil pengujian hydrant berkala. */
+export type HydrantTestConclusion = 'Berfungsi Baik' | 'Perlu Perbaikan';
+
+/** Hasil kebocoran pada pengujian hydrant. */
+export type HydrantTestLeakage = 'Tidak Ada Kebocoran' | 'Ada Kebocoran';
+
+/**
+ * Muatan hasil Pengujian Hydrant berkala (sub-bagian Uji Coba &
+ * Pemeliharaan pada modul Proteksi Kebakaran): satu record per titik
+ * hydrant per pengujian, mencatat tekanan air, debit/aliran, kondisi
+ * selang, nozzle, dan box hydrant, kebocoran, kesimpulan, serta
+ * catatan tindak lanjut. Foto dokumentasi memakai field `attachment`
+ * pada record.
+ */
+export interface HydrantTestPayload {
+  /** Titik/lokasi hydrant yang diuji (nama titik, mis. "HYD-01 — Koridor Lt. 1"). */
+  hydrantPoint: string;
+  /** Id unit hydrant terdaftar bila titik dipilih dari inventaris hydrant. */
+  hydrantUnitId?: string;
+  /** Nama petugas penguji. */
+  testerName: string;
+  /** Tekanan air terukur (bar). */
+  pressureBar?: number;
+  /** Debit/aliran air terukur (liter per menit). */
+  flowRateLpm?: number;
+  /** Kondisi selang hydrant. */
+  hoseCondition: HydrantTestCondition;
+  /** Kondisi nozzle hydrant. */
+  nozzleCondition: HydrantTestCondition;
+  /** Kondisi box hydrant. */
+  boxCondition: HydrantTestCondition;
+  /** Ada/tidaknya kebocoran saat pengujian. */
+  leakage: HydrantTestLeakage;
+  /** Rincian kebocoran bila ada. */
+  leakageNote?: string;
+  /** Kesimpulan pengujian. */
+  conclusion: HydrantTestConclusion;
+  /** Catatan tindak lanjut perbaikan. */
+  followUpNote?: string;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -793,6 +837,7 @@ export interface HseRecord {
   kdmData?: KdmInspectionPayload;
   b3WasteData?: LimbahB3RecordPayload;
   envReportData?: EnvReportRecordPayload;
+  hydrantTestData?: HydrantTestPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;
