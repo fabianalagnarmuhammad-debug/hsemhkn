@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  BellRing,
   CheckCircle2,
   Clock3,
   Download,
@@ -80,7 +79,6 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ExportQueueEntry | null>(null);
   const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
-  const [showNotifyGuide, setShowNotifyGuide] = useState(false);
   const [notifyBusyId, setNotifyBusyId] = useState<string | null>(null);
 
   const refresh = () => {
@@ -341,39 +339,11 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-            <BellRing className="w-4 h-4 text-[#0054A6] shrink-0" />
-            Pengaturan Notifikasi Email
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowNotifyGuide((v) => !v)}
-            className="min-h-[32px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
-          >
-            {showNotifyGuide ? 'Tutup Panduan' : 'Lihat Panduan Pemasangan'}
-          </button>
-        </div>
-        <p className="text-xs text-slate-600 dark:text-slate-300">
-          {emailConfigured === true
-            ? 'Notifikasi email aktif: penerima yang punya alamat email menerima pemberitahuan saat dokumen masuk antrean.'
-            : emailConfigured === false
-              ? 'Notifikasi email belum aktif: kunci layanan email belum terpasang di server. Dokumen tetap masuk antrean seperti biasa; penerima melihatnya di halaman ini.'
-              : 'Status notifikasi email belum dapat diperiksa dari perangkat ini.'}
+      {emailConfigured === false && (
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Notifikasi email belum aktif — dokumen tetap masuk antrean seperti biasa dan penerima melihatnya di halaman ini.
         </p>
-        {showNotifyGuide && (
-          <ol className="list-decimal pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
-            <li>Buat akun di layanan email Resend (resend.com), lalu verifikasi domain pengirim (mis. hsemhkn.my.id) mengikuti petunjuk DNS di Resend.</li>
-            <li>Buat API key di Resend (menu API Keys). Jangan kirim kunci ini lewat chat.</li>
-            <li>Buka Vercel → proyek hsemhkn → Settings → Environment Variables.</li>
-            <li>Tambahkan variabel <strong>RESEND_API_KEY</strong> berisi API key Resend (lingkungan Production).</li>
-            <li>Tambahkan variabel <strong>NOTIFY_FROM_EMAIL</strong> berisi alamat pengirim terverifikasi, mis. "MHKN HSE &lt;noreply@hsemhkn.my.id&gt;".</li>
-            <li>Redeploy produksi, lalu isi alamat email tiap penerima pada Kelola Penerima di Kontrol Pengguna (khusus Admin).</li>
-            <li>Uji dengan mengirim satu dokumen ke antrean: statusnya berubah menjadi "Email pemberitahuan terkirim".</li>
-          </ol>
-        )}
-      </div>
+      )}
 
       {entries.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
