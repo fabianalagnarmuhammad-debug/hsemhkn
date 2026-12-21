@@ -63,6 +63,112 @@ export interface HvaYearWorkbook {
   updatedAt: string;
   categories: Record<HvaFmsId, HvaEventRow[]>;
   signatories: HvaSignatory[];
+  /** Pemetaan standar JCI 6th/SNARS 1.1 -> JCI 7th (dapat diedit pengguna). */
+  jciMapping?: JciMappingData;
+}
+
+export interface JciMappingItem {
+  id: string;
+  code: string;
+  label: string;
+  /** Tautan ke tabel penilaian HVA (hanya item sisi JCI 7th FMS 5-12). */
+  fmsId?: HvaFmsId;
+  isNew?: boolean;
+}
+
+export interface JciMappingArrow {
+  fromId: string;
+  toId: string;
+  accent?: string;
+}
+
+export interface JciMappingData {
+  leftTitle: string;
+  rightTitle: string;
+  leftItems: JciMappingItem[];
+  rightItems: JciMappingItem[];
+  arrows: JciMappingArrow[];
+}
+
+/** Pemetaan bawaan halaman 13 dokumen HVA resmi MHKN. */
+export const DEFAULT_JCI_MAPPING: JciMappingData = {
+  leftTitle: 'JCI 6th Edition / SNARS 1.1',
+  rightTitle: 'JCI 7th Edition (FMS 1 – 13)',
+  leftItems: [
+    { id: 'jci6-fms1', code: 'FMS 1', label: 'Laws & Regulasi' },
+    { id: 'jci6-fms2', code: 'FMS 2', label: 'Fasilitas Keselamatan Rencana' },
+    { id: 'jci6-fms3', code: 'FMS 3', label: 'Qualified Individual' },
+    { id: 'jci6-fms4', code: 'FMS 4', label: 'Keselamatan & Keamanan' },
+    { id: 'jci6-fms5', code: 'FMS 5', label: 'Bahan Berbahaya & Limbah' },
+    { id: 'jci6-fms6', code: 'FMS 6', label: 'Disaster Preparedness' },
+    { id: 'jci6-fms7', code: 'FMS 7', label: 'Keselamatan Kebakaran' },
+    { id: 'jci6-fms8', code: 'FMS 8', label: 'Peralatan Medis' },
+    { id: 'jci6-fms9', code: 'FMS 9', label: 'Utility Systems' },
+    { id: 'jci6-fms10', code: 'FMS 10', label: 'Monitoring Data' },
+    { id: 'jci6-fms11', code: 'FMS 11', label: 'Education & Pelatihan' },
+  ],
+  rightItems: [
+    { id: 'jci7-fms1', code: 'FMS 1', label: 'Leadership & Planning' },
+    { id: 'jci7-fms2', code: 'FMS 2', label: 'Laws, Regulasi & Inspeksi' },
+    { id: 'jci7-fms3', code: 'FMS 3', label: 'Qualified Individual & Risiko Rencana' },
+    { id: 'jci7-fms4', code: 'FMS 4', label: 'Staf Education & Pelatihan' },
+    { id: 'jci7-fms5', code: 'FMS 5', label: 'Keselamatan', fmsId: 'fms5' },
+    { id: 'jci7-fms6', code: 'FMS 6', label: 'Security', fmsId: 'fms6' },
+    { id: 'jci7-fms7', code: 'FMS 7', label: 'Bahan Berbahaya & Limbah', fmsId: 'fms7' },
+    { id: 'jci7-fms8', code: 'FMS 8', label: 'Keselamatan Kebakaran', fmsId: 'fms8' },
+    { id: 'jci7-fms9', code: 'FMS 9', label: 'Peralatan Medis', fmsId: 'fms9' },
+    { id: 'jci7-fms10', code: 'FMS 10', label: 'Utility Systems', fmsId: 'fms10' },
+    { id: 'jci7-fms11', code: 'FMS 11', label: 'Disaster Preparedness', fmsId: 'fms11' },
+    { id: 'jci7-fms12', code: 'FMS 12', label: 'Construction & Renovation', fmsId: 'fms12', isNew: true },
+    { id: 'jci7-fms13', code: 'FMS 13', label: 'FMS Monitoring & Improvement' },
+  ],
+  arrows: [
+    { fromId: 'jci6-fms1', toId: 'jci7-fms2' },
+    { fromId: 'jci6-fms2', toId: 'jci7-fms1' },
+    { fromId: 'jci6-fms3', toId: 'jci7-fms3' },
+    { fromId: 'jci6-fms4', toId: 'jci7-fms5', accent: '#F59E0B' },
+    { fromId: 'jci6-fms4', toId: 'jci7-fms6', accent: '#9333EA' },
+    { fromId: 'jci6-fms5', toId: 'jci7-fms7', accent: '#10B981' },
+    { fromId: 'jci6-fms6', toId: 'jci7-fms11', accent: '#DC2626' },
+    { fromId: 'jci6-fms7', toId: 'jci7-fms8', accent: '#2563EB' },
+    { fromId: 'jci6-fms8', toId: 'jci7-fms9', accent: '#6366F1' },
+    { fromId: 'jci6-fms9', toId: 'jci7-fms10', accent: '#0054A6' },
+    { fromId: 'jci6-fms10', toId: 'jci7-fms13' },
+    { fromId: 'jci6-fms11', toId: 'jci7-fms4' },
+  ],
+};
+
+export function cloneJciMapping(mapping: JciMappingData): JciMappingData {
+  return {
+    leftTitle: mapping.leftTitle,
+    rightTitle: mapping.rightTitle,
+    leftItems: mapping.leftItems.map((item) => ({ ...item })),
+    rightItems: mapping.rightItems.map((item) => ({ ...item })),
+    arrows: mapping.arrows.map((arrow) => ({ ...arrow })),
+  };
+}
+
+export function isValidJciMapping(value: unknown): value is JciMappingData {
+  if (!value || typeof value !== 'object') return false;
+  const m = value as Partial<JciMappingData>;
+  const itemsOk = (items: unknown): items is JciMappingItem[] =>
+    Array.isArray(items) &&
+    items.length > 0 &&
+    items.every(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof (item as JciMappingItem).id === 'string' &&
+        typeof (item as JciMappingItem).code === 'string' &&
+        typeof (item as JciMappingItem).label === 'string'
+    );
+  return (
+    typeof m.leftTitle === 'string' &&
+    typeof m.rightTitle === 'string' &&
+    itemsOk(m.leftItems) &&
+    itemsOk(m.rightItems) &&
+    Array.isArray(m.arrows)
+  );
 }
 
 export const HVA_FMS_ORDER: HvaFmsId[] = [
@@ -485,6 +591,7 @@ export function createOfficialHva2026Workbook(year = 2026): HvaYearWorkbook {
     year,
     updatedAt: `${year}-01-15`,
     signatories: OFFICIAL_HVA_2026_SIGNATORIES.map((s) => ({ ...s })),
+    jciMapping: cloneJciMapping(DEFAULT_JCI_MAPPING),
     categories: {
       // Page 3: FMS 5 - Safety (21 Peristiwa)
       fms5: [
@@ -828,6 +935,9 @@ export function loadHvaWorkbooks(): Record<number, HvaYearWorkbook> {
         normalized[yr] = {
           ...v,
           signatories: normalizeSignatoryTitles(v.signatories ?? []),
+          jciMapping: isValidJciMapping(v.jciMapping)
+            ? v.jciMapping
+            : undefined,
         };
       }
     }
