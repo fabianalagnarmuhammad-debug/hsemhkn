@@ -520,8 +520,10 @@ export async function buildExportWordBlob(
       ],
     });
   };
-  // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
-  const sigColW = Math.floor(contentWidthTwips(false) / 4);
+  // Para penandatangan berjajar menyamping horizontal dalam satu baris
+  // (umumnya empat; ekspor Inspeksi Tenant dua orang).
+  const sigCount = Math.max(meta.signatories.length, 1);
+  const sigColW = Math.floor(contentWidthTwips(false) / sigCount);
   if (!options.hidePengesahan) sections.push({
     properties: pageProps(false),
     footers: { default: footer },
@@ -541,7 +543,7 @@ export async function buildExportWordBlob(
       }),
       new Table({
         width: { size: contentWidthTwips(false), type: WidthType.DXA },
-        columnWidths: [sigColW, sigColW, sigColW, sigColW],
+        columnWidths: meta.signatories.map(() => sigColW),
         layout: TableLayoutType.FIXED,
         borders: {
           top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
@@ -553,12 +555,7 @@ export async function buildExportWordBlob(
         },
         rows: [
           new TableRow({
-            children: [
-              signatoryCell(meta.signatories[0], sigColW),
-              signatoryCell(meta.signatories[1], sigColW),
-              signatoryCell(meta.signatories[2], sigColW),
-              signatoryCell(meta.signatories[3], sigColW),
-            ],
+            children: meta.signatories.map((sig) => signatoryCell(sig, sigColW)),
           }),
         ],
       }),

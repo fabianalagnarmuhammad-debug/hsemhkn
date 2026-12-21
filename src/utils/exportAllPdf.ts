@@ -427,12 +427,16 @@ export async function buildExportPdfBlob(
     doc.line(MARGIN, y, w - MARGIN, y);
     y += 26;
 
-    // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
-    // Jarak antar kolom diperlebar dan garis tiap orang hanya selebar
-    // kolomnya dikurangi padding kiri-kanan, sehingga garis tanda tangan
-    // terpisah jelas dan tidak menyatu/menempel.
+    // Para penandatangan berjajar menyamping horizontal dalam satu baris
+    // (umumnya empat; ekspor Inspeksi Tenant dua orang). Jarak antar
+    // kolom diperlebar dan garis tiap orang hanya selebar kolomnya
+    // dikurangi padding kiri-kanan, sehingga garis tanda tangan
+    // terpisah jelas dan tidak menyatu/menempel. Bila penandatangannya
+    // lebih sedikit, bloknya dipusatkan dengan lebar kolom terbatas.
+    const sigCount = Math.max(meta.signatories.length, 1);
     const colGap = 26;
-    const colW = (available - colGap * 3) / 4;
+    const colW = Math.min((available - colGap * (sigCount - 1)) / sigCount, 200);
+    const sigStartX = MARGIN + (available - (colW * sigCount + colGap * (sigCount - 1))) / 2;
     const lineInset = 10;
     // Nama terpanjang menentukan tinggi blok nama agar jabatan keempat
     // penandatangan sejajar pada garis dasar yang sama.
@@ -478,7 +482,7 @@ export async function buildExportPdfBlob(
     };
 
     meta.signatories.forEach((sig, i) => {
-      drawSignatory(sig, nameLinesAll[i], MARGIN + (colW + colGap) * i, y);
+      drawSignatory(sig, nameLinesAll[i], sigStartX + (colW + colGap) * i, y);
     });
     void h;
     drawFooter();

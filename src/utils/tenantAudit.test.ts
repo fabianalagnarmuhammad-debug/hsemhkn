@@ -119,6 +119,16 @@ test('Tenant Audit export helpers produce complete rekap and official 93-item de
   assert.match(detail.title, /CEKLIST AUDIT KESELAMATAN & KEPATUHAN TENANT/i);
   assert.ok((detail.metaLines ?? []).some((l) => l.includes('Aerofood ACS')));
   assert.equal(detail.signatories?.length, 2);
+  // Penandatangan dokumen hasil inspeksi tenant: Unit Head HSE dan
+  // Kadept FMSGA (paraf supervisi tetap isian formulir pada baris PARAF).
+  assert.deepEqual(
+    detail.signatories?.map((s) => `${s.heading} ${s.name}`),
+    ['Unit Head HSE, Dedi Handoko', 'Kadept FMSGA, Suwari']
+  );
+  assert.deepEqual(
+    rekap.signatories?.map((s) => `${s.heading} ${s.name}`),
+    ['Unit Head HSE, Dedi Handoko', 'Kadept FMSGA, Suwari']
+  );
 
   // Verify DOKUMENTASI TEMUAN column sits right next to TEMUAN
   const temuanIdx = detail.headers.indexOf('TEMUAN');

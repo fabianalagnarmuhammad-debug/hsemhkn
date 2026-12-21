@@ -5,6 +5,7 @@ import {
   downloadExportWorkbook,
   type ExportFormat,
   objectsToSheet,
+  TENANT_EXPORT_SIGNATORIES,
   type ExportSheetData,
 } from '../utils/exportAllData';
 import { catalogFlow } from '../utils/exportFlows';
@@ -269,6 +270,10 @@ export function WorkSafetyWorkspace({
       // Ronde Fasilitas: tanpa halaman Pengesahan — tanda tangan
       // berada di dalam formulir contoh (ceklis & notulen).
       hidePengesahan: activePillar === 'ronde_fasilitas',
+      // Inspeksi Tenant: penandatangan dokumennya Unit Head HSE dan
+      // Kadept FMSGA (bukan empat penandatangan resmi umum).
+      signatories:
+        activePillar === 'inspeksi_tenant' ? TENANT_EXPORT_SIGNATORIES : undefined,
     }, format);
   };
 
