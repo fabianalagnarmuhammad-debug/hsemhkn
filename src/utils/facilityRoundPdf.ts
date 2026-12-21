@@ -31,12 +31,21 @@ import {
   deriveFindingsFromLegacy,
 } from '../data/facilityRoundAuto';
 import { loadK3LogoPng, loadMayapadaLogoPng, triggerDownload } from './exportAllData';
+import {
+  enqueueExport,
+  formatSignatureDateTime,
+  requestExportSignatureStep,
+  type ExportSignature,
+} from './exportSignature';
 import type { FacilityTourFormData } from '../types/hse';
 
 export interface FacilityRoundPdfMeta {
   code?: string;
   preparedBy: string;
   status?: string;
+  exporterSignature?: ExportSignature | null;
+  verifierSignature?: ExportSignature | null;
+  skipSignatureStep?: boolean;
 }
 
 const PAGE_W = 595.28;
@@ -910,6 +919,56 @@ export async function buildFacilityRoundPdfBlob(
     }
   }
 
+  // Halaman tanda tangan pengekspor & verifikator (bila ditandatangani)
+  const exportSignatureEntries: { role: string; sig: ExportSignature }[] = [];
+  if (meta.exporterSignature) {
+    exportSignatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: meta.exporterSignature });
+  }
+  if (meta.verifierSignature) {
+    exportSignatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: meta.verifierSignature });
+  }
+  if (exportSignatureEntries.length > 0) {
+    doc.addPage('a4', 'portrait');
+    let y = MARGIN + 10;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(...TEXT);
+    doc.text('TANDA TANGAN EKSPOR', PAGE_W / 2, y, { align: 'center' });
+    y += 16;
+    doc.setLineWidth(0.8);
+    doc.line(MARGIN, y, PAGE_W - MARGIN, y);
+    y += 34;
+    for (const { role, sig } of exportSignatureEntries) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(pdfText(`${role}:`), MARGIN, y);
+      y += 8;
+      if (sig.signatureDataUrl) {
+        try {
+          doc.addImage(sig.signatureDataUrl, 'PNG', MARGIN, y, 150, 48);
+        } catch {
+          /* gambar tidak valid: garis kosong tetap tampil */
+        }
+      }
+      y += 54;
+      doc.setLineWidth(0.6);
+      doc.line(MARGIN, y, MARGIN + 200, y);
+      y += 15;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.text(pdfText(sig.name), MARGIN, y);
+      y += 13;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      if (sig.title) {
+        doc.text(pdfText(sig.title), MARGIN, y);
+        y += 12;
+      }
+      doc.text(pdfText(`Ditandatangani: ${formatSignatureDateTime(sig.signedAt)} WIB`), MARGIN, y);
+      y += 36;
+    }
+  }
+
   drawFooter();
   return doc.output('blob');
 }
@@ -918,6 +977,33 @@ export async function downloadFacilityRoundPdf(
   data: FacilityTourFormData,
   meta: FacilityRoundPdfMeta
 ): Promise<void> {
+  if (!meta.skipSignatureStep) {
+    const step = await requestExportSignatureStep({
+      title: `Dokumen Ronde Fasilitas - ${data.gambaranUmum.namaSatkerRuangan || '-'}`,
+      formatLabel: 'PDF',
+    });
+    if (step.cancelled) return;
+    meta = { ...meta, exporterSignature: step.exporterSignature };
+    if (step.recipient && step.exporterSignature) {
+      enqueueExport({
+        title: `Dokumen Ronde Fasilitas - ${data.gambaranUmum.namaSatkerRuangan || '-'}`,
+        formatLabel: 'PDF',
+        exportedAt: new Date().toISOString(),
+        exporter: step.exporterSignature,
+        recipientId: step.recipient.id,
+        recipientName: step.recipient.name,
+        recipientTitle: step.recipient.title,
+        payload: {
+          kind: 'ronde',
+          roundCode: meta.code,
+          floor: data.gambaranUmum.namaSatkerRuangan,
+          dataSnapshot: meta.code ? undefined : data,
+          preparedBy: meta.preparedBy,
+          status: meta.status,
+        },
+      });
+    }
+  }
   const blob = await buildFacilityRoundPdfBlob(data, meta);
   const filename = `ronde-fasilitas-${slugify(data.gambaranUmum.namaSatkerRuangan)}-${data.gambaranUmum.tanggalInspeksi || new Date().toISOString().slice(0, 10)}.pdf`;
   triggerDownload(blob, filename);

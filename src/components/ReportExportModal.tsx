@@ -6,6 +6,12 @@ import type {
   ReportTemplateStyle,
 } from '../utils/exportHelpers';
 import { DigitalSignatureModal, SignatureImageOrText } from './DigitalSignaturePad';
+import {
+  enqueueExport,
+  formatSignatureDateTime,
+  requestExportSignatureStep,
+  type ExportSignature,
+} from '../utils/exportSignature';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 
 interface ReportExportModalProps {
@@ -21,6 +27,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     customLogoUrl || OFFICIAL_MAYAPADA_LOGO_URL
   );
   const [exportingFormat, setExportingFormat] = useState<'pdf' | 'word' | 'excel' | null>(null);
+  const [exporterSignature, setExporterSignature] = useState<ExportSignature | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [sigOverrides, setSigOverrides] = useState<Record<number, string>>({});
   const [activeSignIdx, setActiveSignIdx] = useState<number | null>(null);
@@ -38,6 +45,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       setExportError(null);
       setSigOverrides({});
       setActiveSignIdx(null);
+      setExporterSignature(null);
     }
   }, [report]);
 
@@ -80,14 +88,50 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     title: editableTitle.trim() || report.title,
     rows: visibleRows,
     signatories,
+    exporterSignature,
+  };
+
+  /**
+   * Langkah tanda tangan pengekspor sebelum unduh. Mengembalikan laporan
+   * final bertanda tangan, atau null bila ekspor dibatalkan.
+   */
+  const runSignatureStep = async (
+    formatLabel: string,
+    format: 'xlsx' | 'pdf' | 'docx'
+  ): Promise<PrintableReportData | null> => {
+    const step = await requestExportSignatureStep({
+      title: finalReport.title,
+      formatLabel,
+    });
+    if (step.cancelled) return null;
+    const signedReport: PrintableReportData = {
+      ...finalReport,
+      exporterSignature: step.exporterSignature,
+    };
+    setExporterSignature(step.exporterSignature);
+    if (step.recipient && step.exporterSignature) {
+      enqueueExport({
+        title: signedReport.title,
+        formatLabel,
+        exportedAt: new Date().toISOString(),
+        exporter: step.exporterSignature,
+        recipientId: step.recipient.id,
+        recipientName: step.recipient.name,
+        recipientTitle: step.recipient.title,
+        payload: { kind: 'printable', report: signedReport, format },
+      });
+    }
+    return signedReport;
   };
 
   const handleDownloadExcel = async () => {
     setExportingFormat('excel');
     setExportError(null);
     try {
+      const signedReport = await runSignatureStep('Excel', 'xlsx');
+      if (!signedReport) return;
       const { downloadExcelReport } = await import('../utils/exportHelpers');
-      await downloadExcelReport(finalReport, {
+      await downloadExcelReport(signedReport, {
         customTitle: finalReport.title,
         customLogoUrl: resolvedLogoUrl,
         templateStyle,
@@ -106,8 +150,10 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     setExportingFormat('word');
     setExportError(null);
     try {
+      const signedReport = await runSignatureStep('Word', 'docx');
+      if (!signedReport) return;
       const { downloadWordReport } = await import('../utils/exportHelpers');
-      await downloadWordReport(finalReport, resolvedLogoUrl, finalReport.title, {
+      await downloadWordReport(signedReport, resolvedLogoUrl, signedReport.title, {
         templateStyle,
         totalRowCount: report.rows.length,
       });
@@ -125,6 +171,12 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     setExportingFormat('pdf');
     setExportError(null);
     try {
+      const signedReport = await runSignatureStep('PDF', 'pdf');
+      if (!signedReport) return;
+      // Beri kesempatan pratinjau menggambar blok tanda tangan pengekspor
+      await new Promise<void>((resolve) =>
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()))
+      );
       const { downloadPdfFromPreviewElement } = await import('../utils/exportHelpers');
       await downloadPdfFromPreviewElement(
         sheetRef.current,
@@ -409,6 +461,28 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
                 </div>
               ))}
             </div>
+
+            {exporterSignature && (
+              <div data-pdf-block="exporter-signature" className="pt-5 text-[11px]">
+                <p className="font-semibold text-[#0054A6]">Tanda Tangan Ekspor</p>
+                <p className="text-slate-600 mt-2">Diekspor dan ditandatangani oleh:</p>
+                <div className="min-h-[54px] flex items-center py-1">
+                  {exporterSignature.signatureDataUrl && (
+                    <SignatureImageOrText
+                      value={exporterSignature.signatureDataUrl}
+                      alt={`Tanda tangan ${exporterSignature.name}`}
+                      className="max-h-12 w-auto max-w-[180px] object-contain"
+                    />
+                  )}
+                </div>
+                <p className="font-semibold text-slate-900 border-t border-slate-300 pt-1 inline-block pr-10">
+                  {exporterSignature.name}
+                </p>
+                <p className="text-slate-500 text-[10px]">
+                  Ditandatangani: {formatSignatureDateTime(exporterSignature.signedAt)} WIB
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -15,6 +15,14 @@ import {
   buildDataVerificationSheet,
   verificationExportFields,
 } from './dataVerifications';
+import {
+  enqueueExport,
+  formatSignatureDateTime,
+  requestExportSignatureStep,
+  type ExportSignature,
+} from './exportSignature';
+
+export type { ExportSignature };
 
 export type ExportCellValue = string | number | null | undefined;
 
@@ -56,6 +64,12 @@ export interface ExportWorkbookOptions {
    * pengesahan terpisah.
    */
   hidePengesahan?: boolean;
+  /** Tanda tangan digital pengekspor (opsional, dari langkah ekspor). */
+  exporterSignature?: ExportSignature | null;
+  /** Tanda tangan verifikator (diisi saat unduh final dari antrean). */
+  verifierSignature?: ExportSignature | null;
+  /** Lewati langkah tanda tangan (unduh final dari antrean). */
+  skipSignatureStep?: boolean;
 }
 
 /** Satu langkah pada alur proses yang diekspor. */
@@ -328,6 +342,30 @@ export async function downloadExportWorkbook(
   options: ExportWorkbookOptions,
   format: ExportFormat = 'xlsx'
 ): Promise<void> {
+  if (!options.skipSignatureStep) {
+    const step = await requestExportSignatureStep({
+      title: options.title,
+      formatLabel: EXPORT_FORMAT_LABELS[format],
+    });
+    if (step.cancelled) return;
+    options = { ...options, exporterSignature: step.exporterSignature };
+    if (step.recipient && step.exporterSignature) {
+      enqueueExport({
+        title: options.title,
+        formatLabel: EXPORT_FORMAT_LABELS[format],
+        exportedAt: new Date().toISOString(),
+        exporter: step.exporterSignature,
+        recipientId: step.recipient.id,
+        recipientName: step.recipient.name,
+        recipientTitle: step.recipient.title,
+        payload: {
+          kind: 'workbook',
+          options: { ...options, skipSignatureStep: true },
+          format,
+        },
+      });
+    }
+  }
   if (format === 'pdf') {
     const { downloadExportPdf } = await import('./exportAllPdf');
     await downloadExportPdf(options);
@@ -730,6 +768,51 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
       );
       excelRow.height = longest > 90 ? 42 : 20;
     });
+  }
+
+  // Sheet tanda tangan pengekspor & verifikator (bila ditandatangani)
+  const signatureEntries: { role: string; sig: ExportSignature }[] = [];
+  if (options.exporterSignature) {
+    signatureEntries.push({ role: 'Diekspor dan ditandatangani oleh', sig: options.exporterSignature });
+  }
+  if (options.verifierSignature) {
+    signatureEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: options.verifierSignature });
+  }
+  if (signatureEntries.length > 0) {
+    const sheet = workbook.addWorksheet('Tanda Tangan Ekspor');
+    sheet.columns = [{ width: 34 }, { width: 30 }, { width: 30 }, { width: 34 }];
+    sheet.mergeCells('A1:D1');
+    const titleCell = sheet.getCell('A1');
+    titleCell.value = 'Tanda Tangan Ekspor';
+    titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF003B73' } };
+    let row = 3;
+    for (const { role, sig } of signatureEntries) {
+      sheet.getCell(row, 1).value = role;
+      sheet.getCell(row, 1).font = { name: 'Calibri', size: 10, color: { argb: 'FF475569' } };
+      row += 1;
+      if (sig.signatureDataUrl) {
+        const base64 = sig.signatureDataUrl.split(',')[1] ?? '';
+        if (base64) {
+          const imageId = workbook.addImage({ base64, extension: 'png' });
+          sheet.addImage(imageId, {
+            tl: { col: 0, row: row - 1 },
+            ext: { width: 220, height: 70 },
+          });
+        }
+      }
+      row += 4;
+      sheet.getCell(row, 1).value = sig.name;
+      sheet.getCell(row, 1).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F172A' } };
+      row += 1;
+      if (sig.title) {
+        sheet.getCell(row, 1).value = sig.title;
+        sheet.getCell(row, 1).font = { name: 'Calibri', size: 10, color: { argb: 'FF64748B' } };
+        row += 1;
+      }
+      sheet.getCell(row, 1).value = `Ditandatangani: ${formatSignatureDateTime(sig.signedAt)} WIB`;
+      sheet.getCell(row, 1).font = { name: 'Calibri', size: 10, color: { argb: 'FF64748B' } };
+      row += 2;
+    }
   }
 
   const buffer = await workbook.xlsx.writeBuffer();
