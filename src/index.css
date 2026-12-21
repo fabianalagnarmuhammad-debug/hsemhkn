@@ -1288,6 +1288,38 @@ button:not(:disabled):not(.neu-switch):active svg.lucide:not(.animate-spin) {
   box-shadow: none;
 }
 
+/* Pratinjau dokumen: tabel yang lebih lebar dari layar selalu dapat digeser
+   horizontal sampai kolom terakhir terlihat (desktop & HP). Bilah geser
+   dibuat selalu terlihat dan mudah ditangkap; kontrol geser tempel di
+   pratinjau memakai .preview-top-scrollbar yang tersinkron dengan tabel. */
+.preview-horizontal-scroll {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 84, 166, 0.5) rgba(226, 232, 240, 0.8);
+}
+.preview-top-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 84, 166, 0.55) rgba(226, 232, 240, 0.9);
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.preview-top-scrollbar::-webkit-scrollbar {
+  height: 10px;
+}
+.preview-top-scrollbar::-webkit-scrollbar-track {
+  background: rgba(226, 232, 240, 0.9);
+  border-radius: 999px;
+}
+.preview-top-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 84, 166, 0.55);
+  border-radius: 999px;
+}
+.preview-top-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 84, 166, 0.8);
+}
+
 .ios-glass-portal .print-only-sheet::-webkit-scrollbar,
 .ios-glass-portal .print-only-sheet :is(.overflow-x-auto, .overflow-auto)::-webkit-scrollbar,
 .preview-horizontal-scroll::-webkit-scrollbar {

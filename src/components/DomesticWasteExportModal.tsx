@@ -513,7 +513,12 @@ export function DomesticWasteExportModal({
               ← Geser ke samping untuk melihat seluruh kolom A–L →
             </span>
           </div>
-          <div className="print-only-sheet max-h-[46vh] overflow-auto rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm bg-white">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Pratinjau sheet Sampah Domestik, dapat digeser ke samping untuk melihat seluruh kolom"
+            className="print-only-sheet max-h-[46vh] overflow-auto rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm bg-white preview-horizontal-scroll max-w-full focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40"
+          >
             {activeSlotObj && (
               <DomesticWasteOfficialSheet
                 ref={previewSheetRef}

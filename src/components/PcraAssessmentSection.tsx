@@ -2,11 +2,14 @@ import {
   forwardRef,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   Eye,
   FileDown,
@@ -160,6 +163,15 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
 
     // Inspect modal state
     const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
+    const pcraMatrixWrapRef = useRef<HTMLDivElement | null>(null);
+    const scrollPcraMatrixBy = (dir: 1 | -1) => {
+      const wrap = pcraMatrixWrapRef.current;
+      if (!wrap) return;
+      wrap.scrollBy({
+        left: dir * Math.max(240, wrap.clientWidth * 0.6),
+        behavior: 'smooth',
+      });
+    };
     const [verifyNote, setVerifyNote] = useState('');
     const [verifying, setVerifying] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
@@ -1306,11 +1318,37 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
                   </div>
 
                   {/* Official 15-Column Matrix Table matching uploaded PDF */}
-                  <div className="no-print flex items-center justify-between gap-2 text-[11px] text-slate-500 mb-1">
+                  <div className="no-print flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 mb-1">
                     <span>Matriks Penilaian Risiko (15 Kolom)</span>
-                    <span>← Geser ke samping untuk melihat seluruh kolom →</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>← Geser ke samping untuk melihat seluruh kolom →</span>
+                      <button
+                        type="button"
+                        onClick={() => scrollPcraMatrixBy(-1)}
+                        aria-label="Geser tabel matriks PCRA ke kiri"
+                        className="min-h-[32px] px-2 rounded-lg border border-[#0054A6]/35 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 text-[#0054A6] text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        Kiri
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollPcraMatrixBy(1)}
+                        aria-label="Geser tabel matriks PCRA ke kanan"
+                        className="min-h-[32px] px-2 rounded-lg border border-[#0054A6]/35 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 text-[#0054A6] text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                      >
+                        Kanan
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
                   </div>
-                  <div className="overflow-x-auto pb-2 preview-horizontal-scroll">
+                  <div
+                    ref={pcraMatrixWrapRef}
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Tabel matriks PCRA, dapat digeser ke samping untuk melihat seluruh kolom"
+                    className="overflow-x-auto pb-2 preview-horizontal-scroll max-w-full rounded-sm focus:outline-none focus:ring-2 focus:ring-[#0054A6]/40"
+                  >
                     <table
                       data-excel-filter-ignore="true"
                       className="w-full min-w-[1320px] print:min-w-0 border-collapse border border-slate-800 text-[11px] leading-snug text-slate-900"
