@@ -549,6 +549,7 @@ export function WorkSafetyWorkspace({
           onUpdateTenant={onUpdateTenant}
           onDeleteTenant={onDeleteTenant}
           onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

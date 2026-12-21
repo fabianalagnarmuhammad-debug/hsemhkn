@@ -1760,6 +1760,8 @@ export async function handleLocalApiRequest(
       'rcaSummary',
       'checklist',
       'facilityTourData',
+      'tenantAuditData',
+      'attachment',
       'notes',
     ] as const;
     const patch: Record<string, unknown> = {};

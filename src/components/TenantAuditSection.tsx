@@ -92,6 +92,7 @@ interface TenantAuditSectionProps {
   onUpdateTenant: (id: string, payload: Partial<TenantProfile>) => Promise<void>;
   onDeleteTenant: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
@@ -105,6 +106,10 @@ type DetailTab = 'checklist' | 'signoff';
 // tindak lanjut, paraf supervisi, dan catatan dapat dilanjutkan persis
 // seperti terakhir bila pengguna keluar dari web app di tengah pengisian.
 const TENANT_AUDIT_DRAFT_KEY = 'mhkn_hse_tenant_audit_draft_v1';
+// Draf edit hasil inspeksi tersimpan memakai kunci per hasil agar tidak
+// tertukar dengan draf audit baru maupun draf edit hasil lain.
+const tenantAuditEditDraftKey = (recordId: string) =>
+  `mhkn_hse_tenant_audit_edit_draft_v1:${recordId}`;
 
 interface TenantAuditDraftData {
   formData: TenantAuditFormData;
@@ -112,6 +117,7 @@ interface TenantAuditDraftData {
   formTab: FormTab;
   sectionFilter: 'ALL' | TenantAuditSectionId;
   customTenantMode: boolean;
+  editingRecordId?: string | null;
 }
 
 function slimTenantAuditDraft(data: TenantAuditDraftData): TenantAuditDraftData {
@@ -202,6 +208,7 @@ export const TenantAuditSection = forwardRef<
     onUpdateTenant,
     onDeleteTenant,
     onCreateRecord,
+    onUpdateRecord,
     onVerifyRecord,
     onOpenPrintReport,
   },
@@ -243,8 +250,10 @@ export const TenantAuditSection = forwardRef<
     text: string;
   } | null>(null);
 
-  // Create Modal state
+  // Create/Edit Modal state
   const [formOpen, setFormOpen] = useState(false);
+  const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const [editingRecordCode, setEditingRecordCode] = useState('');
   const [formTab, setFormTab] = useState<FormTab>('checklist');
   const [sectionFilter, setSectionFilter] = useState<'ALL' | TenantAuditSectionId>('ALL');
   const [formData, setFormData] = useState<TenantAuditFormData>(() =>
@@ -394,7 +403,7 @@ export const TenantAuditSection = forwardRef<
     resetTouched: resetDraftTouched,
     setSavedAt: setDraftSavedAt,
   } = useFormDraftAutosave<TenantAuditDraftData>({
-    key: TENANT_AUDIT_DRAFT_KEY,
+    key: editingRecordId ? tenantAuditEditDraftKey(editingRecordId) : TENANT_AUDIT_DRAFT_KEY,
     // Selama banner draf tampil, autosave ditahan agar draf lama tidak
     // tertimpa sebelum pengguna memilih Lanjutkan atau Hapus.
     enabled: formOpen && !draftBannerVisible,
@@ -406,13 +415,14 @@ export const TenantAuditSection = forwardRef<
       formTab,
       sectionFilter,
       customTenantMode,
+      editingRecordId,
     }),
     slim: slimTenantAuditDraft,
     onSaved: (savedAt, photosDropped) =>
       setSavedDraft({
         savedAt,
         photosDropped,
-        data: { formData, attachment, formTab, sectionFilter, customTenantMode },
+        data: { formData, attachment, formTab, sectionFilter, customTenantMode, editingRecordId },
       }),
   });
 
@@ -434,7 +444,9 @@ export const TenantAuditSection = forwardRef<
   };
 
   const discardDraft = () => {
-    clearFormDraft(TENANT_AUDIT_DRAFT_KEY);
+    clearFormDraft(
+      editingRecordId ? tenantAuditEditDraftKey(editingRecordId) : TENANT_AUDIT_DRAFT_KEY
+    );
     setSavedDraft(null);
     setDraftBannerVisible(false);
     setDraftDiscardOpen(false);
@@ -514,6 +526,8 @@ export const TenantAuditSection = forwardRef<
       defaultTarget?.picName ?? ''
     );
     base.pelaksanaK3l = user.name;
+    setEditingRecordId(null);
+    setEditingRecordCode('');
     setFormData(base);
     setCustomTenantMode(!defaultTarget);
     setFormTab('checklist');
@@ -525,6 +539,35 @@ export const TenantAuditSection = forwardRef<
     const existingDraft = readFormDraft<TenantAuditDraftData>(TENANT_AUDIT_DRAFT_KEY);
     setSavedDraft(existingDraft);
     setDraftBannerVisible(Boolean(existingDraft));
+    setFormOpen(true);
+  };
+
+  // Buka kembali formulir Audit Tenant terisi data hasil inspeksi tersimpan
+  // untuk diedit; simpan memperbarui hasil yang sama.
+  const openEditModal = (rec: HseRecord) => {
+    const loaded = resolveTenantAuditData(rec);
+    const formCopy: TenantAuditFormData = JSON.parse(JSON.stringify(loaded));
+    const loadedAttachment = rec.attachment;
+    setEditingRecordId(rec.id);
+    setEditingRecordCode(rec.code);
+    setFormData(formCopy);
+    setAttachment(loadedAttachment);
+    setCustomTenantMode(
+      !tenants.some(
+        (t) => t.name.trim().toLowerCase() === formCopy.namaTenant.trim().toLowerCase()
+      )
+    );
+    setFormTab('checklist');
+    setSectionFilter('ALL');
+    setFormError('');
+    resetDraftTouched();
+    setInitialFingerprint(
+      JSON.stringify({ formData: formCopy, attachment: loadedAttachment })
+    );
+    const existingDraft = readFormDraft<TenantAuditDraftData>(tenantAuditEditDraftKey(rec.id));
+    setSavedDraft(existingDraft);
+    setDraftBannerVisible(Boolean(existingDraft));
+    setInspectRecord(null);
     setFormOpen(true);
   };
 
@@ -685,7 +728,7 @@ export const TenantAuditSection = forwardRef<
         `${comp.activeWeeks} Minggu Supervisi · ${comp.pct}% Sesuai`,
       ].filter(Boolean);
 
-      await onCreateRecord({
+      const recordPayload: Record<string, unknown> = {
         moduleId: 'k3_keselamatan_kerja',
         subCategory: INSPEKSI_TENANT_SUBCATEGORY,
         title: `Audit Keselamatan & Kepatuhan Tenant — ${tenantName}`,
@@ -705,11 +748,21 @@ export const TenantAuditSection = forwardRef<
             ? `Ditemukan ${comp.itemsWithTs} item Tidak Sesuai (TS) pada ${tenantName}. Wajib tindak lanjut perbaikan maksimal 2 minggu setelah temuan.`
             : `Seluruh ${comp.totalItems} indikator audit keselamatan & kepatuhan ${tenantName} memenuhi standar (100% Sesuai).`),
         attachment,
-      });
+      };
 
-      clearFormDraft(TENANT_AUDIT_DRAFT_KEY);
+      if (editingRecordId) {
+        // Simpan memperbarui hasil inspeksi yang sama; identitas (id/kode)
+        // tetap, ringkasan kepatuhan dan status dihitung ulang dari isian.
+        await onUpdateRecord(editingRecordId, recordPayload);
+        clearFormDraft(tenantAuditEditDraftKey(editingRecordId));
+      } else {
+        await onCreateRecord(recordPayload);
+        clearFormDraft(TENANT_AUDIT_DRAFT_KEY);
+      }
       setSavedDraft(null);
       setDraftBannerVisible(false);
+      setEditingRecordId(null);
+      setEditingRecordCode('');
       setFormOpen(false);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal menyimpan ceklist audit tenant.');
@@ -1283,6 +1336,19 @@ export const TenantAuditSection = forwardRef<
                           </button>
                           <button
                             type="button"
+                            onClick={() => openEditModal(rec)}
+                            aria-label={`Edit hasil inspeksi tenant ${ta.namaTenant || rec.code}`}
+                            className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                              isDark
+                                ? 'border-amber-700/70 text-amber-300 hover:bg-amber-950/50'
+                                : 'border-amber-200 text-amber-700 hover:bg-amber-50'
+                            }`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() =>
                               onOpenPrintReport(buildTenantAuditDetailReport(rec, user.name))
                             }
@@ -1331,7 +1397,9 @@ export const TenantAuditSection = forwardRef<
                   Ceklist Audit Keselamatan &amp; Kepatuhan Tenant · Mayapada Hospital Kuningan
                 </p>
                 <h3 className="font-display font-bold text-base sm:text-lg">
-                  Input Audit Tenant (8 Kategori · 93 Indikator · Week 1–4)
+                  {editingRecordId
+                    ? `Edit Audit Tenant ${editingRecordCode} (8 Kategori · 93 Indikator · Week 1–4)`
+                    : 'Input Audit Tenant (8 Kategori · 93 Indikator · Week 1–4)'}
                 </h3>
               </div>
               <div className="flex items-center gap-3">
@@ -1391,7 +1459,11 @@ export const TenantAuditSection = forwardRef<
               <div className="p-5 space-y-4 overflow-y-auto flex-1">
                 {draftBannerVisible && savedDraft && (
                   <DraftResumeBanner
-                    title="Draf Audit Tenant Belum Selesai"
+                    title={
+                      editingRecordId
+                        ? 'Draf Edit Audit Tenant Belum Selesai'
+                        : 'Draf Audit Tenant Belum Selesai'
+                    }
                     savedAt={savedDraft.savedAt}
                     photosDropped={savedDraft.photosDropped}
                     detail={
@@ -2182,7 +2254,11 @@ export const TenantAuditSection = forwardRef<
                     disabled={submitting}
                     className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Ceklist Audit Tenant'}
+                    {submitting
+                      ? 'Menyimpan...'
+                      : editingRecordId
+                        ? 'Simpan Perubahan'
+                        : 'Simpan Ceklist Audit Tenant'}
                   </button>
                 </div>
               </div>
@@ -2220,6 +2296,14 @@ export const TenantAuditSection = forwardRef<
                 </h3>
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEditModal(inspectRecord)}
+                  className="h-8 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit Hasil</span>
+                </button>
                 <button
                   type="button"
                   onClick={() =>
