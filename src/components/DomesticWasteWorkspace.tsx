@@ -85,7 +85,7 @@ import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import { DomesticWasteExportModal } from './DomesticWasteExportModal';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
-import { TpsInlineParafPad } from './TpsInlineParafPad';
+import { TpsParafField } from './TpsInlineParafPad';
 import { HseParafBadge, HseParafModal } from './HseParafModal';
 import {
   hasHseParaf,
@@ -2604,7 +2604,7 @@ export function DomesticWasteWorkspace({
 
                 {/* Mandatory Officer Paraf before Submit */}
                 <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <TpsInlineParafPad
+                  <TpsParafField
                     value={sheetParaf}
                     onChange={setSheetParaf}
                     officerName={sheetPetugas}
@@ -2919,7 +2919,7 @@ export function DomesticWasteWorkspace({
 
                 {/* Mandatory Officer Paraf (Single Row Mode) */}
                 <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
-                  <TpsInlineParafPad
+                  <TpsParafField
                     value={quickParaf}
                     onChange={setQuickParaf}
                     officerName={quickForm.petugas}

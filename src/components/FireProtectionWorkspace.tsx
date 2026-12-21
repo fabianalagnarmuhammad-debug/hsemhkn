@@ -231,7 +231,7 @@ import {
 import type { KotakK3InspectionSavePayload } from './KotakK3InspectionCardModal';
 import { SumatoSection, type SumatoSectionHandle } from './SumatoSection';
 import { OFFICIAL_MAYAPADA_DARK_LOGO_URL, OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
-import { SignaturePad } from './SignaturePad';
+import { SignaturePadField } from './SignaturePad';
 import {
   ChecklistWizardFooter,
   ChecklistWizardStepHeader,
@@ -4087,7 +4087,7 @@ export function FireProtectionWorkspace({
                           Coretan Paraf / Tanda Tangan Digital{' '}
                           <span className="text-[#0054A6] dark:text-sky-400">*</span>
                         </label>
-                        <SignaturePad
+                        <SignaturePadField
                           value={monthForm.signatureDataUrl}
                           onChange={(dataUrl) => {
                             if (monthlyLocked) return;
