@@ -64,6 +64,12 @@ export interface ExportWorkbookOptions {
    * pengesahan terpisah.
    */
   hidePengesahan?: boolean;
+  /**
+   * Penandatangan dokumen khusus bagian ini. Bila tidak diisi, memakai
+   * empat penandatangan resmi umum (EXPORT_SIGNATORIES). Dipakai ekspor
+   * Inspeksi Tenant: penandatangannya Unit Head HSE dan Kadept FMSGA.
+   */
+  signatories?: ExportSignatory[];
   /** Tanda tangan digital pengekspor (opsional, dari langkah ekspor). */
   exporterSignature?: ExportSignature | null;
   /** Tanda tangan verifikator (diisi saat unduh final dari antrean). */
@@ -197,6 +203,15 @@ export const EXPORT_SIGNATORIES: ExportSignatory[] = [
   },
 ];
 
+/**
+ * Penandatangan dokumen hasil inspeksi tenant (keputusan pengguna
+ * 2026-12-21): Unit Head HSE dan Kadept FMSGA.
+ */
+export const TENANT_EXPORT_SIGNATORIES: ExportSignatory[] = [
+  { role: 'Dibuat Oleh', name: 'Dedi Handoko', title: 'Unit Head HSE' },
+  { role: 'Diketahui Oleh', name: 'Suwari', title: 'Kadept FMSGA' },
+];
+
 /** Metadata kop dokumen yang sama untuk ketiga format. */
 export function exportDocumentMeta(options: ExportWorkbookOptions): ExportDocumentMeta {
   return {
@@ -210,7 +225,10 @@ export function exportDocumentMeta(options: ExportWorkbookOptions): ExportDocume
     hospitalName: 'MAYAPADA HOSPITAL KUNINGAN (MHKN)',
     unitLine: 'Unit Health Safety Environment (HSE)',
     addressLine: 'Jl. H.R. Rasuna Said Kav. C-17, Karet Kuningan, Jakarta Selatan',
-    signatories: EXPORT_SIGNATORIES,
+    signatories:
+      options.signatories && options.signatories.length > 0
+        ? options.signatories
+        : EXPORT_SIGNATORIES,
     defaultNote:
       'Data diekspor apa adanya dari Portal HSE MHKN. Lampiran foto/tanda tangan digital tidak disertakan sebagai berkas di dalam dokumen ekspor (hanya nama dan ukuran berkas bila tercatat).',
   };
@@ -587,21 +605,23 @@ async function downloadExportExcel(options: ExportWorkbookOptions): Promise<void
         titleSigCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
         sheet.getRow(lineRow + 2).height = 24;
       };
-      // Keempat penandatangan berjajar menyamping horizontal dalam satu baris.
-      // Rentang kolom dipilih berdasarkan lebar kumulatif kolom (bukan jumlah
-      // kolom) agar keempat blok tanda tangan selebar mungkin seimbang,
-      // meskipun lebar kolom tabel data di atasnya tidak seragam.
+      // Para penandatangan berjajar menyamping horizontal dalam satu baris
+      // (umumnya empat; ekspor Inspeksi Tenant dua orang). Rentang kolom
+      // dipilih berdasarkan lebar kumulatif kolom (bukan jumlah kolom)
+      // agar blok tanda tangan selebar mungkin seimbang, meskipun lebar
+      // kolom tabel data di atasnya tidak seragam.
+      const sigCount = Math.max(meta.signatories.length, 1);
       const sigColWidths = Array.from({ length: sigCols }, (_, i) => widths[i] ?? 14);
       const totalSigChars = sigColWidths.reduce((s, w) => s + w, 0);
       const cumChars = (endCol: number) =>
         sigColWidths.slice(0, endCol).reduce((s, w) => s + w, 0);
       const spans: [number, number][] = [];
       let nextCol = 1;
-      for (let i = 0; i < 3; i += 1) {
-        const target = (totalSigChars * (i + 1)) / 4;
+      for (let i = 0; i < sigCount - 1; i += 1) {
+        const target = (totalSigChars * (i + 1)) / sigCount;
         let bestEnd = nextCol;
         let bestDiff = Number.POSITIVE_INFINITY;
-        for (let end = nextCol; end <= sigCols - (3 - i); end += 1) {
+        for (let end = nextCol; end <= sigCols - (sigCount - 1 - i); end += 1) {
           const diff = Math.abs(cumChars(end) - target);
           if (diff < bestDiff) {
             bestDiff = diff;

@@ -4093,6 +4093,23 @@ export function buildFacilityTourDetailReport(
   };
 }
 
+/**
+ * Penandatangan dokumen hasil inspeksi tenant (keputusan pengguna
+ * 2026-12-21): Unit Head HSE dan Kadept FMSGA. Paraf Penanggung Jawab
+ * Tenant serta Paraf Supervisi FMS/GA/HSE per minggu tetap menjadi
+ * isian paraf di dalam formulir, bukan penandatangan dokumen.
+ */
+export function tenantAuditSignatories(menyetujuiKadept?: string): ReportSignatory[] {
+  return [
+    { heading: 'Unit Head HSE,', name: 'Dedi Handoko', role: 'Health Safety Environment' },
+    {
+      heading: 'Kadept FMSGA,',
+      name: menyetujuiKadept?.trim() || 'Suwari',
+      role: 'FMSGA',
+    },
+  ];
+}
+
 export function buildTenantAuditRekapReport(
   records: HseRecord[],
   preparedBy: string
@@ -4145,10 +4162,7 @@ export function buildTenantAuditRekapReport(
       'STATUS',
     ],
     rows,
-    signatories: [
-      { heading: 'Pelaksana (HSE / FMS / GA),', name: 'Dedi Handoko', role: 'Unit Head HSE' },
-      { heading: 'Menyetujui,', name: 'Suwari', role: 'Kadept FMSGA' },
-    ],
+    signatories: tenantAuditSignatories(),
   };
 }
 
@@ -4250,18 +4264,10 @@ export function buildTenantAuditDetailReport(
       'RENCANA TINDAK LANJUT & BATAS WAKTU',
     ],
     rows,
-    signatories: [
-      {
-        heading: 'Pelaksana (FMS / GA / HSE),',
-        name: `${ta.pelaksanaFms || '-'} / ${ta.pelaksanaGa || '-'} / ${ta.pelaksanaK3l || '-'}`,
-        role: 'Tim Supervisi Tenant MHKN',
-      },
-      {
-        heading: 'Menyetujui,',
-        name: ta.menyetujuiKadept || 'Suwari',
-        role: 'Kadept FMSGA',
-      },
-    ],
+    // Penandatangan dokumen: Unit Head HSE & Kadept FMSGA. Nama
+    // pelaksana supervisi FMS/GA/HSE tetap tampil pada baris PARAF
+    // di atas sebagai paraf isian formulir.
+    signatories: tenantAuditSignatories(ta.menyetujuiKadept),
   };
 }
 

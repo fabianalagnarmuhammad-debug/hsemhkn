@@ -2872,18 +2872,27 @@ export const TenantAuditSection = forwardRef<
                     </p>
                   </div>
 
-                  {/* Pengesahan */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <div className="space-y-1">
-                      <p className={`font-semibold ${subtleText}`}>Pelaksana,</p>
-                      <p>1. FMS : <strong>{inspectAuditData.pelaksanaFms || '-'}</strong></p>
-                      <p>2. GA : <strong>{inspectAuditData.pelaksanaGa || '-'}</strong></p>
-                      <p>3. HSE : <strong>{inspectAuditData.pelaksanaK3l || '-'}</strong></p>
-                    </div>
-                    <div className="sm:text-right space-y-1">
-                      <p className={`font-semibold ${subtleText}`}>Menyetujui,</p>
-                      <p className="pt-4 font-bold">{inspectAuditData.menyetujuiKadept || 'Suwari'}</p>
-                      <p className={subtleText}>Kadept FMSGA</p>
+                  {/* Pengesahan: penandatangan dokumen hasil inspeksi
+                      tenant adalah Unit Head HSE dan Kadept FMSGA.
+                      Pelaksana supervisi FMS/GA/HSE adalah paraf isian
+                      formulir (lihat tabel Paraf Supervisi di atas). */}
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                    <p className={`text-[11px] ${subtleText}`}>
+                      Pelaksana Supervisi — FMS: <strong>{inspectAuditData.pelaksanaFms || '-'}</strong> · GA:{' '}
+                      <strong>{inspectAuditData.pelaksanaGa || '-'}</strong> · HSE:{' '}
+                      <strong>{inspectAuditData.pelaksanaK3l || '-'}</strong>
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <p className={`font-semibold ${subtleText}`}>Unit Head HSE,</p>
+                        <p className="pt-4 font-bold">Dedi Handoko</p>
+                        <p className={subtleText}>Health Safety Environment</p>
+                      </div>
+                      <div className="sm:text-right space-y-1">
+                        <p className={`font-semibold ${subtleText}`}>Kadept FMSGA,</p>
+                        <p className="pt-4 font-bold">{inspectAuditData.menyetujuiKadept || 'Suwari'}</p>
+                        <p className={subtleText}>FMSGA</p>
+                      </div>
                     </div>
                   </div>
                 </div>
