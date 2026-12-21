@@ -376,6 +376,7 @@ export async function downloadExportWorkbook(
         recipientId: step.recipient.id,
         recipientName: step.recipient.name,
         recipientTitle: step.recipient.title,
+        recipientEmail: step.recipient.email,
         payload: {
           kind: 'workbook',
           options: { ...options, skipSignatureStep: true },

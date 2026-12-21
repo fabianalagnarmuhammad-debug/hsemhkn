@@ -27,6 +27,20 @@ export interface ExportRecipient {
   id: string;
   name: string;
   title: string;
+  /** Alamat email untuk notifikasi antrean (opsional, diisi Admin HSE). */
+  email?: string;
+}
+
+export type EmailNotificationStatus =
+  | 'terkirim'
+  | 'belum-terkonfigurasi'
+  | 'gagal'
+  | 'tidak-ada-email';
+
+export interface EmailNotificationResult {
+  status: EmailNotificationStatus;
+  message?: string;
+  attemptedAt?: string;
 }
 
 export type ExportQueueStatus = 'menunggu' | 'ditandatangani' | 'ditolak';
@@ -47,6 +61,10 @@ export interface ExportQueueEntry {
   recipientId: string;
   recipientName: string;
   recipientTitle: string;
+  /** Alamat email penerima saat dokumen masuk antrean (bila ada). */
+  recipientEmail?: string;
+  /** Hasil percobaan notifikasi email ke penerima. */
+  emailNotification?: EmailNotificationResult;
   status: ExportQueueStatus;
   verifierSignature?: ExportSignature;
   verifierNote?: string;
@@ -109,6 +127,77 @@ export function pendingExportQueueCount(): number {
   return loadExportQueue().filter((e) => e.status === 'menunggu').length;
 }
 
+/* ------------------------------------------------------------------ */
+/* Notifikasi email ke penerima antrean                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Periksa apakah notifikasi email sudah terkonfigurasi di server
+ * (kunci layanan email terpasang di Vercel). Mengembalikan null bila
+ * pemeriksaan gagal (mis. jaringan), agar antarmuka dapat menyatakan
+ * status belum diketahui secara jujur.
+ */
+export async function checkEmailNotificationConfigured(): Promise<boolean | null> {
+  try {
+    const response = await fetch('/api/notify-verifier', { method: 'GET' });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { configured?: boolean };
+    return data.configured === true;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Minta server mengirim email pemberitahuan ke penerima antrean.
+ * Dokumen tetap masuk antrean apa pun hasil notifikasinya; hasil
+ * percobaan dicatat pada entri antrean.
+ */
+export async function notifyVerifierByEmail(
+  entry: Pick<ExportQueueEntry, 'title' | 'exportedAt' | 'exporter' | 'recipientName' | 'recipientEmail'>
+): Promise<EmailNotificationResult> {
+  const attemptedAt = new Date().toISOString();
+  if (!entry.recipientEmail) {
+    return { status: 'tidak-ada-email', attemptedAt };
+  }
+  try {
+    const response = await fetch('/api/notify-verifier', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to: entry.recipientEmail,
+        recipientName: entry.recipientName,
+        title: entry.title,
+        exporterName: entry.exporter.name,
+        exportedAt: entry.exportedAt,
+      }),
+    });
+    const data = (await response.json().catch(() => ({}))) as {
+      status?: string;
+      message?: string;
+    };
+    if (data.status === 'terkirim') return { status: 'terkirim', attemptedAt };
+    if (data.status === 'belum-terkonfigurasi') {
+      return {
+        status: 'belum-terkonfigurasi',
+        message: 'Notifikasi email belum aktif: kunci layanan email belum terpasang di server.',
+        attemptedAt,
+      };
+    }
+    return {
+      status: 'gagal',
+      message: data.message ?? 'Server gagal mengirim email pemberitahuan.',
+      attemptedAt,
+    };
+  } catch {
+    return {
+      status: 'gagal',
+      message: 'Tidak dapat menghubungi server notifikasi email.',
+      attemptedAt,
+    };
+  }
+}
+
 export function enqueueExport(entry: Omit<ExportQueueEntry, 'id' | 'status'>): ExportQueueEntry {
   const full: ExportQueueEntry = {
     ...entry,
@@ -116,6 +205,10 @@ export function enqueueExport(entry: Omit<ExportQueueEntry, 'id' | 'status'>): E
     status: 'menunggu',
   };
   saveExportQueue([full, ...loadExportQueue()]);
+  // Notifikasi email berjalan di latar; hasilnya dicatat pada entri.
+  void notifyVerifierByEmail(full).then((result) => {
+    updateExportQueueEntry(full.id, { emailNotification: result });
+  });
   return full;
 }
 

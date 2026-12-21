@@ -118,6 +118,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
         recipientId: step.recipient.id,
         recipientName: step.recipient.name,
         recipientTitle: step.recipient.title,
+        recipientEmail: step.recipient.email,
         payload: { kind: 'printable', report: signedReport, format },
       });
     }
