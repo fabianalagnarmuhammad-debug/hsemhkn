@@ -10,8 +10,10 @@ data lokal di browser; belum ada data yang berpindah.
 1. **Akun Google khusus HSE** (bukan akun pribadi petugas), misalnya akun
    milik unit HSE. Unit Head HSE menjadi pemilik pendamping berkasnya.
 2. Satu berkas **Google Sheets** baru, misalnya bernama `Database HSE MHKN`.
-3. Folder Google Drive akan dibuat otomatis oleh Apps Script dengan nama
-   `HSE MHKN`.
+3. Folder Google Drive utama bernama `MHKN HSE` (sudah dibuat, beserta
+   subfolder `ronde`, `insiden`, `tenant`, `ceklis`, `logbook`,
+   `komite-k3`, `tanda-tangan`, dan `dokumen-final`). Apps Script memakai
+   folder itu dan membuat subfolder yang belum ada secara otomatis.
 
 ## Langkah memasang Apps Script
 
@@ -66,10 +68,10 @@ Setiap tab memakai kolom bersama di awal: `id`, `dibuat_pada`, `diubah_pada`,
 
 ## Foto, lampiran, dan kompresi
 
-Foto dan lampiran disimpan sebagai berkas di folder Drive `HSE MHKN`
-(subfolder per kelompok, misalnya `Foto Ronde`, `Foto Insiden`, `Tenant`,
-`Komite K3`, `Verifikasi`, `Tanda Tangan`). Sheets hanya menyimpan ID dan
-tautan berkasnya.
+Foto dan lampiran disimpan sebagai berkas di folder Drive `MHKN HSE`
+(subfolder per kelompok: `ronde`, `insiden`, `tenant`, `ceklis`,
+`logbook`, `komite-k3`, `tanda-tangan`, `dokumen-final`). Sheets hanya
+menyimpan ID dan tautan berkasnya.
 
 Sebelum diunggah, foto dikompresi di perangkat petugas:
 
