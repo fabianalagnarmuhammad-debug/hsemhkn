@@ -189,6 +189,37 @@ const MODULE_COLOR_TONES: Record<ModuleId, NavColorTone> = {
   ling_laporan_lingkungan: 'mayapadaGreen',
 };
 
+// Animasi khas tiap ikon saat menu diklik/dipilih (kelas CSS di
+// index.css, menghormati prefers-reduced-motion). Ikon tidak diganti,
+// hanya gerak/cahaya sesuai maknanya.
+const MODULE_ICON_ANIMATIONS: Record<ModuleId, string> = {
+  sustainability_report: 'mhkn-icon-anim-chart',
+  pelatihan: 'mhkn-icon-anim-cap',
+  k3_keselamatan_kerja: 'mhkn-icon-anim-hardhat',
+  k3_kesehatan_kerja: 'mhkn-icon-anim-heartbeat',
+  k3_proteksi_kebakaran: 'mhkn-icon-anim-flame',
+  k3_kedaruratan_bencana: 'mhkn-icon-anim-siren',
+  k3_konstruksi_renovasi: 'mhkn-icon-anim-wrench',
+  k3_pelaporan_insiden: 'mhkn-icon-anim-alert',
+  k3_laporan_p2k3: 'mhkn-icon-anim-stamp',
+  ling_sla: 'mhkn-icon-anim-scale',
+  ling_inventaris: 'mhkn-icon-anim-flask',
+  ling_pest_control: 'mhkn-icon-anim-bug',
+  ling_air_limbah: 'mhkn-icon-anim-droplet',
+  ling_pengukuran_kerja: 'mhkn-icon-anim-wind',
+  ling_kdm: 'mhkn-icon-anim-clipboard',
+  ling_limbah_b3: 'mhkn-icon-anim-biohazard',
+  ling_sampah_domestik: 'mhkn-icon-anim-recycle',
+  ling_laporan_lingkungan: 'mhkn-icon-anim-leaf',
+};
+
+const PRIMARY_ICON_ANIMATIONS: Record<string, string> = {
+  dashboard: 'mhkn-icon-anim-dashboard',
+  documents: 'mhkn-icon-anim-book',
+  verifikator: 'mhkn-icon-anim-shield',
+  admin_users: 'mhkn-icon-anim-users',
+};
+
 // Menu Konstruksi & Renovasi membuka bagian internalnya; pintasan ke
 // Risk Register FMSGA (eksternal, SSO) ada di dalam bagian itu
 // (ConstructionRenovationWorkspace), bukan di sidebar.
@@ -257,7 +288,7 @@ function SidebarRail({
       setClickedKey(key);
       clickTimerRef.current = window.setTimeout(() => {
         setClickedKey(null);
-      }, 480);
+      }, 950);
     });
   }, []);
 
@@ -498,7 +529,7 @@ function SidebarRail({
               >
                 <LayoutDashboard
                   className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                    clickedKey === 'dashboard' ? 'mhkn-sidebar-icon-pop' : ''
+                    clickedKey === 'dashboard' ? PRIMARY_ICON_ANIMATIONS.dashboard : ''
                   } ${
                     activeView.kind === 'dashboard'
                       ? 'text-white'
@@ -525,7 +556,7 @@ function SidebarRail({
                 <span className="flex items-center gap-2.5 min-w-0">
                   <BookOpen
                     className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                      clickedKey === 'documents' ? 'mhkn-sidebar-icon-pop' : ''
+                      clickedKey === 'documents' ? PRIMARY_ICON_ANIMATIONS.documents : ''
                     } ${
                       activeView.kind === 'documents'
                         ? 'text-white'
@@ -565,7 +596,7 @@ function SidebarRail({
                   <span className="flex items-center gap-2.5 min-w-0">
                     <ShieldCheck
                       className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                        clickedKey === 'verifikator' ? 'mhkn-sidebar-icon-pop' : ''
+                        clickedKey === 'verifikator' ? PRIMARY_ICON_ANIMATIONS.verifikator : ''
                       } ${
                         activeView.kind === 'verifikator'
                           ? 'text-white'
@@ -607,7 +638,7 @@ function SidebarRail({
                 >
                   <Users
                     className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                      clickedKey === 'admin_users' ? 'mhkn-sidebar-icon-pop' : ''
+                      clickedKey === 'admin_users' ? PRIMARY_ICON_ANIMATIONS.admin_users : ''
                     } ${
                       activeView.kind === 'admin_users'
                         ? 'text-white'
@@ -633,12 +664,23 @@ function SidebarRail({
                 >
                   <button
                     type="button"
-                    onClick={() => onToggleBranch(branch.id)}
+                    onClick={() => {
+                      triggerClickEffect(`branch-${branch.id}`);
+                      onToggleBranch(branch.id);
+                    }}
                     aria-expanded={isOpen}
                     className="relative z-[1] w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left bg-white/55 dark:bg-[#0C274B]/55 border border-[#0054A6]/12 dark:border-sky-400/15 hover:bg-[#0054A6]/[0.08] dark:hover:bg-sky-400/15 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
-                      {branchEmblem(branch.id)}
+                      <span
+                        className={`inline-flex shrink-0 ${
+                          clickedKey === `branch-${branch.id}`
+                            ? 'mhkn-icon-anim-emblem'
+                            : ''
+                        }`}
+                      >
+                        {branchEmblem(branch.id)}
+                      </span>
                       <span>
                         <span title={branch.sidebarLabel} className="block whitespace-nowrap text-[11px] font-bold text-[#003B73] dark:text-sky-100 leading-snug">
                           {branch.sidebarLabel}
@@ -693,7 +735,7 @@ function SidebarRail({
                             <span className="flex items-center gap-2.5 min-w-0">
                               <ModIcon
                                 className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                                  isClicked ? 'mhkn-sidebar-icon-pop' : ''
+                                  isClicked ? MODULE_ICON_ANIMATIONS[mod.id] : ''
                                 } ${active ? 'text-white' : NAV_COLOR_STYLES[modTone].icon}`}
                               />
                               <span className="min-w-[5rem] leading-snug">{mod.shortTitle}</span>
