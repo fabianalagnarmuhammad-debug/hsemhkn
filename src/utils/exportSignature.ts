@@ -8,14 +8,24 @@
  * menolak dengan catatan), lalu dokumen final dapat diunduh ulang
  * dengan kedua tanda tangan.
  *
- * Batas mode lokal: antrean tersimpan per perangkat/browser ini.
- * Pengiriman antarperangkat menunggu backend bersama.
+ * Saat saklar Antrean Verifikator = Sheets (Kontrol Pengguna),
+ * antrean tersinkron ke Google Sheets + Drive lewat
+ * antreanSheets.ts: tarikan saat bootstrap menulis isi Sheets ke
+ * localStorage antrean dan setiap saveExportQueue menjadwalkan
+ * dorongan selisihnya. Saat saklar = Lokal, antrean tetap per
+ * perangkat/browser ini seperti sebelumnya. Daftar penerima
+ * (Kelola Penerima, khusus Admin) tidak berubah.
  */
 
 import type {
   ChosenExportSignatory,
   ExportSignatorySlot,
 } from './exportSignatories';
+import {
+  ANTREAN_QUEUE_CHANGED_EVENT,
+  ANTREAN_QUEUE_STORAGE_KEY,
+  queueAntreanSync,
+} from './antreanSheets';
 
 export type { ChosenExportSignatory, ExportSignatorySlot };
 
@@ -81,8 +91,8 @@ export interface ExportQueueEntry {
 }
 
 const RECIPIENTS_KEY = 'mhkn_hse_export_recipients_v1';
-const QUEUE_KEY = 'mhkn_hse_export_verification_queue_v1';
-export const EXPORT_QUEUE_CHANGED_EVENT = 'mhkn:export-queue-changed';
+const QUEUE_KEY = ANTREAN_QUEUE_STORAGE_KEY;
+export const EXPORT_QUEUE_CHANGED_EVENT = ANTREAN_QUEUE_CHANGED_EVENT;
 
 /** Penerima awal: penandatangan yang sudah dikenal aplikasi. */
 export const DEFAULT_EXPORT_RECIPIENTS: ExportRecipient[] = [
@@ -129,6 +139,11 @@ export function loadExportQueue(): ExportQueueEntry[] {
 export function saveExportQueue(entries: ExportQueueEntry[]): void {
   writeJson(QUEUE_KEY, entries);
   window.dispatchEvent(new CustomEvent(EXPORT_QUEUE_CHANGED_EVENT));
+  // Saklar antrean = Sheets: dorong selisihnya ke Sheets
+  // (dijadwalkan antreanSheets; gagal dicatat dan dicoba lagi
+  // pada simpan/bootstrap berikutnya). Saklar Lokal: tidak
+  // melakukan apa pun.
+  queueAntreanSync();
 }
 
 export function pendingExportQueueCount(): number {
