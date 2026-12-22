@@ -75,8 +75,8 @@ const LOGBOOK_COLUMNS = [
 
 /**
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
- * logbook (selesai) → insiden (selesai) → ceklis (tahap ini) →
- * tenant → ronde → penilaian (HSI/HVA/FSRA) → komiteK3 →
+ * logbook (selesai) → insiden (selesai) → ceklis (selesai) →
+ * tenant (tahap ini) → ronde → penilaian (HSI/HVA/FSRA) → komiteK3 →
  * antrean → pengaturan. Tambahkan entri modul berikutnya di
  * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
  * diganti sesudahnya.
@@ -135,7 +135,55 @@ const PENGUJIAN_HYDRANT_COLUMNS = [
   'data_json',
 ] as const;
 
+
+const TENANT_HASIL_COLUMNS = [
+  'id',
+  'dibuat_pada',
+  'diubah_pada',
+  'dibuat_oleh',
+  'status',
+  'jenis',
+  'kode',
+  'nama_tenant',
+  'periode',
+  'lokasi',
+  'pic',
+  'tanggal',
+  'jumlah_temuan',
+  'lampiran_drive_json',
+  'data_json',
+] as const;
+
+const TENANT_TEMUAN_COLUMNS = [
+  'id',
+  'dibuat_pada',
+  'diubah_pada',
+  'dibuat_oleh',
+  'status',
+  'hasil_id',
+  'kode',
+  'nama_tenant',
+  'periode',
+  'item_id',
+  'bagian',
+  'w1',
+  'w2',
+  'w3',
+  'w4',
+  'temuan',
+  'rencana_tindak_lanjut',
+  'lampiran_drive_json',
+  'data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  tenant: {
+    driveFolder: 'tenant',
+    tabs: {
+      tenant_hasil: TENANT_HASIL_COLUMNS,
+      tenant_temuan: TENANT_TEMUAN_COLUMNS,
+    },
+  },
   ceklis: {
     driveFolder: 'ceklis',
     tabs: {

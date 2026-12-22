@@ -126,6 +126,18 @@ import {
   pushCeklisEntries,
   type CeklisSnapshot,
 } from './checklistSheets';
+import {
+  deleteTenantEntries,
+  diffTenantEntries,
+  entriesFromTenantSnapshot,
+  extractTenantSnapshot,
+  isTenantRecord,
+  mergeTenantDataVerifications,
+  mergeTenantRecords,
+  pullTenant,
+  pushTenantEntries,
+  type TenantSnapshot,
+} from './tenantSheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -347,6 +359,7 @@ function loadStore(): PersistedHseStore {
         // dihapus), bukan data rusak: jangan hidupkan lagi data
         // contoh bawaan. Di mode Lokal perilaku lama dipertahankan.
         const ceklisSheets = isSheetsSource('ceklis');
+  const tenantSheets = isSheetsSource('tenant');
         const hydrated: PersistedHseStore = {
           ...fresh,
           ...parsed,
@@ -3359,9 +3372,9 @@ async function handleLocalApiRequestInner(
 
 /**
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
- * program migrasi database bertahap per modul (logbook dan
- * insiden selesai, ceklis tahap ini, berikutnya tenant → ronde
- * → penilaian → komiteK3 → antrean → pengaturan).
+ * program migrasi database bertahap per modul (logbook,
+ * insiden, dan ceklis selesai, tenant tahap ini, berikutnya
+ * ronde → penilaian → komiteK3 → antrean → pengaturan).
  *
  * Saat saklar modul = Sheets (Kontrol Pengguna):
  * - Bootstrap dan GET modul menarik isi Sheets lebih dulu
@@ -3371,7 +3384,9 @@ async function handleLocalApiRequestInner(
  *   logbook; buat/hapus/verifikasi/investigasi/PDCA/tanda
  *   tangan untuk insiden; tambah/edit/hapus unit, inspeksi
  *   bulanan, Pengujian Hydrant, koreksi Admin, dan verifikasi
- *   untuk ceklis) dijalankan logika lokal yang sama, lalu
+ *   untuk ceklis; profil tenant, hasil inspeksi tenant
+ *   termasuk Edit Hasil Inspeksi Tenant berkode tetap, dan
+ *   verifikasi untuk tenant) dijalankan logika lokal yang sama, lalu
  *   selisih entrinya didorong ke Sheets lewat pintu server.
  *   Bila dorongan gagal, cache dikembalikan ke keadaan
  *   sebelumnya dan pemanggil menerima galat — tidak ada
@@ -3464,6 +3479,44 @@ function isCeklisPath(
   return false;
 }
 
+/**
+ * Jalur mutasi/baca modul tenant: profil tenant, record hasil
+ * inspeksi tenant (bermuatan tenantAuditData), dan stempel
+ * verifikasi Unit Head HSE milik record tenant. Record dan
+ * stempel modul lain tidak disentuh pembungkus ini. Draf
+ * otomatis audit tenant tetap lokal dan tidak lewat jalur ini.
+ */
+function isTenantPath(
+  pathname: string,
+  method: string,
+  body: Record<string, unknown>,
+  store: PersistedHseStore
+): boolean {
+  if (pathname === '/api/tenants' || pathname.startsWith('/api/tenants/')) {
+    return true;
+  }
+  if (pathname === '/api/data-verifications') {
+    if (method === 'GET') return true;
+    const dataKind = typeof body.dataKind === 'string' ? body.dataKind : '';
+    if (dataKind !== 'record') return false;
+    const dataId = typeof body.dataId === 'string' ? body.dataId : '';
+    return (store.records ?? []).some(
+      (rec) => rec.id === dataId && isTenantRecord(rec)
+    );
+  }
+  if (pathname === '/api/records' && method === 'POST') {
+    return body.tenantAuditData != null;
+  }
+  const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
+  if (recordMatch) {
+    const recordId = decodeURIComponent(recordMatch[1]);
+    const existing = (store.records ?? []).find((rec) => rec.id === recordId);
+    if (existing && isTenantRecord(existing)) return true;
+    return body.tenantAuditData != null;
+  }
+  return false;
+}
+
 function logbookList(store: PersistedHseStore, kind: LogbookKind): LogbookEntry[] {
   return (kind === 'domestik' ? store.domesticWaste : store.b3WasteLogbook) as LogbookEntry[];
 }
@@ -3548,6 +3601,33 @@ async function pullCeklisIntoStore(
   persistStore(store);
 }
 
+/** Pasang potret tenant ke store tanpa menyentuh modul lain. */
+function applyTenantSnapshot(
+  store: PersistedHseStore,
+  snapshot: TenantSnapshot
+): void {
+  const localTenantIds = new Set(
+    (store.records ?? []).filter(isTenantRecord).map((rec) => rec.id)
+  );
+  store.records = mergeTenantRecords(store.records ?? [], snapshot.records);
+  store.tenants = snapshot.tenants;
+  store.dataVerifications = mergeTenantDataVerifications(
+    store.dataVerifications ?? {},
+    snapshot.dataVerifications,
+    localTenantIds,
+    new Set(snapshot.records.map((rec) => rec.id))
+  );
+}
+
+async function pullTenantIntoStore(
+  store: PersistedHseStore,
+  actorName: string
+): Promise<void> {
+  const snapshot = await pullTenant(extractTenantSnapshot(store), actorName);
+  applyTenantSnapshot(store, snapshot);
+  persistStore(store);
+}
+
 export async function handleLocalApiRequest(
   inputUrl: string,
   init?: RequestInit
@@ -3567,8 +3647,12 @@ export async function handleLocalApiRequest(
     ceklisSheets &&
     (isBootstrap ||
       isCeklisPath(pathname, method, parseBody(init), loadStore()));
+  const tenantRelevant =
+    tenantSheets &&
+    (isBootstrap ||
+      isTenantPath(pathname, method, parseBody(init), loadStore()));
 
-  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3589,6 +3673,9 @@ export async function handleLocalApiRequest(
       }
       if (ceklisRelevant) {
         await pullCeklisIntoStore(store, actorName);
+      }
+      if (tenantRelevant) {
+        await pullTenantIntoStore(store, actorName);
       }
     } catch (err) {
       if (isBootstrap) {
@@ -3629,8 +3716,17 @@ export async function handleLocalApiRequest(
   const beforeNotifications = beforeCeklis
     ? [...(store.notifications ?? [])]
     : null;
+  const beforeTenant: TenantSnapshot | null =
+    tenantRelevant && !isBootstrap
+      ? (JSON.parse(
+          JSON.stringify(extractTenantSnapshot(store))
+        ) as TenantSnapshot)
+      : null;
+  const beforeTenantNotifications = beforeTenant
+    ? [...(store.notifications ?? [])]
+    : null;
 
-  if (!beforeLogbook && !beforeIncidents && !beforeCeklis) {
+  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3696,6 +3792,18 @@ export async function handleLocalApiRequest(
         await deleteCeklisEntries(deleted);
       }
     }
+    if (beforeTenant) {
+      const { changed, deleted } = diffTenantEntries(
+        entriesFromTenantSnapshot(beforeTenant),
+        entriesFromTenantSnapshot(extractTenantSnapshot(afterStore))
+      );
+      if (changed.length > 0) {
+        await pushTenantEntries(changed, actorName);
+      }
+      if (deleted.length > 0) {
+        await deleteTenantEntries(deleted);
+      }
+    }
     return response;
   } catch (err) {
     if (beforeLogbook && kind) {
@@ -3710,9 +3818,17 @@ export async function handleLocalApiRequest(
         afterStore.notifications = beforeNotifications;
       }
     }
+    if (beforeTenant) {
+      applyTenantSnapshot(afterStore, beforeTenant);
+      if (beforeTenantNotifications) {
+        afterStore.notifications = beforeTenantNotifications;
+      }
+    }
     persistStore(afterStore);
-    const moduleLabel = beforeCeklis
-      ? 'ceklis'
+    const moduleLabel = beforeTenant
+      ? 'tenant'
+      : beforeCeklis
+        ? 'ceklis'
       : beforeIncidents
         ? 'insiden'
         : 'logbook';
