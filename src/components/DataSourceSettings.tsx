@@ -71,7 +71,18 @@ import {
   migrateLocalAntreanToSheets,
   type AntreanMigrationResult,
 } from '../utils/antreanSheets';
-import { loadExportQueue } from '../utils/exportSignature';
+import {
+  loadExportQueue,
+  loadExportRecipients,
+} from '../utils/exportSignature';
+import {
+  PENGATURAN_BACKUP_STORAGE_KEY,
+  buildPengaturanBackup,
+  extractPengaturanSnapshot,
+  migrateLocalPengaturanToSheets,
+  type PengaturanMigrationResult,
+} from '../utils/pengaturanSheets';
+import { loadExportSignatoryOptions } from '../utils/exportSignatories';
 import { loadHsiWorkbooks } from '../data/hsiOfficial2026Data';
 import {
   loadHvaCustomFms,
@@ -131,6 +142,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [antreanMigrationResults, setAntreanMigrationResults] = useState<
     AntreanMigrationResult[] | null
   >(null);
+  const [migratingPengaturan, setMigratingPengaturan] = useState(false);
+  const [pengaturanMigrationResults, setPengaturanMigrationResults] =
+    useState<PengaturanMigrationResult[] | null>(null);
 
   useEffect(() => {
     const settings = loadSheetsSettings();
@@ -201,7 +215,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? group === 'antrean'
+        ? group === 'pengaturan'
+          ? 'Saklar Pengaturan & Data Induk dialihkan ke Sheets: jumlah pekerja statistik per tahun, pilihan penandatangan export, daftar penerima verifikator, penghitung kode record, folder arsip dokumen, dan data inventaris APD/evakuasi/pemakaian APD/spill kit membaca/menulis tab pengaturan dan inventaris lewat pintu server (lampiran ke Drive folder dokumen-final). Tarikan berjalan saat aplikasi dimuat; dorongan setiap pengaturan/inventaris disimpan dan setiap daftar penandatangan/penerima diubah Admin. Pada peralihan pertama, pengaturan lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Kelola Penerima dan Kelola Pilihan Penandatangan Export tetap khusus Admin.'
+          : group === 'antrean'
           ? 'Saklar Antrean Verifikator dialihkan ke Sheets: dokumen menunggu, ditandatangani, dan ditolak beserta payload dokumen final, tanda tangan pengekspor dan penerima, serta status notifikasi email membaca/menulis tab antrean_verifikator lewat pintu server (tanda tangan ke Drive folder tanda-tangan). Tarikan berjalan saat aplikasi dimuat dan dorongan setiap antrean disimpan. Pada peralihan pertama, antrean lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Daftar penerima Kelola Penerima tetap khusus Admin dan tidak berubah.'
           : group === 'komiteK3'
           ? 'Saklar Laporan Komite K3 dialihkan ke Sheets: laporan Komite K3 beserta tahap alur HSE Membuat Laporan, Terinput ke Disnaker, Terunggah, dan HC Verifikasi membaca/menulis tab komite_k3 lewat pintu server (lampiran PDF ke Drive folder komite-k3). Pada peralihan pertama, laporan lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
@@ -214,7 +230,7 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
           : group === 'ceklis'
           ? 'Saklar Ceklis Berkala dialihkan ke Sheets: unit APAR, Hydrant, Pengujian Hydrant, Kotak P3K, Kotak K3, Eye Wash, APAR Sumato, APAR cadangan, jejak koreksi Admin, dan verifikasi ceklis membaca/menulis tab ceklis_apar, ceklis_hydrant, pengujian_hydrant, ceklis_p3k, ceklis_k3, dan ceklis_lainnya lewat pintu server (foto dan tanda tangan ke Drive folder ceklis). Pada peralihan pertama, data ceklis lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Kunci ceklis bulanan tanggal 1 dan koreksi Admin beralasan tertulis tetap berlaku.'
           : group === 'insiden'
-          ? 'Saklar Pelaporan Insiden dialihkan ke Sheets: laporan insiden membaca/menulis tab insiden lewat pintu server (lampiran dan tanda tangan ke Drive folder insiden). Pada peralihan pertama, insiden lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; insiden lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Jumlah pekerja statistik tetap pengaturan lokal sampai modul pengaturan berpindah.'
+          ? 'Saklar Pelaporan Insiden dialihkan ke Sheets: laporan insiden membaca/menulis tab insiden lewat pintu server (lampiran dan tanda tangan ke Drive folder insiden). Pada peralihan pertama, insiden lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; insiden lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Jumlah pekerja statistik mengikuti saklar Pengaturan & Data Induk.'
           : group === 'logbook'
             ? 'Saklar Logbook/TPS dialihkan ke Sheets: Log Book Limbah B3 dan Sampah Domestik membaca/menulis tab logbook_b3 dan sampah_domestik lewat pintu server (paraf ke Drive folder logbook), dan kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Pada peralihan pertama, data logbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
           : 'Saklar modul dialihkan ke Sheets. Modul baru benar-benar berpindah sesudah tahap pengalihan modul itu dikerjakan dan teruji.'
@@ -730,6 +746,85 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     }
   };
 
+  /**
+   * Satu ketukan pemindahan data lama Pengaturan & Data Induk,
+   * pola persis modul sebelumnya: cadangan berkas diunduh +
+   * salinan localStorage disimpan, pengaturan lokal diunggah
+   * lewat pintu server, jumlah dicocokkan per jenis, lalu
+   * saklar pengaturan diganti ke Sheets. Data lokal tidak
+   * dihapus.
+   */
+  const migratePengaturan = async () => {
+    setMigratingPengaturan(true);
+    setError(null);
+    setFeedback(null);
+    setPengaturanMigrationResults(null);
+    try {
+      let counters: Record<string, number> = {};
+      try {
+        const raw = window.localStorage.getItem('mhkn_hse_portal_store_v1');
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed?.docSequenceCounters && typeof parsed.docSequenceCounters === 'object') {
+          counters = parsed.docSequenceCounters;
+        }
+      } catch {
+        counters = {};
+      }
+      const snapshot = extractPengaturanSnapshot(
+        { ...getLocalStoreSnapshot(), docSequenceCounters: counters },
+        {
+          signatoryOptions: loadExportSignatoryOptions(),
+          recipients: loadExportRecipients(),
+        }
+      );
+      const backup = buildPengaturanBackup(snapshot);
+      try {
+        window.localStorage.setItem(
+          PENGATURAN_BACKUP_STORAGE_KEY,
+          JSON.stringify(backup)
+        );
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-pengaturan-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results = await migrateLocalPengaturanToSheets(snapshot, user.name);
+      setPengaturanMigrationResults(results);
+
+      const cocok = results.every(
+        (r) => r.uploadedCount + r.skippedCount === r.localCount
+      );
+      if (cocok) {
+        const next = { ...sources, pengaturan: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama Pengaturan & Data Induk selesai dipindahkan dan jumlahnya cocok. Saklar Pengaturan & Data Induk kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar Pengaturan & Data Induk belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama Pengaturan belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama Pengaturan belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingPengaturan(false);
+    }
+  };
+
   return (
     <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div>
@@ -901,8 +996,8 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
           laporan insiden yang belum ada di spreadsheet diunggah lewat pintu
           server (lampiran dan tanda tangan ke Drive folder insiden),
           jumlahnya dicocokkan, lalu saklar Pelaporan Insiden diganti ke
-          Sheets. Data lokal tidak dihapus. Jumlah pekerja statistik tetap
-          pengaturan lokal sampai modul pengaturan berpindah.
+          Sheets. Data lokal tidak dihapus. Jumlah pekerja statistik
+          mengikuti saklar Pengaturan & Data Induk.
         </p>
         <button
           type="button"
@@ -1130,6 +1225,44 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
                 {r.label}: lokal {r.localCount} dokumen, masuk spreadsheet{' '}
                 {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
                 total di spreadsheet sekarang {r.sheetCountAfter} dokumen.
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Pengaturan ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan pengaturan lokal perangkat ini diunduh dulu,
+          jumlah pekerja statistik, pilihan penandatangan export, daftar
+          penerima verifikator, penghitung kode record, folder arsip, dan
+          data inventaris APD/evakuasi/pemakaian APD/spill kit yang belum
+          ada di spreadsheet diunggah lewat pintu server, jumlahnya
+          dicocokkan per jenis, lalu saklar Pengaturan & Data Induk diganti
+          ke Sheets. Data lokal tidak dihapus. Kelola Penerima dan Kelola
+          Pilihan Penandatangan Export tetap khusus Admin.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migratePengaturan()}
+          disabled={migratingPengaturan}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingPengaturan
+            ? 'Memindahkan data lama...'
+            : 'Pindahkan Data Lama Pengaturan'}
+        </button>
+        {pengaturanMigrationResults && (
+          <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+            {pengaturanMigrationResults.map((r) => (
+              <li key={r.kind}>
+                {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
+                {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
+                total di spreadsheet sekarang {r.sheetCountAfter} data.
               </li>
             ))}
           </ul>

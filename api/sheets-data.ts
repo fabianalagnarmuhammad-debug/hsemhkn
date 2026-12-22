@@ -77,7 +77,7 @@ const LOGBOOK_COLUMNS = [
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
  * logbook (selesai) → insiden (selesai) → ceklis (selesai) →
  * tenant (selesai) → ronde (selesai) → penilaian (HSI/HVA/FSRA, selesai) → komiteK3 (selesai) →
- * antrean (tahap ini) → pengaturan. Tambahkan entri modul berikutnya di
+ * antrean (selesai) → pengaturan (tahap ini, terakhir). Tambahkan entri modul berikutnya di
  * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
  * diganti sesudahnya.
  */
@@ -249,7 +249,27 @@ const ANTREAN_COLUMNS = [
   'lampiran_drive_json','data_json',
 ] as const;
 
+const PENGATURAN_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','jenis','kunci',
+  'nama','jabatan','email','tahun','nilai','lampiran_drive_json','data_json',
+] as const;
+
+const INVENTARIS_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','jenis','kode',
+  'nama','lokasi','jumlah','satuan','kondisi','pic',
+  'lampiran_drive_json','data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  pengaturan: {
+    // Folder pengaturan tidak ada di daftar putih Apps Script
+    // Versi 4; lampiran pengaturan memakai folder dokumen-final.
+    driveFolder: 'dokumen-final',
+    tabs: {
+      pengaturan: PENGATURAN_COLUMNS,
+      inventaris: INVENTARIS_COLUMNS,
+    },
+  },
   antrean: {
     driveFolder: 'tanda-tangan',
     tabs: {
