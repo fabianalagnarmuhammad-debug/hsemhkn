@@ -1868,6 +1868,8 @@ async function handleLocalApiRequestInner(
       'facilityTourData',
       'tenantAuditData',
       'hydrantTestData',
+      'mcfaBeritaAcaraData',
+      'hydrantBeritaAcaraData',
       'numericValue',
       'numericTarget',
       'numericUnit',

@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { HydrantBeritaAcaraSection } from './HydrantBeritaAcaraSection';
 import { DataVerificationControl } from './DataVerificationControl';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import {
@@ -1405,6 +1406,18 @@ export const HydrantTestSection = forwardRef<HydrantTestSectionHandle, HydrantTe
             </div>
           </div>
         )}
+
+        {/* Berita Acara Uji Fungsi Hydrant Indoor/Gedung */}
+        <HydrantBeritaAcaraSection
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
       </div>
     );
   }

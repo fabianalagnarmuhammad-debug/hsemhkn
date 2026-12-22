@@ -150,6 +150,7 @@ import type {
   IncidentReport,
   KotakK3Unit,
   KotakP3kUnit,
+  HydrantBeritaAcaraPayload,
   McfaBeritaAcaraPayload,
   TanggaDaruratPayload,
   MkkgAuditPayload,
@@ -165,6 +166,14 @@ import {
   tanggaDaruratPayloadFromRecord,
 } from '../data/tanggaDaruratConfig';
 import { MKKG_DOCUMENTS } from '../data/mkkgAuditDocuments';
+import {
+  buildHydrantHasilUji,
+  buildHydrantParagrafPembuka,
+  buildHydrantRekomendasiLainnya,
+  buildHydrantRekomendasiTindakLanjut,
+  buildHydrantTekananPompa,
+  formatTanggalPanjangId,
+} from './hydrantBeritaAcaraForm';
 import {
   EYE_WASH_CHECKLIST_ITEMS,
   EYE_WASH_DOC_CODE,
@@ -1630,6 +1639,168 @@ export function buildTanggaDaruratMarkup(
 </html>`;
 }
 
+/**
+ * Lembar Berita Acara Uji Fungsi Hydrant Indoor/Gedung persis dokumen
+ * unggahan pengguna: logo Mayapada kecil kiri atas tiap halaman,
+ * judul "BERITA ACARA" tengah, Perihal/Lampiran, paragraf pembuka,
+ * hasil uji bernomor, rekomendasi HSE bernomor dengan rincian
+ * tekanan pompa, penutup, blok penandatangan Pembuat Laporan /
+ * Pelaksana Kegiatan / Mengetahui (nama tebal bergaris bawah), lalu
+ * halaman DOKUMENTASI berisi tanggal dan foto dua kolom. Tanda
+ * tangan digital pengekspor/verifikator tetap ditampilkan sesudah
+ * blok penandatangan (skema yang sudah ada).
+ */
+export function buildHydrantBeritaAcaraMarkup(
+  report: PrintableReportData,
+  customLogoUrl?: string | null,
+  forWord = false
+): string {
+  const d = report.hydrantBeritaAcara;
+  if (!d) return '';
+  const logoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
+  const hasil = buildHydrantHasilUji(d);
+  const tekananPompa = buildHydrantTekananPompa(d);
+  const tindakLanjut = buildHydrantRekomendasiTindakLanjut(d);
+  const rekomendasiLainnya = buildHydrantRekomendasiLainnya(d);
+  const foto = (d.dokumentasiFoto ?? []).filter(Boolean);
+
+  const logoHtml = `<img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="width:150px;height:44px;object-fit:contain;display:block;" />`;
+
+  const sigCell = (
+    nama: string,
+    jabatan: string,
+    signatureDataUrl?: string
+  ): string => `<td class="hba-sig">
+        <div class="hba-sig-space">${signatureDataUrl ? `<img src="${signatureDataUrl}" style="max-height:52px;max-width:150px;object-fit:contain;" />` : ''}</div>
+        <p class="hba-sig-name">${escapeHtml(nama)}</p>
+        <p>${escapeHtml(jabatan)}</p>
+      </td>`;
+
+  // Urutan signatories laporan: Pembuat, Pelaksana 1, Pelaksana 2,
+  // Mengetahui 1, Mengetahui 2 (tanda tangan digital dari pratinjau).
+  const sigs = report.signatories ?? [];
+  const sigAt = (idx: number) => sigs[idx]?.signatureDataUrl;
+
+  const exportEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  const exportHtml =
+    exportEntries.length === 0
+      ? ''
+      : `<div style="margin-top:20px;">
+      <p style="font-weight:bold;font-size:10pt;">Tanda Tangan Export</p>
+      ${exportEntries
+        .map(
+          ({ role, sig }) => `<div style="margin-top:12px;">
+        <p style="font-size:9pt;">${escapeHtml(role)}:</p>
+        ${sig.signatureDataUrl ? `<img src="${sig.signatureDataUrl}" style="width:190px;height:60px;object-fit:contain;" />` : '<div style="height:48px;"></div>'}
+        <p style="border-top:1px solid #000;width:220px;padding-top:5px;font-weight:bold;font-size:9.5pt;">${escapeHtml(sig.name)}</p>
+        ${sig.title ? `<p style="font-size:8.5pt;">${escapeHtml(sig.title)}</p>` : ''}
+        <p style="font-size:8.5pt;">Ditandatangani: ${escapeHtml(sig.signedAt)}</p>
+      </div>`
+        )
+        .join('')}
+    </div>`;
+
+  const htmlOpen = forWord
+    ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
+    : `<!doctype html>\n<html lang="id">`;
+
+  return `${htmlOpen}
+<head>
+<meta charset="utf-8" />
+<title>BERITA ACARA — ${escapeHtml(d.perihal || 'Uji Fungsi Hydrant Indoor/Gedung')} — Mayapada Hospital Kuningan (MHKN)</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 11pt; background: #fff; }
+  .hba-sheet { width: 88%; margin: 0 auto; line-height: 1.55; }
+  .hba-title { text-align: center; font-size: 12.5pt; font-weight: bold; margin: 26px 0 34px 0; }
+  .hba-meta-line { margin: 0; }
+  .hba-meta-label { display: inline-block; width: 92px; }
+  .hba-p { text-align: justify; margin: 18px 0 0 0; }
+  .hba-list { margin: 2px 0 0 0; padding-left: 22px; }
+  .hba-list li { text-align: justify; margin: 1px 0; }
+  .hba-sub { margin: 1px 0 1px 22px; }
+  .hba-sigtable { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .hba-sigtable td { vertical-align: top; padding: 0; }
+  .hba-sig { text-align: center; }
+  .hba-sig p { margin: 0; }
+  .hba-sig-space { height: 72px; display: flex; align-items: center; justify-content: center; }
+  .hba-sig-name { font-weight: bold; text-decoration: underline; }
+  .hba-mengetahui { text-align: center; margin: 34px 0 0 0; }
+  .hba-dok { page-break-before: always; break-before: page; margin-top: 36px; }
+  .hba-dok-title { text-align: center; font-size: 12.5pt; font-weight: bold; margin: 26px 0 18px 0; }
+  .hba-foto { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 14px; }
+  .hba-foto td { width: 50%; padding: 0; vertical-align: top; }
+  .hba-foto img { width: 100%; max-width: 100%; height: 250px; object-fit: cover; display: block; }
+</style>
+</head>
+<body>
+<div class="Section1 hba-sheet">
+  ${logoHtml}
+  <p class="hba-title">BERITA ACARA</p>
+  <p class="hba-meta-line"><span class="hba-meta-label">Perihal</span>: ${escapeHtml(d.perihal || '')}</p>
+  <p class="hba-meta-line"><span class="hba-meta-label">Lampiran</span>: ${escapeHtml(d.lampiran || '')}</p>
+  <p class="hba-p">${escapeHtml(buildHydrantParagrafPembuka(d))}</p>
+  <p class="hba-p" style="margin-top:2px;">Berdasarkan hasil uji fungsi <i>hydrant Indoor</i>/Gedung dinyatakan:</p>
+  <ol class="hba-list">
+    ${hasil.map((line) => `<li>${escapeHtml(line)}</li>`).join('\n    ')}
+  </ol>
+  <p class="hba-p">Berdasarkan hasil uji fungsi tersebut, HSE Mayapada Hospital Kuningan merekomendasikan:</p>
+  <ol class="hba-list">
+    <li>${escapeHtml(d.rekomendasiStandar || '')}
+      ${tekananPompa.map((row) => `<p class="hba-sub">- <b>${escapeHtml(row.label)}</b>&nbsp;&nbsp;: ${escapeHtml(row.nilai)}</p>`).join('\n      ')}
+    </li>
+    ${tindakLanjut ? `<li>${escapeHtml(tindakLanjut)}</li>` : ''}
+    ${rekomendasiLainnya.map((line) => `<li>${escapeHtml(line)}</li>`).join('\n    ')}
+  </ol>
+  <p class="hba-p">Demikian berita acara ini dibuat untuk digunakan sebagaimana mestinya.</p>
+  <p style="margin:2px 0 0 0;">${escapeHtml(d.kotaBeritaAcara || 'Jakarta')}, ${escapeHtml(formatTanggalPanjangId(d.tanggalBeritaAcara))}</p>
+  <table class="hba-sigtable">
+    <tr>
+      <td style="width:33%;">Pembuat Laporan,</td>
+      <td colspan="2" style="width:67%;text-align:center;">Pelaksana Kegiatan</td>
+    </tr>
+    <tr>
+      ${sigCell(sigs[0]?.name || d.namaPembuatLaporan || '', sigs[0]?.role || d.jabatanPembuatLaporan || '', sigAt(0))}
+      ${sigCell(sigs[1]?.name || d.namaPelaksana1 || '', sigs[1]?.role || d.jabatanPelaksana1 || '', sigAt(1))}
+      ${sigCell(sigs[2]?.name || d.namaPelaksana2 || '', sigs[2]?.role || d.jabatanPelaksana2 || '', sigAt(2))}
+    </tr>
+  </table>
+  <p class="hba-mengetahui">Mengetahui</p>
+  <table class="hba-sigtable">
+    <tr>
+      ${sigCell(sigs[3]?.name || d.namaMengetahui1 || '', sigs[3]?.role || d.jabatanMengetahui1 || '', sigAt(3))}
+      ${sigCell(sigs[4]?.name || d.namaMengetahui2 || '', sigs[4]?.role || d.jabatanMengetahui2 || '', sigAt(4))}
+    </tr>
+  </table>
+  ${exportHtml}
+  ${
+    foto.length > 0
+      ? `<div class="hba-dok">
+    ${logoHtml}
+    <p class="hba-dok-title">DOKUMENTASI</p>
+    <p style="margin:0;">${escapeHtml(formatTanggalPanjangId(d.dokumentasiTanggal || d.tanggalUji))}</p>
+    <table class="hba-foto">
+      ${foto
+        .map((src, idx) =>
+          idx % 2 === 0
+            ? `<tr><td><img src="${src}" alt="Dokumentasi uji hydrant ${idx + 1}" /></td><td>${foto[idx + 1] ? `<img src="${foto[idx + 1]}" alt="Dokumentasi uji hydrant ${idx + 2}" />` : ''}</td></tr>`
+            : ''
+        )
+        .join('\n      ')}
+    </table>
+  </div>`
+      : ''
+  }
+</div>
+</body>
+</html>`;
+}
+
 export function buildOfficialDocumentMarkup(
   report: PrintableReportData,
   customLogoUrl?: string | null,
@@ -1648,6 +1819,9 @@ export function buildOfficialDocumentMarkup(
   }
   if (report.mkkgAudit) {
     return buildMkkgAuditMarkup(report, customLogoUrl, forWord);
+  }
+  if (report.hydrantBeritaAcara) {
+    return buildHydrantBeritaAcaraMarkup(report, customLogoUrl, forWord);
   }
   const finalTitle = customTitle?.trim() || report.title;
   const resolvedLogoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
@@ -4352,6 +4526,156 @@ export function buildSingleHydrantTestReport(
     signatories: [
       { heading: 'Petugas Penguji,', name: data.testerName, role: 'Tim HSE / FMSGA' },
       { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+    ],
+  };
+}
+
+/**
+ * Lembar Berita Acara Uji Fungsi Hydrant Indoor/Gedung mengikuti
+ * dokumen unggahan pengguna: Perihal/Lampiran, hasil uji bernomor,
+ * rekomendasi HSE, penandatangan Pembuat Laporan, Pelaksana
+ * Kegiatan, dan Mengetahui, serta halaman DOKUMENTASI foto. Skema
+ * tanda tangan ekspor/verifikator yang sudah ada tetap berlaku
+ * lewat PrintableReportData.
+ */
+export function buildHydrantBeritaAcaraReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const d = record.hydrantBeritaAcaraData;
+  const hasil = d ? buildHydrantHasilUji(d) : [];
+  const rows: string[][] = d
+    ? [
+        ['-', 'BERITA ACARA', ''],
+        ['-', 'Perihal', d.perihal || '-'],
+        ['-', 'Lampiran', d.lampiran || '-'],
+        ['-', 'Tanggal Uji Fungsi', formatTanggalPanjangId(d.tanggalUji) || '-'],
+        ['-', 'Waktu Uji Fungsi', d.waktuUji ? `${d.waktuUji.replace(':', '.')} WIB` : '-'],
+        ['-', 'Bagian Pelaksana', d.bagianPelaksana || '-'],
+        ['-', 'Area Lokasi Uji', d.areaLokasi || '-'],
+        ['-', 'HASIL UJI FUNGSI', ''],
+        ...hasil.map((line, idx) => [String(idx + 1), 'Hasil Uji', line]),
+        ['-', 'REKOMENDASI HSE', ''],
+        ['1', 'Rekomendasi Standar Tekanan Pompa', d.rekomendasiStandar || '-'],
+        ...buildHydrantTekananPompa(d).map((row) => [
+          '-',
+          row.label,
+          row.nilai,
+        ]),
+        ['2', 'Rekomendasi Tindak Lanjut', buildHydrantRekomendasiTindakLanjut(d) || '-'],
+        ...buildHydrantRekomendasiLainnya(d).map((line, idx) => [
+          String(idx + 3),
+          'Rekomendasi Tambahan',
+          line,
+        ]),
+        [
+          '-',
+          'Tanggal Berita Acara',
+          `${d.kotaBeritaAcara || 'Jakarta'}, ${formatTanggalPanjangId(d.tanggalBeritaAcara)}`,
+        ],
+        [
+          '-',
+          'Dokumentasi',
+          `${formatTanggalPanjangId(d.dokumentasiTanggal || d.tanggalUji)} · ${d.dokumentasiFoto?.length ?? 0} foto`,
+        ],
+      ]
+    : [['-', 'Data berita acara tidak ditemukan pada record ini.', record.notes || '-']];
+  return {
+    title: 'BERITA ACARA',
+    subtitle: '',
+    metaLines: [
+      `Perihal : ${d?.perihal || record.title}`,
+      `Lampiran : ${d?.lampiran || '-'}`,
+      `Tanggal Uji : ${formatTanggalPanjangId(d?.tanggalUji || record.date)}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `berita-acara-uji-fungsi-hydrant-${record.date}-${record.code.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    summaryMetrics: [],
+    headers: ['NO', 'URAIAN', 'DETAIL ISIAN'],
+    rows,
+    hidePengesahan: true,
+    hydrantBeritaAcara: d,
+    signatories: [
+      {
+        heading: 'Pembuat Laporan,',
+        name: d?.namaPembuatLaporan?.trim() || 'Dedi Handoko',
+        role: d?.jabatanPembuatLaporan?.trim() || 'Fire Safety Management',
+      },
+      {
+        heading: 'Pelaksana Kegiatan',
+        name: d?.namaPelaksana1?.trim() || 'Slamet Efendi',
+        role: d?.jabatanPelaksana1?.trim() || 'Facility & Maintenance',
+      },
+      {
+        heading: 'Pelaksana Kegiatan',
+        name: d?.namaPelaksana2?.trim() || 'Muh Wildan Habibie',
+        role: d?.jabatanPelaksana2?.trim() || 'Chief Security',
+      },
+      {
+        heading: 'Mengetahui',
+        name: d?.namaMengetahui1?.trim() || 'Suwari',
+        role: d?.jabatanMengetahui1?.trim() || 'Kadept FMSGA',
+      },
+      {
+        heading: 'Mengetahui',
+        name: d?.namaMengetahui2?.trim() || 'dr. Deasy Sugesty, MARS',
+        role: d?.jabatanMengetahui2?.trim() || 'Hospital Director',
+      },
+    ],
+  };
+}
+
+/** Rekap Berita Acara Uji Fungsi Hydrant untuk Pratinjau & Export. */
+export function buildHydrantBeritaAcaraRekapReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows: string[][] = sorted.map((rec, idx) => {
+    const d = rec.hydrantBeritaAcaraData;
+    return [
+      String(idx + 1),
+      rec.code,
+      formatTanggalPanjangId(d?.tanggalUji || rec.date),
+      d?.areaLokasi || rec.location,
+      d ? buildHydrantHasilUji(d).join('; ') : rec.notes || '-',
+      d?.tekananAirBar ? `${d.tekananAirBar} bar` : '-',
+      d?.pompaDigunakan || '-',
+      rec.status,
+    ];
+  });
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', '-', 'Belum ada Berita Acara Uji Fungsi Hydrant.', '-', '-', '-']);
+  }
+  return {
+    title: 'REKAPITULASI BERITA ACARA UJI FUNGSI HYDRANT INDOOR/GEDUNG — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [`Total Berita Acara Tercatat : ${sorted.length} Lembar`],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `rekap-berita-acara-uji-fungsi-hydrant-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: [
+      'NO',
+      'KODE',
+      'TANGGAL UJI',
+      'AREA LOKASI',
+      'HASIL UJI',
+      'TEKANAN AIR',
+      'POMPA',
+      'STATUS',
+    ],
+    rows,
+    signatories: [
+      { heading: 'Pembuat Laporan,', name: 'Dedi Handoko', role: 'Fire Safety Management' },
+      { heading: 'Mengetahui,', name: 'Suwari', role: 'Kadept FMSGA' },
     ],
   };
 }
