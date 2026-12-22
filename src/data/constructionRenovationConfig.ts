@@ -2,6 +2,7 @@ import type {
   ChecklistItem,
   ContractorAuditItem,
   HseRecord,
+  PcraDailyChecklistItem,
   PcraEvaluationItem,
   PcraParameterAssessment,
   PcraParameterKey,
@@ -12,12 +13,14 @@ import type {
   RiskLevel,
 } from '../types/hse';
 
-// Sub-category constants for the 5 pillars of Konstruksi & Renovasi (k3_konstruksi_renovasi)
+// Sub-category constants for the pillars of Konstruksi & Renovasi (k3_konstruksi_renovasi)
 export const PCRA_ASSESSMENT_SUBCATEGORY = 'Asesmen Risiko PCRA';
 export const PCRA_EVALUATION_SUBCATEGORY = 'Penilaian Asesmen PCRA';
 export const PCRA_FOLLOWUP_SUBCATEGORY = 'Tindak Lanjut PCRA';
 export const CONTRACTOR_AUDIT_SUBCATEGORY = 'Audit Kepatuhan Kontraktor';
 export const CONSTRUCTION_DRILL_SUBCATEGORY = 'Simulasi Wabah & Kedaruratan Konstruksi';
+export const PCRA_DAILY_CHECKLIST_SUBCATEGORY = 'Checklist Harian PCRA';
+export const PCRA_MONITORING_SUBCATEGORY = 'Monitoring PCRA';
 
 export interface PcraParameterMeta {
   key: PcraParameterKey;
@@ -1245,6 +1248,87 @@ export function isConstructionDisasterDrillRecord(record: HseRecord): boolean {
     sub.includes('drill') ||
     sub.includes('wabah')
   );
+}
+
+
+// === CHECKLIST HARIAN PCRA & MONITORING ===
+// Pemeriksaan harian area konstruksi/renovasi mengikuti 8 parameter PCRA:
+// dua butir per parameter, dijawab Sesuai (S) / Tidak Sesuai (TS) / N/A.
+export const PCRA_DAILY_CHECKLIST_TEMPLATE: Array<{
+  id: string;
+  parameter: PcraParameterKey;
+  label: string;
+}> = [
+  { id: 'harian-udara-1', parameter: 'kualitas_udara', label: 'Partisi kedap debu lantai-ke-plafon terpasang rapat, tidak ada celah kebocoran debu ke koridor perawatan' },
+  { id: 'harian-udara-2', parameter: 'kualitas_udara', label: 'Exhaust/HEPA dan sticky mat berfungsi, area sekitar proyek bebas debu kasat mata' },
+  { id: 'harian-ppi-1', parameter: 'ppi', label: 'Tekanan negatif ruang proyek terjaga dan jalur angkut material/limbah tertutup sesuai kelas ICRA' },
+  { id: 'harian-ppi-2', parameter: 'ppi', label: 'Pekerja memakai APD sesuai ketentuan PPI dan tidak melintasi area pasien risiko tinggi' },
+  { id: 'harian-utilitas-1', parameter: 'utilitas', label: 'Utilitas area sekitar (listrik, HVAC, air, gas medis) berfungsi normal, shut-down hanya sesuai jadwal koordinasi FMS' },
+  { id: 'harian-utilitas-2', parameter: 'utilitas', label: 'LOTO terpasang pada pekerjaan utilitas yang sedang berlangsung dan jalur backup siap' },
+  { id: 'harian-bising-1', parameter: 'kebisingan', label: 'Pekerjaan bising hanya pada jam yang disepakati dan tidak mengganggu pasien/staf' },
+  { id: 'harian-bising-2', parameter: 'kebisingan', label: 'Peredam akustik terpasang dan pekerja memakai ear plug pada pekerjaan bising' },
+  { id: 'harian-getaran-1', parameter: 'getaran', label: 'Metode kerja rendah getaran dipakai, tidak ada keluhan getaran dari unit sekitar' },
+  { id: 'harian-getaran-2', parameter: 'getaran', label: 'Pekerjaan bergetar tidak bersamaan dengan operasional alat medis presisi di area terdampak' },
+  { id: 'harian-b3-1', parameter: 'b3', label: 'Bahan kimia/B3 tersimpan berlabel di area B3 dengan MSDS tersedia dan spill kit siap' },
+  { id: 'harian-b3-2', parameter: 'b3', label: 'Limbah B3 proyek terpilah dan diserahkan ke TPS B3, tidak ada tumpahan' },
+  { id: 'harian-api-1', parameter: 'keselamatan_kebakaran', label: 'APAR tersedia dan tidak terhalang, jalur evakuasi dan pintu darurat bebas hambatan' },
+  { id: 'harian-api-2', parameter: 'keselamatan_kebakaran', label: 'Pekerjaan panas (las/gerinda) berizin, ada fire watch dan bahan mudah terbakar dijauhkan' },
+  { id: 'harian-darurat-1', parameter: 'prosedur_darurat', label: 'Rambu proyek, penanda jalur alternatif, dan nomor kontak darurat terpasang jelas' },
+  { id: 'harian-darurat-2', parameter: 'prosedur_darurat', label: 'Akses ambulans/IGD dan jalur layanan darurat tidak terhalang material atau kendaraan proyek' },
+];
+
+export function createDefaultPcraDailyChecklistItems(): PcraDailyChecklistItem[] {
+  return PCRA_DAILY_CHECKLIST_TEMPLATE.map((t) => ({ ...t, mark: '' as const, note: '' }));
+}
+
+export function computePcraDailyChecklistSummary(items: PcraDailyChecklistItem[]): {
+  sesuai: number;
+  tidakSesuai: number;
+  na: number;
+  belumDiisi: number;
+  applicable: number;
+  compliancePct: number;
+} {
+  const sesuai = items.filter((i) => i.mark === 'S').length;
+  const tidakSesuai = items.filter((i) => i.mark === 'TS').length;
+  const na = items.filter((i) => i.mark === 'NA').length;
+  const belumDiisi = items.filter((i) => !i.mark).length;
+  const applicable = sesuai + tidakSesuai;
+  return {
+    sesuai,
+    tidakSesuai,
+    na,
+    belumDiisi,
+    applicable,
+    compliancePct: applicable === 0 ? 100 : Math.round((sesuai / applicable) * 100),
+  };
+}
+
+/** Parameter yang lazim dipantau pada Monitoring PCRA beserta satuan bawaannya. */
+export const PCRA_MONITORING_PARAMETERS: Array<{ label: string; unit: string }> = [
+  { label: 'Kebisingan', unit: 'dBA' },
+  { label: 'Debu / Partikulat (PM2.5)', unit: 'µg/m³' },
+  { label: 'Debu / Partikulat (PM10)', unit: 'µg/m³' },
+  { label: 'Tekanan Negatif Ruang Proyek', unit: 'Pa' },
+  { label: 'Getaran', unit: 'mm/s' },
+  { label: 'Suhu Ruangan', unit: '°C' },
+  { label: 'Kelembaban Ruangan', unit: '%RH' },
+  { label: 'Kualitas Udara / Bau Pelarut', unit: 'ppm' },
+  { label: 'Lainnya', unit: '' },
+];
+
+export function isPcraDailyChecklistRecord(record: HseRecord): boolean {
+  if (record.moduleId !== 'k3_konstruksi_renovasi') return false;
+  if (record.pcraData?.kind === 'pcra_daily_checklist') return true;
+  const sub = record.subCategory.toLowerCase();
+  return sub === PCRA_DAILY_CHECKLIST_SUBCATEGORY.toLowerCase() || sub.includes('checklist harian');
+}
+
+export function isPcraMonitoringRecord(record: HseRecord): boolean {
+  if (record.moduleId !== 'k3_konstruksi_renovasi') return false;
+  if (record.pcraData?.kind === 'pcra_monitoring') return true;
+  const sub = record.subCategory.toLowerCase();
+  return sub === PCRA_MONITORING_SUBCATEGORY.toLowerCase() || sub.includes('monitoring');
 }
 
 // === SEED RECORDS FOR ALL 5 PILLARS OF KONSTRUKSI & RENOVASI (MHKN) ===

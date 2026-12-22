@@ -298,6 +298,20 @@ export interface ContractorAuditItem {
 
 export type PcraRiskMatrixStatus = 'Closed (Selesai)' | 'Open (Proses)';
 
+/** Jawaban satu butir Checklist Harian PCRA. */
+export type PcraDailyChecklistMark = 'S' | 'TS' | 'NA' | '';
+
+export interface PcraDailyChecklistItem {
+  id: string;
+  parameter: PcraParameterKey;
+  label: string;
+  mark: PcraDailyChecklistMark;
+  note?: string;
+}
+
+/** Kesimpulan satu catatan Monitoring PCRA. */
+export type PcraMonitoringConclusion = 'Sesuai' | 'Melebihi Ambang' | 'Perlu Tindak Lanjut';
+
 export interface PcraRiskMatrixRow {
   no: number;
   formPemeriksaan: string;
@@ -322,7 +336,9 @@ export interface PcraRecordPayload {
     | 'pcra_evaluation'
     | 'pcra_followup'
     | 'contractor_audit'
-    | 'construction_drill';
+    | 'construction_drill'
+    | 'pcra_daily_checklist'
+    | 'pcra_monitoring';
   projectName?: string;
   contractorName?: string;
   contractorPic?: string;
@@ -350,6 +366,22 @@ export interface PcraRecordPayload {
   workerCount?: number;
   auditItems?: ContractorAuditItem[];
   drillScenarioCategory?: string;
+  /** Checklist Harian PCRA: butir pemeriksaan harian per parameter. */
+  dailyChecklistItems?: PcraDailyChecklistItem[];
+  /** Checklist Harian PCRA: temuan hari itu. */
+  dailyFindings?: string;
+  /** Monitoring PCRA: parameter yang dipantau (mis. Kebisingan). */
+  monitoringParameter?: string;
+  /** Monitoring PCRA: hasil pengukuran/amatan. */
+  monitoringResult?: string;
+  /** Monitoring PCRA: satuan hasil (mis. dBA, µg/m³, Pa). */
+  monitoringUnit?: string;
+  /** Monitoring PCRA: baku mutu/ambang pembanding. */
+  monitoringThreshold?: string;
+  /** Monitoring PCRA: kesimpulan terhadap ambang. */
+  monitoringConclusion?: PcraMonitoringConclusion;
+  /** Monitoring PCRA: tindak lanjut bila melebihi ambang. */
+  monitoringFollowUp?: string;
 }
 
 export type InventoryCategoryKind = 'B3' | 'SPILL_KIT';
