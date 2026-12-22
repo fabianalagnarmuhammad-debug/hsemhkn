@@ -250,7 +250,6 @@ export const TanggaDaruratSection = forwardRef<
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.tanggalInspeksi) return setFormError('Tanggal Inspeksi wajib diisi.');
-    if (!form.lokasi.trim()) return setFormError('Lokasi wajib diisi.');
     if (!form.pelaksanaInspeksi.trim())
       return setFormError('Pelaksana Inspeksi wajib diisi.');
     const belum = form.items.filter((i) => !i.penilaian).length;
@@ -267,7 +266,7 @@ export const TanggaDaruratSection = forwardRef<
       flowDetail: 'K3 → Proteksi Kebakaran → Tangga Darurat',
       title: `Pemantauan ${unit.nama}`,
       reportTitle: `Formulir Pemantauan ${unit.nama} (${TANGGA_DARURAT_FORM_CODE})`,
-      location: form.lokasi.trim(),
+      location: unit.lokasi,
       date: form.tanggalInspeksi,
       status: (temuan.length > 0 ? 'Perlu Tindak Lanjut' : 'Sesuai') as RecordStatus,
       riskLevel: temuan.length > 0 ? 'Sedang' : 'Rendah',
@@ -288,7 +287,7 @@ export const TanggaDaruratSection = forwardRef<
               .map((i) => (i.keterangan.trim() ? `${i.label} (${i.keterangan.trim()})` : i.label))
               .join('; ')}`
           : `Seluruh 13 butir formulir ${TANGGA_DARURAT_FORM_CODE} dinilai Ya.`,
-      tanggaDaruratData: { ...form, lokasi: form.lokasi.trim() },
+      tanggaDaruratData: { ...form, lokasi: unit.lokasi },
     };
     setSubmitting(true);
     setFormError('');
@@ -760,28 +759,6 @@ export const TanggaDaruratSection = forwardRef<
                     }
                     className={inputCls}
                   />
-                </div>
-                <div>
-                  <label className={labelCls}>Lokasi *</label>
-                  <select
-                    value={form.unitId}
-                    onChange={(e) => {
-                      const unit = getTanggaDaruratUnit(e.target.value);
-                      setForm((prev) => ({
-                        ...prev,
-                        unitId: unit.id,
-                        lokasi: unit.lokasi,
-                      }));
-                    }}
-                    className={inputCls}
-                    aria-label="Lokasi Tangga Darurat"
-                  >
-                    {TANGGA_DARURAT_UNITS.map((unit) => (
-                      <option key={unit.id} value={unit.id}>
-                        {unit.sisi}
-                      </option>
-                    ))}
-                  </select>
                 </div>
                 <div>
                   <label className={labelCls}>Pelaksana Inspeksi *</label>
