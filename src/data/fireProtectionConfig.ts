@@ -475,9 +475,9 @@ export const FIRE_CHECKLIST_CONFIGS: Record<FireChecklistCategoryKey, FireCheckl
 
   mkkg_audit: {
     key: 'mkkg_audit',
-    subCategory: 'Audit MKKG & Sertifikat Keselamatan Kebakaran',
+    subCategory: 'Audit MKKG',
     legacyMatches: [/mkkg|sertifikasi keselamatan kebakaran|skk/i],
-    title: 'Checklist Audit Manajemen Keselamatan Kebakaran Gedung (MKKG)',
+    title: 'Audit Manajemen Keselamatan Kebakaran Gedung (MKKG)',
     shortTitle: 'Audit MKKG',
     subtitle: '',
     codePrefix: 'MKKG',
@@ -599,7 +599,7 @@ export const MCFA_EMERGENCY_LIFT_CATEGORY_KEYS: FireChecklistCategoryKey[] = [
   'emergency_call_lift',
 ];
 
-export const MCFA_EMERGENCY_LIFT_TITLE = 'MCFA & Emergency Lift';
+export const MCFA_EMERGENCY_LIFT_TITLE = 'MCFA';
 
 export const MCFA_EMERGENCY_LIFT_SUBTITLE =
   'Checklist panel MCFA dan uji coba emergency call lift dalam satu item pemeriksaan.';
@@ -912,8 +912,8 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.mkkg_audit.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Sertifikat Keselamatan Kebakaran',
-      title: 'Checklist Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) 2026',
+      flowDetail: 'K3 → Proteksi Kebakaran → MKKG',
+      title: 'Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) 2026',
       reportTitle: 'Laporan Audit Internal MKKG & Kesiapan SKK Dinas Gulkarmat 2026',
       location: 'Seluruh Gedung Mayapada Hospital Kuningan (MHKN)',
       date: '2026-11-20',
