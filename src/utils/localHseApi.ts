@@ -108,6 +108,11 @@ import {
   type LogbookEntry,
   type LogbookKind,
 } from './logbookSheets';
+import {
+  deleteIncidents,
+  pullIncidents,
+  pushIncidents,
+} from './incidentSheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -3335,20 +3340,27 @@ async function handleLocalApiRequestInner(
 }
 
 /**
- * Pembungkus sinkronisasi Logbook ke Google Sheets + Drive.
+ * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
+ * program migrasi database bertahap per modul (logbook selesai,
+ * insiden tahap ini, berikutnya ceklis → tenant → ronde →
+ * penilaian → komiteK3 → antrean → pengaturan).
  *
- * Saat saklar modul logbook = Sheets (Kontrol Pengguna):
- * - Bootstrap dan GET logbook menarik isi Sheets lebih dulu
+ * Saat saklar modul = Sheets (Kontrol Pengguna):
+ * - Bootstrap dan GET modul menarik isi Sheets lebih dulu
  *   (termasuk migrasi unggah data lokal pada peralihan pertama
  *   dan cadangan entri lokal yang tidak ada di Sheets).
- * - Mutasi logbook (tambah/edit/hapus/import/pickup/paraf)
- *   dijalankan logika lokal yang sama, lalu selisih entrinya
- *   didorong ke Sheets lewat pintu server. Bila dorongan gagal,
- *   cache dikembalikan ke keadaan sebelumnya dan pemanggil
- *   menerima galat — tidak ada keberhasilan palsu.
- * Saat saklar = Lokal, pembungkus ini tidak mengubah apa pun.
- * Pola yang sama dipakai modul berikutnya dalam program migrasi.
+ * - Mutasi modul (tambah/edit/hapus/import/pickup/paraf untuk
+ *   logbook; buat/hapus/verifikasi/investigasi/PDCA/tanda
+ *   tangan untuk insiden) dijalankan logika lokal yang sama,
+ *   lalu selisih entrinya didorong ke Sheets lewat pintu
+ *   server. Bila dorongan gagal, cache dikembalikan ke keadaan
+ *   sebelumnya dan pemanggil menerima galat — tidak ada
+ *   keberhasilan palsu.
+ * Saat saklar modul = Lokal, pembungkus ini tidak mengubah
+ * apa pun untuk modul itu. Modul yang saklarnya berbeda
+ * (mis. logbook Sheets, insiden Lokal) berjalan sendiri-sendiri.
  */
+
 const LOGBOOK_ROUTE_KINDS: Array<{ prefix: string; kind: LogbookKind }> = [
   { prefix: '/api/domestic-waste', kind: 'domestik' },
   { prefix: '/api/b3-waste', kind: 'b3' },
@@ -3361,6 +3373,10 @@ function logbookKindForPath(pathname: string): LogbookKind | null {
     }
   }
   return null;
+}
+
+function isIncidentPath(pathname: string): boolean {
+  return pathname === '/api/incidents' || pathname.startsWith('/api/incidents/');
 }
 
 function logbookList(store: PersistedHseStore, kind: LogbookKind): LogbookEntry[] {
@@ -3399,6 +3415,14 @@ async function pullLogbookIntoStore(
   persistStore(store);
 }
 
+async function pullIncidentsIntoStore(
+  store: PersistedHseStore,
+  actorName: string
+): Promise<void> {
+  store.incidents = await pullIncidents(store.incidents ?? [], actorName);
+  persistStore(store);
+}
+
 export async function handleLocalApiRequest(
   inputUrl: string,
   init?: RequestInit
@@ -3407,9 +3431,14 @@ export async function handleLocalApiRequest(
   const pathname = urlObj.pathname;
   const method = (init?.method || 'GET').toUpperCase();
   const kind = logbookKindForPath(pathname);
-  const sheetsActive = isSheetsSource('logbook');
+  const logbookSheets = isSheetsSource('logbook');
+  const incidentSheets = isSheetsSource('insiden');
+  const isBootstrap = pathname === '/api/bootstrap';
+  const logbookRelevant = logbookSheets && (Boolean(kind) || isBootstrap);
+  const incidentRelevant =
+    incidentSheets && (isIncidentPath(pathname) || isBootstrap);
 
-  if (!sheetsActive || (!kind && pathname !== '/api/bootstrap')) {
+  if (!logbookRelevant && !incidentRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3418,16 +3447,21 @@ export async function handleLocalApiRequest(
 
   if (method === 'GET') {
     try {
-      await pullLogbookIntoStore(
-        store,
-        kind ? [kind] : ['domestik', 'b3'],
-        actorName
-      );
+      if (logbookRelevant) {
+        await pullLogbookIntoStore(
+          store,
+          kind ? [kind] : ['domestik', 'b3'],
+          actorName
+        );
+      }
+      if (incidentRelevant) {
+        await pullIncidentsIntoStore(store, actorName);
+      }
     } catch (err) {
-      if (pathname === '/api/bootstrap') {
+      if (isBootstrap) {
         // Bootstrap tidak boleh menggagalkan masuk aplikasi:
         // cache perangkat dipakai dan galatnya terlihat saat
-        // halaman logbook dimuat ulang (GET logbook).
+        // halaman modul dimuat ulang (GET modul).
         return handleLocalApiRequestInner(inputUrl, init);
       }
       return jsonResponse(
@@ -3435,7 +3469,7 @@ export async function handleLocalApiRequest(
           error:
             err instanceof Error
               ? err.message
-              : 'Gagal membaca logbook dari Google Sheets.',
+              : 'Gagal membaca data modul dari Google Sheets.',
         },
         502
       );
@@ -3443,52 +3477,87 @@ export async function handleLocalApiRequest(
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
-  if (!kind) {
+  // Mutasi: jalankan logika lokal yang sama, lalu dorong
+  // selisihnya ke Sheets; gagal = cache dikembalikan + galat.
+  const beforeLogbook =
+    logbookRelevant && kind
+      ? logbookList(store, kind).map((entry) => ({ ...entry }))
+      : null;
+  const beforeIncidents =
+    incidentRelevant && isIncidentPath(pathname)
+      ? (store.incidents ?? []).map((incident) => ({ ...incident }))
+      : null;
+
+  if (!beforeLogbook && !beforeIncidents) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
-  const before = logbookList(store, kind).map((entry) => ({ ...entry }));
-  const beforeById = new Map(before.map((entry) => [entry.id, entry]));
   const response = await handleLocalApiRequestInner(inputUrl, init);
   if (!response.ok) return response;
 
   const afterStore = loadStore();
-  const after = logbookList(afterStore, kind);
-  const afterIds = new Set(after.map((entry) => entry.id));
-  const changed = after.filter((entry) => {
-    const prev = beforeById.get(entry.id);
-    return !prev || JSON.stringify(prev) !== JSON.stringify(entry);
-  });
-  const deletedIds = before
-    .filter((entry) => !afterIds.has(entry.id))
-    .map((entry) => entry.id);
-
-  if (changed.length === 0 && deletedIds.length === 0) {
-    return response;
-  }
-
   try {
-    const pushed = await pushLogbookEntries(kind, changed, beforeById, actorName);
-    await deleteLogbookEntries(kind, deletedIds);
-    if (pushed.length > 0) {
-      const pushedById = new Map(pushed.map((entry) => [entry.id, entry]));
-      setLogbookList(
-        afterStore,
-        kind,
-        logbookList(afterStore, kind).map((entry) => pushedById.get(entry.id) ?? entry)
+    if (beforeLogbook && kind) {
+      const beforeById = new Map(beforeLogbook.map((entry) => [entry.id, entry]));
+      const after = logbookList(afterStore, kind);
+      const afterIds = new Set(after.map((entry) => entry.id));
+      const changed = after.filter((entry) => {
+        const prev = beforeById.get(entry.id);
+        return !prev || JSON.stringify(prev) !== JSON.stringify(entry);
+      });
+      const deletedIds = beforeLogbook
+        .filter((entry) => !afterIds.has(entry.id))
+        .map((entry) => entry.id);
+      if (changed.length > 0 || deletedIds.length > 0) {
+        const pushed = await pushLogbookEntries(kind, changed, beforeById, actorName);
+        await deleteLogbookEntries(kind, deletedIds);
+        if (pushed.length > 0) {
+          const pushedById = new Map(pushed.map((entry) => [entry.id, entry]));
+          setLogbookList(
+            afterStore,
+            kind,
+            logbookList(afterStore, kind).map((entry) => pushedById.get(entry.id) ?? entry)
+          );
+          persistStore(afterStore);
+        }
+      }
+    }
+    if (beforeIncidents) {
+      const beforeById = new Map(
+        beforeIncidents.map((incident) => [incident.id, incident])
       );
-      persistStore(afterStore);
+      const after = afterStore.incidents ?? [];
+      const afterIds = new Set(after.map((incident) => incident.id));
+      const changed = after.filter((incident) => {
+        const prev = beforeById.get(incident.id);
+        return !prev || JSON.stringify(prev) !== JSON.stringify(incident);
+      });
+      const deletedIds = beforeIncidents
+        .filter((incident) => !afterIds.has(incident.id))
+        .map((incident) => incident.id);
+      if (changed.length > 0) {
+        await pushIncidents(changed, beforeById, actorName);
+      }
+      if (deletedIds.length > 0) {
+        await deleteIncidents(deletedIds);
+      }
     }
     return response;
   } catch (err) {
-    setLogbookList(afterStore, kind, before);
+    if (beforeLogbook && kind) {
+      setLogbookList(afterStore, kind, beforeLogbook);
+    }
+    if (beforeIncidents) {
+      afterStore.incidents = beforeIncidents;
+    }
     persistStore(afterStore);
+    const moduleLabel = beforeIncidents ? 'insiden' : 'logbook';
     return jsonResponse(
       {
         error:
           err instanceof Error
-            ? `Perubahan logbook belum tersimpan ke Google Sheets: ${err.message}`
-            : 'Perubahan logbook belum tersimpan ke Google Sheets.',
+            ? `Perubahan ${moduleLabel} belum tersimpan ke Google Sheets: ${err.message}`
+            : `Perubahan ${moduleLabel} belum tersimpan ke Google Sheets.`,
       },
       502
     );

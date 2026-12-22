@@ -24,6 +24,12 @@ import {
   migrateLocalLogbookToSheets,
   type LogbookMigrationResult,
 } from '../utils/logbookSheets';
+import {
+  INSIDEN_BACKUP_STORAGE_KEY,
+  buildIncidentBackup,
+  migrateLocalIncidentsToSheets,
+  type IncidentMigrationResult,
+} from '../utils/incidentSheets';
 import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
@@ -50,6 +56,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [tpsDoor, setTpsDoor] = useState<string | null>(null);
   const [migratingLogbook, setMigratingLogbook] = useState(false);
   const [migrationResults, setMigrationResults] = useState<LogbookMigrationResult[] | null>(null);
+  const [migratingIncident, setMigratingIncident] = useState(false);
+  const [incidentMigrationResult, setIncidentMigrationResult] =
+    useState<IncidentMigrationResult | null>(null);
 
   useEffect(() => {
     const settings = loadSheetsSettings();
@@ -120,8 +129,10 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? group === 'logbook'
-          ? 'Saklar Logbook/TPS dialihkan ke Sheets: Log Book Limbah B3 dan Sampah Domestik membaca/menulis tab logbook_b3 dan sampah_domestik lewat pintu server (paraf ke Drive folder logbook), dan kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Pada peralihan pertama, data logbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
+        ? group === 'insiden'
+          ? 'Saklar Pelaporan Insiden dialihkan ke Sheets: laporan insiden membaca/menulis tab insiden lewat pintu server (lampiran dan tanda tangan ke Drive folder insiden). Pada peralihan pertama, insiden lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; insiden lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Jumlah pekerja statistik tetap pengaturan lokal sampai modul pengaturan berpindah.'
+          : group === 'logbook'
+            ? 'Saklar Logbook/TPS dialihkan ke Sheets: Log Book Limbah B3 dan Sampah Domestik membaca/menulis tab logbook_b3 dan sampah_domestik lewat pintu server (paraf ke Drive folder logbook), dan kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Pada peralihan pertama, data logbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
           : 'Saklar modul dialihkan ke Sheets. Modul baru benar-benar berpindah sesudah tahap pengalihan modul itu dikerjakan dan teruji.'
         : 'Saklar modul kembali ke Lokal. Data Sheets yang sudah ada tidak dihapus; modul berhenti memakai Sheets.'
     );
@@ -194,6 +205,63 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
       );
     } finally {
       setMigratingLogbook(false);
+    }
+  };
+
+  /**
+   * Satu ketukan pemindahan data lama insiden, pola persis
+   * logbook: cadangan berkas diunduh + salinan localStorage
+   * disimpan, insiden lokal diunggah lewat pintu server, jumlah
+   * dicocokkan, lalu saklar insiden diganti ke Sheets. Data
+   * lokal tidak dihapus.
+   */
+  const migrateIncident = async () => {
+    setMigratingIncident(true);
+    setError(null);
+    setFeedback(null);
+    setIncidentMigrationResult(null);
+    try {
+      const snapshot = getLocalStoreSnapshot();
+      const incidents = snapshot.incidents ?? [];
+      const backup = buildIncidentBackup(incidents);
+      try {
+        window.localStorage.setItem(INSIDEN_BACKUP_STORAGE_KEY, JSON.stringify(backup));
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-insiden-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const result = await migrateLocalIncidentsToSheets(incidents, user.name);
+      setIncidentMigrationResult(result);
+
+      if (result.uploadedCount + result.skippedCount === result.localCount) {
+        const next = { ...sources, insiden: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama insiden selesai dipindahkan dan jumlahnya cocok. Saklar Pelaporan Insiden kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar insiden belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama insiden belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama insiden belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingIncident(false);
     }
   };
 
@@ -355,6 +423,38 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
               </li>
             ))}
           </ul>
+        )}
+      </div>
+
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Insiden ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan insiden lokal perangkat ini diunduh dulu,
+          laporan insiden yang belum ada di spreadsheet diunggah lewat pintu
+          server (lampiran dan tanda tangan ke Drive folder insiden),
+          jumlahnya dicocokkan, lalu saklar Pelaporan Insiden diganti ke
+          Sheets. Data lokal tidak dihapus. Jumlah pekerja statistik tetap
+          pengaturan lokal sampai modul pengaturan berpindah.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migrateIncident()}
+          disabled={migratingIncident}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingIncident ? 'Memindahkan data lama...' : 'Pindahkan Data Lama Insiden'}
+        </button>
+        {incidentMigrationResult && (
+          <p className="text-[11px] text-slate-600 dark:text-slate-300">
+            Pelaporan Insiden: lokal {incidentMigrationResult.localCount}{' '}
+            laporan, masuk spreadsheet {incidentMigrationResult.uploadedCount},
+            dilewati karena sudah ada {incidentMigrationResult.skippedCount},
+            total di spreadsheet sekarang{' '}
+            {incidentMigrationResult.sheetCountAfter} laporan.
+          </p>
         )}
       </div>
 
