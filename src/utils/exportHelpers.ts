@@ -151,12 +151,19 @@ import type {
   KotakP3kUnit,
   HydrantBeritaAcaraPayload,
   McfaBeritaAcaraPayload,
+  TanggaDaruratPayload,
   MkkgAuditPayload,
   SpillKitWeeklyCardData,
   SumatoUnit,
 } from '../types/hse';
 import { EMBEDDED_K3_LOGO, EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets';
 import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
+import {
+  TANGGA_DARURAT_FORM_CODE,
+  computeTanggaDaruratCompliance,
+  getTanggaDaruratUnit,
+  tanggaDaruratPayloadFromRecord,
+} from '../data/tanggaDaruratConfig';
 import { MKKG_DOCUMENTS } from '../data/mkkgAuditDocuments';
 import {
   buildHydrantHasilUji,
@@ -280,6 +287,13 @@ export interface PrintableReportData {
    * kotak penandatangan), bukan kop/tabel generik.
    */
   mcfaBeritaAcara?: McfaBeritaAcaraPayload;
+  /**
+   * Data Pemantauan Tangga Darurat: bila ada, lembar export dirender
+   * persis formulir MHKN/K3/031/2025-00 (logo Mayapada kiri, kotak
+   * judul kanan, Lokasi/Tanggal Inspeksi, tabel 13 butir Penilaian
+   * Ya/Tidak + Keterangan, Pelaksana Inspeksi, kode kiri bawah).
+   */
+  tanggaDarurat?: TanggaDaruratPayload;
   /**
    * Data Audit MKKG dokumen 1–11: bila ada, lembar export dirender
    * sebagai satu dokumen gabungan berurutan 1–11 mengikuti format
@@ -1503,6 +1517,128 @@ export function buildMkkgAuditReport(
 }
 
 /**
+ * Lembar Pemantauan Tangga Darurat mengikuti persis formulir
+ * MHKN/K3/031/2025-00 unggahan pengguna: logo Mayapada kiri atas,
+ * kotak judul FORMULIR PEMANTAUAN TANGGA DARURAT kanan atas, Lokasi
+ * dan Tanggal Inspeksi, tabel No / Uraian Inspeksi-Objek Penilaian /
+ * Penilaian (Ya, Tidak) / Keterangan untuk 13 butir, Pelaksana
+ * Inspeksi kanan bawah, kode formulir kiri bawah. Tanda tangan
+ * digital pengekspor/verifikator tetap ditampilkan sesudahnya
+ * (skema yang sudah ada).
+ */
+export function buildTanggaDaruratMarkup(
+  report: PrintableReportData,
+  customLogoUrl?: string | null,
+  forWord = false
+): string {
+  const d = report.tanggaDarurat;
+  if (!d) return '';
+  const logoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
+  const tanggal = d.tanggalInspeksi
+    ? new Date(`${d.tanggalInspeksi}T00:00:00`).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : '';
+  const rows = d.items
+    .map(
+      (item, idx) => `<tr>
+      <td class="td-no">${idx + 1}</td>
+      <td class="td-label">${escapeHtml(item.label)}</td>
+      <td class="td-mark">${item.penilaian === 'Ya' ? '✓' : ''}</td>
+      <td class="td-mark">${item.penilaian === 'Tidak' ? '✓' : ''}</td>
+      <td class="td-note">${escapeHtml(item.keterangan || '')}</td>
+    </tr>`
+    )
+    .join('');
+  const exportEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  const exportHtml =
+    exportEntries.length === 0
+      ? ''
+      : `<div style="margin-top:20px;">
+      <p style="font-weight:bold;font-size:10pt;">Tanda Tangan Export</p>
+      ${exportEntries
+        .map(
+          ({ role, sig }) => `<div style="margin-top:12px;">
+        <p style="font-size:9pt;">${escapeHtml(role)}:</p>
+        ${sig.signatureDataUrl ? `<img src="${sig.signatureDataUrl}" style="width:190px;height:60px;object-fit:contain;" />` : '<div style="height:48px;"></div>'}
+        <p style="border-top:1px solid #000;width:220px;padding-top:5px;font-weight:bold;font-size:9.5pt;">${escapeHtml(sig.name)}</p>
+        ${sig.title ? `<p style="font-size:8.5pt;">${escapeHtml(sig.title)}</p>` : ''}
+        <p style="font-size:8.5pt;">Ditandatangani: ${escapeHtml(sig.signedAt)}</p>
+      </div>`
+        )
+        .join('')}
+    </div>`;
+  const htmlOpen = forWord
+    ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
+    : `<!doctype html>\n<html lang="id">`;
+  return `${htmlOpen}
+<head>
+<meta charset="utf-8" />
+<title>FORMULIR PEMANTAUAN TANGGA DARURAT — Mayapada Hospital Kuningan (MHKN)</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 10pt; background: #fff; }
+  .td-sheet { width: 92%; margin: 0 auto; }
+  .td-head { width: 100%; border-collapse: collapse; }
+  .td-head td { vertical-align: middle; padding: 0; }
+  .td-titlebox { border: 1px solid #999; border-radius: 12px; background: #f2f2f2; text-align: center; font-size: 13pt; font-weight: bold; padding: 10px 14px; line-height: 1.35; }
+  .td-meta { margin: 14px 0 8px 0; font-weight: bold; }
+  .td-meta p { margin: 2px 0; }
+  .td-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; table-layout: fixed; }
+  .td-table th { border: 1px solid #000; text-align: center; font-weight: bold; padding: 4px; }
+  .td-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .td-table td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; word-wrap: break-word; }
+  .td-table .td-no { width: 5%; text-align: center; }
+  .td-table .td-label { width: 47%; }
+  .td-table .td-mark { width: 8%; text-align: center; font-weight: bold; }
+  .td-table .td-note { width: 32%; }
+  .td-foot { width: 100%; border-collapse: collapse; margin-top: 26px; }
+  .td-foot td { vertical-align: top; padding: 0; }
+  .td-code { font-size: 9pt; }
+  .td-sig { text-align: center; width: 34%; }
+  .td-sig p { margin: 0; }
+  .td-sig-space { height: 64px; }
+</style>
+</head>
+<body>
+<div class="Section1 td-sheet">
+  <table class="td-head"><tr>
+    <td style="width:46%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:44px;width:auto;max-width:190px;object-fit:contain;display:block;" /></td>
+    <td><div class="td-titlebox">FORMULIR PEMANTAUAN<br/>TANGGA DARURAT</div></td>
+  </tr></table>
+  <div class="td-meta">
+    <p>Lokasi&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;${escapeHtml(d.lokasi || '')}</p>
+    <p>Tanggal Inspeksi&nbsp;:&nbsp;${escapeHtml(tanggal)}</p>
+  </div>
+  <table class="td-table">
+    <thead>
+      <tr><th rowspan="2" style="width:5%;">No</th><th rowspan="2" style="width:47%;">Uraian Inspeksi/ Objek Penilaian</th><th colspan="2" style="width:16%;">Penilaian</th><th rowspan="2" style="width:32%;">Keterangan</th></tr>
+      <tr><th class="td-mark">Ya</th><th class="td-mark">Tidak</th></tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <table class="td-foot"><tr>
+    <td><p class="td-code">${TANGGA_DARURAT_FORM_CODE}</p></td>
+    <td class="td-sig">
+      <p><strong>Pelaksana Inspeksi</strong></p>
+      <div class="td-sig-space"></div>
+      <p>(${escapeHtml(d.pelaksanaInspeksi || '…………………………')})</p>
+    </td>
+  </tr></table>
+  ${exportHtml}
+</div>
+</body>
+</html>`;
+}
+
+/**
  * Lembar Berita Acara Uji Fungsi Hydrant Indoor/Gedung persis dokumen
  * unggahan pengguna: logo Mayapada kecil kiri atas tiap halaman,
  * judul "BERITA ACARA" tengah, Perihal/Lampiran, paragraf pembuka,
@@ -1677,11 +1813,14 @@ export function buildOfficialDocumentMarkup(
   if (report.mcfaBeritaAcara) {
     return buildMcfaBeritaAcaraMarkup(report, customLogoUrl, forWord);
   }
-  if (report.mkkgAudit) {
-    return buildMkkgAuditMarkup(report, customLogoUrl, forWord);
+  if (report.tanggaDarurat) {
+    return buildTanggaDaruratMarkup(report, customLogoUrl, forWord);
   }
   if (report.hydrantBeritaAcara) {
     return buildHydrantBeritaAcaraMarkup(report, customLogoUrl, forWord);
+  }
+  if (report.mkkgAudit) {
+    return buildMkkgAuditMarkup(report, customLogoUrl, forWord);
   }
   const finalTitle = customTitle?.trim() || report.title;
   const resolvedLogoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
@@ -4152,6 +4291,122 @@ export function buildMcfaBeritaAcaraRekapReport(
       { heading: 'Dibuat Oleh:', name: 'Security', role: 'Security' },
       { heading: 'Diketahui Oleh:', name: 'FMS Fire Safety Manager', role: 'FMS Fire Safety Manager' },
       { heading: 'Disetujui Oleh:', name: 'Suwari', role: 'Kadept FMSGA' },
+    ],
+  };
+}
+
+/**
+ * Lembar Pemantauan Tangga Darurat mengikuti persis formulir
+ * MHKN/K3/031/2025-00. Record lama (checklist) dipetakan dari
+ * checklist-nya agar tetap dapat diekspor mengikuti formulir.
+ */
+export function buildTanggaDaruratReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const d = tanggaDaruratPayloadFromRecord(record);
+  const unit = getTanggaDaruratUnit(d.unitId);
+  const compliance = computeTanggaDaruratCompliance(d);
+  return {
+    title: 'FORMULIR PEMANTAUAN TANGGA DARURAT',
+    subtitle: '',
+    metaLines: [
+      `Kode Formulir : ${TANGGA_DARURAT_FORM_CODE}`,
+      `Unit : ${unit.nama} · ${unit.barcodeValue}`,
+      `Lokasi : ${d.lokasi}`,
+      `Tanggal Inspeksi : ${d.tanggalInspeksi}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `pemantauan-tangga-darurat-${unit.id}-${d.tanggalInspeksi || record.date}`,
+    summaryMetrics: [
+      { label: 'Penilaian Ya', value: `${compliance.ya}/${compliance.total}` },
+      { label: 'Penilaian Tidak', value: String(compliance.tidak) },
+      { label: 'Kepatuhan', value: `${compliance.percent}%` },
+    ],
+    headers: ['NO', 'URAIAN INSPEKSI/ OBJEK PENILAIAN', 'YA', 'TIDAK', 'KETERANGAN'],
+    rows: d.items.map((item, idx) => [
+      String(idx + 1),
+      item.label,
+      item.penilaian === 'Ya' ? '✓' : '',
+      item.penilaian === 'Tidak' ? '✓' : '',
+      item.keterangan || '',
+    ]),
+    hidePengesahan: true,
+    tanggaDarurat: d,
+    signatories: [
+      {
+        heading: 'Pelaksana Inspeksi',
+        name: d.pelaksanaInspeksi || record.pic || '',
+        role: 'Pelaksana Inspeksi',
+      },
+    ],
+  };
+}
+
+/** Rekap Pemantauan Tangga Darurat (Timur & Barat) untuk Pratinjau & Export. */
+export function buildTanggaDaruratRekapReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows: string[][] = sorted.map((rec, idx) => {
+    const d = tanggaDaruratPayloadFromRecord(rec);
+    const unit = getTanggaDaruratUnit(d.unitId);
+    const c = computeTanggaDaruratCompliance(d);
+    const temuan = d.items
+      .filter((i) => i.penilaian === 'Tidak')
+      .map((i) => i.keterangan?.trim() ? `${i.label}: ${i.keterangan.trim()}` : i.label)
+      .join('; ');
+    return [
+      String(idx + 1),
+      unit.nama,
+      unit.barcodeValue,
+      d.tanggalInspeksi || rec.date,
+      d.lokasi || rec.location,
+      d.pelaksanaInspeksi || rec.pic,
+      `${c.ya}/${c.total} (${c.percent}%)`,
+      String(c.tidak),
+      temuan || '-',
+      rec.status,
+    ];
+  });
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', '-', 'Belum ada Pemantauan Tangga Darurat.', '-', '-', '-', '-', '-']);
+  }
+  return {
+    title: 'REKAPITULASI PEMANTAUAN TANGGA DARURAT — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      `Kode Formulir : ${TANGGA_DARURAT_FORM_CODE}`,
+      'Inventaris : Tangga Darurat Timur (MHKN-TD-TIMUR) & Tangga Darurat Barat (MHKN-TD-BARAT)',
+      `Total Pemantauan Tercatat : ${sorted.length} Lembar`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `rekap-pemantauan-tangga-darurat-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: [
+      'NO',
+      'UNIT',
+      'KODE BARCODE',
+      'TANGGAL INSPEKSI',
+      'LOKASI',
+      'PELAKSANA INSPEKSI',
+      'YA',
+      'TIDAK',
+      'TEMUAN (PENILAIAN TIDAK)',
+      'STATUS',
+    ],
+    rows,
+    signatories: [
+      { heading: 'Pelaksana Inspeksi', name: preparedBy, role: 'Pelaksana Inspeksi' },
     ],
   };
 }
