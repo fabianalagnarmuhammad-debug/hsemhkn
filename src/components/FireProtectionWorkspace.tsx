@@ -1928,7 +1928,7 @@ export function FireProtectionWorkspace({
   const primaryActionLabel = useMemo(() => {
     if (pillar === 'fsra') return 'Input Checklist FSRA';
     if (pillar === 'pelatihan') return 'Input Pelatihan';
-    if (pillar === 'simulasi') return 'Input Laporan Simulasi';
+    if (pillar === 'simulasi') return 'Isi Laporan Simulasi Kebakaran';
     if (pillar === 'mkkg') return 'Isi Audit MKKG 1–11';
     if (isAparVisible) return 'Tambah APAR';
     if (isHydrantVisible) return 'Tambah Hydrant';

@@ -6616,9 +6616,8 @@ export function buildDisasterDrillReportFormReport(
     title: isFire ? 'Laporan Simulasi Kebakaran' : 'Laporan Drill Emergency Bencana',
     subtitle: '',
     metaLines: [
-      isFire
-        ? `Nomor Dokumen : ${record.code}`
-        : `Kode Formulir : ${DISASTER_DRILL_REPORT_FORM_CODE}`,
+      `Kode Formulir : ${DISASTER_DRILL_REPORT_FORM_CODE}`,
+      `Nomor Dokumen : ${record.code}`,
       `Tanggal Simulasi : ${d?.tanggalSimulasi || record.date}`,
       `Lokasi : ${d?.lokasi || record.location}`,
     ],
@@ -6938,7 +6937,7 @@ export function buildPcraEvaluationArchiveReport(
     title: 'REKAPITULASI CHECKLIST PENILAIAN RISIKO PCRA — MAYAPADA HOSPITAL KUNINGAN',
     subtitle: '',
     metaLines: [
-      'Unit : Health Safety Environment (HSE) · Penilaian Asesmen PCRA',
+      'Unit : Health Safety Environment (HSE) · Penilaian PCRA',
       `Total Penilaian Checklist PCRA : ${sorted.length} Formulir`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {

@@ -79,8 +79,6 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
     const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
     const [emailNote, setEmailNote] = useState('');
     const notifiedRef = useRef<Set<string>>(new Set());
-  const overdueKey = overdue.map((r) => r.id).join(',');
-
     const all = useMemo(
       () => records.filter(isPeminjamanRecord).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       [records]
@@ -88,6 +86,7 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
     const ym = useYearMonthFilter(all, (r) => r.peminjamanApdData?.tanggal || r.date);
     const list = ym.filtered.filter((r) => r.peminjamanApdData?.kind === kind);
     const overdue = all.filter((r) => r.peminjamanApdData && isPeminjamanOverdue(r.peminjamanApdData));
+    const overdueKey = overdue.map((r) => r.id).join(',');
     const recipientsWithEmail = loadExportRecipients().filter((r) => r.email?.trim());
 
     // Notifikasi email keterlambatan: sekali per pengajuan, ke penerima
@@ -140,7 +139,7 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
         })();
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [overdue.map((r) => r.id).join(',')]);
+    }, [overdueKey]);
 
     const openCreate = () => {
       setEditing(null);
