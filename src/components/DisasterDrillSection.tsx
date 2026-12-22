@@ -212,11 +212,11 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
               d.namaK3l ?? '',
               d.namaKadeptFmsga ?? '',
               d.namaHospitalDirector ?? '',
-              ...Object.values(d.evaluasi ?? {}).flatMap((entry) => [
+              ...Object.values(d.evaluasi ?? {}).flatMap((entry: { value: string; keterangan: string }) => [
                 entry.value,
                 entry.keterangan,
               ]),
-              ...Object.values(d.rencanaAksi ?? {}).flatMap((plan) => [
+              ...Object.values(d.rencanaAksi ?? {}).flatMap((plan: { isu: string; rencana: string; pic: string; deadline: string; keterangan: string }) => [
                 plan.isu,
                 plan.rencana,
                 plan.pic,
