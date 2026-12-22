@@ -3469,6 +3469,144 @@ export function buildSingleFireChecklistReport(
   };
 }
 
+
+/** Kode formulir resmi Berita Acara Kejadian Fire Alarm (MCFA). */
+export const MCFA_BERITA_ACARA_FORM_CODE = 'MHKN/K3/033/2025-00';
+
+function mcfaChoice(value: string, other?: string): string {
+  if (!value) return '-';
+  if (value === 'Lainnya' && other?.trim()) return `Lainnya: ${other.trim()}`;
+  return value;
+}
+
+/**
+ * Lembar Berita Acara Kejadian Fire Alarm (MCFA) mengikuti persis
+ * formulir MHKN/K3/033/2025-00: bagian A–D, urutan 1–17, tabel
+ * No/Uraian/Detail Isian, penandatangan Security, FMS Fire Safety
+ * Manager, dan Kadept FMSGA. Skema tanda tangan ekspor/verifikator
+ * yang sudah ada tetap berlaku lewat PrintableReportData.
+ */
+export function buildMcfaBeritaAcaraReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const d = record.mcfaBeritaAcaraData;
+  const rows: string[][] = d
+    ? [
+        ['A', 'DATA UMUM KEJADIAN', ''],
+        ['1', 'Nomor Berita Acara (BA)', d.nomorBeritaAcara || '-'],
+        ['2', 'Tanggal Kejadian', d.tanggalKejadian || '-'],
+        ['3', 'Waktu Alarm Berbunyi', d.waktuAlarm || '-'],
+        ['4', 'Lokasi Spesifik Alarm (Gedung/Lantai/Ruangan)', d.lokasiAlarm || '-'],
+        ['5', 'Alat Deteksi yang aktif', mcfaChoice(d.alatDeteksi, d.alatDeteksiLainnya)],
+        ['B', 'KRONOLOGI DAN RESPON TIM', ''],
+        ['6', 'Petugas Penerima Laporan', d.petugasPenerima || '-'],
+        ['7', 'Waktu Respon Tim Tiba di Lokasi', d.waktuRespon || '-'],
+        ['8', 'Pihak yang Terlibat di Lokasi (Saksi/Pelapor)', d.pihakTerlibat || '-'],
+        ['9', 'Deskripsi Singkat Kejadian', d.deskripsiKejadian || '-'],
+        ['10', 'Tindakan Awal yang Dilakukan', d.tindakanAwal || '-'],
+        ['C', 'HASIL VERIFIKASI', ''],
+        ['11', 'Penyebab Alarm', mcfaChoice(d.penyebabAlarm, d.penyebabLainnya)],
+        ['12', 'Sumber/Pemicu Utama', d.sumberPemicu || '-'],
+        ['13', 'Tindakan Korektif/Pemadaman', d.tindakanKorektif || '-'],
+        ['14', 'Kerugian/Dampak', mcfaChoice(d.kerugian, d.kerugianLainnya)],
+        ['15', 'Keterangan Tambahan', d.keteranganTambahan || '-'],
+        ['D', 'KESIMPULAN DAN REKOMENDASI', ''],
+        ['16', 'Status Akhir Alarm', d.statusAkhirAlarm || '-'],
+        ['17', 'Rekomendasi Tindak Lanjut', d.rekomendasi || '-'],
+      ]
+    : [['-', 'Data berita acara tidak ditemukan pada record ini.', record.notes || '-']];
+  return {
+    title: 'FORMULIR BERITA ACARA KEJADIAN FIRE ALARM',
+    subtitle: '',
+    metaLines: [
+      `Kode Formulir : ${MCFA_BERITA_ACARA_FORM_CODE}`,
+      `Nomor Berita Acara : ${d?.nomorBeritaAcara || record.documentRef || record.code}`,
+      `Tanggal : ${d?.tanggalTandaTangan || record.date}${d?.jamTandaTangan ? ` · Jam : ${d.jamTandaTangan}` : ''}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `berita-acara-fire-alarm-${(d?.nomorBeritaAcara || record.code).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    summaryMetrics: [],
+    headers: ['NO', 'URAIAN', 'DETAIL ISIAN'],
+    rows,
+    hidePengesahan: true,
+    signatories: [
+      { heading: 'Dibuat Oleh:', name: d?.namaSecurity?.trim() || 'Security', role: 'Security' },
+      {
+        heading: 'Diketahui Oleh:',
+        name: d?.namaFireSafetyManager?.trim() || 'FMS Fire Safety Manager',
+        role: 'FMS Fire Safety Manager',
+      },
+      {
+        heading: 'Disetujui Oleh:',
+        name: d?.namaKadeptFmsga?.trim() || 'Suwari',
+        role: 'Kadept FMSGA',
+      },
+    ],
+  };
+}
+
+/** Rekap Berita Acara Kejadian Fire Alarm (MCFA) untuk Pratinjau & Export. */
+export function buildMcfaBeritaAcaraRekapReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows: string[][] = sorted.map((rec, idx) => {
+    const d = rec.mcfaBeritaAcaraData;
+    return [
+      String(idx + 1),
+      d?.nomorBeritaAcara || rec.documentRef || rec.code,
+      d?.tanggalKejadian || rec.date,
+      d?.waktuAlarm || '-',
+      d?.lokasiAlarm || rec.location,
+      d ? mcfaChoice(d.alatDeteksi, d.alatDeteksiLainnya) : '-',
+      d ? mcfaChoice(d.penyebabAlarm, d.penyebabLainnya) : '-',
+      d?.statusAkhirAlarm || rec.status,
+      d?.rekomendasi || rec.notes || '-',
+    ];
+  });
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', '-', 'Belum ada Berita Acara Kejadian Fire Alarm.', '-', '-', '-', '-']);
+  }
+  return {
+    title: 'REKAPITULASI BERITA ACARA KEJADIAN FIRE ALARM (MCFA) — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      `Kode Formulir : ${MCFA_BERITA_ACARA_FORM_CODE}`,
+      `Total Berita Acara Tercatat : ${sorted.length} Lembar`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `rekap-berita-acara-fire-alarm-mcfa-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: [
+      'NO',
+      'NOMOR BA',
+      'TANGGAL',
+      'WAKTU ALARM',
+      'LOKASI ALARM',
+      'ALAT DETEKSI',
+      'PENYEBAB',
+      'STATUS AKHIR',
+      'REKOMENDASI',
+    ],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh:', name: 'Security', role: 'Security' },
+      { heading: 'Diketahui Oleh:', name: 'FMS Fire Safety Manager', role: 'FMS Fire Safety Manager' },
+      { heading: 'Disetujui Oleh:', name: 'Suwari', role: 'Kadept FMSGA' },
+    ],
+  };
+}
+
 /** Rekap hasil Pengujian Hydrant berkala untuk Pratinjau & Export. */
 export function buildHydrantTestReport(
   records: HseRecord[],

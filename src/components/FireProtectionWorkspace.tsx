@@ -135,9 +135,6 @@ import {
 } from '../utils/exportHelpers';
 import {
   FIRE_TRAINING_SUBCATEGORY,
-  MCFA_EMERGENCY_LIFT_CATEGORY_KEYS,
-  MCFA_EMERGENCY_LIFT_SUBTITLE,
-  MCFA_EMERGENCY_LIFT_TITLE,
   matchesFireChecklistCategory,
 } from '../data/fireProtectionConfig';
 import type { ThemeMode } from '../utils/theme';
@@ -159,6 +156,10 @@ import {
   FireChecklistPanel,
   type FireChecklistPanelHandle,
 } from './FireChecklistPanel';
+import {
+  McfaBeritaAcaraSection,
+  type McfaBeritaAcaraSectionHandle,
+} from './McfaBeritaAcaraSection';
 import {
   FsraAssessmentSection,
   type FsraAssessmentHandle,
@@ -321,8 +322,9 @@ type UjiSubTab =
   | 'apar_check'
   | 'hydrant_check'
   | 'hydrant_test'
-  // Item gabungan MCFA & Emergency Lift (data lama kedua kategori tetap terbaca).
-  | 'mcfa_emergency_lift'
+  // MCFA (Berita Acara Fire Alarm) dan Emergency Call Lift terpisah.
+  | 'mcfa'
+  | 'emergency_call_lift'
   | 'kotak_k3'
   | 'tangga_darurat';
 
@@ -1051,7 +1053,7 @@ export function FireProtectionWorkspace({
       return;
     }
     const keyword = pillar === 'pelatihan' ? /pelatihan|training/i : pillar === 'mkkg' ? /mkkg|sertifikat/i : /evakuasi|tangga|titik kumpul|pasif/i;
-    const label = pillar === 'pelatihan' ? 'Pelatihan Penanggulangan Kebakaran' : pillar === 'mkkg' ? 'Sertifikat Keselamatan Kebakaran (MKKG)' : 'Proteksi Kebakaran Pasif';
+    const label = pillar === 'pelatihan' ? 'Pelatihan Penanggulangan Kebakaran' : pillar === 'mkkg' ? 'MKKG' : 'Proteksi Kebakaran Pasif';
     await downloadExportWorkbook({
       flows: catalogFlow('k3_proteksi_kebakaran'),
       ...base,
@@ -1080,6 +1082,7 @@ export function FireProtectionWorkspace({
   const fireDrillRef = useRef<FireDrillSectionHandle | null>(null);
   const fireTrainingRef = useRef<FireTrainingSectionHandle | null>(null);
   const checklistRef = useRef<FireChecklistPanelHandle | null>(null);
+  const mcfaRef = useRef<McfaBeritaAcaraSectionHandle | null>(null);
   const fsraRef = useRef<FsraAssessmentHandle | null>(null);
   const [fsraItemCount, setFsraItemCount] = useState<number>(58);
 
@@ -1450,7 +1453,9 @@ export function FireProtectionWorkspace({
       (r) =>
         r.subCategory === FIRE_TRAINING_SUBCATEGORY || /pelatihan/i.test(r.subCategory || '')
     ).length;
-    const mcfa = fireRecords.filter((r) => matchesFireChecklistCategory(r, 'mcfa_check')).length;
+    const mcfa = fireRecords.filter(
+      (r) => matchesFireChecklistCategory(r, 'mcfa_check') || Boolean(r.mcfaBeritaAcaraData)
+    ).length;
     const jalurEvakuasi = fireRecords.filter((r) =>
       matchesFireChecklistCategory(r, 'jalur_evakuasi')
     ).length;
@@ -1514,7 +1519,7 @@ export function FireProtectionWorkspace({
     (pillar === 'aktif' && aktifTab === 'mcfa') ||
     pillar === 'pasif' ||
     (pillar === 'uji_pemeliharaan' &&
-      (ujiTab === 'mcfa_emergency_lift' || ujiTab === 'tangga_darurat'));
+      (ujiTab === 'emergency_call_lift' || ujiTab === 'tangga_darurat'));
 
   const openInspectionCard = (unit: AparUnit) => {
     setSelectedUnitId(unit.id);
@@ -1835,6 +1840,11 @@ export function FireProtectionWorkspace({
       return;
     }
 
+    if (pillar === 'uji_pemeliharaan' && ujiTab === 'mcfa') {
+      mcfaRef.current?.openExportReport();
+      return;
+    }
+
     if (isChecklistPanelVisible) {
       checklistRef.current?.openExportReport();
       return;
@@ -1905,7 +1915,8 @@ export function FireProtectionWorkspace({
       return 'Input Tangga Darurat';
     }
     if (pillar === 'uji_pemeliharaan') {
-      if (ujiTab === 'mcfa_emergency_lift') return 'Input MCFA & Emergency Lift';
+      if (ujiTab === 'mcfa') return 'Input Berita Acara MCFA';
+      if (ujiTab === 'emergency_call_lift') return 'Input Emergency Call Lift';
       if (ujiTab === 'hydrant_test') return 'Input Pengujian Hydrant';
       return 'Input Check Tangga';
     }
@@ -1957,6 +1968,10 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'pelatihan') {
       fireTrainingRef.current?.openCreateModal();
+      return;
+    }
+    if (pillar === 'uji_pemeliharaan' && ujiTab === 'mcfa') {
+      mcfaRef.current?.openCreateModal();
       return;
     }
     checklistRef.current?.openCreateModal();
@@ -2195,7 +2210,7 @@ export function FireProtectionWorkspace({
             {
               id: 'mkkg' as const,
               num: '7',
-              label: 'Sertifikat Keselamatan Kebakaran',
+              label: 'MKKG',
               count: pillarCounts.mkkg,
               Icon: Award,
             },
@@ -2336,9 +2351,15 @@ export function FireProtectionWorkspace({
               { id: 'hydrant_check' as const, label: 'Checklist Hydrant', count: hydrantUnits.length, Icon: Droplets },
               { id: 'hydrant_test' as const, label: 'Pengujian Hydrant', count: hydrantTestCount, Icon: Gauge },
               {
-                id: 'mcfa_emergency_lift' as const,
-                label: 'MCFA & Emergency Lift',
-                count: pillarCounts.mcfa + pillarCounts.emergencyCallLift,
+                id: 'mcfa' as const,
+                label: 'MCFA',
+                count: pillarCounts.mcfa,
+                Icon: Radio,
+              },
+              {
+                id: 'emergency_call_lift' as const,
+                label: 'Emergency Call Lift',
+                count: pillarCounts.emergencyCallLift,
                 Icon: Radio,
               },
               {
@@ -4466,14 +4487,24 @@ export function FireProtectionWorkspace({
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
-      ) : pillar === 'uji_pemeliharaan' && ujiTab === 'mcfa_emergency_lift' ? (
+      ) : pillar === 'uji_pemeliharaan' && ujiTab === 'mcfa' ? (
+        <McfaBeritaAcaraSection
+          key="uji-mcfa"
+          ref={mcfaRef}
+          user={user}
+          theme={theme}
+          records={visibleRecords}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      ) : pillar === 'uji_pemeliharaan' && ujiTab === 'emergency_call_lift' ? (
         <FireChecklistPanel
-          key="uji-mcfa-emergency-lift"
+          key="uji-emergency-call-lift"
           ref={checklistRef}
-          categoryKey="mcfa_check"
-          categoryKeys={MCFA_EMERGENCY_LIFT_CATEGORY_KEYS}
-          mergedTitle={MCFA_EMERGENCY_LIFT_TITLE}
-          mergedSubtitle={MCFA_EMERGENCY_LIFT_SUBTITLE}
+          categoryKey="emergency_call_lift"
           user={user}
           theme={theme}
           records={visibleRecords}

@@ -798,6 +798,62 @@ export interface HydrantTestPayload {
   followUpNote?: string;
 }
 
+
+/**
+ * Isi Formulir Berita Acara Kejadian Fire Alarm (MCFA),
+ * kode formulir MHKN/K3/033/2025-00. Urutan field mengikuti
+ * bagian A–D formulir resmi.
+ */
+export interface McfaBeritaAcaraPayload {
+  /** A1. Nomor Berita Acara (BA). */
+  nomorBeritaAcara: string;
+  /** A2. Tanggal kejadian (YYYY-MM-DD). */
+  tanggalKejadian: string;
+  /** A3. Waktu alarm berbunyi (HH:MM). */
+  waktuAlarm: string;
+  /** A4. Lokasi spesifik alarm (gedung/lantai/ruangan). */
+  lokasiAlarm: string;
+  /** A5. Alat deteksi yang aktif. */
+  alatDeteksi: string;
+  alatDeteksiLainnya?: string;
+  /** B6. Petugas penerima laporan. */
+  petugasPenerima: string;
+  /** B7. Waktu respon tim tiba di lokasi (HH:MM). */
+  waktuRespon: string;
+  /** B8. Pihak yang terlibat di lokasi (saksi/pelapor). */
+  pihakTerlibat: string;
+  /** B9. Deskripsi singkat kejadian. */
+  deskripsiKejadian: string;
+  /** B10. Tindakan awal yang dilakukan. */
+  tindakanAwal: string;
+  /** C11. Penyebab alarm. */
+  penyebabAlarm: string;
+  penyebabLainnya?: string;
+  /** C12. Sumber/pemicu utama. */
+  sumberPemicu: string;
+  /** C13. Tindakan korektif/pemadaman. */
+  tindakanKorektif: string;
+  /** C14. Kerugian/dampak. */
+  kerugian: string;
+  kerugianLainnya?: string;
+  /** C15. Keterangan tambahan. */
+  keteranganTambahan: string;
+  /** D16. Status akhir alarm: VALID (Bahaya Nyata) / FALSE ALARM. */
+  statusAkhirAlarm: string;
+  /** D17. Rekomendasi tindak lanjut. */
+  rekomendasi: string;
+  /** Nama penandatangan Dibuat Oleh (Security). */
+  namaSecurity?: string;
+  /** Nama penandatangan Diketahui Oleh (FMS Fire Safety Manager). */
+  namaFireSafetyManager?: string;
+  /** Nama penandatangan Disetujui Oleh (Kadept FMSGA). */
+  namaKadeptFmsga?: string;
+  /** Tanggal penandatanganan (YYYY-MM-DD). */
+  tanggalTandaTangan?: string;
+  /** Jam penandatanganan (HH:MM). */
+  jamTandaTangan?: string;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -838,6 +894,7 @@ export interface HseRecord {
   b3WasteData?: LimbahB3RecordPayload;
   envReportData?: EnvReportRecordPayload;
   hydrantTestData?: HydrantTestPayload;
+  mcfaBeritaAcaraData?: McfaBeritaAcaraPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;
