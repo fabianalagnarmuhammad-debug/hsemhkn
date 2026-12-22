@@ -1361,7 +1361,9 @@ export function buildMkkgAuditMarkup(
     let fieldRows: string[] = [];
     const flushFields = () => {
       if (fieldRows.length > 0) {
-        parts.push(`<table class="mkkg-table"><tbody>${fieldRows.join('')}</tbody></table>`);
+        parts.push(
+          `<table class="mkkg-table" border="1" cellspacing="0" cellpadding="0"><colgroup><col style="width:45%;" /><col style="width:3%;" /><col style="width:52%;" /></colgroup><tbody>${fieldRows.join('')}</tbody></table>`
+        );
         fieldRows = [];
       }
     };
@@ -1380,32 +1382,46 @@ export function buildMkkgAuditMarkup(
         flushFields();
         const rows = d.grids[block.id] ?? block.defaultRows;
         const headerGrid = ['d4g1', 'd4g2', 'd4g3', 'd5g1', 'd5g2', 'd5g3'].includes(block.id);
-        const gridRows = rows
-          .map(
-            (r, ri) =>
-              `<tr>${r
-                .map(
-                  (c) =>
-                    `<td${headerGrid && ri === 0 ? ' class="mkkg-grid-head"' : ''}>${escapeHtml(c) || '&nbsp;'}</td>`
-                )
-                .join('')}</tr>`
-          )
+        const colCount = Math.max(1, ...rows.map((r) => r.length));
+        const firstColWidth = colCount === 1 ? 100 : colCount === 2 ? 50 : 28;
+        const restColWidth = colCount > 1 ? (100 - firstColWidth) / (colCount - 1) : 0;
+        const colgroup = `<colgroup>${Array.from({ length: colCount }, (_, ci) =>
+          `<col style="width:${ci === 0 ? firstColWidth : restColWidth}%;" />`
+        ).join('')}</colgroup>`;
+        const renderRow = (r: string[], ri: number) =>
+          `<tr>${r
+            .map((c, ci) => {
+              const cls =
+                headerGrid && ri === 0
+                  ? ' class="mkkg-grid-head"'
+                  : ci === 0 && colCount > 2
+                    ? ' class="mkkg-grid-label"'
+                    : '';
+              return `<td${cls}>${escapeHtml(c) || '&nbsp;'}</td>`;
+            })
+            .join('')}</tr>`;
+        const headHtml =
+          headerGrid && rows.length > 0 ? `<thead>${renderRow(rows[0], 0)}</thead>` : '';
+        const bodyRows = (headerGrid ? rows.slice(1) : rows)
+          .map((r, ri) => renderRow(r, headerGrid ? ri + 1 : ri))
           .join('');
-        parts.push(`<table class="mkkg-grid"><tbody>${gridRows}</tbody></table>`);
+        parts.push(
+          `<table class="mkkg-grid" border="1" cellspacing="0" cellpadding="0">${colgroup}${headHtml}<tbody>${bodyRows}</tbody></table>`
+        );
       }
     }
     flushFields();
     return `<div class="mkkg-doc">
   <table class="mkkg-head"><tr>
-    <td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:26px;width:auto;max-width:120px;object-fit:contain;display:block;" /></td>
-    <td><p class="mkkg-title">${escapeHtml(doc.title)}</p><p class="mkkg-subtitle">Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) — Dokumen ${doc.no} dari 11</p></td>
-    <td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:32px;width:32px;object-fit:contain;" /></td>
+    <td style="width:20%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:22px;width:auto;max-width:110px;object-fit:contain;display:block;" /></td>
+    <td style="width:60%;"><p class="mkkg-title">${escapeHtml(doc.title)}</p><p class="mkkg-subtitle">Audit MKKG — Dokumen ${doc.no} dari 11</p></td>
+    <td style="width:20%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:28px;width:28px;object-fit:contain;" /></td>
   </tr></table>
   ${parts.join('\n  ')}
   <div class="mkkg-sig">
     <p>${escapeHtml(d.kotaTanggal || 'Jakarta, ........................')}</p>
     <div class="mkkg-sig-space"></div>
-    <p class="mkkg-sig-name">${escapeHtml(d.namaFireSafetyManager || '(........................................)')}</p>
+    <p class="mkkg-sig-name">${escapeHtml(d.namaFireSafetyManager || '') || '&nbsp;'}</p>
     <p>Fire Safety Manager</p>
   </div>
   <p class="mkkg-foot">Audit MKKG — Dokumen ${doc.no} dari 11: ${escapeHtml(doc.title)}</p>
@@ -1421,7 +1437,7 @@ export function buildMkkgAuditMarkup(
   }
   const sigCells = sigs
     .map(
-      (s) => `<td class="mkkg-sigcell">
+      (s) => `<td class="mkkg-sigcell" style="width:${100 / sigs.length}%;">
         <p>${escapeHtml(s.heading)}</p>
         <div class="mkkg-sig-space">${s.signatureDataUrl ? `<img src="${s.signatureDataUrl}" style="max-height:52px;max-width:150px;object-fit:contain;" />` : ''}</div>
         <p>${escapeHtml(s.name)}</p>
@@ -1429,7 +1445,7 @@ export function buildMkkgAuditMarkup(
       </td>`
     )
     .join('');
-  const exportHtml = `<table class="mkkg-sigbox"><tr>${sigCells}</tr></table>${
+  const exportHtml = `<table class="mkkg-sigbox" border="1" cellspacing="0" cellpadding="0"><tr>${sigCells}</tr></table>${
     exportEntries.length === 0
       ? ''
       : `<div style="margin-top:20px;">
@@ -1457,35 +1473,42 @@ export function buildMkkgAuditMarkup(
 <meta charset="utf-8" />
 <title>Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) — Mayapada Hospital Kuningan (MHKN)</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 9.5pt; background: #fff; }
-  .mkkg-sheet { width: 94%; margin: 0 auto; }
-  .mkkg-doc { page-break-before: always; }
-  .mkkg-doc:first-child { page-break-before: auto; }
-  .mkkg-head { width: 100%; border-collapse: collapse; border-bottom: 2.5px solid #003B73; margin-bottom: 10px; }
-  .mkkg-head td { vertical-align: middle; padding: 0 0 6px 0; }
-  .mkkg-title { text-align: center; font-size: 13pt; font-weight: bold; margin: 0; letter-spacing: .2px; }
-  .mkkg-subtitle { text-align: center; font-size: 8.5pt; color: #444; margin: 2px 0 0 0; }
-  .mkkg-heading { font-weight: bold; margin: 12px 0 0 0; font-size: 10pt; background: #EAF1F8; border: 1px solid #000; border-bottom: none; padding: 4px 6px; page-break-after: avoid; break-after: avoid; }
-  .mkkg-para { margin: 8px 0 4px 0; page-break-after: avoid; break-after: avoid; }
-  .mkkg-table { width: 100%; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; margin-bottom: 2px; }
+  @page { size: A4 portrait; margin: 12mm 13mm; }
+  ${forWord ? '@page Section1 { size: 21.0cm 29.7cm; mso-page-orientation: portrait; margin: 1.2cm 1.3cm; } div.Section1 { page: Section1; }' : ''}
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 9pt; background: #fff; }
+  @media print { body { margin: 0; } }
+  .mkkg-sheet { width: 100%; margin: 0 auto; }
+  .mkkg-doc { page-break-before: always; break-before: page; }
+  .mkkg-doc:first-child { page-break-before: auto; break-before: auto; }
+  .mkkg-head { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  .mkkg-head td { vertical-align: middle; padding: 0 0 6px 0; border-bottom: 2px solid #003B73; }
+  .mkkg-title { text-align: center; font-size: 12pt; font-weight: bold; margin: 0; letter-spacing: .2px; }
+  .mkkg-subtitle { text-align: center; font-size: 8pt; color: #444; margin: 2px 0 0 0; white-space: nowrap; }
+  .mkkg-heading { font-weight: bold; margin: 8px 0 0 0; font-size: 9.5pt; background: #EAF1F8; border: 1px solid #000; padding: 3px 6px; page-break-after: avoid; break-after: avoid; }
+  .mkkg-para { margin: 6px 0 3px 0; line-height: 1.3; page-break-after: avoid; break-after: avoid; }
+  .mkkg-table { width: 100%; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; margin: 0 0 2px 0; }
+  .mkkg-heading + .mkkg-table, .mkkg-heading + .mkkg-grid { margin-top: -1px; }
   .mkkg-table tr { break-inside: avoid; page-break-inside: avoid; }
-  .mkkg-table td { border: 1px solid #000; padding: 3.5px 5px; vertical-align: top; white-space: pre-line; word-wrap: break-word; line-height: 1.3; }
-  .mkkg-label { width: 50%; background: #F7F9FB; }
+  .mkkg-table td { border: 1px solid #000; padding: 2px 5px; vertical-align: top; white-space: pre-line; word-wrap: break-word; line-height: 1.25; }
+  .mkkg-label { background: #F7F9FB; }
   .mkkg-indent { padding-left: 20px !important; }
-  .mkkg-colon { width: 3%; text-align: center; background: #F7F9FB; }
-  .mkkg-value { width: 47%; min-height: 15px; }
+  .mkkg-colon { text-align: center; background: #F7F9FB; }
+  .mkkg-value { }
   .mkkg-grid { width: 100%; border-collapse: collapse; border: 1px solid #000; margin: 2px 0 6px 0; table-layout: fixed; }
+  .mkkg-grid thead { display: table-header-group; }
   .mkkg-grid tr { break-inside: avoid; page-break-inside: avoid; }
-  .mkkg-grid td { border: 1px solid #000; padding: 3.5px 5px; vertical-align: top; white-space: pre-line; word-wrap: break-word; line-height: 1.3; min-height: 15px; }
+  .mkkg-grid td { border: 1px solid #000; padding: 2px 5px; vertical-align: top; white-space: pre-line; word-wrap: break-word; line-height: 1.25; }
   .mkkg-grid-head { font-weight: bold; text-align: center; background: #EAF1F8; }
-  .mkkg-sig { margin-top: 20px; width: 280px; page-break-inside: avoid; break-inside: avoid; }
+  .mkkg-grid-label { background: #F7F9FB; }
+  .mkkg-sig { margin-top: 12px; width: 300px; page-break-inside: avoid; break-inside: avoid; }
   .mkkg-sig p { margin: 0; }
-  .mkkg-sig-space { height: 58px; display: flex; align-items: center; }
-  .mkkg-sig-name { font-weight: bold; text-decoration: underline; }
-  .mkkg-foot { margin-top: 14px; padding-top: 4px; border-top: 1px solid #999; font-size: 7.5pt; color: #555; }
-  .mkkg-sigbox { width: 100%; border: 1px solid #999; border-collapse: collapse; margin-top: 16px; }
-  .mkkg-sigcell { vertical-align: top; padding: 8px 12px 4px 12px; }
-  .mkkg-sigcell p { margin: 0; }
+  .mkkg-sig-space { height: 42px; }
+  .mkkg-sig-name { font-weight: bold; border-top: 1px solid #000; padding-top: 3px; min-height: 15px; }
+  .mkkg-foot { margin-top: 12px; padding-top: 4px; border-top: 1px solid #999; font-size: 7.5pt; color: #555; page-break-before: avoid; break-before: avoid; }
+  .mkkg-sigbox { width: 100%; border: 1px solid #999; border-collapse: collapse; table-layout: fixed; margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
+  .mkkg-sigcell { vertical-align: top; padding: 8px 12px 6px 12px; }
+  .mkkg-sigcell p { margin: 0; line-height: 1.3; }
 </style>
 </head>
 <body>
