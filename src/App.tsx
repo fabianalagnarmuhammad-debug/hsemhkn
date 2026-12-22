@@ -67,6 +67,7 @@ import { isRiskAreaRecord } from './data/workSafetyConfig';
 import { resolveAparFromBarcode } from './utils/aparBarcode';
 import { resolveEyeWashFromBarcode } from './utils/eyeWashBarcode';
 import { resolveHydrantFromBarcode } from './utils/hydrantBarcode';
+import { resolveTanggaDaruratFromBarcode } from './utils/tanggaDaruratBarcode';
 import { resolveKotakK3FromBarcode } from './utils/kotakK3Barcode';
 import { resolveKotakP3kFromBarcode } from './utils/kotakP3kBarcode';
 import { resolveSpillKitFromBarcode } from './utils/spillKitBarcode';
@@ -256,6 +257,7 @@ export default function App() {
   const [openCardSpillKitId, setOpenCardSpillKitId] = useState<string | null>(null);
   const [openCardKotakK3Id, setOpenCardKotakK3Id] = useState<string | null>(null);
   const [openInspectEyeWashId, setOpenInspectEyeWashId] = useState<string | null>(null);
+  const [openTanggaDaruratUnitId, setOpenTanggaDaruratUnitId] = useState<string | null>(null);
   const [scannedKotakK3Id, setScannedKotakK3Id] = useState<string | null>(null);
   const [scannedKotakK3QrId, setScannedKotakK3QrId] = useState<string | null>(null);
   const [initialSafetyTarget, setInitialSafetyTarget] = useState<{
@@ -288,6 +290,7 @@ export default function App() {
   const handledUrlKotakK3Ref = useRef(false);
   const handledUrlKotakP3kRef = useRef(false);
   const handledUrlEyeWashRef = useRef(false);
+  const handledUrlTanggaDaruratRef = useRef(false);
 
   const spillKitRecords = useMemo(() => records.filter(isSpillKitInventoryRecord), [records]);
   const scannedKotakK3Unit = useMemo(
@@ -549,6 +552,28 @@ export default function App() {
     }
   }, [token, eyeWashUnits]);
 
+  // Deep-link support: ?tanggadarurat=<KODE> (label barcode/QR unit
+  // Tangga Darurat Timur/Barat)
+  useEffect(() => {
+    if (!token || handledUrlTanggaDaruratRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get('tanggadarurat');
+    if (!param) return;
+    handledUrlTanggaDaruratRef.current = true;
+    const matched = resolveTanggaDaruratFromBarcode(param);
+    if (matched) {
+      setOpenTanggaDaruratUnitId(matched.id);
+      setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+      params.delete('tanggadarurat');
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+      );
+    }
+  }, [token]);
+
   // Unified QR resolver for MobileFieldOps "Scan QR" tab so scanning any equipment QR opens its exact checklist
   const handleResolveEquipmentQr = useCallback(
     (rawValue: string): boolean => {
@@ -599,6 +624,15 @@ export default function App() {
         const matched = resolveHydrantFromBarcode(cleaned, hydrantUnits);
         if (matched) {
           setOpenCardHydrantId(matched.id);
+          setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+          return true;
+        }
+      }
+
+      if (/^MHKN-TD/i.test(cleaned) || /tanggadarurat=/i.test(cleaned)) {
+        const matched = resolveTanggaDaruratFromBarcode(cleaned);
+        if (matched) {
+          setOpenTanggaDaruratUnitId(matched.id);
           setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
           return true;
         }
@@ -2798,6 +2832,8 @@ export default function App() {
               onClearInitialCardHydrant={() => setOpenCardHydrantId(null)}
               initialCardKotakK3Id={openCardKotakK3Id}
               onClearInitialCardKotakK3={() => setOpenCardKotakK3Id(null)}
+              initialTanggaDaruratUnitId={openTanggaDaruratUnitId}
+              onClearInitialTanggaDarurat={() => setOpenTanggaDaruratUnitId(null)}
               onOpenBarcodeScanner={() => setAparScannerOpen(true)}
               onCreateApar={handleCreateApar}
               onUpdateApar={handleUpdateApar}

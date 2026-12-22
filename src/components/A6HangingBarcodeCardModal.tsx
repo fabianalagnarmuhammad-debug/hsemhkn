@@ -11,7 +11,8 @@ export type BarcodeEquipmentThemeKey =
   | 'kotak_emergency'
   | 'kotak_p3k'
   | 'eye_wash'
-  | 'spill_kit';
+  | 'spill_kit'
+  | 'tangga_darurat';
 
 export interface BarcodeEquipmentTheme {
   key: BarcodeEquipmentThemeKey;
@@ -74,6 +75,16 @@ export const BARCODE_EQUIPMENT_THEMES: Record<BarcodeEquipmentThemeKey, BarcodeE
     qrDarkHex: '#0F172A',
     headerGradientClass: 'from-[#0369A1] via-[#0284C7] to-[#0D9488]',
     primaryButtonClass: 'bg-[#0284C7] hover:bg-[#0369A1]',
+  },
+  tangga_darurat: {
+    key: 'tangga_darurat',
+    colorName: 'Hijau Evakuasi – Biru Mayapada',
+    gradientStops: ['#065F46', '#00A651', '#0054A6'],
+    borderHex: '#00A651',
+    accentHex: '#0054A6',
+    qrDarkHex: '#0F172A',
+    headerGradientClass: 'from-[#065F46] via-[#00A651] to-[#0054A6]',
+    primaryButtonClass: 'bg-[#00A651] hover:bg-[#008742]',
   },
   spill_kit: {
     key: 'spill_kit',
