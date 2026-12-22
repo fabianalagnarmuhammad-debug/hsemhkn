@@ -112,7 +112,7 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setFeedback(
       kind === 'sheets'
         ? group === 'logbook'
-          ? 'Saklar Logbook/TPS dialihkan ke Sheets: kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Log Book B3 dan entri manual tetap lokal pada tahap ini.'
+          ? 'Saklar Logbook/TPS dialihkan ke Sheets: Log Book Limbah B3 dan Sampah Domestik membaca/menulis tab logbook_b3 dan sampah_domestik lewat pintu server (paraf ke Drive folder logbook), dan kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Pada peralihan pertama, data logbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
           : 'Saklar modul dialihkan ke Sheets. Modul baru benar-benar berpindah sesudah tahap pengalihan modul itu dikerjakan dan teruji.'
         : 'Saklar modul kembali ke Lokal. Data Sheets yang sudah ada tidak dihapus; modul berhenti memakai Sheets.'
     );

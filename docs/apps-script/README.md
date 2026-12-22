@@ -130,3 +130,23 @@ Admin dan Log Book B3 tetap lokal pada tahap ini.
   dapat diekspor dan berkas Drive dipindahkan kepemilikannya; tidak ada
   penguncian permanen.
 
+
+## Modul logbook dan aksi generik tab_* (program migrasi dipercepat)
+
+Modul pertama yang berpindah penuh adalah **logbook** (Limbah B3 +
+Sampah Domestik + kiriman TPS). Log Book membaca/menulis tab
+`logbook_b3` dan `sampah_domestik` lewat pintu server aplikasi
+(`api/sheets-data.ts`, kunci hanya di server), gambar paraf
+petugas/HSE tersimpan di Drive folder `logbook`, dan barisnya
+memuat kolom ringkas plus `data_json` berisi entri lengkap.
+
+`Code.gs` menyediakan aksi generik `tab_list`, `tab_upsert`,
+`tab_delete`, `tab_upload`, dan `tab_download` yang dibatasi
+daftar putih 21 tab dan 8 subfolder rencana Tahap 0. Modul
+berikutnya (insiden, ceklis, tenant, ronde, HSI/HVA/FSRA,
+Komite K3, antrean, pengaturan) cukup menambah daftar putih
+modul/tab/kolom di `api/sheets-data.ts` — Apps Script tidak
+perlu di-Deploy ulang per modul. Setiap pembaruan `Code.gs`
+tetap perlu ditempel ulang ke editor Apps Script lalu
+**Deploy → Manage deployments → Edit → Version: New version**
+supaya alamat `/exec` tetap sama.
