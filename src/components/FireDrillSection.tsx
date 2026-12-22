@@ -330,7 +330,10 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
     };
 
     useImperativeHandle(ref, () => ({
-      openCreateModal,
+      // Tombol utama header membuka formulir Isi Laporan Simulasi
+      // Kebakaran pola simulasi bencana; unggah dokumen lama tetap
+      // tersedia lewat tombol di dalam bagian ini.
+      openCreateModal: () => { setEditingFireRecord(null); setFireFormOpen(true); },
       openExportReport: () => {
         onOpenPrintReport(buildFireDrillReportsExport(filteredReports, user.name));
       },

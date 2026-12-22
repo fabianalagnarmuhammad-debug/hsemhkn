@@ -378,7 +378,7 @@ export function DisasterDrillReportFormModal({
           <div>
             <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 inline-flex items-center gap-1.5">
               <Siren className="w-3.5 h-3.5" />
-              {isFire ? 'Simulasi Kebakaran & Evakuasi' : `${DISASTER_DRILL_REPORT_FORM_CODE} · ${DISASTER_DRILL_REPORT_SUBCATEGORY}`}
+              {isFire ? `${DISASTER_DRILL_REPORT_FORM_CODE} · Laporan Simulasi Kebakaran` : `${DISASTER_DRILL_REPORT_FORM_CODE} · ${DISASTER_DRILL_REPORT_SUBCATEGORY}`}
             </p>
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
               {editing ? 'Edit ' : 'Isi '}{reportLabel}

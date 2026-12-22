@@ -215,7 +215,7 @@ export function ConstructionRenovationWorkspace({
     {
       id: 'pcra_evaluation',
       num: '2',
-      label: 'Penilaian Asesmen PCRA',
+      label: 'Penilaian PCRA',
       icon: ClipboardList,
       count: counts.pcra_evaluation,
     },
