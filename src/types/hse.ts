@@ -854,6 +854,23 @@ export interface McfaBeritaAcaraPayload {
   jamTandaTangan?: string;
 }
 
+/**
+ * Isian Audit Manajemen Keselamatan Kebakaran Gedung (MKKG)
+ * dokumen 1–11 berurutan (skema di src/data/mkkgAuditDocuments.ts).
+ */
+export interface MkkgAuditPayload {
+  /** Tanggal audit (YYYY-MM-DD). */
+  tanggalAudit: string;
+  /** Kota dan tanggal penandatanganan, mis. "Jakarta, 15 Agustus 2025". */
+  kotaTanggal: string;
+  /** Nama Fire Safety Manager penandatangan tiap dokumen 1–11. */
+  namaFireSafetyManager: string;
+  /** Nilai field per id skema (d<dokumen>f<nomor>). */
+  values: Record<string, string>;
+  /** Nilai tabel grid per id skema (d<dokumen>g<nomor>). */
+  grids: Record<string, string[][]>;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -895,6 +912,7 @@ export interface HseRecord {
   envReportData?: EnvReportRecordPayload;
   hydrantTestData?: HydrantTestPayload;
   mcfaBeritaAcaraData?: McfaBeritaAcaraPayload;
+  mkkgAuditData?: MkkgAuditPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;

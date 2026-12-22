@@ -161,6 +161,10 @@ import {
   type McfaBeritaAcaraSectionHandle,
 } from './McfaBeritaAcaraSection';
 import {
+  MkkgAuditSection,
+  type MkkgAuditSectionHandle,
+} from './MkkgAuditSection';
+import {
   FsraAssessmentSection,
   type FsraAssessmentHandle,
 } from './FsraAssessmentSection';
@@ -1083,6 +1087,7 @@ export function FireProtectionWorkspace({
   const fireTrainingRef = useRef<FireTrainingSectionHandle | null>(null);
   const checklistRef = useRef<FireChecklistPanelHandle | null>(null);
   const mcfaRef = useRef<McfaBeritaAcaraSectionHandle | null>(null);
+  const mkkgRef = useRef<MkkgAuditSectionHandle | null>(null);
   const fsraRef = useRef<FsraAssessmentHandle | null>(null);
   const [fsraItemCount, setFsraItemCount] = useState<number>(58);
 
@@ -1845,6 +1850,11 @@ export function FireProtectionWorkspace({
       return;
     }
 
+    if (pillar === 'mkkg') {
+      mkkgRef.current?.openExportReport();
+      return;
+    }
+
     if (isChecklistPanelVisible) {
       checklistRef.current?.openExportReport();
       return;
@@ -1900,7 +1910,7 @@ export function FireProtectionWorkspace({
     if (pillar === 'fsra') return 'Input Checklist FSRA';
     if (pillar === 'pelatihan') return 'Input Pelatihan';
     if (pillar === 'simulasi') return 'Input Laporan Simulasi';
-    if (pillar === 'mkkg') return 'Input Audit MKKG';
+    if (pillar === 'mkkg') return 'Isi Audit MKKG 1–11';
     if (isAparVisible) return 'Tambah APAR';
     if (isHydrantVisible) return 'Tambah Hydrant';
     if (isSumatoVisible) return 'Tambah Sumato';
@@ -1972,6 +1982,10 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'uji_pemeliharaan' && ujiTab === 'mcfa') {
       mcfaRef.current?.openCreateModal();
+      return;
+    }
+    if (pillar === 'mkkg') {
+      mkkgRef.current?.openCreateModal();
       return;
     }
     checklistRef.current?.openCreateModal();
@@ -4575,14 +4589,14 @@ export function FireProtectionWorkspace({
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : (
-        <FireChecklistPanel
+        <MkkgAuditSection
           key="pillar-mkkg"
-          ref={checklistRef}
-          categoryKey="mkkg_audit"
+          ref={mkkgRef}
           user={user}
           theme={theme}
           records={visibleRecords}
           onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
