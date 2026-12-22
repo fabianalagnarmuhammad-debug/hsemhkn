@@ -19,6 +19,13 @@
  *     (Tahap 1: kiriman TPS publik; hanya menambah baris
  *     kiriman_tps berstatus "menunggu" + unggah paraf ke Drive
  *     folder logbook; id yang sama tidak digandakan)
+ *   { key, action: "tps_list" }
+ *     (panel Admin kiriman TPS lewat pintu server; hanya membaca
+ *     tab kiriman_tps)
+ *   { key, action: "tps_update", id, status, catatan_penolakan }
+ *     (panel Admin; hanya mengubah kolom status,
+ *     catatan_penolakan, dan diubah_pada satu baris kiriman_tps;
+ *     status hanya "diterima" atau "ditolak")
  *
  * Balasan selalu JSON: { ok: true, data: ... } atau
  * { ok: false, error: "..." }.
@@ -53,6 +60,10 @@ function doPost(e) {
         return jsonOut_({ ok: true, data: uploadFile_(payload.file || {}) });
       case 'tps_submit':
         return jsonOut_({ ok: true, data: submitTps_(payload.rows || [], payload.paraf || null) });
+      case 'tps_list':
+        return jsonOut_({ ok: true, data: readRows_('kiriman_tps') });
+      case 'tps_update':
+        return jsonOut_({ ok: true, data: updateTpsStatus_(payload) });
       default:
         return jsonOut_({ ok: false, error: 'Aksi tidak dikenal: ' + payload.action });
     }
@@ -219,6 +230,43 @@ function submitTps_(rows, paraf) {
       appended++;
     });
     return { appended: appended, skipped: skipped, parafFileId: parafFileId, parafUrl: parafUrl };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateTpsStatus_(payload) {
+  var id = String((payload && payload.id) || '');
+  var status = String((payload && payload.status) || '');
+  var catatan = String((payload && payload.catatan_penolakan) || '').slice(0, 1000);
+  if (!id) throw new Error('Id kiriman TPS wajib diisi.');
+  if (status !== 'diterima' && status !== 'ditolak') {
+    throw new Error('Status kiriman TPS hanya boleh diterima atau ditolak.');
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sheet = getOrCreateSheet_('kiriman_tps');
+    var headers = ensureHeaders_(sheet, { id: id, catatan_penolakan: '' });
+    var idCol = headers.indexOf('id') + 1;
+    var statusCol = headers.indexOf('status') + 1;
+    var catatanCol = headers.indexOf('catatan_penolakan') + 1;
+    var diubahCol = headers.indexOf('diubah_pada') + 1;
+    if (statusCol < 1) throw new Error('Kolom status tidak ada di tab kiriman_tps.');
+    var values = sheet.getDataRange().getValues();
+    for (var r = 1; r < values.length; r++) {
+      if (String(values[r][idCol - 1]) === id) {
+        sheet.getRange(r + 1, statusCol).setValue(status);
+        if (catatanCol >= 1) {
+          sheet.getRange(r + 1, catatanCol).setValue(status === 'ditolak' ? catatan : '');
+        }
+        if (diubahCol >= 1) {
+          sheet.getRange(r + 1, diubahCol).setValue(new Date().toISOString());
+        }
+        return { updated: true, id: id, status: status };
+      }
+    }
+    throw new Error('Kiriman TPS tidak ditemukan: ' + id);
   } finally {
     lock.releaseLock();
   }
