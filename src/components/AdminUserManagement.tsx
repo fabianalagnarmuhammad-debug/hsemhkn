@@ -21,6 +21,7 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { TableShimmerSkeleton } from './SkeletonLoader';
 import { UserAvatar } from './UserAvatar';
 import { ExportRecipientManagement } from './ExportRecipientManagement';
+import { ExportSignatoryManagement } from './ExportSignatoryManagement';
 import { DataSourceSettings } from './DataSourceSettings';
 import { removeLogoBackground } from '../utils/logoBackgroundRemoval';
 import { apiFetch } from '../utils/toastBus';
@@ -550,6 +551,9 @@ export function AdminUserManagement({
 
       {/* Kelola Penerima Antrean Verifikator (khusus Admin) */}
       <ExportRecipientManagement user={currentUser} />
+
+      {/* Kelola Pilihan Penandatangan Export (khusus Admin) */}
+      <ExportSignatoryManagement user={currentUser} />
 
       {/* Sumber Data Google Sheets + Drive (khusus Admin, Tahap 0) */}
       <DataSourceSettings user={currentUser} />

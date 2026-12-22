@@ -28,6 +28,8 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
   );
   const [exportingFormat, setExportingFormat] = useState<'pdf' | 'word' | 'excel' | null>(null);
   const [exporterSignature, setExporterSignature] = useState<ExportSignature | null>(null);
+  /** Penandatangan terpilih saat ekspor (null = bawaan dokumen). */
+  const [chosenSignatories, setChosenSignatories] = useState<ReportSignatory[] | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [sigOverrides, setSigOverrides] = useState<Record<number, string>>({});
   const [activeSignIdx, setActiveSignIdx] = useState<number | null>(null);
@@ -112,6 +114,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       setSigOverrides({});
       setActiveSignIdx(null);
       setExporterSignature(null);
+      setChosenSignatories(null);
     }
   }, [report]);
 
@@ -144,7 +147,7 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       ? report.signatories
       : reportAssets?.signatories ?? [];
 
-  const signatories = baseSignatories.map((sig, idx) => ({
+  const signatories = (chosenSignatories ?? baseSignatories).map((sig, idx) => ({
     ...sig,
     signatureDataUrl: sigOverrides[idx] ?? sig.signatureDataUrl,
   }));
@@ -168,12 +171,27 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
     const step = await requestExportSignatureStep({
       title: finalReport.title,
       formatLabel,
+      signatorySlots: signatories.map((sig) => ({
+        roleLabel: sig.heading,
+        defaultName: sig.name,
+        defaultTitle: sig.role,
+      })),
     });
     if (step.cancelled) return null;
+    const appliedSignatories: ReportSignatory[] =
+      step.signatories && step.signatories.length > 0
+        ? signatories.map((sig, idx) => ({
+            ...sig,
+            name: step.signatories?.[idx]?.name ?? sig.name,
+            role: step.signatories?.[idx]?.title ?? sig.role,
+          }))
+        : signatories;
     const signedReport: PrintableReportData = {
       ...finalReport,
+      signatories: appliedSignatories,
       exporterSignature: step.exporterSignature,
     };
+    setChosenSignatories(appliedSignatories);
     setExporterSignature(step.exporterSignature);
     if (step.recipient && step.exporterSignature) {
       enqueueExport({
