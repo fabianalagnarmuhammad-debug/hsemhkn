@@ -862,7 +862,7 @@ function MkkgAuditSheet({
           if (block.kind === 'heading') {
             flush(`f-${bi}`);
             parts.push(
-              <p key={bi} className="mt-4 mb-0.5 font-bold">
+              <p key={bi} className="mt-4 mb-0 border border-black border-b-0 bg-[#EAF1F8] px-1.5 py-1 font-bold break-after-avoid">
                 {block.text}
               </p>
             );
@@ -876,22 +876,26 @@ function MkkgAuditSheet({
           } else if (block.kind === 'field') {
             fieldRows.push(
               <tr key={block.id}>
-                <td className={`${cell} w-[52%] ${block.indent ? 'pl-5' : ''}`}>{block.label}</td>
-                <td className={`${cell} w-[3%] text-center`}>:</td>
-                <td className={`${cell} w-[45%]`}>{d.values[block.id] ?? ''}</td>
+                <td className={`${cell} w-[50%] bg-[#F7F9FB] ${block.indent ? 'pl-5' : ''}`}>{block.label}</td>
+                <td className={`${cell} w-[3%] bg-[#F7F9FB] text-center`}>:</td>
+                <td className={`${cell} w-[47%]`}>{d.values[block.id] || '\u00a0'}</td>
               </tr>
             );
           } else {
             flush(`f-${bi}`);
             const rows = d.grids[block.id] ?? block.defaultRows;
+            const headerGrid = ['d4g1', 'd4g2', 'd4g3', 'd5g1', 'd5g2', 'd5g3'].includes(block.id);
             parts.push(
-              <table key={block.id} className="mt-1 w-full border-collapse border border-black">
+              <table key={block.id} className="mt-0.5 mb-1.5 w-full table-fixed border-collapse border border-black">
                 <tbody>
                   {rows.map((row, ri) => (
                     <tr key={ri}>
                       {row.map((c, ci) => (
-                        <td key={ci} className={cell}>
-                          {c}
+                        <td
+                          key={ci}
+                          className={`${cell} ${headerGrid && ri === 0 ? 'bg-[#EAF1F8] text-center font-bold' : ''}`}
+                        >
+                          {c || '\u00a0'}
                         </td>
                       ))}
                     </tr>
@@ -904,18 +908,26 @@ function MkkgAuditSheet({
         flush('f-end');
         return (
           <div key={doc.no} data-pdf-block="mkkg-doc" className="mt-8 first:mt-0">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 border-b-[2.5px] border-[#003B73] pb-1.5 mb-2.5">
               <img src={logoUrl} alt="Mayapada Hospital" className="h-7 w-auto max-w-[130px] object-contain shrink-0" />
-              <h2 className="flex-1 text-center text-[15px] font-bold leading-tight">{doc.title}</h2>
+              <div className="flex-1">
+                <h2 className="text-center text-[15px] font-bold leading-tight">{doc.title}</h2>
+                <p className="text-center text-[10px] text-neutral-600">
+                  Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) — Dokumen {doc.no} dari 11
+                </p>
+              </div>
               <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-9 w-9 object-contain shrink-0" />
             </div>
             {parts}
-            <div className="mt-5 w-[260px]">
-              <p>{d.kotaTanggal || 'Jakarta,'}</p>
-              <div className="min-h-[56px]" />
-              <p className="font-bold underline">{d.namaFireSafetyManager || ''}</p>
+            <div className="mt-5 w-[280px] break-inside-avoid">
+              <p>{d.kotaTanggal || 'Jakarta, ........................'}</p>
+              <div className="min-h-[58px]" />
+              <p className="font-bold underline">{d.namaFireSafetyManager || '(........................................)'}</p>
               <p>Fire Safety Manager</p>
             </div>
+            <p className="mt-3.5 border-t border-neutral-400 pt-1 text-[9px] text-neutral-500">
+              Audit MKKG — Dokumen {doc.no} dari 11: {doc.title}
+            </p>
           </div>
         );
       })}
