@@ -76,7 +76,7 @@ const LOGBOOK_COLUMNS = [
 /**
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
  * logbook (selesai) → insiden (selesai) → ceklis (selesai) →
- * tenant (tahap ini) → ronde → penilaian (HSI/HVA/FSRA) → komiteK3 →
+ * tenant (selesai) → ronde (tahap ini) → penilaian (HSI/HVA/FSRA) → komiteK3 →
  * antrean → pengaturan. Tambahkan entri modul berikutnya di
  * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
  * diganti sesudahnya.
@@ -176,7 +176,54 @@ const TENANT_TEMUAN_COLUMNS = [
   'data_json',
 ] as const;
 
+const RONDE_COLUMNS = [
+  'id',
+  'dibuat_pada',
+  'diubah_pada',
+  'dibuat_oleh',
+  'status',
+  'jenis',
+  'kode',
+  'judul',
+  'lantai_area',
+  'tanggal',
+  'pelaksana',
+  'pembuat_ceklis',
+  'jumlah_temuan',
+  'jumlah_foto',
+  'lampiran_drive_json',
+  'data_json',
+] as const;
+
+const RONDE_TEMUAN_COLUMNS = [
+  'id',
+  'dibuat_pada',
+  'diubah_pada',
+  'dibuat_oleh',
+  'status',
+  'ronde_id',
+  'kode',
+  'lantai_area',
+  'tanggal',
+  'temuan_id',
+  'caption',
+  'lokasi',
+  'butir_ceklis',
+  'tindak_lanjut',
+  'pic',
+  'status_temuan',
+  'lampiran_drive_json',
+  'data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  ronde: {
+    driveFolder: 'ronde',
+    tabs: {
+      ronde: RONDE_COLUMNS,
+      ronde_temuan: RONDE_TEMUAN_COLUMNS,
+    },
+  },
   tenant: {
     driveFolder: 'tenant',
     tabs: {

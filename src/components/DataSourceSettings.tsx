@@ -44,6 +44,13 @@ import {
   migrateLocalTenantToSheets,
   type TenantMigrationResult,
 } from '../utils/tenantSheets';
+import {
+  RONDE_BACKUP_STORAGE_KEY,
+  buildRondeBackup,
+  extractRondeSnapshot,
+  migrateLocalRondeToSheets,
+  type RondeMigrationResult,
+} from '../utils/rondeSheets';
 import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
@@ -80,6 +87,10 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [migratingTenant, setMigratingTenant] = useState(false);
   const [tenantMigrationResults, setTenantMigrationResults] = useState<
     TenantMigrationResult[] | null
+  >(null);
+  const [migratingRonde, setMigratingRonde] = useState(false);
+  const [rondeMigrationResults, setRondeMigrationResults] = useState<
+    RondeMigrationResult[] | null
   >(null);
 
   useEffect(() => {
@@ -151,7 +162,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? group === 'tenant'
+        ? group === 'ronde'
+          ? 'Saklar Ronde Fasilitas dialihkan ke Sheets: ronde tersimpan, temuan, dan verifikasi Unit Head HSE membaca/menulis tab ronde dan ronde_temuan lewat pintu server (foto temuan/dokumentasi dan tanda tangan digital Pembuat Ceklis ke Drive folder ronde). Pada peralihan pertama, data ronde lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Format ekspor ronde persis contoh Agustus 2026 tidak berubah, Edit Ronde tetap berkode tetap, dan draf ronde tetap lokal per perangkat.'
+          : group === 'tenant'
           ? 'Saklar Inspeksi Tenant dialihkan ke Sheets: hasil inspeksi tenant, temuan, profil tenant, dan verifikasi Unit Head HSE membaca/menulis tab tenant_hasil dan tenant_temuan lewat pintu server (foto dokumentasi temuan ke Drive folder tenant). Pada peralihan pertama, data tenant lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Edit Hasil Inspeksi Tenant tetap berkode tetap dan draf otomatis tenant tetap lokal per perangkat.'
           : group === 'ceklis'
           ? 'Saklar Ceklis Berkala dialihkan ke Sheets: unit APAR, Hydrant, Pengujian Hydrant, Kotak P3K, Kotak K3, Eye Wash, APAR Sumato, APAR cadangan, jejak koreksi Admin, dan verifikasi ceklis membaca/menulis tab ceklis_apar, ceklis_hydrant, pengujian_hydrant, ceklis_p3k, ceklis_k3, dan ceklis_lainnya lewat pintu server (foto dan tanda tangan ke Drive folder ceklis). Pada peralihan pertama, data ceklis lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Kunci ceklis bulanan tanggal 1 dan koreksi Admin beralasan tertulis tetap berlaku.'
@@ -416,6 +429,69 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     }
   };
 
+  /**
+   * Satu ketukan pemindahan data lama ronde, pola persis
+   * modul sebelumnya: cadangan berkas diunduh + salinan
+   * localStorage disimpan, data ronde lokal diunggah lewat
+   * pintu server, jumlah dicocokkan per jenis data ronde,
+   * lalu saklar ronde diganti ke Sheets. Data lokal tidak
+   * dihapus.
+   */
+  const migrateRonde = async () => {
+    setMigratingRonde(true);
+    setError(null);
+    setFeedback(null);
+    setRondeMigrationResults(null);
+    try {
+      const snapshot = extractRondeSnapshot(getLocalStoreSnapshot());
+      const backup = buildRondeBackup(snapshot);
+      try {
+        window.localStorage.setItem(
+          RONDE_BACKUP_STORAGE_KEY,
+          JSON.stringify(backup)
+        );
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-ronde-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results = await migrateLocalRondeToSheets(snapshot, user.name);
+      setRondeMigrationResults(results);
+
+      const cocok = results.every(
+        (r) => r.uploadedCount + r.skippedCount === r.localCount
+      );
+      if (cocok) {
+        const next = { ...sources, ronde: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama ronde selesai dipindahkan dan jumlahnya cocok. Saklar Ronde Fasilitas kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar ronde belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama ronde belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama ronde belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingRonde(false);
+    }
+  };
+
   return (
     <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div>
@@ -668,6 +744,42 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
         {tenantMigrationResults && (
           <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
             {tenantMigrationResults.map((r) => (
+              <li key={r.kind}>
+                {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
+                {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
+                total di spreadsheet sekarang {r.sheetCountAfter} data.
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Ronde ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan data ronde lokal perangkat ini diunduh dulu,
+          ronde tersimpan, temuan, dan verifikasi Unit Head HSE yang belum
+          ada di spreadsheet diunggah lewat pintu server (foto
+          temuan/dokumentasi dan tanda tangan digital Pembuat Ceklis ke
+          Drive folder ronde), jumlahnya dicocokkan per jenis data ronde,
+          lalu saklar Ronde Fasilitas diganti ke Sheets. Data lokal tidak
+          dihapus. Format ekspor ronde persis contoh Agustus 2026 tidak
+          berubah, Edit Ronde tetap berkode tetap, dan draf ronde tetap
+          lokal per perangkat.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migrateRonde()}
+          disabled={migratingRonde}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingRonde ? 'Memindahkan data lama...' : 'Pindahkan Data Lama Ronde'}
+        </button>
+        {rondeMigrationResults && (
+          <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+            {rondeMigrationResults.map((r) => (
               <li key={r.kind}>
                 {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
                 {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
