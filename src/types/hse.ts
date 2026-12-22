@@ -1017,6 +1017,47 @@ export interface HydrantBeritaAcaraPayload {
   dokumentasiFoto?: string[];
 }
 
+/** Tahap alur Peminjaman APD/TOA (Keselamatan Kerja). */
+export type PeminjamanApdStage =
+  | 'diajukan'
+  | 'disetujui'
+  | 'diambil'
+  | 'dikembalikan'
+  | 'ditolak';
+
+/**
+ * Isian Peminjaman APD / TOA mengikuti formulir foto pengguna
+ * "DATA PEMAKAIAN APD MHKN" (TEKNISI, PEMINJAM, JENIS APD, JAM PAKAI,
+ * JAM SELESAI, TANGGAL, TANDA TANGAN, PEKERJAAN) dan "DATA PEMAKAIAN
+ * TOA MHKN" (UNIT, PEMINJAM, JAM PAKAI, JAM SELESAI, TANGGAL, TANDA
+ * TANGAN, KETERANGAN), ditambah tanggal + jam pengembalian.
+ */
+export interface PeminjamanApdPayload {
+  kind: 'APD' | 'TOA';
+  teknisi?: string;
+  unit?: string;
+  peminjam: string;
+  jenisApd?: string;
+  jamPakai: string;
+  jamSelesai: string;
+  tanggal: string;
+  tanggalPengembalian: string;
+  jamPengembalian: string;
+  pekerjaan?: string;
+  keterangan?: string;
+  tandaTanganDataUrl?: string;
+  stage: PeminjamanApdStage;
+  approvedBy?: string;
+  approvedAt?: string;
+  rejectedBy?: string;
+  rejectedAt?: string;
+  takenAt?: string;
+  returnedAt?: string;
+  /** Kapan email keterlambatan terakhir dicoba/dikirim (ISO). */
+  emailNotifiedAt?: string;
+  emailStatus?: string;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -1062,6 +1103,7 @@ export interface HseRecord {
   tanggaDaruratData?: TanggaDaruratPayload;
   mkkgAuditData?: MkkgAuditPayload;
   hydrantBeritaAcaraData?: HydrantBeritaAcaraPayload;
+  peminjamanApdData?: PeminjamanApdPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;
@@ -1552,6 +1594,8 @@ export interface LogbookHseParaf {
 }
 
 export interface DomesticWasteEntry extends LogbookHseParaf {
+  /** Nomor dokumen otomatis (data lama mungkin belum punya). */
+  code?: string;
   id: string;
   no: number;
   periodLabel: string; // e.g. 'NOVEMBER 2026', 'OKTOBER 2026', 'SEPTEMBER 2026'
@@ -1578,6 +1622,8 @@ export interface DomesticWasteEntry extends LogbookHseParaf {
 }
 
 export interface B3WasteLogbookEntry extends LogbookHseParaf {
+  /** Nomor dokumen otomatis (data lama mungkin belum punya). */
+  code?: string;
   id: string;
   no: number;
   periodLabel: string; // e.g. 'AGUSTUS 2026', 'SEPTEMBER 2026', 'OKTOBER 2026', 'DESEMBER 2026'
@@ -1886,6 +1932,8 @@ export interface ApdUsageRecord {
 
 export interface TenantProfile {
   id: string;
+  /** Nomor dokumen otomatis (data lama mungkin belum punya). */
+  code?: string;
   name: string;
   location: string;
   picName: string;
@@ -1968,12 +2016,27 @@ export interface BootstrapPayload {
 export type MonthlyCorrectionFormId = 'apar' | 'hydrant' | 'kotak-p3k' | 'kotak-k3';
 
 /** Satu entri jejak koreksi Admin HSE pada periode ceklis bulanan terkunci. */
+export interface ChecklistSignStageEntry {
+  name: string;
+  title: string;
+  signatureDataUrl?: string;
+  signedAt: string;
+}
+
 export interface ChecklistVerificationEntry {
   verifiedBy: string;
   verifiedAt: string;
   note?: string;
   photoDataUrl?: string;
   photoName?: string;
+  /**
+   * Alur penandatanganan ceklis (berbeda dari dokumen lain yang tanda
+   * tangan saat export): ceklis selesai -> Unit Head tanda tangan ->
+   * Kadept tanda tangan -> tuntas. Data lama tanpa field ini tetap
+   * terbaca; verifikasi lama dianggap tahap Unit Head.
+   */
+  unitHead?: ChecklistSignStageEntry;
+  kadept?: ChecklistSignStageEntry;
 }
 
 export interface MonthlyCorrectionEntry {

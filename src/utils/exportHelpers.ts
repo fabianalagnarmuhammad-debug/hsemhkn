@@ -6611,11 +6611,14 @@ export function buildDisasterDrillReportFormReport(
   } else {
     rows.push(['-', 'Data laporan drill bencana tidak ditemukan pada record ini.', record.notes || '-', '']);
   }
+  const isFire = record.subCategory === 'Laporan Simulasi Kebakaran';
   return {
-    title: 'Laporan Drill Emergency Bencana',
+    title: isFire ? 'Laporan Simulasi Kebakaran' : 'Laporan Drill Emergency Bencana',
     subtitle: '',
     metaLines: [
-      `Kode Formulir : ${DISASTER_DRILL_REPORT_FORM_CODE}`,
+      isFire
+        ? `Nomor Dokumen : ${record.code}`
+        : `Kode Formulir : ${DISASTER_DRILL_REPORT_FORM_CODE}`,
       `Tanggal Simulasi : ${d?.tanggalSimulasi || record.date}`,
       `Lokasi : ${d?.lokasi || record.location}`,
     ],
@@ -6624,7 +6627,7 @@ export function buildDisasterDrillReportFormReport(
       timeStyle: 'short',
     }),
     preparedBy,
-    filenameBase: `laporan-drill-bencana-${record.date}-${record.code.toLowerCase()}`,
+    filenameBase: `${isFire ? 'laporan-simulasi-kebakaran' : 'laporan-drill-bencana'}-${record.date}-${record.code.toLowerCase()}`,
     summaryMetrics: [],
     headers: ['BAGIAN', 'URAIAN', 'HASIL / ISIAN', 'KETERANGAN'],
     rows,

@@ -97,6 +97,18 @@ export function getChecklistPeriodProgress(
   return { totalUnits: total, filledUnits: filled, complete: total > 0 && filled >= total };
 }
 
+export type ChecklistSignStage = 'menunggu-unit-head' | 'menunggu-kadept' | 'tuntas';
+
+export function checklistSignStage(
+  entry: ChecklistVerificationEntry | null,
+  complete: boolean
+): ChecklistSignStage | 'belum-selesai' {
+  if (!complete && !entry) return 'belum-selesai';
+  if (entry?.kadept) return 'tuntas';
+  if (entry?.unitHead || entry?.verifiedBy) return 'menunggu-kadept';
+  return 'menunggu-unit-head';
+}
+
 export async function recordChecklistVerification(input: {
   formId: ChecklistFormId;
   year: number;
@@ -104,6 +116,9 @@ export async function recordChecklistVerification(input: {
   note?: string;
   photoDataUrl?: string;
   photoName?: string;
+  signStage?: 'unitHead' | 'kadept';
+  signerName?: string;
+  signatureDataUrl?: string;
 }): Promise<ChecklistVerificationEntry> {
   const res = await apiFetch('/api/checklist-verifications', {
     method: 'POST',
@@ -139,6 +154,15 @@ export function buildChecklistVerificationSheet(
       new Date(entry.verifiedAt).toLocaleString('id-ID'),
       entry.note ?? '',
       entry.photoName ?? (entry.photoDataUrl ? 'Foto verifikasi terlampir di aplikasi' : ''),
+      entry.unitHead
+        ? `${entry.unitHead.name} (${entry.unitHead.title}) — ${new Date(entry.unitHead.signedAt).toLocaleString('id-ID')}${entry.unitHead.signatureDataUrl ? ' — tanda tangan digital terlampir' : ''}`
+        : entry.verifiedBy
+          ? `${entry.verifiedBy} (Unit Head HSE)`
+          : 'Menunggu tanda tangan Unit Head',
+      entry.kadept
+        ? `${entry.kadept.name} (${entry.kadept.title}) — ${new Date(entry.kadept.signedAt).toLocaleString('id-ID')}${entry.kadept.signatureDataUrl ? ' — tanda tangan digital terlampir' : ''}`
+        : 'Menunggu tanda tangan Kadept',
+      entry.kadept ? 'Tuntas' : entry.unitHead || entry.verifiedBy ? 'Menunggu Kadept' : 'Menunggu Unit Head',
     ]);
   }
   if (rows.length === 0) return null;
@@ -146,7 +170,7 @@ export function buildChecklistVerificationSheet(
   return {
     name: `Verifikasi ${FORM_LABELS[formId]}`.slice(0, 31),
     title: `Verifikasi Periode Checklist — ${FORM_LABELS[formId]}`,
-    headers: ['Periode', 'Diverifikasi Oleh', 'Waktu Verifikasi', 'Catatan HSE', 'Foto Verifikasi'],
+    headers: ['Periode', 'Diverifikasi Oleh', 'Waktu Verifikasi', 'Catatan HSE', 'Foto Verifikasi', 'Tanda Tangan Unit Head', 'Tanda Tangan Kadept', 'Status Penandatanganan'],
     rows,
   };
 }
