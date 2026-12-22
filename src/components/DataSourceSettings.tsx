@@ -17,6 +17,13 @@ import {
   sheetsPing,
 } from '../utils/sheetsClient';
 import { checkTpsServerDoor } from '../utils/tpsSubmissions';
+import { getLocalStoreSnapshot } from '../utils/localHseApi';
+import {
+  LOGBOOK_BACKUP_STORAGE_KEY,
+  buildLogbookBackup,
+  migrateLocalLogbookToSheets,
+  type LogbookMigrationResult,
+} from '../utils/logbookSheets';
 import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
@@ -41,6 +48,8 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [error, setError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [tpsDoor, setTpsDoor] = useState<string | null>(null);
+  const [migratingLogbook, setMigratingLogbook] = useState(false);
+  const [migrationResults, setMigrationResults] = useState<LogbookMigrationResult[] | null>(null);
 
   useEffect(() => {
     const settings = loadSheetsSettings();
@@ -117,6 +126,75 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
         : 'Saklar modul kembali ke Lokal. Data Sheets yang sudah ada tidak dihapus; modul berhenti memakai Sheets.'
     );
     setError(null);
+  };
+
+
+  /**
+   * Satu ketukan pemindahan data lama logbook (keputusan pengguna
+   * 2026-12-22: data lama ikut dipindahkan, cadangkan dulu dan
+   * cocokkan jumlahnya): cadangan berkas diunduh + salinan
+   * localStorage disimpan, baris lokal diunggah lewat pintu
+   * server, jumlah dicocokkan, lalu saklar logbook diganti ke
+   * Sheets. Data lokal tidak dihapus.
+   */
+  const migrateLogbook = async () => {
+    setMigratingLogbook(true);
+    setError(null);
+    setFeedback(null);
+    setMigrationResults(null);
+    try {
+      const snapshot = getLocalStoreSnapshot();
+      const domesticWaste = snapshot.domesticWaste ?? [];
+      const b3WasteLogbook = snapshot.b3WasteLogbook ?? [];
+      const backup = buildLogbookBackup(domesticWaste, b3WasteLogbook);
+      try {
+        window.localStorage.setItem(LOGBOOK_BACKUP_STORAGE_KEY, JSON.stringify(backup));
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-logbook-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results: LogbookMigrationResult[] = [];
+      results.push(
+        await migrateLocalLogbookToSheets('domestik', domesticWaste, user.name)
+      );
+      results.push(
+        await migrateLocalLogbookToSheets('b3', b3WasteLogbook, user.name)
+      );
+      setMigrationResults(results);
+
+      const cocok = results.every(
+        (r) => r.uploadedCount + r.skippedCount === r.localCount
+      );
+      if (cocok) {
+        const next = { ...sources, logbook: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama logbook selesai dipindahkan dan jumlahnya cocok. Saklar Logbook/TPS kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar logbook belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama logbook belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama logbook belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingLogbook(false);
+    }
   };
 
   return (
@@ -245,6 +323,39 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
           dari halaman Sampah Domestik. Apps Script perlu diperbarui ke kode terbaru
           (docs/apps-script) dan ditayangkan sebagai versi baru agar aksi kiriman TPS dikenal.
         </p>
+      </div>
+
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Logbook ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan data logbook lokal perangkat ini diunduh dulu,
+          baris Log Book Sampah Domestik dan Limbah B3 yang belum ada di
+          spreadsheet diunggah lewat pintu server, jumlahnya dicocokkan, lalu
+          saklar Logbook/TPS diganti ke Sheets. Data lokal tidak dihapus.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migrateLogbook()}
+          disabled={migratingLogbook}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingLogbook ? 'Memindahkan data lama...' : 'Pindahkan Data Lama Logbook'}
+        </button>
+        {migrationResults && (
+          <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+            {migrationResults.map((r) => (
+              <li key={r.kind}>
+                {r.kind === 'domestik' ? 'Sampah Domestik' : 'Limbah B3'}: lokal{' '}
+                {r.localCount} baris, masuk spreadsheet {r.uploadedCount}, dilewati
+                karena sudah ada {r.skippedCount}, total di spreadsheet sekarang{' '}
+                {r.sheetCountAfter} baris.
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <p className="text-[11px] text-slate-500 dark:text-slate-400">
