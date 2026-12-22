@@ -12,7 +12,6 @@ import {
   ChevronRight,
   ClipboardCheck,
   Droplets,
-  ExternalLink,
   FileBarChart2,
   FileCheck2,
   Flame,
@@ -38,7 +37,6 @@ import { FLOWCHART_BRANCHES, MODULE_CATALOG } from '../data/flowchartCatalog';
 import type { FlowchartBranchId, ModuleId, SessionUser, WorkspaceView } from '../types/hse';
 import { MayapadaLogo } from './MayapadaLogo';
 import { UserAvatar } from './UserAvatar';
-import { pushAppToast } from '../utils/toastBus';
 
 interface SidebarProps {
   user: SessionUser;
@@ -191,11 +189,9 @@ const MODULE_COLOR_TONES: Record<ModuleId, NavColorTone> = {
   ling_laporan_lingkungan: 'mayapadaGreen',
 };
 
-// Menu Konstruksi & Renovasi membuka PCRA di Risk Register FMSGA (eksternal)
-// dengan token SSO satu kali pakai. Bagian internalnya tetap ada di kode dan
-// masih dapat dicapai lewat jalur lain (pencarian global, dashboard, notifikasi).
-const RISK_REGISTER_PCRA_URL = 'https://riskregisterfmsga.my.id/?tab=pcra';
-const RISK_REGISTER_MODULE_ID: ModuleId = 'k3_konstruksi_renovasi';
+// Menu Konstruksi & Renovasi membuka bagian internalnya; pintasan ke
+// Risk Register FMSGA (eksternal, SSO) ada di dalam bagian itu
+// (ConstructionRenovationWorkspace), bukan di sidebar.
 
 interface SidebarRailProps extends SidebarProps {
   expandedBranches: Record<FlowchartBranchId, boolean>;
@@ -235,7 +231,6 @@ function SidebarRail({
     window.addEventListener(EXPORT_QUEUE_CHANGED_EVENT, update);
     return () => window.removeEventListener(EXPORT_QUEUE_CHANGED_EVENT, update);
   }, []);
-  const [ssoOpening, setSsoOpening] = useState(false);
   const [activePill, setActivePill] = useState<ActivePillRect>({
     top: 0,
     left: 0,
@@ -272,57 +267,6 @@ function SidebarRail({
     }
     onNavigate(view);
     onCloseMobile();
-  };
-
-  const handleOpenRiskRegisterPcra = async () => {
-    if (ssoOpening) return;
-    triggerClickEffect(RISK_REGISTER_MODULE_ID);
-    setSsoOpening(true);
-    // Buka tab kosong lebih dulu selagi klik masih aktif agar tidak terhalang
-    // pemblokir pop-up; alamat tujuan diisi setelah token SSO siap.
-    const tab = window.open('about:blank', '_blank');
-    if (tab) {
-      tab.opener = null;
-    }
-    const openPcra = (url: string) => {
-      if (tab && !tab.closed) {
-        tab.location.href = url;
-      } else {
-        window.open(url, '_blank', 'noopener,noreferrer');
-      }
-    };
-    try {
-      // Gunakan window.fetch langsung, bukan apiFetch: apiFetch meneruskan
-      // /api/ ke penangan lokal mode browser, sedangkan token SSO harus
-      // dibuat oleh fungsi server Vercel /api/sso/risk-register-token.
-      const response = await window.fetch('/api/sso/risk-register-token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: user.name,
-          employeeCode: user.employeeCode || undefined,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        token?: unknown;
-      } | null;
-      const token = typeof data?.token === 'string' ? data.token : '';
-      if (!response.ok || !token) {
-        throw new Error('sso-unavailable');
-      }
-      openPcra(`${RISK_REGISTER_PCRA_URL}&sso=${encodeURIComponent(token)}`);
-    } catch {
-      openPcra(RISK_REGISTER_PCRA_URL);
-      pushAppToast({
-        tone: 'warning',
-        title: 'SSO Risk Register Belum Aktif',
-        message:
-          'PCRA dibuka tanpa masuk otomatis. Silakan masuk manual di Risk Register.',
-      });
-    } finally {
-      setSsoOpening(false);
-      onCloseMobile();
-    }
   };
 
   const isModuleActive = (moduleId: ModuleId) =>
@@ -718,7 +662,6 @@ function SidebarRail({
                         const ModIcon = MODULE_ICONS[mod.id] || ClipboardCheck;
                         const modTone = MODULE_COLOR_TONES[mod.id] || 'mayapadaBlue';
                         const isClicked = clickedKey === mod.id;
-                        const isRiskRegister = mod.id === RISK_REGISTER_MODULE_ID;
                         const badgeNum =
                           mod.id === 'k3_pelaporan_insiden'
                             ? openIncidentCount
@@ -735,22 +678,9 @@ function SidebarRail({
                             data-specular="true"
                             data-nav-active={active ? 'true' : undefined}
                             data-nav-tone={modTone}
-                            title={
-                              isRiskRegister
-                                ? 'Membuka PCRA di Risk Register (tab baru)'
-                                : undefined
-                            }
-                            aria-label={
-                              isRiskRegister
-                                ? `${mod.shortTitle} — membuka PCRA di Risk Register pada tab baru`
-                                : undefined
-                            }
-                            aria-busy={isRiskRegister && ssoOpening ? true : undefined}
                             title={mod.shortTitle}
                             onClick={() =>
-                              isRiskRegister
-                                ? void handleOpenRiskRegisterPcra()
-                                : handleSelect({ kind: 'module', moduleId: mod.id }, mod.id)
+                              handleSelect({ kind: 'module', moduleId: mod.id }, mod.id)
                             }
                             className={`mhkn-sidebar-link group w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-[13px] text-left cursor-pointer ${
                               isClicked ? 'mhkn-sidebar-link-clicked' : ''
@@ -767,23 +697,8 @@ function SidebarRail({
                                 } ${active ? 'text-white' : NAV_COLOR_STYLES[modTone].icon}`}
                               />
                               <span className="min-w-[5rem] leading-snug">{mod.shortTitle}</span>
-                              {isRiskRegister && (
-                                <span className="sr-only">
-                                  (tautan eksternal, membuka tab baru)
-                                </span>
-                              )}
                             </span>
 
-                            {isRiskRegister && (
-                              <ExternalLink
-                                aria-hidden="true"
-                                className={`w-3.5 h-3.5 shrink-0 ${
-                                  active
-                                    ? 'text-white'
-                                    : 'text-slate-400 dark:text-slate-500 group-hover:text-[#0054A6] dark:group-hover:text-sky-300'
-                                } ${ssoOpening ? 'animate-pulse' : ''}`}
-                              />
-                            )}
 
                             {badgeNum > 0 && (
                               <span

@@ -14,8 +14,11 @@ import {
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
 import {
+  Activity,
+  CalendarCheck,
   ClipboardCheck,
   ClipboardList,
+  ExternalLink,
   FileDown,
   HardHat,
   Plus,
@@ -27,9 +30,12 @@ import {
   isConstructionDisasterDrillRecord,
   isContractorAuditRecord,
   isPcraChecklistEvaluationRecord,
+  isPcraDailyChecklistRecord,
   isPcraFollowUpRecord,
+  isPcraMonitoringRecord,
   isPcraRiskAssessmentRecord,
 } from '../data/constructionRenovationConfig';
+import { openRiskRegisterPcra } from '../utils/riskRegisterSso';
 import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
@@ -53,6 +59,11 @@ import {
   PcraFollowUpSection,
   type PcraFollowUpHandle,
 } from './PcraFollowUpSection';
+import {
+  PcraDailyChecklistSection,
+  PcraMonitoringSection,
+  type PcraDailyMonitoringHandle,
+} from './PcraDailyMonitoringSections';
 
 interface ConstructionRenovationWorkspaceProps {
   user: SessionUser;
@@ -61,6 +72,7 @@ interface ConstructionRenovationWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -71,7 +83,9 @@ type ConstructionPillar =
   | 'pcra_evaluation'
   | 'pcra_followup'
   | 'contractor_audit'
-  | 'construction_drill';
+  | 'construction_drill'
+  | 'pcra_daily_checklist'
+  | 'pcra_monitoring';
 
 export function ConstructionRenovationWorkspace({
   user,
@@ -80,6 +94,7 @@ export function ConstructionRenovationWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onUpdateRecord,
   onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
@@ -117,6 +132,8 @@ export function ConstructionRenovationWorkspace({
           ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
           ['Audit Kontraktor', isContractorAuditRecord],
           ['Simulasi Konstruksi', isConstructionDisasterDrillRecord],
+          ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
+          ['Monitoring PCRA', isPcraMonitoringRecord],
         ] as const)
           .filter(([, pred]) => yearScopedModuleRecords.some(pred))
           .map(([label, pred]) => ({
@@ -133,6 +150,8 @@ export function ConstructionRenovationWorkspace({
       pcra_followup: ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
       contractor_audit: ['Audit Kontraktor', isContractorAuditRecord],
       construction_drill: ['Simulasi Konstruksi', isConstructionDisasterDrillRecord],
+      pcra_daily_checklist: ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
+      pcra_monitoring: ['Monitoring PCRA', isPcraMonitoringRecord],
     } as const;
     const [label, pred] = pillarMap[activePillar];
     await downloadExportWorkbook({
@@ -147,12 +166,28 @@ export function ConstructionRenovationWorkspace({
 
   const isDark = theme === 'dark';
   const [activePillar, setActivePillar] = useState<ConstructionPillar>('pcra_assessment');
+  const [ssoOpening, setSsoOpening] = useState(false);
+
+  // Pintasan Risk Register ada di dalam bagian ini (bukan di sidebar):
+  // membuka tab PCRA Risk Register FMSGA dengan SSO yang sama seperti
+  // sebelumnya.
+  const handleOpenRiskRegister = async () => {
+    if (ssoOpening) return;
+    setSsoOpening(true);
+    try {
+      await openRiskRegisterPcra(user);
+    } finally {
+      setSsoOpening(false);
+    }
+  };
 
   const assessRef = useRef<PcraAssessmentHandle | null>(null);
   const evalRef = useRef<PcraEvaluationHandle | null>(null);
   const followUpRef = useRef<PcraFollowUpHandle | null>(null);
   const auditRef = useRef<ContractorAuditHandle | null>(null);
   const drillRef = useRef<ConstructionDrillHandle | null>(null);
+  const dailyRef = useRef<PcraDailyMonitoringHandle | null>(null);
+  const monitoringRef = useRef<PcraDailyMonitoringHandle | null>(null);
 
   const counts = useMemo(
     () => ({
@@ -161,6 +196,8 @@ export function ConstructionRenovationWorkspace({
       pcra_followup: records.filter(isPcraFollowUpRecord).length,
       contractor_audit: records.filter(isContractorAuditRecord).length,
       construction_drill: records.filter(isConstructionDisasterDrillRecord).length,
+      pcra_daily_checklist: records.filter(isPcraDailyChecklistRecord).length,
+      pcra_monitoring: records.filter(isPcraMonitoringRecord).length,
     }),
     [records]
   );
@@ -174,6 +211,8 @@ export function ConstructionRenovationWorkspace({
       else if (isPcraFollowUpRecord(target)) setActivePillar('pcra_followup');
       else if (isContractorAuditRecord(target)) setActivePillar('contractor_audit');
       else if (isConstructionDisasterDrillRecord(target)) setActivePillar('construction_drill');
+      else if (isPcraDailyChecklistRecord(target)) setActivePillar('pcra_daily_checklist');
+      else if (isPcraMonitoringRecord(target)) setActivePillar('pcra_monitoring');
       else setActivePillar('pcra_assessment');
     }
     onClearInitialInspect?.();
@@ -221,6 +260,20 @@ export function ConstructionRenovationWorkspace({
       icon: Siren,
       count: counts.construction_drill,
     },
+    {
+      id: 'pcra_daily_checklist',
+      num: '6',
+      label: 'Checklist Harian PCRA',
+      icon: CalendarCheck,
+      count: counts.pcra_daily_checklist,
+    },
+    {
+      id: 'pcra_monitoring',
+      num: '7',
+      label: 'Monitoring',
+      icon: Activity,
+      count: counts.pcra_monitoring,
+    },
   ];
 
   const handleQuickCreate = () => {
@@ -229,6 +282,8 @@ export function ConstructionRenovationWorkspace({
     else if (activePillar === 'pcra_followup') followUpRef.current?.openCreateModal();
     else if (activePillar === 'contractor_audit') auditRef.current?.openCreateModal();
     else if (activePillar === 'construction_drill') drillRef.current?.openCreateModal();
+    else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openCreateModal();
+    else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openCreateModal();
   };
 
   const handleQuickExport = () => {
@@ -237,6 +292,8 @@ export function ConstructionRenovationWorkspace({
     else if (activePillar === 'pcra_followup') followUpRef.current?.openExportReport();
     else if (activePillar === 'contractor_audit') auditRef.current?.openExportReport();
     else if (activePillar === 'construction_drill') drillRef.current?.openExportReport();
+    else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openExportReport();
+    else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openExportReport();
   };
 
   const showQuickCreate = activePillar !== 'construction_drill' || user.role === 'ADMIN';
@@ -282,7 +339,11 @@ export function ConstructionRenovationWorkspace({
                         ? 'Catat Tindak Lanjut'
                         : activePillar === 'contractor_audit'
                           ? 'Audit Kontraktor'
-                          : 'Unggah Laporan Simulasi'}
+                          : activePillar === 'pcra_daily_checklist'
+                            ? 'Isi Checklist Harian'
+                            : activePillar === 'pcra_monitoring'
+                              ? 'Catat Monitoring'
+                              : 'Unggah Laporan Simulasi'}
                 </span>
               </button>
             )}
@@ -330,6 +391,32 @@ export function ConstructionRenovationWorkspace({
         </div>
 
       </ModuleHeaderCard>
+
+      {/* Pintasan Risk Register FMSGA (di dalam bagian ini) */}
+      <div
+        className={`rounded-xl border px-5 py-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between ${
+          isDark
+            ? 'bg-[#0F2440] border-sky-800/70 text-slate-100'
+            : 'bg-[#EFF6FC] border-[#B8D4EE] text-[#003B73]'
+        }`}
+      >
+        <div>
+          <h2 className="font-display text-sm sm:text-base font-bold">Risk Register FMSGA</h2>
+          <p className={`text-xs mt-0.5 ${isDark ? 'text-sky-200/80' : 'text-[#0054A6]/90'}`}>
+            Buka PCRA di web Risk Register pada tab baru dengan masuk otomatis (SSO) seperti sebelumnya.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleOpenRiskRegister()}
+          disabled={ssoOpening}
+          aria-busy={ssoOpening || undefined}
+          className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
+        >
+          <ExternalLink className={`w-4 h-4 ${ssoOpening ? 'animate-pulse' : ''}`} />
+          <span>{ssoOpening ? 'Membuka Risk Register...' : 'Buka Risk Register (PCRA)'}</span>
+        </button>
+      </div>
 
       {/* Active Pillar Content */}
       {activePillar === 'pcra_assessment' && (
@@ -392,6 +479,34 @@ export function ConstructionRenovationWorkspace({
           records={records}
           onCreateRecord={onCreateRecord}
           onDeleteRecord={onDeleteRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      )}
+
+      {activePillar === 'pcra_daily_checklist' && (
+        <PcraDailyChecklistSection
+          ref={dailyRef}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord ?? (async () => undefined)}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      )}
+
+      {activePillar === 'pcra_monitoring' && (
+        <PcraMonitoringSection
+          ref={monitoringRef}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord ?? (async () => undefined)}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />

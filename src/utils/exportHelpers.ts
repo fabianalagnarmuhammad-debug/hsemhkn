@@ -49,6 +49,7 @@ import {
 import {
   PCRA_PARAMETER_MAP,
   computeContractorAuditSummary,
+  computePcraDailyChecklistSummary,
   computePcraEvaluationSummary,
   computePcraParametersAverage,
   resolvePcraRiskRows,
@@ -6085,6 +6086,210 @@ export function buildPcraFollowUpArchiveReport(
     signatories: [
       { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
       { heading: 'Diketahui Oleh,', name: 'Suwari', role: 'Kadep FMSGA' },
+    ],
+  };
+}
+
+export function buildPcraDailyChecklistArchiveReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows: string[][] = sorted.map((rec, idx) => {
+    const items = rec.pcraData?.dailyChecklistItems ?? [];
+    const summary = computePcraDailyChecklistSummary(items);
+    return [
+      String(idx + 1),
+      rec.code,
+      rec.date,
+      rec.pcraData?.projectName || rec.title,
+      rec.location,
+      rec.pcraData?.linkedPcraCode || rec.documentRef || '-',
+      items.length > 0
+        ? `${summary.sesuai} S / ${summary.tidakSesuai} TS / ${summary.na} N/A`
+        : '-',
+      `${items.length > 0 ? summary.compliancePct : (rec.numericValue ?? 0)}%`,
+      rec.pcraData?.dailyFindings || rec.notes || '-',
+      rec.pic,
+      rec.status,
+    ];
+  });
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', 'Belum ada checklist harian PCRA.', '-', '-', '-', '-', '-', '-', '-']);
+  }
+  return {
+    title: 'REKAPITULASI CHECKLIST HARIAN PCRA — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      'Unit : Health Safety Environment (HSE) · Konstruksi & Renovasi',
+      `Total Checklist Harian : ${sorted.length} Catatan`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `checklist-harian-pcra-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: [
+      'NO',
+      'KODE',
+      'TANGGAL',
+      'PROYEK / PEKERJAAN',
+      'LOKASI',
+      'REF PCRA',
+      'HASIL BUTIR',
+      'KEPATUHAN',
+      'TEMUAN',
+      'PETUGAS',
+      'STATUS',
+    ],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+      { heading: 'Diketahui Oleh,', name: 'Suwari', role: 'Kadep FMSGA' },
+    ],
+  };
+}
+
+export function buildSinglePcraDailyChecklistReport(
+  rec: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const items = rec.pcraData?.dailyChecklistItems ?? [];
+  const summary = computePcraDailyChecklistSummary(items);
+  const markLabel = (mark: string) =>
+    mark === 'S' ? 'Sesuai' : mark === 'TS' ? 'Tidak Sesuai' : mark === 'NA' ? 'N/A' : 'Belum Diisi';
+  const rows: string[][] = items.map((item, idx) => [
+    String(idx + 1),
+    PCRA_PARAMETER_MAP[item.parameter]?.shortLabel || item.parameter,
+    item.label,
+    markLabel(item.mark),
+    item.note || '-',
+  ]);
+  if (rows.length === 0) {
+    rows.push(['-', '-', 'Belum ada butir checklist harian.', '-', '-']);
+  }
+  return {
+    title: 'CHECKLIST HARIAN PCRA — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      `Kode : ${rec.code} · Tanggal : ${rec.date}`,
+      `Proyek : ${rec.pcraData?.projectName || rec.title} · Lokasi : ${rec.location}`,
+      `Ref PCRA : ${rec.pcraData?.linkedPcraCode || rec.documentRef || '-'} · Petugas : ${rec.pic}`,
+      `Hasil : ${summary.sesuai} Sesuai / ${summary.tidakSesuai} Tidak Sesuai / ${summary.na} N/A · Kepatuhan ${summary.compliancePct}%`,
+      ...(rec.pcraData?.dailyFindings
+        ? [`Temuan : ${rec.pcraData.dailyFindings}`]
+        : []),
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `checklist-harian-pcra-${rec.code.toLowerCase()}`,
+    summaryMetrics: [],
+    headers: ['NO', 'PARAMETER', 'BUTIR PEMERIKSAAN', 'HASIL', 'CATATAN'],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: rec.pic, role: 'Petugas Pemeriksa' },
+      { heading: 'Diketahui Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+    ],
+  };
+}
+
+export function buildPcraMonitoringArchiveReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows: string[][] = sorted.map((rec, idx) => {
+    const p = rec.pcraData;
+    const result = [p?.monitoringResult, p?.monitoringUnit].filter(Boolean).join(' ');
+    return [
+      String(idx + 1),
+      rec.code,
+      rec.date,
+      p?.projectName || rec.title,
+      rec.location,
+      p?.monitoringParameter || '-',
+      result || '-',
+      p?.monitoringThreshold || '-',
+      p?.monitoringConclusion || rec.status,
+      p?.monitoringFollowUp || rec.notes || '-',
+      rec.pic,
+    ];
+  });
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', 'Belum ada catatan monitoring PCRA.', '-', '-', '-', '-', '-', '-', '-']);
+  }
+  return {
+    title: 'REKAPITULASI MONITORING PCRA — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      'Unit : Health Safety Environment (HSE) · Konstruksi & Renovasi',
+      `Total Catatan Monitoring : ${sorted.length} Catatan`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `monitoring-pcra-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: [
+      'NO',
+      'KODE',
+      'TANGGAL',
+      'PROYEK / PEKERJAAN',
+      'LOKASI',
+      'PARAMETER',
+      'HASIL',
+      'BAKU MUTU / AMBANG',
+      'KESIMPULAN',
+      'TINDAK LANJUT',
+      'PETUGAS',
+    ],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+      { heading: 'Diketahui Oleh,', name: 'Suwari', role: 'Kadep FMSGA' },
+    ],
+  };
+}
+
+export function buildSinglePcraMonitoringReport(
+  rec: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const p = rec.pcraData;
+  const result = [p?.monitoringResult, p?.monitoringUnit].filter(Boolean).join(' ');
+  return {
+    title: 'MONITORING PCRA — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      `Kode : ${rec.code} · Tanggal : ${rec.date}`,
+      `Proyek : ${p?.projectName || rec.title} · Lokasi : ${rec.location}`,
+      `Ref PCRA : ${p?.linkedPcraCode || rec.documentRef || '-'} · Petugas : ${rec.pic}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `monitoring-pcra-${rec.code.toLowerCase()}`,
+    summaryMetrics: [],
+    headers: ['URAIAN', 'KETERANGAN'],
+    rows: [
+      ['Parameter yang Dipantau', p?.monitoringParameter || '-'],
+      ['Hasil Pengukuran / Amatan', result || '-'],
+      ['Baku Mutu / Ambang', p?.monitoringThreshold || '-'],
+      ['Kesimpulan', p?.monitoringConclusion || rec.status],
+      ['Tindak Lanjut', p?.monitoringFollowUp || rec.notes || '-'],
+    ],
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: rec.pic, role: 'Petugas Monitoring' },
+      { heading: 'Diketahui Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
     ],
   };
 }

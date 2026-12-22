@@ -6,21 +6,30 @@ import {
   PCRA_PARAMETERS,
   computeContractorAuditSummary,
   computePcraEvaluationSummary,
+  PCRA_DAILY_CHECKLIST_TEMPLATE,
+  computePcraDailyChecklistSummary,
   computePcraRiskMatrix,
   createDefaultContractorAuditItems,
+  createDefaultPcraDailyChecklistItems,
   createDefaultPcraEvaluationItems,
   createInitialConstructionRenovationSubRecords,
   isConstructionDisasterDrillRecord,
   isContractorAuditRecord,
   isPcraChecklistEvaluationRecord,
+  isPcraDailyChecklistRecord,
   isPcraFollowUpRecord,
+  isPcraMonitoringRecord,
   isPcraRiskAssessmentRecord,
 } from '../data/constructionRenovationConfig';
 import {
   buildConstructionDrillArchiveReport,
   buildContractorAuditArchiveReport,
   buildPcraEvaluationArchiveReport,
+  buildPcraDailyChecklistArchiveReport,
   buildPcraFollowUpArchiveReport,
+  buildPcraMonitoringArchiveReport,
+  buildSinglePcraDailyChecklistReport,
+  buildSinglePcraMonitoringReport,
   buildPcraRiskAssessmentArchiveReport,
   buildSingleConstructionDrillReport,
   buildSingleContractorAuditReport,
@@ -131,5 +140,71 @@ test('Semua report builder Konstruksi & Renovasi menghasilkan tabel valid tanpa 
     for (const row of rep.rows) {
       assert.equal(row.length, rep.headers.length);
     }
+  }
+});
+
+
+test('Checklist Harian PCRA: 16 butir (2 per parameter) dan ringkasan mengecualikan N/A', () => {
+  assert.equal(PCRA_DAILY_CHECKLIST_TEMPLATE.length, 16);
+  const items = createDefaultPcraDailyChecklistItems();
+  assert.equal(computePcraDailyChecklistSummary(items).belumDiisi, 16);
+  items[0].mark = 'TS';
+  items[1].mark = 'NA';
+  for (let i = 2; i < items.length; i += 1) items[i].mark = 'S';
+  const summary = computePcraDailyChecklistSummary(items);
+  assert.equal(summary.sesuai, 14);
+  assert.equal(summary.tidakSesuai, 1);
+  assert.equal(summary.na, 1);
+  assert.equal(summary.compliancePct, Math.round((14 / 15) * 100));
+});
+
+test('Checklist Harian & Monitoring PCRA terklasifikasi dan report builder-nya valid', () => {
+  const base = createInitialConstructionRenovationSubRecords()[0];
+  const daily = {
+    ...base,
+    id: 'uji-harian',
+    subCategory: 'Checklist Harian PCRA',
+    pcraData: {
+      kind: 'pcra_daily_checklist' as const,
+      projectName: 'Renovasi Uji',
+      dailyChecklistItems: createDefaultPcraDailyChecklistItems().map((it) => ({
+        ...it,
+        mark: 'S' as const,
+      })),
+    },
+  };
+  const monitoring = {
+    ...base,
+    id: 'uji-monitoring',
+    subCategory: 'Monitoring PCRA',
+    pcraData: {
+      kind: 'pcra_monitoring' as const,
+      projectName: 'Renovasi Uji',
+      monitoringParameter: 'Kebisingan',
+      monitoringResult: '68',
+      monitoringUnit: 'dBA',
+      monitoringThreshold: 'maks. 75 dBA',
+      monitoringConclusion: 'Sesuai' as const,
+    },
+  };
+  assert.ok(isPcraDailyChecklistRecord(daily));
+  assert.ok(!isPcraMonitoringRecord(daily));
+  assert.ok(isPcraMonitoringRecord(monitoring));
+  assert.ok(!isPcraDailyChecklistRecord(monitoring));
+  // Tidak tertangkap predikat pilar lama.
+  assert.ok(!isPcraChecklistEvaluationRecord(daily));
+  assert.ok(!isPcraRiskAssessmentRecord(monitoring));
+
+  const reports = [
+    buildPcraDailyChecklistArchiveReport([daily], 'Dedi Handoko'),
+    buildSinglePcraDailyChecklistReport(daily, 'Dedi Handoko'),
+    buildPcraMonitoringArchiveReport([monitoring], 'Dedi Handoko'),
+    buildSinglePcraMonitoringReport(monitoring, 'Dedi Handoko'),
+  ];
+  for (const rep of reports) {
+    assert.equal(rep.summaryMetrics.length, 0);
+    assert.ok(rep.headers.length >= 2);
+    for (const row of rep.rows) assert.equal(row.length, rep.headers.length);
+    assert.ok(rep.signatories.length >= 2);
   }
 });

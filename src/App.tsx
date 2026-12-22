@@ -2863,6 +2863,7 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onUpdateRecord={handleUpdateRecord}
               onDeleteRecord={handleDeleteRecord}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
