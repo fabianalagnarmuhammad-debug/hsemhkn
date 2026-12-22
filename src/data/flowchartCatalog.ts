@@ -310,15 +310,15 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
         label: 'Pemeriksaan Uji Coba & Pemeliharaan',
         flowPath: 'K3 → Proteksi Kebakaran → Uji Coba & Pemeliharaan',
         defaultChecklist: [
-          'Checklist APAR, Hydrant, MCFA & Emergency Lift, Kotak K3 & Tangga Darurat terlaksana',
+          'Checklist APAR, Hydrant, Berita Acara MCFA, Emergency Call Lift, Kotak K3 & Tangga Darurat terlaksana',
         ],
       },
       {
         id: 'fire_skk',
-        label: 'Audit MKKG & Sertifikat Keselamatan Kebakaran',
-        flowPath: 'K3 → Proteksi Kebakaran → Sertifikat Keselamatan Kebakaran',
+        label: 'MKKG',
+        flowPath: 'K3 → Proteksi Kebakaran → MKKG',
         defaultChecklist: [
-          'Checklist Audit MKKG & Sertifikat Keselamatan Kebakaran (SKK) aktif',
+          'Audit MKKG & Sertifikat Keselamatan Kebakaran (SKK) aktif',
         ],
       },
     ],
