@@ -157,8 +157,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
 
   const visibleRows = templateStyle === 'ringkas' ? report.rows.slice(0, 10) : report.rows;
 
-  const baseSignatories =
-    report.signatories && report.signatories.length > 0
+  const baseSignatories = report.hideSignatories
+    ? []
+    : report.signatories && report.signatories.length > 0
       ? report.signatories
       : reportAssets?.signatories ?? [];
 
@@ -1105,7 +1106,8 @@ function DisasterDrillReportSheet({
 /**
  * Lembar gabungan Audit MKKG dokumen 1–11 mengikuti format dokumen
  * acuan pengguna: tiap dokumen judul + bagian + tabel label:nilai +
- * tabel grid + penandatangan Fire Safety Manager. PDF diunduh dari
+ * tabel grid, tanpa blok penandatangan "Jakarta, ... Fire Safety
+ * Manager" (dihapus atas permintaan pengguna). PDF diunduh dari
  * lembar ini; tanda tangan digital pengekspor/verifikator sesudahnya.
  */
 function MkkgAuditSheet({
@@ -1198,18 +1200,13 @@ function MkkgAuditSheet({
               <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-9 w-9 object-contain shrink-0" />
             </div>
             {parts}
-            <div className="mt-5 w-[280px] break-inside-avoid">
-              <p>{d.kotaTanggal || 'Jakarta, ........................'}</p>
-              <div className="min-h-[58px]" />
-              <p className="font-bold underline">{d.namaFireSafetyManager || '(........................................)'}</p>
-              <p>Fire Safety Manager</p>
-            </div>
             <p className="mt-3.5 border-t border-neutral-400 pt-1 text-[9px] text-neutral-500">
               Audit MKKG — Dokumen {doc.no} dari 11: {doc.title}
             </p>
           </div>
         );
       })}
+      {signatories.length > 0 && (
       <div data-pdf-block="signatories" className="mt-6 border border-neutral-500">
         <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, signatories.length)}, minmax(0, 1fr))` }}>
           {signatories.map((sig, idx) => (
@@ -1238,6 +1235,7 @@ function MkkgAuditSheet({
           ))}
         </div>
       </div>
+      )}
       <p className="mt-10 text-[10px]">{DISASTER_DRILL_REPORT_FORM_CODE}</p>
 
       {report.exporterSignature && (

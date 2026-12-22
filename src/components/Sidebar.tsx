@@ -288,7 +288,7 @@ function SidebarRail({
       setClickedKey(key);
       clickTimerRef.current = window.setTimeout(() => {
         setClickedKey(null);
-      }, 950);
+      }, 1400);
     });
   }, []);
 
@@ -297,7 +297,9 @@ function SidebarRail({
       triggerClickEffect(itemKey);
     }
     onNavigate(view);
-    onCloseMobile();
+    // Beri jeda singkat sebelum sidebar HP tertutup supaya animasi
+    // ikon yang diklik sempat terlihat (sebelumnya langsung tertutup).
+    window.setTimeout(() => onCloseMobile(), 520);
   };
 
   const isModuleActive = (moduleId: ModuleId) =>

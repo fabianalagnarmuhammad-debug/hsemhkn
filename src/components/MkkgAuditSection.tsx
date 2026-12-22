@@ -246,7 +246,7 @@ export const MkkgAuditSection = forwardRef<MkkgAuditSectionHandle, MkkgAuditSect
         riskLevel: 'Rendah',
         pic: form.namaFireSafetyManager.trim() || user.name,
         documentRef: 'MKKG Dokumen 1-11',
-        notes: `Audit MKKG dokumen 1–11 terisi ${totalFilled} dari ${totalFields} isian. Penandatangan: ${form.namaFireSafetyManager} (Fire Safety Manager).`,
+        notes: `Audit MKKG dokumen 1–11 terisi ${totalFilled} dari ${totalFields} isian.`,
         mkkgAuditData: { ...form },
       };
       setSubmitting(true);
@@ -551,7 +551,7 @@ export const MkkgAuditSection = forwardRef<MkkgAuditSectionHandle, MkkgAuditSect
                     {editing ? 'Edit ' : ''}Audit Manajemen Keselamatan Kebakaran Gedung (MKKG)
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {currentDoc ? currentDoc.title : 'Penandatangan & Simpan'}
+                    {currentDoc ? currentDoc.title : 'Simpan'}
                   </p>
                 </div>
                 <button type="button" onClick={handleCloseForm} aria-label="Tutup formulir" className="p-2 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer">
@@ -587,7 +587,7 @@ export const MkkgAuditSection = forwardRef<MkkgAuditSectionHandle, MkkgAuditSect
                         : 'bg-white border-[#CBDCEB] text-slate-700'
                   }`}
                 >
-                  Penandatangan
+                  Simpan
                 </button>
               </div>
               <form onSubmit={handleSubmit} className="px-5 py-4 space-y-3">
@@ -682,25 +682,6 @@ export const MkkgAuditSection = forwardRef<MkkgAuditSectionHandle, MkkgAuditSect
                         type="date"
                         value={form.tanggalAudit}
                         onChange={(e) => setForm((p) => ({ ...p, tanggalAudit: e.target.value }))}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Kota, Tanggal Penandatanganan</label>
-                      <input
-                        type="text"
-                        value={form.kotaTanggal}
-                        onChange={(e) => setForm((p) => ({ ...p, kotaTanggal: e.target.value }))}
-                        placeholder="Jakarta, 22 Desember 2026"
-                        className={inputCls}
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className={labelCls}>Nama Fire Safety Manager (penandatangan dokumen 1–11)</label>
-                      <input
-                        type="text"
-                        value={form.namaFireSafetyManager}
-                        onChange={(e) => setForm((p) => ({ ...p, namaFireSafetyManager: e.target.value }))}
                         className={inputCls}
                       />
                     </div>
