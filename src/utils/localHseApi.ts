@@ -151,6 +151,18 @@ import {
   type RondeSnapshot,
 } from './rondeSheets';
 import { pullPenilaian } from './penilaianSheets';
+import {
+  deleteKomiteK3Entries,
+  diffKomiteK3Entries,
+  entriesFromKomiteK3Snapshot,
+  extractKomiteK3Snapshot,
+  isKomiteK3Record,
+  mergeKomiteK3DataVerifications,
+  mergeKomiteK3Records,
+  pullKomiteK3,
+  pushKomiteK3Entries,
+  type KomiteK3Snapshot,
+} from './komiteK3Sheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -3386,8 +3398,8 @@ async function handleLocalApiRequestInner(
 /**
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
  * program migrasi database bertahap per modul (logbook,
- * insiden, ceklis, tenant, dan ronde selesai, penilaian
- * HSI/HVA/FSRA tahap ini, berikutnya komiteK3 → antrean →
+ * insiden, ceklis, tenant, ronde, dan penilaian HSI/HVA/FSRA
+ * selesai, komiteK3 tahap ini, berikutnya antrean →
  * pengaturan). Workbook penilaian tidak lewat jalur API ini:
  * tarikannya berjalan saat bootstrap ke localStorage workbook
  * dan dorongannya dari fungsi save workbook (penilaianSheets).
@@ -3403,7 +3415,9 @@ async function handleLocalApiRequestInner(
  *   untuk ceklis; profil tenant, hasil inspeksi tenant
  *   termasuk Edit Hasil Inspeksi Tenant berkode tetap, dan
  *   verifikasi untuk tenant; simpan/Edit Ronde berkode tetap,
- *   hapus temuan/ronde, dan verifikasi untuk ronde) dijalankan
+ *   hapus temuan/ronde, dan verifikasi untuk ronde; buat/edit/
+ *   hapus laporan, tahap alur Disnaker/Unggah/HC Verifikasi, dan
+ *   verifikasi untuk Komite K3) dijalankan
  *   logika lokal yang sama, lalu
  *   selisih entrinya didorong ke Sheets lewat pintu server.
  *   Bila dorongan gagal, cache dikembalikan ke keadaan
@@ -3570,6 +3584,40 @@ function isRondePath(
   return false;
 }
 
+/**
+ * Jalur mutasi/baca modul Komite K3: record Laporan Komite K3
+ * (modul k3_laporan_p2k3, termasuk tahap alur lewat PATCH
+ * verify) dan stempel verifikasi Unit Head HSE miliknya.
+ * Record dan stempel modul lain tidak disentuh.
+ */
+function isKomiteK3Path(
+  pathname: string,
+  method: string,
+  body: Record<string, unknown>,
+  store: PersistedHseStore
+): boolean {
+  if (pathname === '/api/data-verifications') {
+    if (method === 'GET') return true;
+    const dataKind = typeof body.dataKind === 'string' ? body.dataKind : '';
+    if (dataKind !== 'record') return false;
+    const dataId = typeof body.dataId === 'string' ? body.dataId : '';
+    return (store.records ?? []).some(
+      (rec) => rec.id === dataId && isKomiteK3Record(rec)
+    );
+  }
+  if (pathname === '/api/records' && method === 'POST') {
+    return body.moduleId === 'k3_laporan_p2k3';
+  }
+  const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
+  if (recordMatch) {
+    const recordId = decodeURIComponent(recordMatch[1]);
+    const existing = (store.records ?? []).find((rec) => rec.id === recordId);
+    if (existing && isKomiteK3Record(existing)) return true;
+    return body.moduleId === 'k3_laporan_p2k3';
+  }
+  return false;
+}
+
 function logbookList(store: PersistedHseStore, kind: LogbookKind): LogbookEntry[] {
   return (kind === 'domestik' ? store.domesticWaste : store.b3WasteLogbook) as LogbookEntry[];
 }
@@ -3707,6 +3755,35 @@ async function pullRondeIntoStore(
   persistStore(store);
 }
 
+/** Pasang potret Komite K3 ke store tanpa menyentuh modul lain. */
+function applyKomiteK3Snapshot(
+  store: PersistedHseStore,
+  snapshot: KomiteK3Snapshot
+): void {
+  const localKomiteIds = new Set(
+    (store.records ?? []).filter(isKomiteK3Record).map((rec) => rec.id)
+  );
+  store.records = mergeKomiteK3Records(store.records ?? [], snapshot.records);
+  store.dataVerifications = mergeKomiteK3DataVerifications(
+    store.dataVerifications ?? {},
+    snapshot.dataVerifications,
+    localKomiteIds,
+    new Set(snapshot.records.map((rec) => rec.id))
+  );
+}
+
+async function pullKomiteK3IntoStore(
+  store: PersistedHseStore,
+  actorName: string
+): Promise<void> {
+  const snapshot = await pullKomiteK3(
+    extractKomiteK3Snapshot(store),
+    actorName
+  );
+  applyKomiteK3Snapshot(store, snapshot);
+  persistStore(store);
+}
+
 export async function handleLocalApiRequest(
   inputUrl: string,
   init?: RequestInit
@@ -3738,8 +3815,13 @@ export async function handleLocalApiRequest(
       isRondePath(pathname, method, parseBody(init), loadStore()));
   const penilaianSheets = isSheetsSource('penilaian');
   const penilaianRelevant = penilaianSheets && isBootstrap;
+  const komiteK3Sheets = isSheetsSource('komiteK3');
+  const komiteK3Relevant =
+    komiteK3Sheets &&
+    (isBootstrap ||
+      isKomiteK3Path(pathname, method, parseBody(init), loadStore()));
 
-  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant && !komiteK3Relevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3769,6 +3851,9 @@ export async function handleLocalApiRequest(
       }
       if (penilaianRelevant) {
         await pullPenilaian(actorName);
+      }
+      if (komiteK3Relevant) {
+        await pullKomiteK3IntoStore(store, actorName);
       }
     } catch (err) {
       if (isBootstrap) {
@@ -3827,8 +3912,17 @@ export async function handleLocalApiRequest(
   const beforeRondeNotifications = beforeRonde
     ? [...(store.notifications ?? [])]
     : null;
+  const beforeKomiteK3: KomiteK3Snapshot | null =
+    komiteK3Relevant && !isBootstrap
+      ? (JSON.parse(
+          JSON.stringify(extractKomiteK3Snapshot(store))
+        ) as KomiteK3Snapshot)
+      : null;
+  const beforeKomiteK3Notifications = beforeKomiteK3
+    ? [...(store.notifications ?? [])]
+    : null;
 
-  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant && !beforeRonde) {
+  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant && !beforeRonde && !beforeKomiteK3) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3918,6 +4012,18 @@ export async function handleLocalApiRequest(
         await deleteRondeEntries(deleted);
       }
     }
+    if (beforeKomiteK3) {
+      const { changed, deleted } = diffKomiteK3Entries(
+        entriesFromKomiteK3Snapshot(beforeKomiteK3),
+        entriesFromKomiteK3Snapshot(extractKomiteK3Snapshot(afterStore))
+      );
+      if (changed.length > 0) {
+        await pushKomiteK3Entries(changed, actorName);
+      }
+      if (deleted.length > 0) {
+        await deleteKomiteK3Entries(deleted);
+      }
+    }
     return response;
   } catch (err) {
     if (beforeLogbook && kind) {
@@ -3944,9 +4050,17 @@ export async function handleLocalApiRequest(
         afterStore.notifications = beforeRondeNotifications;
       }
     }
+    if (beforeKomiteK3) {
+      applyKomiteK3Snapshot(afterStore, beforeKomiteK3);
+      if (beforeKomiteK3Notifications) {
+        afterStore.notifications = beforeKomiteK3Notifications;
+      }
+    }
     persistStore(afterStore);
-    const moduleLabel = beforeRonde
-      ? 'ronde'
+    const moduleLabel = beforeKomiteK3
+      ? 'Komite K3'
+      : beforeRonde
+        ? 'ronde'
       : beforeTenant
         ? 'tenant'
       : beforeCeklis
