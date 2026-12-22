@@ -149,10 +149,12 @@ import type {
   IncidentReport,
   KotakK3Unit,
   KotakP3kUnit,
+  McfaBeritaAcaraPayload,
   SpillKitWeeklyCardData,
   SumatoUnit,
 } from '../types/hse';
-import { EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets';
+import { EMBEDDED_K3_LOGO, EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets';
+import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
 import {
   EYE_WASH_CHECKLIST_ITEMS,
   EYE_WASH_DOC_CODE,
@@ -260,6 +262,13 @@ export interface PrintableReportData {
   exporterSignature?: import('./exportSignature').ExportSignature | null;
   /** Tanda tangan verifikator (unduh final dari antrean). */
   verifierSignature?: import('./exportSignature').ExportSignature | null;
+  /**
+   * Data Berita Acara MCFA: bila ada, lembar export dirender persis
+   * formulir MHKN/K3/033/2025-00 (kop logo + judul tengah + logo K3,
+   * tabel A–D bergaris hitam, kotak pilihan, kode di kiri bawah,
+   * kotak penandatangan), bukan kop/tabel generik.
+   */
+  mcfaBeritaAcara?: McfaBeritaAcaraPayload;
 }
 
 export interface ReportExportOptions {
@@ -1125,6 +1134,148 @@ export async function downloadPdfFromPreviewElement(
   }
 }
 
+
+/**
+ * Markup lembar Berita Acara Kejadian Fire Alarm persis formulir
+ * MHKN/K3/033/2025-00 unggahan pengguna (2 halaman A4): logo Mayapada
+ * kecil kiri, judul tengah, logo K3 kanan; empat tabel terpisah A–D
+ * bergaris hitam (No 4,5% / Uraian 37% / Detail Isian 58,5%), kotak
+ * pilihan butir 5/11/14/16 tercentang sesuai isian, kode formulir di
+ * kiri bawah, kotak penandatangan Dibuat/Diketahui/Disetujui Oleh
+ * dengan Tanggal/Jam. Tanda tangan digital pengekspor/verifikator
+ * tetap ditampilkan sesudah kotak (skema yang sudah ada).
+ */
+export function buildMcfaBeritaAcaraMarkup(
+  report: PrintableReportData,
+  customLogoUrl?: string | null,
+  forWord = false
+): string {
+  const d = report.mcfaBeritaAcara;
+  if (!d) return '';
+  const logoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
+  const sigs =
+    report.signatories && report.signatories.length > 0
+      ? report.signatories
+      : DEFAULT_REPORT_SIGNATORIES;
+  const sections = buildMcfaFormSections(d);
+
+  const sectionHtml = sections
+    .map((sec, secIdx) => {
+      const rows = sec.rows
+        .map((row) => {
+          const detail = row.options
+            ? `<table class="mcfa-options">${row.options
+                .map(
+                  (opt) =>
+                    `<tr><td>${opt.checked ? '☑' : '☐'} <span${opt.bold ? ' style="font-weight:bold;"' : ''}>${escapeHtml(opt.label)}</span>${opt.label === 'Lainnya' ? `: ${escapeHtml(opt.otherText ?? '')}` : ''}</td></tr>`
+                )
+                .join('')}</table>`
+            : `<span class="mcfa-value">${row.valuePrefix ? `${escapeHtml(row.valuePrefix)} ` : ''}${escapeHtml(row.value ?? '')}</span>`;
+          const minH = row.minHeightPx ? ` style="height:${row.minHeightPx}px;"` : '';
+          return `<tr><td class="mcfa-no">${escapeHtml(row.no)}</td><td class="mcfa-label">${escapeHtml(row.label)}</td><td class="mcfa-detail"${minH}>${detail}</td></tr>`;
+        })
+        .join('');
+      return `${secIdx === 3 ? `<p class="mcfa-code">${MCFA_BERITA_ACARA_FORM_CODE}</p><table class="mcfa-head" style="margin-top:18px;"><tr><td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:26px;width:auto;max-width:120px;object-fit:contain;display:block;" /></td><td></td><td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:32px;width:32px;object-fit:contain;" /></td></tr></table>` : ''}<p class="mcfa-section">${escapeHtml(sec.heading)}</p>
+  <table class="mcfa-table">
+    <thead><tr><th class="mcfa-no">No</th><th>Uraian</th><th>Detail Isian</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+    })
+    .join('\n  ');
+
+  const sigCells = sigs
+    .map(
+      (s) => `<td class="mcfa-sig">
+        <p>${escapeHtml(s.heading)}</p>
+        <div class="mcfa-sig-space">${s.signatureDataUrl ? `<img src="${s.signatureDataUrl}" style="max-height:52px;max-width:150px;object-fit:contain;" />` : ''}</div>
+        <p>${escapeHtml(s.name)}</p>
+        <p>${escapeHtml(s.role)}</p>
+      </td>`
+    )
+    .join('');
+
+  const exportEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  const exportHtml =
+    exportEntries.length === 0
+      ? ''
+      : `<div style="margin-top:20px;">
+      <p style="font-weight:bold;font-size:10pt;">Tanda Tangan Export</p>
+      ${exportEntries
+        .map(
+          ({ role, sig }) => `<div style="margin-top:12px;">
+        <p style="font-size:9pt;">${escapeHtml(role)}:</p>
+        ${sig.signatureDataUrl ? `<img src="${sig.signatureDataUrl}" style="width:190px;height:60px;object-fit:contain;" />` : '<div style="height:48px;"></div>'}
+        <p style="border-top:1px solid #000;width:220px;padding-top:5px;font-weight:bold;font-size:9.5pt;">${escapeHtml(sig.name)}</p>
+        ${sig.title ? `<p style="font-size:8.5pt;">${escapeHtml(sig.title)}</p>` : ''}
+        <p style="font-size:8.5pt;">Ditandatangani: ${escapeHtml(sig.signedAt)}</p>
+      </div>`
+        )
+        .join('')}
+    </div>`;
+
+  const htmlOpen = forWord
+    ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
+    : `<!doctype html>\n<html lang="id">`;
+
+  return `${htmlOpen}
+<head>
+<meta charset="utf-8" />
+<title>FORMULIR BERITA ACARA KEJADIAN FIRE ALARM — Mayapada Hospital Kuningan (MHKN)</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 9.5pt; background: #fff; }
+  .mcfa-sheet { width: 86%; margin: 0 auto; }
+  .mcfa-head { width: 100%; border-collapse: collapse; }
+  .mcfa-head td { vertical-align: middle; padding: 0; }
+  .mcfa-title { text-align: center; font-size: 12.5pt; font-weight: bold; margin: 0; }
+  .mcfa-section { font-weight: bold; margin: 14px 0 2px 0; font-size: 10pt; }
+  .mcfa-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; table-layout: fixed; }
+  .mcfa-table th { border: 1px solid #000; text-align: center; font-weight: normal; padding: 3px 4px; }
+  .mcfa-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .mcfa-table td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; white-space: pre-line; word-wrap: break-word; }
+  .mcfa-table .mcfa-no { width: 4.5%; text-align: center; }
+  .mcfa-table .mcfa-label { width: 37%; }
+  .mcfa-table .mcfa-detail { width: 58.5%; padding: 0; }
+  .mcfa-value { display: block; padding: 3px 4px; }
+  .mcfa-options { width: 100%; border-collapse: collapse; }
+  .mcfa-options td { border: none; border-bottom: 1px solid #000; padding: 4px; }
+  .mcfa-options tr:last-child td { border-bottom: none; }
+  .mcfa-code { font-size: 8pt; margin: 4px 0 0 0; }
+  .mcfa-sigbox { width: 100%; border: 1px solid #999; border-collapse: collapse; margin-top: 10px; }
+  .mcfa-sig { width: 33.33%; vertical-align: top; padding: 8px 12px 4px 12px; }
+  .mcfa-sig p { margin: 0; }
+  .mcfa-sig-space { height: 64px; display: flex; align-items: center; }
+  .mcfa-datetime { padding: 6px 12px 14px 12px; }
+  .mcfa-datetime p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="Section1 mcfa-sheet">
+  <table class="mcfa-head"><tr>
+    <td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:26px;width:auto;max-width:120px;object-fit:contain;display:block;" /></td>
+    <td><p class="mcfa-title">FORMULIR BERITA ACARA KEJADIAN FIRE ALARM</p></td>
+    <td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:32px;width:32px;object-fit:contain;" /></td>
+  </tr></table>
+  ${sectionHtml}
+  <table class="mcfa-sigbox">
+    <tr>${sigCells}</tr>
+    <tr><td class="mcfa-datetime" colspan="3">
+      <p>Tanggal&nbsp;&nbsp;&nbsp;:&nbsp;${escapeHtml(d.tanggalTandaTangan || '')}</p>
+      <p>Jam&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;${escapeHtml(d.jamTandaTangan || '')}</p>
+    </td></tr>
+  </table>
+  <p class="mcfa-code">${MCFA_BERITA_ACARA_FORM_CODE}</p>
+  ${exportHtml}
+</div>
+</body>
+</html>`;
+}
+
 export function buildOfficialDocumentMarkup(
   report: PrintableReportData,
   customLogoUrl?: string | null,
@@ -1135,6 +1286,9 @@ export function buildOfficialDocumentMarkup(
     totalRowCount?: number;
   }
 ): string {
+  if (report.mcfaBeritaAcara) {
+    return buildMcfaBeritaAcaraMarkup(report, customLogoUrl, forWord);
+  }
   const finalTitle = customTitle?.trim() || report.title;
   const resolvedLogoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
   const templateStyle: ReportTemplateStyle = options?.templateStyle ?? 'lengkap';
@@ -3534,6 +3688,7 @@ export function buildMcfaBeritaAcaraReport(
     headers: ['NO', 'URAIAN', 'DETAIL ISIAN'],
     rows,
     hidePengesahan: true,
+    mcfaBeritaAcara: d,
     signatories: [
       { heading: 'Dibuat Oleh:', name: d?.namaSecurity?.trim() || 'Security', role: 'Security' },
       {

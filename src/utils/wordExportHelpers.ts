@@ -46,6 +46,7 @@ import type {
   ReportSignatory,
   ReportTemplateStyle,
 } from './exportHelpers';
+import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
 
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -341,6 +342,285 @@ function triggerDocxBlobDownload(blob: Blob, filenameBase: string): void {
  * clean data table, optional Ringkas / Verifikasi note, signatory approval block —
  * with NO summary metrics box).
  */
+
+const MCFA_BLACK_BORDER = { style: BorderStyle.SINGLE, size: 8, color: '000000' };
+const MCFA_ALL_BLACK = {
+  top: MCFA_BLACK_BORDER,
+  bottom: MCFA_BLACK_BORDER,
+  left: MCFA_BLACK_BORDER,
+  right: MCFA_BLACK_BORDER,
+};
+
+function mcfaPara(
+  text: string,
+  opts: { bold?: boolean; size?: number; align?: (typeof AlignmentType)[keyof typeof AlignmentType] } = {}
+): Paragraph {
+  return new Paragraph({
+    alignment: opts.align,
+    spacing: { before: 0, after: 0, line: 260 },
+    children: [
+      new TextRun({ text, bold: opts.bold, size: opts.size ?? 20, color: '000000', font: 'Arial' }),
+    ],
+  });
+}
+
+/**
+ * Dokumen Word Berita Acara Kejadian Fire Alarm persis formulir
+ * MHKN/K3/033/2025-00: kop logo + judul tengah + logo K3, tabel A–D
+ * bergaris hitam, kotak pilihan, kode kiri bawah, kotak penandatangan.
+ */
+async function buildMcfaBeritaAcaraDocxDocument(
+  report: PrintableReportData,
+  pngLogoDataUrl: string,
+  defaultSignatories: ReportSignatory[]
+): Promise<Document> {
+  const d = report.mcfaBeritaAcara;
+  if (!d) throw new Error('Data berita acara MCFA tidak ditemukan.');
+  const sigs =
+    report.signatories && report.signatories.length > 0 ? report.signatories : defaultSignatories;
+  const [logoAsset, k3Asset] = await Promise.all([
+    resolvePngImageAsset(pngLogoDataUrl, 26, 120),
+    renderK3EmblemAsset(32),
+  ]);
+  const sigAssets = await Promise.all(
+    sigs.map((sig) => resolveSignatureAsset(sig.signatureDataUrl, 44, 150))
+  );
+  const children: (Paragraph | Table)[] = [];
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      borders: {
+        top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER,
+        insideHorizontal: NO_BORDER, insideVertical: NO_BORDER,
+      },
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 18, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: ALL_NO_BORDERS,
+              children: [
+                new Paragraph({
+                  spacing: { before: 0, after: 0 },
+                  children: logoAsset ? [makeImageRun(logoAsset)] : [new TextRun({ text: 'mayapada hospital', size: 16, font: 'Arial' })],
+                }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 72, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: ALL_NO_BORDERS,
+              children: [
+                mcfaPara('FORMULIR BERITA ACARA KEJADIAN FIRE ALARM', {
+                  bold: true,
+                  size: 22,
+                  align: AlignmentType.CENTER,
+                }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 10, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: ALL_NO_BORDERS,
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  spacing: { before: 0, after: 0 },
+                  children: k3Asset ? [makeImageRun(k3Asset)] : [new TextRun({ text: 'K3', size: 16, font: 'Arial' })],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+  );
+
+  const mcfaSections = buildMcfaFormSections(d);
+  mcfaSections.forEach((sec, secIdx) => {
+    if (secIdx === 3) {
+      children.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          layout: TableLayoutType.FIXED,
+          borders: {
+            top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER,
+            insideHorizontal: NO_BORDER, insideVertical: NO_BORDER,
+          },
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: 50, type: WidthType.PERCENTAGE },
+                  borders: ALL_NO_BORDERS,
+                  children: [new Paragraph({ pageBreakBefore: true, spacing: { before: 0, after: 0 }, children: logoAsset ? [makeImageRun(logoAsset)] : [new TextRun({ text: 'mayapada hospital', size: 16, font: 'Arial' })] })],
+                }),
+                new TableCell({
+                  width: { size: 50, type: WidthType.PERCENTAGE },
+                  borders: ALL_NO_BORDERS,
+                  children: [new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 0, after: 0 }, children: k3Asset ? [makeImageRun(k3Asset)] : [new TextRun({ text: 'K3', size: 16, font: 'Arial' })] })],
+                }),
+              ],
+            }),
+          ],
+        })
+      );
+    }
+    children.push(
+      new Paragraph({
+        spacing: { before: 220, after: 40 },
+        children: [new TextRun({ text: sec.heading, bold: true, size: 20, color: '000000', font: 'Arial' })],
+      })
+    );
+    const rows: TableRow[] = [
+      new TableRow({
+        children: [
+          new TableCell({ width: { size: 7, type: WidthType.PERCENTAGE }, borders: MCFA_ALL_BLACK, children: [mcfaPara('No', { align: AlignmentType.CENTER })] }),
+          new TableCell({ width: { size: 36, type: WidthType.PERCENTAGE }, borders: MCFA_ALL_BLACK, children: [mcfaPara('Uraian', { align: AlignmentType.CENTER })] }),
+          new TableCell({ width: { size: 57, type: WidthType.PERCENTAGE }, borders: MCFA_ALL_BLACK, children: [mcfaPara('Detail Isian', { align: AlignmentType.CENTER })] }),
+        ],
+      }),
+    ];
+    for (const row of sec.rows) {
+      const detailChildren: Paragraph[] = row.options
+        ? row.options.map((opt) =>
+            mcfaPara(
+              `${opt.checked ? '☑' : '☐'} ${opt.label}${opt.label === 'Lainnya' ? `: ${opt.otherText ?? ''}` : ''}`,
+              { bold: opt.bold }
+            )
+          )
+        : [mcfaPara(`${row.valuePrefix ? `${row.valuePrefix} ` : ''}${row.value ?? ''}`)];
+      rows.push(
+        new TableRow({
+          height: row.minHeightPx
+            ? { value: Math.round(row.minHeightPx * 15), rule: 'atLeast' }
+            : undefined,
+          children: [
+            new TableCell({ width: { size: 7, type: WidthType.PERCENTAGE }, borders: MCFA_ALL_BLACK, verticalAlign: VerticalAlign.CENTER, children: [mcfaPara(row.no, { align: AlignmentType.CENTER })] }),
+            new TableCell({ width: { size: 36, type: WidthType.PERCENTAGE }, borders: MCFA_ALL_BLACK, verticalAlign: VerticalAlign.CENTER, children: [mcfaPara(row.label)] }),
+            new TableCell({ width: { size: 57, type: WidthType.PERCENTAGE }, borders: MCFA_ALL_BLACK, verticalAlign: VerticalAlign.CENTER, children: detailChildren }),
+          ],
+        })
+      );
+    }
+    children.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: [600, 3100, 4900],
+        layout: TableLayoutType.FIXED,
+        borders: {
+          ...MCFA_ALL_BLACK,
+          insideHorizontal: MCFA_BLACK_BORDER,
+          insideVertical: MCFA_BLACK_BORDER,
+        },
+        rows,
+      })
+    );
+    if (secIdx === 2) children.push(mcfaPara('MHKN/K3/033/2025-00', { size: 16 }));
+  });
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      borders: {
+        top: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+        bottom: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+        left: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+        right: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+        insideHorizontal: NO_BORDER,
+        insideVertical: NO_BORDER,
+      },
+      rows: [
+        new TableRow({
+          children: sigs.map(
+            (sig, idx) =>
+              new TableCell({
+                width: { size: 33, type: WidthType.PERCENTAGE },
+                borders: {
+                  top: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+                  bottom: NO_BORDER,
+                  left: idx === 0 ? { style: BorderStyle.SINGLE, size: 6, color: '999999' } : NO_BORDER,
+                  right: idx === sigs.length - 1 ? { style: BorderStyle.SINGLE, size: 6, color: '999999' } : NO_BORDER,
+                },
+                margins: { top: 120, bottom: 60, left: 180, right: 180 },
+                children: [
+                  mcfaPara(sig.heading),
+                  new Paragraph({
+                    spacing: { before: 60, after: 60 },
+                    children: sigAssets[idx]
+                      ? [makeImageRun(sigAssets[idx] as ResolvedImageAsset)]
+                      : [new TextRun({ text: ' ', size: 20 })],
+                  }),
+                  mcfaPara(sig.name),
+                  mcfaPara(sig.role),
+                ],
+              })
+          ),
+        }),
+        new TableRow({
+          children: [
+            new TableCell({
+              columnSpan: Math.max(1, sigs.length),
+              borders: {
+                top: NO_BORDER,
+                bottom: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+                left: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+                right: { style: BorderStyle.SINGLE, size: 6, color: '999999' },
+              },
+              margins: { top: 160, bottom: 220, left: 180, right: 180 },
+              children: [
+                mcfaPara(`Tanggal   : ${d.tanggalTandaTangan || ''}`),
+                mcfaPara(`Jam       : ${d.jamTandaTangan || ''}`),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+  );
+  children.push(mcfaPara('MHKN/K3/033/2025-00', { size: 16 }));
+
+  const exportEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) exportEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
+  if (report.verifierSignature) exportEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  for (const { role, sig } of exportEntries) {
+    const asset = await resolveSignatureAsset(sig.signatureDataUrl, 52, 190);
+    children.push(
+      new Paragraph({
+        spacing: { before: 300, after: 40 },
+        children: [new TextRun({ text: 'Tanda Tangan Export', bold: true, size: 20, color: '000000', font: 'Arial' })],
+      }),
+      mcfaPara(`${role}:`),
+      new Paragraph({
+        spacing: { before: 40, after: 40 },
+        children: asset ? [makeImageRun(asset)] : [new TextRun({ text: ' ', size: 20 })],
+      }),
+      mcfaPara(sig.name, { bold: true }),
+      mcfaPara(`Ditandatangani: ${sig.signedAt}`, { size: 17 })
+    );
+  }
+
+  return new Document({
+    creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',
+    title: 'FORMULIR BERITA ACARA KEJADIAN FIRE ALARM',
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { orientation: PageOrientation.PORTRAIT, width: 11906, height: 16838 },
+            margin: { top: 680, bottom: 680, left: 1700, right: 1700 },
+          },
+        },
+        children,
+      },
+    ],
+  });
+}
+
 export async function buildGeneralReportDocxDocument(
   report: PrintableReportData,
   pngLogoDataUrl: string,
@@ -353,6 +633,9 @@ export async function buildGeneralReportDocxDocument(
     verificationBody: string;
   }
 ): Promise<Document> {
+  if (report.mcfaBeritaAcara) {
+    return buildMcfaBeritaAcaraDocxDocument(report, pngLogoDataUrl, options.defaultSignatories);
+  }
   const finalTitle = options.customTitle?.trim() || report.title;
   const templateStyle: ReportTemplateStyle = options.templateStyle ?? 'lengkap';
   const totalRowCount = options.totalRowCount ?? report.rows.length;
@@ -1156,7 +1439,7 @@ export async function downloadWorkAccidentWordDocx(
               ],
             }),
             new TableCell({
-              width: { size: 58, type: WidthType.PERCENTAGE },
+              width: { size: 57, type: WidthType.PERCENTAGE },
               borders: ALL_NO_BORDERS,
               margins: { top: 35, bottom: 35, left: 20, right: 0 },
               children: [

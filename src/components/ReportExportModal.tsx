@@ -13,6 +13,7 @@ import {
   type ExportSignature,
 } from '../utils/exportSignature';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
+import { buildMcfaFormSections } from '../utils/mcfaBeritaAcaraForm';
 
 interface ReportExportModalProps {
   report: PrintableReportData | null;
@@ -405,6 +406,15 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             ref={sheetRef}
             className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 min-w-0 print:border-0 print:shadow-none print:rounded-none print:p-0"
           >
+            {finalReport.mcfaBeritaAcara ? (
+              <McfaBeritaAcaraSheet
+                report={finalReport}
+                logoUrl={resolvedLogoUrl}
+                signatories={signatories}
+                onSign={(idx) => setActiveSignIdx(idx)}
+              />
+            ) : (
+            <>
             {/* Official Mayapada Hospital Letterhead (compact & always horizontal) */}
             <div data-pdf-block="letterhead" className="pb-2 border-b-2 border-[#0054A6]">
               <div className="flex flex-row items-center gap-3">
@@ -575,6 +585,8 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
                 </p>
               </div>
             )}
+            </>
+            )}
           </div>
 
           {/* Kontrol geser horizontal: selalu terlihat saat tabel lebih lebar
@@ -636,6 +648,169 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
           }
         }}
       />
+    </div>
+  );
+}
+
+/**
+ * Lembar Berita Acara Kejadian Fire Alarm (MCFA) persis formulir
+ * MHKN/K3/033/2025-00: logo Mayapada kecil kiri, judul tengah, logo
+ * K3 kanan; empat tabel A–D bergaris hitam; kotak pilihan butir
+ * 5/11/14/16; kode formulir kiri bawah; kotak penandatangan dengan
+ * Tanggal/Jam. PDF diunduh dari lembar ini.
+ */
+function McfaBeritaAcaraSheet({
+  report,
+  logoUrl,
+  signatories,
+  onSign,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+  signatories: ReportSignatory[];
+  onSign: (idx: number) => void;
+}) {
+  const d = report.mcfaBeritaAcara;
+  if (!d) return null;
+  const sections = buildMcfaFormSections(d);
+  const cell = 'border border-black px-1.5 py-1 align-middle whitespace-pre-line break-words';
+  return (
+    <div className="mx-auto w-full max-w-[860px] font-[Arial,Helvetica,sans-serif] text-black text-[12px] leading-snug">
+      <div className="flex items-center gap-3">
+        <img src={logoUrl} alt="Mayapada Hospital" className="h-7 w-auto max-w-[130px] object-contain shrink-0" />
+        <h2 className="flex-1 text-center text-[15px] font-bold leading-tight">
+          FORMULIR BERITA ACARA KEJADIAN FIRE ALARM
+        </h2>
+        <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-9 w-9 object-contain shrink-0" />
+      </div>
+      {sections.map((sec, secIdx) => (
+        <div key={sec.heading} data-pdf-block="mcfa-section">
+          {secIdx === 3 && (
+            <>
+              <p className="mt-1 text-[10px]">MHKN/K3/033/2025-00</p>
+              <div className="mt-5 flex items-center justify-between">
+                <img src={logoUrl} alt="Mayapada Hospital" className="h-7 w-auto max-w-[130px] object-contain" />
+                <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-9 w-9 object-contain" />
+              </div>
+            </>
+          )}
+          <p className="mt-4 mb-0.5 font-bold">{sec.heading}</p>
+          <table className="w-full table-fixed border-collapse border-[1.5px] border-black">
+            <thead>
+              <tr>
+                <th className={`${cell} w-[4.5%] text-center font-normal`}>No</th>
+                <th className={`${cell} w-[37%] text-center font-normal`}>Uraian</th>
+                <th className={`${cell} w-[58.5%] text-center font-normal`}>Detail Isian</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sec.rows.map((row) => (
+                <tr key={row.no}>
+                  <td className={`${cell} text-center`}>{row.no}</td>
+                  <td className={cell}>{row.label}</td>
+                  <td className={`${cell} !p-0`} style={row.minHeightPx ? { height: row.minHeightPx } : undefined}>
+                    {row.options ? (
+                      <table className="w-full border-collapse">
+                        <tbody>
+                          {row.options.map((opt) => (
+                            <tr key={opt.label}>
+                              <td className="border-b border-black px-1.5 py-1 last:border-b-0">
+                                {opt.checked ? '☑' : '☐'}{' '}
+                                <span className={opt.bold ? 'font-bold' : undefined}>{opt.label}</span>
+                                {opt.label === 'Lainnya' ? `: ${opt.otherText ?? ''}` : ''}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <span className="block px-1.5 py-1">
+                        {row.valuePrefix ? `${row.valuePrefix} ` : ''}
+                        {row.value ?? ''}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <div data-pdf-block="signatories" className="mt-3 border border-neutral-500">
+        <div className="grid grid-cols-3">
+          {signatories.map((sig, idx) => (
+            <div key={`${sig.heading}-${idx}`} className="px-3 pt-2 pb-1 min-w-0">
+              <p>{sig.heading}</p>
+              <div className="min-h-[64px] flex flex-col items-start justify-center gap-1 py-1">
+                {sig.signatureDataUrl && (
+                  <SignatureImageOrText
+                    value={sig.signatureDataUrl}
+                    alt={`Tanda tangan ${sig.name}`}
+                    className="max-h-12 w-auto max-w-[150px] object-contain"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => onSign(idx)}
+                  className="no-print px-2 py-0.5 rounded border border-[#0054A6]/30 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <PenTool className="w-2.5 h-2.5" />
+                  <span>{sig.signatureDataUrl ? 'Ubah TTD' : 'Tanda Tangani'}</span>
+                </button>
+              </div>
+              <p>{sig.name}</p>
+              <p>{sig.role}</p>
+            </div>
+          ))}
+        </div>
+        <div className="px-3 pt-2 pb-4">
+          <p>Tanggal&nbsp;&nbsp;&nbsp;:&nbsp;{d.tanggalTandaTangan || ''}</p>
+          <p>Jam&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;{d.jamTandaTangan || ''}</p>
+        </div>
+      </div>
+      <p className="mt-1 text-[10px]">MHKN/K3/033/2025-00</p>
+      {report.exporterSignature && (
+        <div data-pdf-block="exporter-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Export</p>
+          <p className="mt-2">Di-export dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.exporterSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.exporterSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.exporterSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.exporterSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.exporterSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
+      {report.verifierSignature && (
+        <div data-pdf-block="verifier-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Verifikator</p>
+          <p className="mt-2">Diverifikasi dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.verifierSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.verifierSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.verifierSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.verifierSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.verifierSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
     </div>
   );
 }
