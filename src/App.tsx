@@ -2884,6 +2884,7 @@ export default function App() {
               onUpdateItem={handleUpdateEvacuationItem}
               onDeleteItem={handleDeleteEvacuationItem}
               onCreateRecord={handleCreateRecord}
+              onUpdateRecord={handleUpdateRecord}
               onDeleteRecord={handleDeleteRecord}
               onAddRecord={(moduleId, defaultSubCategory) =>
                 setRecordModalState({ open: true, moduleId, defaultSubCategory })

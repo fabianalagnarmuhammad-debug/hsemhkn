@@ -15,6 +15,7 @@ import {
   Eye,
   FileDown,
   Paperclip,
+  Pencil,
   Plus,
   Search,
   Siren,
@@ -45,9 +46,18 @@ import type {
 } from '../types/hse';
 import {
   buildDisasterDrillArchiveReport,
+  buildDisasterDrillReportFormReport,
   buildSingleDisasterDrillReport,
   type PrintableReportData,
 } from '../utils/exportHelpers';
+import { DisasterDrillReportFormModal } from './DisasterDrillReportFormModal';
+import {
+  DISASTER_DRILL_CONCLUSION_AREAS,
+  DISASTER_DRILL_EVALUATION_AREAS,
+  DISASTER_DRILL_REPORT_FORM_CODE,
+  countDisasterDrillEvaluation,
+  isDisasterDrillActionPlanFilled,
+} from '../utils/disasterDrillReportForm';
 import type { ThemeMode } from '../utils/theme';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
@@ -61,6 +71,7 @@ interface DisasterDrillSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -88,7 +99,16 @@ function formatBytes(bytes?: number): string {
 
 export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDrillSectionProps>(
   function DisasterDrillSection(
-    { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
+    {
+      user,
+      theme,
+      records,
+      onCreateRecord,
+      onUpdateRecord,
+      onDeleteRecord,
+      onVerifyRecord,
+      onOpenPrintReport,
+    },
     ref
   ) {
     const isDark = theme === 'dark';
@@ -123,6 +143,10 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
     const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
+
+    // Formulir Laporan Drill Emergency Bencana (MHKN/K3/034/2025-00)
+    const [reportFormOpen, setReportFormOpen] = useState(false);
+    const [editingReport, setEditingReport] = useState<HseRecord | null>(null);
 
     // Detail modal state
     const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
@@ -172,9 +196,39 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
         const cat = resolveDisasterDrillCategory(rec);
         if (categoryFilter !== 'ALL' && cat !== categoryFilter) return false;
         if (!q) return true;
+        const d = rec.disasterDrillReportData;
+        const payloadHay = d
+          ? [
+              DISASTER_DRILL_REPORT_FORM_CODE,
+              d.koordinatorSimulasi,
+              d.tipeSimulasi,
+              d.deskripsiSimulasi,
+              d.lokasi,
+              d.unitKerjaTerlibat,
+              d.tujuanUmum,
+              d.namaPetugasPencatat,
+              d.catatanPenting,
+              d.simpulanSingkat,
+              d.namaK3l ?? '',
+              d.namaKadeptFmsga ?? '',
+              d.namaHospitalDirector ?? '',
+              ...Object.values(d.evaluasi ?? {}).flatMap((entry: { value: string; keterangan: string }) => [
+                entry.value,
+                entry.keterangan,
+              ]),
+              ...Object.values(d.rencanaAksi ?? {}).flatMap((plan: { isu: string; rencana: string; pic: string; deadline: string; keterangan: string }) => [
+                plan.isu,
+                plan.rencana,
+                plan.pic,
+                plan.deadline,
+                plan.keterangan,
+              ]),
+            ]
+          : [];
         return [
           rec.code,
           rec.title,
+          rec.subCategory,
           rec.flowDetail ?? '',
           rec.location,
           cat,
@@ -182,6 +236,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
           rec.notes ?? '',
           rec.attachment?.fileName ?? '',
           rec.pic,
+          ...payloadHay,
         ]
           .join(' ')
           .toLowerCase()
@@ -189,7 +244,23 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
       });
     }, [ym.filtered, categoryFilter, searchQuery]);
 
+    // Aksi utama: formulir Laporan Drill Emergency Bencana.
     const openCreateModal = () => {
+      setCategory(
+        categoryFilter !== 'ALL' ? categoryFilter : 'Simulasi Penanggulangan Wabah / KLB'
+      );
+      setEditingReport(null);
+      setReportFormOpen(true);
+    };
+
+    const openEditReportModal = (rec: HseRecord) => {
+      setCategory(resolveDisasterDrillCategory(rec));
+      setEditingReport(rec);
+      setReportFormOpen(true);
+    };
+
+    // Modal lama: input/unggah arsip simulasi.
+    const openArchiveModal = () => {
       setCategory(
         categoryFilter !== 'ALL' ? categoryFilter : 'Simulasi Penanggulangan Wabah / KLB'
       );
@@ -354,11 +425,25 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
             {isAdmin && (
               <button
                 type="button"
+                onClick={openArchiveModal}
+                className={`min-h-[38px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  isDark
+                    ? 'border-sky-700 bg-slate-900 text-sky-200 hover:bg-slate-800'
+                    : 'border-[#B8D4EE] bg-white text-[#0054A6] hover:bg-sky-50'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Input / Unggah Arsip Simulasi</span>
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
                 onClick={openCreateModal}
                 className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
-                <span>Input / Unggah Laporan Simulasi</span>
+                <span>Isi Laporan Drill Bencana</span>
               </button>
             )}
           </div>
@@ -475,6 +560,10 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                   filteredRecords.map((rec) => {
                     const cat = resolveDisasterDrillCategory(rec);
                     const score = computeDrillScore(rec.checklist);
+                    const reportData = rec.disasterDrillReportData;
+                    const evalCounts = reportData
+                      ? countDisasterDrillEvaluation(reportData.evaluasi)
+                      : null;
 
                     return (
                       <tr
@@ -492,26 +581,69 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                             {cat}
                           </div>
                           <div className="font-semibold mt-0.5">{rec.title}</div>
+                          {reportData && (
+                            <span className="inline-block mt-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                              Laporan Drill · {DISASTER_DRILL_REPORT_FORM_CODE}
+                            </span>
+                          )}
                           <div className={`text-[11px] mt-0.5 ${subtleText}`}>{rec.location}</div>
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap font-mono tabular-nums">
-                          <div className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
-                            <Clock className="w-3 h-3 text-[#0054A6] dark:text-sky-400" />
-                            <span>
-                              {typeof rec.numericValue === 'number'
-                                ? `${rec.numericValue} ${rec.numericUnit || 'Menit'}`
-                                : '-'}
-                            </span>
-                          </div>
-                          {typeof rec.numericTarget === 'number' && rec.numericTarget > 0 && (
-                            <div className={`text-[11px] flex items-center gap-1 mt-0.5 ${subtleText}`}>
-                              <Users className="w-3 h-3" />
-                              <span>{rec.numericTarget} Peserta</span>
-                            </div>
+                          {reportData ? (
+                            <>
+                              <div className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                                <Clock className="w-3 h-3 text-[#0054A6] dark:text-sky-400" />
+                                <span>
+                                  {reportData.pukulMulai
+                                    ? `${reportData.pukulMulai}${reportData.pukulSelesai ? `–${reportData.pukulSelesai}` : ''}`
+                                    : reportData.tipeSimulasi || '-'}
+                                </span>
+                              </div>
+                              {reportData.koordinatorSimulasi && (
+                                <div className={`text-[11px] flex items-center gap-1 mt-0.5 ${subtleText}`}>
+                                  <Users className="w-3 h-3" />
+                                  <span>{reportData.koordinatorSimulasi}</span>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <div className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                                <Clock className="w-3 h-3 text-[#0054A6] dark:text-sky-400" />
+                                <span>
+                                  {typeof rec.numericValue === 'number'
+                                    ? `${rec.numericValue} ${rec.numericUnit || 'Menit'}`
+                                    : '-'}
+                                </span>
+                              </div>
+                              {typeof rec.numericTarget === 'number' && rec.numericTarget > 0 && (
+                                <div className={`text-[11px] flex items-center gap-1 mt-0.5 ${subtleText}`}>
+                                  <Users className="w-3 h-3" />
+                                  <span>{rec.numericTarget} Peserta</span>
+                                </div>
+                              )}
+                            </>
                           )}
                         </td>
                         <td className="py-3 px-3 font-mono whitespace-nowrap tabular-nums">
-                          {score.total > 0 ? (
+                          {evalCounts ? (
+                            <>
+                              <span
+                                className={`font-semibold ${
+                                  evalCounts.tidak === 0 && evalCounts.sebagian === 0
+                                    ? 'text-[#00A651] dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-300'
+                                }`}
+                              >
+                                {evalCounts.yaLengkap}/{evalCounts.total} Ya, Lengkap
+                              </span>
+                              {(evalCounts.sebagian > 0 || evalCounts.tidak > 0) && (
+                                <div className={`text-[11px] mt-0.5 ${subtleText}`}>
+                                  {evalCounts.sebagian} Sebagian · {evalCounts.tidak} Tidak
+                                </div>
+                              )}
+                            </>
+                          ) : score.total > 0 ? (
                             <span
                               className={`font-semibold ${
                                 score.pct === 100
@@ -568,10 +700,28 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                               <Eye className="w-3.5 h-3.5" />
                               <span>Detail</span>
                             </button>
+                            {reportData && (
+                              <button
+                                type="button"
+                                onClick={() => openEditReportModal(rec)}
+                                className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                                  isDark
+                                    ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                                    : 'border-[#CBDCEB] text-[#0054A6] hover:bg-[#EFF6FC]'
+                                }`}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() =>
-                                onOpenPrintReport(buildSingleDisasterDrillReport(rec, user.name))
+                                onOpenPrintReport(
+                                  reportData
+                                    ? buildDisasterDrillReportFormReport(rec, user.name)
+                                    : buildSingleDisasterDrillReport(rec, user.name)
+                                )
                               }
                               aria-label={`Export laporan simulasi ${rec.code}`}
                               className={`h-8 w-8 rounded-md border inline-flex items-center justify-center cursor-pointer ${
@@ -934,6 +1084,8 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                 <div>
                   <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
                     {inspectRecord.code} · {resolveDisasterDrillCategory(inspectRecord)}
+                    {inspectRecord.disasterDrillReportData &&
+                      ` · Laporan Drill · ${DISASTER_DRILL_REPORT_FORM_CODE}`}
                   </p>
                   <h3 className="font-display font-bold text-base mt-0.5">{inspectRecord.title}</h3>
                 </div>
@@ -988,6 +1140,138 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                   </div>
                 )}
 
+                {inspectRecord.disasterDrillReportData &&
+                  (() => {
+                    const d = inspectRecord.disasterDrillReportData;
+                    const counts = countDisasterDrillEvaluation(d.evaluasi);
+                    const filledPlans = DISASTER_DRILL_CONCLUSION_AREAS.filter((area) =>
+                      isDisasterDrillActionPlanFilled(d.rencanaAksi?.[area.id])
+                    );
+                    const infoRows: Array<[string, string]> = [
+                      ['Tanggal simulasi', formatDateId(d.tanggalSimulasi)],
+                      ['Koordinator simulasi', d.koordinatorSimulasi],
+                      [
+                        'Tipe simulasi',
+                        [d.tipeSimulasi, d.deskripsiSimulasi].filter(Boolean).join(' — '),
+                      ],
+                      ['Melibatkan komunitas secara luas', d.melibatkanKomunitas],
+                      ['Melibatkan pimpinan-pimpinan tertinggi', d.melibatkanPimpinan],
+                      ['Lokasi', d.lokasi],
+                      ['Unit kerja yang terlibat', d.unitKerjaTerlibat],
+                      [
+                        'Waktu simulasi',
+                        [
+                          d.estimasiMulai && `Estimasi mulai ${d.estimasiMulai}`,
+                          d.pukulMulai && `Dimulai pukul ${d.pukulMulai}`,
+                          d.estimasiSelesai && `Estimasi selesai ${d.estimasiSelesai}`,
+                          d.pukulSelesai && `Selesai pukul ${d.pukulSelesai}`,
+                        ]
+                          .filter(Boolean)
+                          .join(' · '),
+                      ],
+                      ['Tujuan umum simulasi', d.tujuanUmum],
+                      ['Nama petugas pencatat', d.namaPetugasPencatat],
+                      ['Catatan-catatan penting', d.catatanPenting],
+                    ];
+                    return (
+                      <div className="space-y-3">
+                        <div
+                          className={`rounded-xl border p-3 space-y-1.5 ${
+                            isDark
+                              ? 'border-slate-800 bg-slate-900/60'
+                              : 'border-[#DCE7F3] bg-[#F8FBFE]'
+                          }`}
+                        >
+                          <p className={`text-[11px] font-semibold ${subtleText}`}>
+                            Informasi Latar Belakang · {DISASTER_DRILL_REPORT_FORM_CODE}
+                          </p>
+                          {infoRows
+                            .filter(([, value]) => value.trim() !== '')
+                            .map(([label, value]) => (
+                              <p key={label} className="leading-relaxed">
+                                <span className={`font-semibold ${subtleText}`}>{label}: </span>
+                                {value}
+                              </p>
+                            ))}
+                        </div>
+
+                        <div
+                          className={`rounded-xl border p-3 space-y-1.5 ${
+                            isDark
+                              ? 'border-slate-800 bg-slate-900/60'
+                              : 'border-[#DCE7F3] bg-[#F8FBFE]'
+                          }`}
+                        >
+                          <p className={`text-[11px] font-semibold ${subtleText}`}>
+                            Evaluasi Simulasi
+                          </p>
+                          <p className="font-mono tabular-nums">
+                            {counts.yaLengkap}/{counts.total} Ya, Lengkap · {counts.sebagian}{' '}
+                            Sebagian · {counts.tidak} Tidak · {counts.na} N/A ·{' '}
+                            {counts.belumDiisi} Belum diisi
+                          </p>
+                          {DISASTER_DRILL_EVALUATION_AREAS.map((area) => {
+                            const areaYa = area.items.filter(
+                              (item) => d.evaluasi?.[item.id]?.value === 'Ya, Lengkap'
+                            ).length;
+                            return (
+                              <p
+                                key={area.id}
+                                className="flex items-center justify-between gap-3"
+                              >
+                                <span>{area.label}</span>
+                                <span className="font-mono tabular-nums whitespace-nowrap">
+                                  {areaYa}/{area.items.length}
+                                </span>
+                              </p>
+                            );
+                          })}
+                        </div>
+
+                        {filledPlans.length > 0 && (
+                          <div
+                            className={`rounded-xl border p-3 space-y-2 ${
+                              isDark
+                                ? 'border-slate-800 bg-slate-900/60'
+                                : 'border-[#DCE7F3] bg-[#F8FBFE]'
+                            }`}
+                          >
+                            <p className={`text-[11px] font-semibold ${subtleText}`}>
+                              Rencana Aksi (Simpulan dan Perencanaan Aksi)
+                            </p>
+                            {filledPlans.map((area) => {
+                              const plan = d.rencanaAksi[area.id];
+                              return (
+                                <div key={area.id}>
+                                  <p className="font-semibold">{area.label}</p>
+                                  {plan.isu && <p>Isu / Konklusi: {plan.isu}</p>}
+                                  {plan.rencana && (
+                                    <p>Rencana Tindak Lanjut: {plan.rencana}</p>
+                                  )}
+                                  {(plan.pic || plan.deadline) && (
+                                    <p className={subtleText}>
+                                      {plan.pic && `PIC: ${plan.pic}`}
+                                      {plan.pic && plan.deadline && ' · '}
+                                      {plan.deadline &&
+                                        `Deadline: ${formatDateId(plan.deadline)}`}
+                                    </p>
+                                  )}
+                                  {plan.keterangan && <p>Keterangan: {plan.keterangan}</p>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <p className={subtleText}>
+                          Pembuat Laporan (K3L): {d.namaK3l || '-'} · Mengetahui Kadept
+                          FMS-GA: {d.namaKadeptFmsga || '-'} · Hospital Director:{' '}
+                          {d.namaHospitalDirector || '-'}
+                        </p>
+                      </div>
+                    );
+                  })()}
+
                 {inspectRecord.attachment?.dataUrl && (
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE7F3] dark:border-slate-800 px-3.5 py-2.5">
                     <div className="inline-flex items-center gap-2 min-w-0">
@@ -1035,14 +1319,16 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                 {inspectRecord.notes && (
                   <div>
                     <p className={`text-[11px] font-semibold ${subtleText}`}>
-                      Hasil Debriefing &amp; Tindak Lanjut
+                      {inspectRecord.disasterDrillReportData
+                        ? 'Simpulan Singkat dari Simulasi Kedaruratan'
+                        : 'Hasil Debriefing & Tindak Lanjut'}
                     </p>
                     <p className="mt-1 leading-relaxed">{inspectRecord.notes}</p>
                   </div>
                 )}
 
-                {canVerify && (
-                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                  {canVerify && (
                     <input
                       type="text"
                       value={verifyNote}
@@ -1050,18 +1336,24 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                       placeholder="Catatan verifikasi laporan simulasi..."
                       className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
                     />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenPrintReport(buildSingleDisasterDrillReport(inspectRecord, user.name))
-                        }
-                        className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <FileDown className="w-3.5 h-3.5" />
-                        <span>Export Laporan</span>
-                      </button>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenPrintReport(
+                          inspectRecord.disasterDrillReportData
+                            ? buildDisasterDrillReportFormReport(inspectRecord, user.name)
+                            : buildSingleDisasterDrillReport(inspectRecord, user.name)
+                        )
+                      }
+                      className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                      <span>Export Laporan</span>
+                    </button>
 
+                    {canVerify && (
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -1081,9 +1373,9 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                           <span>Verifikasi Selesai</span>
                         </button>
                       </div>
-                    </div>
+                    )}
                   </div>
-                )}
+                </div>
                 {onDeleteRecord && (
                   <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
                     <button
@@ -1108,6 +1400,21 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
             {deleteError}
           </p>
         )}
+
+        <DisasterDrillReportFormModal
+          user={user}
+          theme={theme}
+          open={reportFormOpen}
+          editing={editingReport}
+          category={category}
+          onCategoryChange={setCategory}
+          onClose={() => {
+            setReportFormOpen(false);
+            setEditingReport(null);
+          }}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+        />
 
         <ConfirmDeleteModal
           open={Boolean(deleteTarget)}

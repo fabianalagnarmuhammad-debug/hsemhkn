@@ -47,6 +47,11 @@ import type {
   ReportTemplateStyle,
 } from './exportHelpers';
 import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
+import {
+  DISASTER_DRILL_CONCLUSION_AREAS,
+  DISASTER_DRILL_EVALUATION_AREAS,
+  DISASTER_DRILL_REPORT_FORM_CODE,
+} from './disasterDrillReportForm';
 
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -621,6 +626,422 @@ async function buildMcfaBeritaAcaraDocxDocument(
   });
 }
 
+const DRILL_OLIVE_FILL = 'C3BD96';
+
+function drillPara(
+  text: string,
+  opts: {
+    bold?: boolean;
+    size?: number;
+    align?: (typeof AlignmentType)[keyof typeof AlignmentType];
+    font?: string;
+  } = {}
+): Paragraph {
+  return new Paragraph({
+    alignment: opts.align,
+    spacing: { before: 0, after: 0, line: 260 },
+    children: [
+      new TextRun({
+        text,
+        bold: opts.bold,
+        size: opts.size ?? 20,
+        color: '000000',
+        font: opts.font ?? 'Arial',
+      }),
+    ],
+  });
+}
+
+/** Paragraf per baris agar isian multi-baris tampil utuh di sel Word. */
+function drillParas(
+  text: string,
+  opts: { bold?: boolean; size?: number; align?: (typeof AlignmentType)[keyof typeof AlignmentType] } = {}
+): Paragraph[] {
+  return String(text ?? '')
+    .split(/\r?\n/)
+    .map((line) => drillPara(line || ' ', opts));
+}
+
+/** Pilihan formulir drill dengan tanda ✓ pada pilihan terpilih. */
+function drillChoiceText(value: string, first: string, second: string): string {
+  return `${first}${value === first ? ' ✓' : ''} / ${second}${value === second ? ' ✓' : ''}`;
+}
+
+function drillCell(
+  widthPct: number,
+  children: Paragraph[],
+  opts: { columnSpan?: number; olive?: boolean } = {}
+): TableCell {
+  return new TableCell({
+    width: { size: widthPct, type: WidthType.PERCENTAGE },
+    columnSpan: opts.columnSpan,
+    borders: MCFA_ALL_BLACK,
+    verticalAlign: VerticalAlign.CENTER,
+    shading: opts.olive ? { type: ShadingType.CLEAR, fill: DRILL_OLIVE_FILL } : undefined,
+    margins: { top: 40, bottom: 40, left: 90, right: 90 },
+    children,
+  });
+}
+
+function drillTable(columnWidths: number[], rows: TableRow[]): Table {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    columnWidths,
+    layout: TableLayoutType.FIXED,
+    borders: {
+      ...MCFA_ALL_BLACK,
+      insideHorizontal: MCFA_BLACK_BORDER,
+      insideVertical: MCFA_BLACK_BORDER,
+    },
+    rows,
+  });
+}
+
+/**
+ * Dokumen Word Laporan Drill Emergency Bencana persis formulir
+ * MHKN/K3/034/2025-00: kop logo Mayapada kiri + logo K3 kanan, judul
+ * serif tebal tengah, tabel Informasi Latar Belakang, tabel Evaluasi
+ * Simulasi (pita area hijau zaitun, ✓ pada kolom terpilih, kepala
+ * tabel berulang di tiap halaman), tabel SIMPULAN DAN PERENCANAAN
+ * AKSI, penandatangan Pembuat Laporan/Mengetahui (K3L, Kadept
+ * FMS-GA, Hospital Director), kode formulir kiri bawah, lalu tanda
+ * tangan pengekspor/verifikator.
+ */
+async function buildDisasterDrillReportDocxDocument(
+  report: PrintableReportData,
+  pngLogoDataUrl: string,
+  // Penandatangan formulir berasal dari payload (namaK3l dst.), bukan
+  // penandatangan generik; parameter dipertahankan sejajar pola MCFA.
+  _defaultSignatories: ReportSignatory[]
+): Promise<Document> {
+  const d = report.disasterDrillReport;
+  if (!d) throw new Error('Data laporan drill emergency bencana tidak ditemukan.');
+  const [logoAsset, k3Asset] = await Promise.all([
+    resolvePngImageAsset(pngLogoDataUrl, 36, 170),
+    renderK3EmblemAsset(44),
+  ]);
+  const children: (Paragraph | Table)[] = [];
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      borders: {
+        top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER,
+        insideHorizontal: NO_BORDER, insideVertical: NO_BORDER,
+      },
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: ALL_NO_BORDERS,
+              children: [
+                new Paragraph({
+                  spacing: { before: 0, after: 0 },
+                  children: logoAsset ? [makeImageRun(logoAsset)] : [new TextRun({ text: 'mayapada hospital', size: 16, font: 'Arial' })],
+                }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: ALL_NO_BORDERS,
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  spacing: { before: 0, after: 0 },
+                  children: k3Asset ? [makeImageRun(k3Asset)] : [new TextRun({ text: 'K3', size: 16, font: 'Arial' })],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+    drillPara('Laporan Drill Emergency Bencana', {
+      bold: true,
+      size: 32,
+      align: AlignmentType.CENTER,
+      font: 'Times New Roman',
+    })
+  );
+
+  const backgroundRows: { label: string; value: string; minHeightPx?: number }[] = [
+    { label: 'Tanggal simulasi', value: d.tanggalSimulasi },
+    { label: 'Koordinator simulasi', value: d.koordinatorSimulasi },
+    {
+      label: 'Tipe dan deskripsi simulasi',
+      value: [
+        drillChoiceText(d.tipeSimulasi, 'Aktual', 'Simulasi'),
+        ...(d.deskripsiSimulasi ? [d.deskripsiSimulasi] : []),
+      ].join('\n'),
+    },
+    { label: '', value: 'Melibatkan.....' },
+    {
+      label: '',
+      value: `Melibatkan komunitas secara luas : ${drillChoiceText(d.melibatkanKomunitas, 'Ya', 'Tidak')}`,
+    },
+    {
+      label: '',
+      value: `Melibatkan pimpinan-pimpinan tertinggi : ${drillChoiceText(d.melibatkanPimpinan, 'Ya', 'Tidak')}`,
+    },
+    { label: 'Lokasi', value: d.lokasi },
+    { label: 'Unit kerja yang terlibat', value: d.unitKerjaTerlibat },
+    {
+      label: 'Estimasi waktu mulai simulasi',
+      value: `${d.estimasiMulai ? `Estimasi: ${d.estimasiMulai} — ` : ''}Simulasi dimulai pukul : ${d.pukulMulai}`,
+    },
+    {
+      label: 'Estimasi waktu selesai simulasi',
+      value: `${d.estimasiSelesai ? `Estimasi: ${d.estimasiSelesai} — ` : ''}Simulasi selesai pukul : ${d.pukulSelesai}`,
+    },
+    { label: 'Tujuan umum simulasi', value: d.tujuanUmum, minHeightPx: 34 },
+    { label: 'Nama petugas pencatat', value: d.namaPetugasPencatat },
+    { label: 'Catatan-catatan penting', value: d.catatanPenting, minHeightPx: 34 },
+  ];
+  children.push(
+    drillTable(
+      [3375, 5125],
+      [
+        new TableRow({
+          tableHeader: true,
+          children: [
+            drillCell(100, [drillPara('Informasi Latar Belakang', { align: AlignmentType.CENTER })], {
+              columnSpan: 2,
+            }),
+          ],
+        }),
+        ...backgroundRows.map(
+          (row) =>
+            new TableRow({
+              cantSplit: true,
+              height: row.minHeightPx
+                ? { value: Math.round(row.minHeightPx * 15), rule: 'atLeast' }
+                : undefined,
+              children: [
+                drillCell(39.7, drillParas(row.label)),
+                drillCell(60.3, drillParas(row.value)),
+              ],
+            })
+        ),
+      ]
+    )
+  );
+
+  const checkCols = ['Ya, Lengkap', 'Sebagian', 'Tidak', 'N/A'] as const;
+  const evalRows: TableRow[] = [
+    new TableRow({
+      tableHeader: true,
+      children: [
+        drillCell(100, [drillPara('Evaluasi Simulasi', { bold: true, align: AlignmentType.CENTER })], {
+          columnSpan: 6,
+        }),
+      ],
+    }),
+    new TableRow({
+      tableHeader: true,
+      children: [
+        drillCell(39.7, [drillPara('Area Inti', { bold: true })]),
+        drillCell(11.6, [drillPara('Ya, Lengkap', { bold: true })]),
+        drillCell(10.7, [drillPara('Sebagian', { bold: true })]),
+        drillCell(6.6, [drillPara('Tidak', { bold: true })]),
+        drillCell(6.8, [drillPara('N/A', { bold: true })]),
+        drillCell(24.6, [drillPara('Keterangan', { bold: true })]),
+      ],
+    }),
+  ];
+  for (const area of DISASTER_DRILL_EVALUATION_AREAS) {
+    evalRows.push(
+      new TableRow({
+        cantSplit: true,
+        children: [
+          drillCell(100, [drillPara(area.label, { bold: true })], { columnSpan: 6, olive: true }),
+        ],
+      })
+    );
+    for (const item of area.items) {
+      const entry = d.evaluasi[item.id];
+      evalRows.push(
+        new TableRow({
+          cantSplit: true,
+          children: [
+            drillCell(39.7, drillParas(item.label)),
+            ...checkCols.map((col, colIdx) =>
+              drillCell(
+                [11.6, 10.7, 6.6, 6.8][colIdx],
+                [drillPara(entry?.value === col ? '✓' : ' ', { bold: true, size: 24, align: AlignmentType.CENTER })]
+              )
+            ),
+            drillCell(24.6, drillParas(entry?.keterangan ?? '')),
+          ],
+        })
+      );
+    }
+  }
+  children.push(
+    new Paragraph({ spacing: { before: 220, after: 0 }, children: [new TextRun({ text: ' ', size: 10 })] }),
+    drillTable([3375, 986, 910, 561, 578, 2090], evalRows)
+  );
+
+  const actionRows: TableRow[] = [
+    new TableRow({
+      children: [
+        drillCell(100, [drillPara('SIMPULAN DAN PERENCANAAN AKSI', { bold: true, align: AlignmentType.CENTER })], {
+          columnSpan: 5,
+        }),
+      ],
+    }),
+    new TableRow({
+      height: { value: 1140, rule: 'atLeast' },
+      children: [
+        drillCell(
+          100,
+          drillParas(
+            `Simpulan singkat dari simulasi kedaruratan:${d.simpulanSingkat ? `\n${d.simpulanSingkat}` : ''}`
+          ),
+          { columnSpan: 5 }
+        ),
+      ],
+    }),
+    new TableRow({
+      cantSplit: true,
+      children: [
+        drillCell(31, [drillPara('Isu / Konklusi')]),
+        drillCell(23.5, [drillPara('Rencana Tindak Lanjut')]),
+        drillCell(14.3, [drillPara('PIC')]),
+        drillCell(12.8, [drillPara('Deadline')]),
+        drillCell(18.4, [drillPara('Keterangan')]),
+      ],
+    }),
+  ];
+  for (const area of DISASTER_DRILL_CONCLUSION_AREAS) {
+    const action = d.rencanaAksi[area.id];
+    actionRows.push(
+      new TableRow({
+        cantSplit: true,
+        children: [
+          drillCell(100, [drillPara(area.label, { bold: true })], { columnSpan: 5, olive: true }),
+        ],
+      }),
+      new TableRow({
+        cantSplit: true,
+        height: { value: 360, rule: 'atLeast' },
+        children: [
+          drillCell(31, drillParas(action?.isu ?? '')),
+          drillCell(23.5, drillParas(action?.rencana ?? '')),
+          drillCell(14.3, drillParas(action?.pic ?? '')),
+          drillCell(12.8, drillParas(action?.deadline ?? '')),
+          drillCell(18.4, drillParas(action?.keterangan ?? '')),
+        ],
+      })
+    );
+  }
+  children.push(
+    new Paragraph({ spacing: { before: 220, after: 0 }, children: [new TextRun({ text: ' ', size: 10 })] }),
+    drillTable([2635, 1998, 1216, 1088, 1563], actionRows)
+  );
+
+  const formSignatories = [
+    { name: d.namaK3l ?? '', role: 'K3L' },
+    { name: d.namaKadeptFmsga ?? '', role: 'Kadept FMS-GA' },
+    { name: d.namaHospitalDirector ?? '', role: 'Hospital Director' },
+  ];
+  const sigCell = (childrenCell: Paragraph[], bottomLine = false): TableCell =>
+    new TableCell({
+      width: { size: 33, type: WidthType.PERCENTAGE },
+      borders: {
+        top: NO_BORDER,
+        left: NO_BORDER,
+        right: NO_BORDER,
+        bottom: bottomLine ? MCFA_BLACK_BORDER : NO_BORDER,
+      },
+      margins: { top: 40, bottom: 40, left: 360, right: 360 },
+      children: childrenCell,
+    });
+  children.push(
+    new Paragraph({ spacing: { before: 360, after: 0 }, children: [new TextRun({ text: ' ', size: 10 })] }),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      columnWidths: [2833, 2833, 2834],
+      layout: TableLayoutType.FIXED,
+      borders: {
+        top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER,
+        insideHorizontal: NO_BORDER, insideVertical: NO_BORDER,
+      },
+      rows: [
+        new TableRow({
+          children: [
+            sigCell([drillPara('Pembuat Laporan')]),
+            sigCell([drillPara('Mengetahui')]),
+            sigCell([drillPara(' ')]),
+          ],
+        }),
+        new TableRow({
+          height: { value: 1080, rule: 'atLeast' },
+          children: formSignatories.map((sig) =>
+            sigCell(drillParas(sig.name, { align: AlignmentType.CENTER }), true)
+          ),
+        }),
+        new TableRow({
+          children: formSignatories.map((sig) =>
+            sigCell([drillPara(sig.role, { align: AlignmentType.CENTER })])
+          ),
+        }),
+      ],
+    }),
+    new Paragraph({
+      spacing: { before: 600, after: 0 },
+      children: [
+        new TextRun({ text: DISASTER_DRILL_REPORT_FORM_CODE, size: 16, color: '000000', font: 'Arial' }),
+      ],
+    })
+  );
+
+  const exportEntries: {
+    heading: string;
+    role: string;
+    sig: NonNullable<PrintableReportData['exporterSignature']>;
+  }[] = [];
+  if (report.exporterSignature)
+    exportEntries.push({ heading: 'Tanda Tangan Export', role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
+  if (report.verifierSignature)
+    exportEntries.push({ heading: 'Tanda Tangan Verifikator', role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  for (const { heading, role, sig } of exportEntries) {
+    const asset = await resolveSignatureAsset(sig.signatureDataUrl, 52, 190);
+    children.push(
+      new Paragraph({
+        spacing: { before: 300, after: 40 },
+        children: [new TextRun({ text: heading, bold: true, size: 20, color: '000000', font: 'Arial' })],
+      }),
+      drillPara(`${role}:`),
+      new Paragraph({
+        spacing: { before: 40, after: 40 },
+        children: asset ? [makeImageRun(asset)] : [new TextRun({ text: ' ', size: 20 })],
+      }),
+      drillPara(sig.name, { bold: true }),
+      drillPara(`Ditandatangani: ${sig.signedAt}`, { size: 17 })
+    );
+  }
+
+  return new Document({
+    creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',
+    title: 'Laporan Drill Emergency Bencana',
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { orientation: PageOrientation.PORTRAIT, width: 11906, height: 16838 },
+            margin: { top: 680, bottom: 680, left: 1700, right: 1700 },
+          },
+        },
+        children,
+      },
+    ],
+  });
+}
+
 export async function buildGeneralReportDocxDocument(
   report: PrintableReportData,
   pngLogoDataUrl: string,
@@ -633,6 +1054,9 @@ export async function buildGeneralReportDocxDocument(
     verificationBody: string;
   }
 ): Promise<Document> {
+  if (report.disasterDrillReport) {
+    return buildDisasterDrillReportDocxDocument(report, pngLogoDataUrl, options.defaultSignatories);
+  }
   if (report.mcfaBeritaAcara) {
     return buildMcfaBeritaAcaraDocxDocument(report, pngLogoDataUrl, options.defaultSignatories);
   }

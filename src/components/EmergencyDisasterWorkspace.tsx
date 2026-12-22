@@ -98,6 +98,7 @@ interface EmergencyDisasterWorkspaceProps {
   onUpdateItem: (id: string, payload: Partial<EvacuationEquipmentItem>) => Promise<void>;
   onDeleteItem: (id: string) => Promise<void>;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
   onAddRecord?: (moduleId: ModuleId, defaultSubCategory?: string) => void;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
@@ -156,6 +157,7 @@ export function EmergencyDisasterWorkspace({
   onUpdateItem,
   onDeleteItem,
   onCreateRecord,
+  onUpdateRecord,
   onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
@@ -597,7 +599,7 @@ export function EmergencyDisasterWorkspace({
 
   const primaryActionLabel = useMemo(() => {
     if (activePillar === 'hva') return 'Input Analisis HVA';
-    if (activePillar === 'disaster_drill') return 'Input / Unggah Simulasi';
+    if (activePillar === 'disaster_drill') return 'Isi Laporan Drill Bencana';
     if (activePillar === 'hsi') return 'Isi Penilaian HSI';
     return `Tambah ${EVACUATION_CATEGORY_META[activeCategory].shortLabel}`;
   }, [activePillar, activeCategory]);
@@ -747,6 +749,7 @@ export function EmergencyDisasterWorkspace({
           theme={theme}
           records={displayedRecords}
           onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
