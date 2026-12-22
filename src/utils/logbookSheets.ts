@@ -384,3 +384,73 @@ export async function pullLogbookEntries(
   await Promise.all(workers);
   return merged;
 }
+
+/**
+ * Pemindahan data lama logbook ke spreadsheet — pola tetap
+ * program migrasi (keputusan pengguna 2026-12-22: "Data lama
+ * ikut dipindahkan, cadangkan dulu dan cocokkan jumlahnya").
+ * Pola yang sama dipakai modul-modul berikutnya:
+ * 1. Cadangan data lokal dibuat lebih dulu (berkas unduhan +
+ *    salinan localStorage), data lokal tidak dihapus.
+ * 2. Baris lokal yang id-nya belum ada di spreadsheet diunggah
+ *    lewat pintu server; yang id-nya sudah ada dilewati.
+ * 3. Jumlah dicocokkan dan dilaporkan: baris lokal, yang masuk
+ *    spreadsheet, yang dilewati karena id sama, dan total baris
+ *    di spreadsheet sesudah pemindahan.
+ * Saklar modul diganti ke Sheets hanya sesudah pemindahan ini
+ * berhasil dan jumlahnya cocok.
+ */
+export interface LogbookMigrationResult {
+  kind: LogbookKind;
+  localCount: number;
+  uploadedCount: number;
+  skippedCount: number;
+  sheetCountAfter: number;
+}
+
+export function buildLogbookBackup(
+  domesticWaste: DomesticWasteEntry[],
+  b3WasteLogbook: B3WasteLogbookEntry[]
+): Record<string, unknown> {
+  return {
+    dibuatPada: new Date().toISOString(),
+    keterangan:
+      'Cadangan data logbook lokal sebelum dipindahkan ke Google Sheets. Data lokal di perangkat tidak dihapus sesudah pemindahan.',
+    jumlahSampahDomestik: domesticWaste.length,
+    jumlahLogbookB3: b3WasteLogbook.length,
+    domesticWaste,
+    b3WasteLogbook,
+  };
+}
+
+export async function migrateLocalLogbookToSheets(
+  kind: LogbookKind,
+  localEntries: LogbookEntry[],
+  actorName: string
+): Promise<LogbookMigrationResult> {
+  const rowsBefore = await callSheetsData<SheetRow[]>({
+    method: 'GET',
+    query: `action=list&module=logbook&tab=${encodeURIComponent(LOGBOOK_TABS[kind])}`,
+  });
+  const sheetIds = new Set(
+    (rowsBefore ?? []).map((row) => row.id).filter(Boolean)
+  );
+  const missing = localEntries.filter((entry) => !sheetIds.has(entry.id));
+  const skippedCount = localEntries.length - missing.length;
+  if (missing.length > 0) {
+    await pushLogbookEntries(kind, missing, new Map(), actorName);
+  }
+  const rowsAfter = await callSheetsData<SheetRow[]>({
+    method: 'GET',
+    query: `action=list&module=logbook&tab=${encodeURIComponent(LOGBOOK_TABS[kind])}`,
+  });
+  const sheetCountAfter = (rowsAfter ?? []).filter((row) => row.id).length;
+  markMigratedToSheets(kind);
+  return {
+    kind,
+    localCount: localEntries.length,
+    uploadedCount: missing.length,
+    skippedCount,
+    sheetCountAfter,
+  };
+}
