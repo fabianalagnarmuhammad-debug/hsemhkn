@@ -395,7 +395,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       },
       {
         id: 'pcra_eval',
-        label: 'Penilaian Asesmen PCRA',
+        label: 'Penilaian PCRA',
         flowPath: 'K3 → Konstruksi & Renovasi → Checklist Penilaian Risiko PCRA',
         defaultChecklist: [
           'Checklist penilaian 24 indikator PCRA telah diisi lengkap',
