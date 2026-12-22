@@ -75,13 +75,39 @@ const LOGBOOK_COLUMNS = [
 
 /**
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
- * logbook (selesai tahap ini) → insiden → ceklis → tenant →
+ * logbook (selesai) → insiden (tahap ini) → ceklis → tenant →
  * ronde → penilaian (HSI/HVA/FSRA) → komiteK3 → antrean →
  * pengaturan. Tambahkan entri modul berikutnya di sini sesudah
  * modul itu teruji; saklarnya di Kontrol Pengguna diganti
  * sesudahnya.
  */
+const INSIDEN_COLUMNS = [
+  'id',
+  'dibuat_pada',
+  'diubah_pada',
+  'dibuat_oleh',
+  'status',
+  'kode',
+  'jenis_insiden',
+  'judul',
+  'kategori',
+  'tingkat_keparahan',
+  'tanggal_kejadian',
+  'lokasi',
+  'unit_pelapor',
+  'pelapor',
+  'status_keseluruhan',
+  'lampiran_drive_json',
+  'data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  insiden: {
+    driveFolder: 'insiden',
+    tabs: {
+      insiden: INSIDEN_COLUMNS,
+    },
+  },
   logbook: {
     driveFolder: 'logbook',
     tabs: {
