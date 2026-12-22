@@ -974,6 +974,49 @@ export interface MkkgAuditPayload {
   grids: Record<string, string[][]>;
 }
 
+/**
+ * Isi Berita Acara Uji Fungsi Hydrant Indoor/Gedung mengikuti dokumen
+ * unggahan pengguna: Perihal/Lampiran, paragraf pembuka, hasil uji
+ * bernomor, rekomendasi HSE, blok penandatangan, dan dokumentasi foto.
+ * Rentang tekanan pompa adalah teks isian dari dokumen acuan, bukan
+ * ambang lulus/gagal aplikasi.
+ */
+export interface HydrantBeritaAcaraPayload {
+  perihal: string;
+  lampiran: string;
+  tanggalUji: string;
+  waktuUji: string;
+  bagianPelaksana: string;
+  areaLokasi: string;
+  kondisiValve: string;
+  kondisiNozzle: string;
+  kondisiSelang: string;
+  tekananAirBar: string;
+  pompaDigunakan: string;
+  hasilLainnya?: string;
+  rekomendasiStandar: string;
+  tekananPompaElektrik: string;
+  tekananPompaJockey: string;
+  tekananPompaDiesel: string;
+  rekomendasiTindakLanjut: string;
+  deadlineTindakLanjut: string;
+  rekomendasiLainnya?: string;
+  kotaBeritaAcara: string;
+  tanggalBeritaAcara: string;
+  namaPembuatLaporan: string;
+  jabatanPembuatLaporan: string;
+  namaPelaksana1: string;
+  jabatanPelaksana1: string;
+  namaPelaksana2: string;
+  jabatanPelaksana2: string;
+  namaMengetahui1: string;
+  jabatanMengetahui1: string;
+  namaMengetahui2: string;
+  jabatanMengetahui2: string;
+  dokumentasiTanggal: string;
+  dokumentasiFoto?: string[];
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -1018,6 +1061,7 @@ export interface HseRecord {
   disasterDrillReportData?: DisasterDrillReportPayload;
   tanggaDaruratData?: TanggaDaruratPayload;
   mkkgAuditData?: MkkgAuditPayload;
+  hydrantBeritaAcaraData?: HydrantBeritaAcaraPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;
