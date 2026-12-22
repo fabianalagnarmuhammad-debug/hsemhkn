@@ -1418,12 +1418,6 @@ export function buildMkkgAuditMarkup(
     <td style="width:20%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:28px;width:28px;object-fit:contain;" /></td>
   </tr></table>
   ${parts.join('\n  ')}
-  <div class="mkkg-sig">
-    <p>${escapeHtml(d.kotaTanggal || 'Jakarta, ........................')}</p>
-    <div class="mkkg-sig-space"></div>
-    <p class="mkkg-sig-name">${escapeHtml(d.namaFireSafetyManager || '') || '&nbsp;'}</p>
-    <p>Fire Safety Manager</p>
-  </div>
   <p class="mkkg-foot">Audit MKKG — Dokumen ${doc.no} dari 11: ${escapeHtml(doc.title)}</p>
 </div>`;
   }).join('\n');
@@ -1501,10 +1495,7 @@ export function buildMkkgAuditMarkup(
   .mkkg-grid td { border: 1px solid #000; padding: 2px 5px; vertical-align: top; white-space: pre-line; word-wrap: break-word; line-height: 1.25; }
   .mkkg-grid-head { font-weight: bold; text-align: center; background: #EAF1F8; }
   .mkkg-grid-label { background: #F7F9FB; }
-  .mkkg-sig { margin-top: 12px; width: 300px; page-break-inside: avoid; break-inside: avoid; }
-  .mkkg-sig p { margin: 0; }
   .mkkg-sig-space { height: 42px; }
-  .mkkg-sig-name { font-weight: bold; border-top: 1px solid #000; padding-top: 3px; min-height: 15px; }
   .mkkg-foot { margin-top: 12px; padding-top: 4px; border-top: 1px solid #999; font-size: 7.5pt; color: #555; page-break-before: avoid; break-before: avoid; }
   .mkkg-sigbox { width: 100%; border: 1px solid #999; border-collapse: collapse; table-layout: fixed; margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
   .mkkg-sigcell { vertical-align: top; padding: 8px 12px 6px 12px; }
