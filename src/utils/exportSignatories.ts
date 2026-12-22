@@ -9,9 +9,13 @@
  * Susunan penandatangan resmi tiap dokumen tetap menjadi bawaan:
  * langkah ekspor menawarkan "Bawaan dokumen" untuk tiap peran, dan
  * pilihan lain hanya mengganti nama + jabatan pada peran itu untuk
- * ekspor tersebut. Data tersimpan lokal per perangkat/browser ini,
- * seperti pengaturan lain pada mode lokal.
+ * ekspor tersebut. Saat saklar Pengaturan & Data Induk = Sheets
+ * (Kontrol Pengguna), daftar ini tersinkron ke Google Sheets
+ * lewat pengaturanSheets.ts; saat saklar = Lokal, daftar tetap
+ * per perangkat/browser ini.
  */
+
+import { queuePengaturanSync } from './pengaturanSheets';
 
 export interface ExportSignatoryOption {
   id: string;
@@ -88,4 +92,8 @@ export function saveExportSignatoryOptions(
     /* penyimpanan penuh: daftar tetap berjalan dalam sesi ini */
   }
   window.dispatchEvent(new CustomEvent(EXPORT_SIGNATORY_OPTIONS_CHANGED_EVENT));
+  // Saklar pengaturan = Sheets: dorong selisihnya ke Sheets
+  // (dijadwalkan pengaturanSheets). Saklar Lokal: tidak
+  // melakukan apa pun.
+  queuePengaturanSync();
 }

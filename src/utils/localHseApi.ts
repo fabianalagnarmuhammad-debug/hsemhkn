@@ -153,6 +153,21 @@ import {
 import { pullPenilaian } from './penilaianSheets';
 import { pullAntrean } from './antreanSheets';
 import {
+  deletePengaturanEntries,
+  diffPengaturanEntries,
+  entriesFromPengaturanSnapshot,
+  extractPengaturanSnapshot,
+  isSpillKitRecord,
+  mergeSpillKitRecords,
+  pullPengaturan,
+  pushPengaturanEntries,
+  saveSyncedPengaturanEntries,
+  writeLocalPengaturanLists,
+  type PengaturanSnapshot,
+} from './pengaturanSheets';
+import { loadExportSignatoryOptions } from './exportSignatories';
+import { loadExportRecipients } from './exportSignature';
+import {
   deleteKomiteK3Entries,
   diffKomiteK3Entries,
   entriesFromKomiteK3Snapshot,
@@ -385,6 +400,10 @@ function loadStore(): PersistedHseStore {
         // dihapus), bukan data rusak: jangan hidupkan lagi data
         // contoh bawaan. Di mode Lokal perilaku lama dipertahankan.
         const ceklisSheets = isSheetsSource('ceklis');
+        // Sama untuk inventaris APD/evakuasi saat saklar
+        // pengaturan = Sheets: daftar kosong dari spreadsheet
+        // adalah keadaan sah, jangan hidupkan lagi data contoh.
+        const pengaturanSheetsHydration = isSheetsSource('pengaturan');
   const tenantSheets = isSheetsSource('tenant');
         const hydrated: PersistedHseStore = {
           ...fresh,
@@ -418,11 +437,11 @@ function loadStore(): PersistedHseStore {
               ? parsed.eyeWashUnits
               : fresh.eyeWashUnits,
           evacuationEquipment:
-            Array.isArray(parsed.evacuationEquipment) && parsed.evacuationEquipment.length > 0
+            Array.isArray(parsed.evacuationEquipment) && (parsed.evacuationEquipment.length > 0 || pengaturanSheetsHydration)
               ? parsed.evacuationEquipment
               : fresh.evacuationEquipment,
           apdInventory:
-            Array.isArray(parsed.apdInventory) && parsed.apdInventory.length > 0
+            Array.isArray(parsed.apdInventory) && (parsed.apdInventory.length > 0 || pengaturanSheetsHydration)
               ? parsed.apdInventory
               : fresh.apdInventory,
           apdUsages: Array.isArray(parsed.apdUsages) ? parsed.apdUsages : [],
@@ -3400,11 +3419,15 @@ async function handleLocalApiRequestInner(
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
  * program migrasi database bertahap per modul (logbook,
  * insiden, ceklis, tenant, ronde, penilaian HSI/HVA/FSRA, dan
- * komiteK3 selesai, antrean tahap ini, berikutnya pengaturan).
+ * komiteK3, antrean, dan pengaturan (terakhir) selesai).
  * Workbook penilaian dan antrean verifikator tidak lewat jalur
  * API ini: tarikannya berjalan saat bootstrap ke localStorage
  * masing-masing dan dorongannya dari fungsi save workbook
- * (penilaianSheets) / saveExportQueue (antreanSheets).
+ * (penilaianSheets) / saveExportQueue (antreanSheets). Daftar
+ * penandatangan export dan penerima verifikator (modul
+ * pengaturan) sama: tarikan bootstrap ke localStorage daftar
+ * itu, dorongan dari fungsi save daftarnya
+ * (pengaturanSheets).
  *
  * Saat saklar modul = Sheets (Kontrol Pengguna):
  * - Bootstrap dan GET modul menarik isi Sheets lebih dulu
@@ -3419,7 +3442,9 @@ async function handleLocalApiRequestInner(
  *   verifikasi untuk tenant; simpan/Edit Ronde berkode tetap,
  *   hapus temuan/ronde, dan verifikasi untuk ronde; buat/edit/
  *   hapus laporan, tahap alur Disnaker/Unggah/HC Verifikasi, dan
- *   verifikasi untuk Komite K3) dijalankan
+ *   verifikasi untuk Komite K3; jumlah pekerja, inventaris
+ *   APD/evakuasi/pemakaian APD/spill kit, dan folder arsip
+ *   untuk pengaturan) dijalankan
  *   logika lokal yang sama, lalu
  *   selisih entrinya didorong ke Sheets lewat pintu server.
  *   Bila dorongan gagal, cache dikembalikan ke keadaan
@@ -3618,6 +3643,93 @@ function isKomiteK3Path(
     return body.moduleId === 'k3_laporan_p2k3';
   }
   return false;
+}
+
+
+/**
+ * Jalur mutasi/baca modul pengaturan: jumlah pekerja statistik,
+ * inventaris APD, pemakaian APD, peralatan evakuasi, folder
+ * arsip + penugasannya, dan record inventaris spill kit.
+ * Daftar penandatangan export dan penerima verifikator tidak
+ * lewat jalur ini (localStorage sendiri, lihat
+ * pengaturanSheets). Berkas dokumen arsip tidak ikut modul ini.
+ */
+function isPengaturanPath(
+  pathname: string,
+  method: string,
+  body: Record<string, unknown>,
+  store: PersistedHseStore
+): boolean {
+  const prefixes = [
+    '/api/work-accident/workers',
+    '/api/apd-inventory',
+    '/api/apd-usage',
+    '/api/evacuation-equipment',
+    '/api/archive/folders',
+    '/api/archive/assignments',
+  ];
+  for (const prefix of prefixes) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return true;
+    }
+  }
+  if (pathname === '/api/records' && method === 'POST') {
+    const inventoryData = body.inventoryData as
+      | { kind?: unknown }
+      | undefined;
+    return inventoryData?.kind === 'inventory_spill_kit';
+  }
+  const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
+  if (recordMatch) {
+    const recordId = decodeURIComponent(recordMatch[1]);
+    const existing = (store.records ?? []).find((rec) => rec.id === recordId);
+    if (existing && isSpillKitRecord(existing)) return true;
+    const inventoryData = body.inventoryData as
+      | { kind?: unknown }
+      | undefined;
+    return inventoryData?.kind === 'inventory_spill_kit';
+  }
+  return false;
+}
+
+/** Potret pengaturan perangkat ini: store + daftar localStorage. */
+function currentPengaturanSnapshot(
+  store: PersistedHseStore
+): PengaturanSnapshot {
+  return extractPengaturanSnapshot(store, {
+    signatoryOptions: loadExportSignatoryOptions(),
+    recipients: loadExportRecipients(),
+  });
+}
+
+/** Pasang potret pengaturan ke store tanpa menyentuh modul lain. */
+function applyPengaturanSnapshot(
+  store: PersistedHseStore,
+  snapshot: PengaturanSnapshot
+): void {
+  store.workAccidentWorkersByYear = snapshot.workersByYear;
+  store.docSequenceCounters = { ...snapshot.counters };
+  store.archiveFolders = snapshot.archiveFolders;
+  store.archiveFolderAssignments = { ...snapshot.archiveAssignments };
+  store.apdInventory = snapshot.apdInventory;
+  store.evacuationEquipment = snapshot.evacuationEquipment;
+  store.apdUsages = snapshot.apdUsages;
+  store.records = mergeSpillKitRecords(
+    store.records ?? [],
+    snapshot.spillKitRecords
+  );
+}
+
+async function pullPengaturanIntoStore(
+  store: PersistedHseStore,
+  actorName: string
+): Promise<void> {
+  const snapshot = await pullPengaturan(
+    currentPengaturanSnapshot(store),
+    actorName
+  );
+  applyPengaturanSnapshot(store, snapshot);
+  persistStore(store);
 }
 
 function logbookList(store: PersistedHseStore, kind: LogbookKind): LogbookEntry[] {
@@ -3824,8 +3936,13 @@ export async function handleLocalApiRequest(
       isKomiteK3Path(pathname, method, parseBody(init), loadStore()));
   const antreanSheets = isSheetsSource('antrean');
   const antreanRelevant = antreanSheets && isBootstrap;
+  const pengaturanSheets = isSheetsSource('pengaturan');
+  const pengaturanRelevant =
+    pengaturanSheets &&
+    (isBootstrap ||
+      isPengaturanPath(pathname, method, parseBody(init), loadStore()));
 
-  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant && !komiteK3Relevant && !antreanRelevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant && !komiteK3Relevant && !antreanRelevant && !pengaturanRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3861,6 +3978,9 @@ export async function handleLocalApiRequest(
       }
       if (antreanRelevant) {
         await pullAntrean(actorName);
+      }
+      if (pengaturanRelevant) {
+        await pullPengaturanIntoStore(store, actorName);
       }
     } catch (err) {
       if (isBootstrap) {
@@ -3928,8 +4048,17 @@ export async function handleLocalApiRequest(
   const beforeKomiteK3Notifications = beforeKomiteK3
     ? [...(store.notifications ?? [])]
     : null;
+  const beforePengaturan: PengaturanSnapshot | null =
+    pengaturanRelevant && !isBootstrap
+      ? (JSON.parse(
+          JSON.stringify(currentPengaturanSnapshot(store))
+        ) as PengaturanSnapshot)
+      : null;
+  const beforePengaturanNotifications = beforePengaturan
+    ? [...(store.notifications ?? [])]
+    : null;
 
-  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant && !beforeRonde && !beforeKomiteK3) {
+  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant && !beforeRonde && !beforeKomiteK3 && !beforePengaturan) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -4031,6 +4160,22 @@ export async function handleLocalApiRequest(
         await deleteKomiteK3Entries(deleted);
       }
     }
+    if (beforePengaturan) {
+      const afterPengaturan = currentPengaturanSnapshot(afterStore);
+      const { changed, deleted } = diffPengaturanEntries(
+        entriesFromPengaturanSnapshot(beforePengaturan),
+        entriesFromPengaturanSnapshot(afterPengaturan)
+      );
+      if (changed.length > 0) {
+        await pushPengaturanEntries(changed, actorName);
+      }
+      if (deleted.length > 0) {
+        await deletePengaturanEntries(deleted);
+      }
+      saveSyncedPengaturanEntries(
+        entriesFromPengaturanSnapshot(afterPengaturan)
+      );
+    }
     return response;
   } catch (err) {
     if (beforeLogbook && kind) {
@@ -4063,8 +4208,17 @@ export async function handleLocalApiRequest(
         afterStore.notifications = beforeKomiteK3Notifications;
       }
     }
+    if (beforePengaturan) {
+      applyPengaturanSnapshot(afterStore, beforePengaturan);
+      writeLocalPengaturanLists(beforePengaturan);
+      if (beforePengaturanNotifications) {
+        afterStore.notifications = beforePengaturanNotifications;
+      }
+    }
     persistStore(afterStore);
-    const moduleLabel = beforeKomiteK3
+    const moduleLabel = beforePengaturan
+      ? 'pengaturan'
+      : beforeKomiteK3
       ? 'Komite K3'
       : beforeRonde
         ? 'ronde'

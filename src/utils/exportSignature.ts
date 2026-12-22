@@ -14,7 +14,9 @@
  * localStorage antrean dan setiap saveExportQueue menjadwalkan
  * dorongan selisihnya. Saat saklar = Lokal, antrean tetap per
  * perangkat/browser ini seperti sebelumnya. Daftar penerima
- * (Kelola Penerima, khusus Admin) tidak berubah.
+ * (Kelola Penerima, khusus Admin) ikut modul pengaturan:
+ * tersinkron ke Sheets saat saklar Pengaturan & Data Induk =
+ * Sheets, tetap lokal per perangkat saat saklar = Lokal.
  */
 
 import type {
@@ -26,6 +28,7 @@ import {
   ANTREAN_QUEUE_STORAGE_KEY,
   queueAntreanSync,
 } from './antreanSheets';
+import { queuePengaturanSync } from './pengaturanSheets';
 
 export type { ChosenExportSignatory, ExportSignatorySlot };
 
@@ -129,6 +132,10 @@ export function loadExportRecipients(): ExportRecipient[] {
 
 export function saveExportRecipients(recipients: ExportRecipient[]): void {
   writeJson(RECIPIENTS_KEY, recipients);
+  // Saklar pengaturan = Sheets: dorong selisihnya ke Sheets
+  // (dijadwalkan pengaturanSheets). Saklar Lokal: tidak
+  // melakukan apa pun.
+  queuePengaturanSync();
 }
 
 export function loadExportQueue(): ExportQueueEntry[] {
