@@ -113,6 +113,19 @@ import {
   pullIncidents,
   pushIncidents,
 } from './incidentSheets';
+import {
+  CEKLIS_DATA_VERIFICATION_KINDS,
+  deleteCeklisEntries,
+  diffCeklisEntries,
+  entriesFromSnapshot,
+  extractCeklisSnapshot,
+  isHydrantTestRecord,
+  mergeDataVerifications,
+  mergeHydrantTestRecords,
+  pullCeklis,
+  pushCeklisEntries,
+  type CeklisSnapshot,
+} from './checklistSheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -329,35 +342,40 @@ function loadStore(): PersistedHseStore {
       const parsed = JSON.parse(raw) as Partial<PersistedHseStore>;
       if (Array.isArray(parsed.records) && Array.isArray(parsed.incidents)) {
         const fresh = createFreshStore();
+        // Saat saklar ceklis = Sheets, daftar unit ceklis yang
+        // kosong adalah keadaan sah dari spreadsheet (semua unit
+        // dihapus), bukan data rusak: jangan hidupkan lagi data
+        // contoh bawaan. Di mode Lokal perilaku lama dipertahankan.
+        const ceklisSheets = isSheetsSource('ceklis');
         const hydrated: PersistedHseStore = {
           ...fresh,
           ...parsed,
           records: parsed.records,
           incidents: parsed.incidents,
           notifications: Array.isArray(parsed.notifications) ? parsed.notifications : fresh.notifications,
-          aparUnits: Array.isArray(parsed.aparUnits) && parsed.aparUnits.length > 0 ? parsed.aparUnits : fresh.aparUnits,
+          aparUnits: Array.isArray(parsed.aparUnits) && (parsed.aparUnits.length > 0 || ceklisSheets) ? parsed.aparUnits : fresh.aparUnits,
           aparSpareUnits:
-            Array.isArray(parsed.aparSpareUnits) && parsed.aparSpareUnits.length > 0
+            Array.isArray(parsed.aparSpareUnits) && (parsed.aparSpareUnits.length > 0 || ceklisSheets)
               ? parsed.aparSpareUnits
               : fresh.aparSpareUnits,
           hydrantUnits:
-            Array.isArray(parsed.hydrantUnits) && parsed.hydrantUnits.length > 0
+            Array.isArray(parsed.hydrantUnits) && (parsed.hydrantUnits.length > 0 || ceklisSheets)
               ? parsed.hydrantUnits
               : fresh.hydrantUnits,
           sumatoUnits:
-            Array.isArray(parsed.sumatoUnits) && parsed.sumatoUnits.length > 0
+            Array.isArray(parsed.sumatoUnits) && (parsed.sumatoUnits.length > 0 || ceklisSheets)
               ? parsed.sumatoUnits
               : fresh.sumatoUnits,
           kotakK3Units:
-            Array.isArray(parsed.kotakK3Units) && parsed.kotakK3Units.length > 0
+            Array.isArray(parsed.kotakK3Units) && (parsed.kotakK3Units.length > 0 || ceklisSheets)
               ? parsed.kotakK3Units
               : fresh.kotakK3Units,
           kotakP3kUnits:
-            Array.isArray(parsed.kotakP3kUnits) && parsed.kotakP3kUnits.length > 0
+            Array.isArray(parsed.kotakP3kUnits) && (parsed.kotakP3kUnits.length > 0 || ceklisSheets)
               ? parsed.kotakP3kUnits
               : fresh.kotakP3kUnits,
           eyeWashUnits:
-            Array.isArray(parsed.eyeWashUnits) && parsed.eyeWashUnits.length > 0
+            Array.isArray(parsed.eyeWashUnits) && (parsed.eyeWashUnits.length > 0 || ceklisSheets)
               ? parsed.eyeWashUnits
               : fresh.eyeWashUnits,
           evacuationEquipment:
@@ -3341,9 +3359,9 @@ async function handleLocalApiRequestInner(
 
 /**
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
- * program migrasi database bertahap per modul (logbook selesai,
- * insiden tahap ini, berikutnya ceklis → tenant → ronde →
- * penilaian → komiteK3 → antrean → pengaturan).
+ * program migrasi database bertahap per modul (logbook dan
+ * insiden selesai, ceklis tahap ini, berikutnya tenant → ronde
+ * → penilaian → komiteK3 → antrean → pengaturan).
  *
  * Saat saklar modul = Sheets (Kontrol Pengguna):
  * - Bootstrap dan GET modul menarik isi Sheets lebih dulu
@@ -3351,9 +3369,11 @@ async function handleLocalApiRequestInner(
  *   dan cadangan entri lokal yang tidak ada di Sheets).
  * - Mutasi modul (tambah/edit/hapus/import/pickup/paraf untuk
  *   logbook; buat/hapus/verifikasi/investigasi/PDCA/tanda
- *   tangan untuk insiden) dijalankan logika lokal yang sama,
- *   lalu selisih entrinya didorong ke Sheets lewat pintu
- *   server. Bila dorongan gagal, cache dikembalikan ke keadaan
+ *   tangan untuk insiden; tambah/edit/hapus unit, inspeksi
+ *   bulanan, Pengujian Hydrant, koreksi Admin, dan verifikasi
+ *   untuk ceklis) dijalankan logika lokal yang sama, lalu
+ *   selisih entrinya didorong ke Sheets lewat pintu server.
+ *   Bila dorongan gagal, cache dikembalikan ke keadaan
  *   sebelumnya dan pemanggil menerima galat — tidak ada
  *   keberhasilan palsu.
  * Saat saklar modul = Lokal, pembungkus ini tidak mengubah
@@ -3377,6 +3397,71 @@ function logbookKindForPath(pathname: string): LogbookKind | null {
 
 function isIncidentPath(pathname: string): boolean {
   return pathname === '/api/incidents' || pathname.startsWith('/api/incidents/');
+}
+
+const CEKLIS_ROUTE_PREFIXES = [
+  '/api/apar',
+  '/api/apar-spare',
+  '/api/hydrant',
+  '/api/sumato',
+  '/api/kotak-k3',
+  '/api/kotak-p3k',
+  '/api/eye-wash',
+  '/api/monthly-corrections',
+  '/api/checklist-verifications',
+];
+
+/**
+ * Jalur mutasi/baca modul ceklis. Record HSE hanya milik
+ * ceklis bila record itu hasil Pengujian Hydrant; stempel
+ * verifikasi hanya milik ceklis bila jenis datanya unit
+ * ceklis atau record Pengujian Hydrant. Record dan stempel
+ * modul lain tidak disentuh pembungkus ini.
+ */
+function isCeklisPath(
+  pathname: string,
+  method: string,
+  body: Record<string, unknown>,
+  store: PersistedHseStore
+): boolean {
+  for (const prefix of CEKLIS_ROUTE_PREFIXES) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return true;
+    }
+  }
+  if (pathname === '/api/data-verifications') {
+    if (method === 'GET') return true;
+    const dataKind = typeof body.dataKind === 'string' ? body.dataKind : '';
+    if (
+      (CEKLIS_DATA_VERIFICATION_KINDS as readonly string[]).includes(dataKind)
+    ) {
+      return true;
+    }
+    if (dataKind === 'record') {
+      const dataId = typeof body.dataId === 'string' ? body.dataId : '';
+      return (store.records ?? []).some(
+        (rec) => rec.id === dataId && isHydrantTestRecord(rec)
+      );
+    }
+    return false;
+  }
+  if (pathname === '/api/records' && method === 'POST') {
+    return isHydrantTestRecord({
+      moduleId: body.moduleId,
+      subCategory: body.subCategory,
+      hydrantTestData: body.hydrantTestData,
+    } as unknown as HseRecord);
+  }
+  const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
+  if (recordMatch) {
+    const recordId = decodeURIComponent(recordMatch[1]);
+    const existing = (store.records ?? []).find((rec) => rec.id === recordId);
+    if (existing && isHydrantTestRecord(existing)) return true;
+    // Record biasa yang diubah menjadi Pengujian Hydrant ikut
+    // berpindah ke tab pengujian_hydrant.
+    return Boolean(body.hydrantTestData);
+  }
+  return false;
 }
 
 function logbookList(store: PersistedHseStore, kind: LogbookKind): LogbookEntry[] {
@@ -3423,6 +3508,46 @@ async function pullIncidentsIntoStore(
   persistStore(store);
 }
 
+/** Pasang potret ceklis ke store tanpa menyentuh modul lain. */
+function applyCeklisSnapshot(
+  store: PersistedHseStore,
+  snapshot: CeklisSnapshot
+): void {
+  const localHydrantTestIds = new Set(
+    (store.records ?? [])
+      .filter(isHydrantTestRecord)
+      .map((rec) => rec.id)
+  );
+  store.aparUnits = snapshot.aparUnits;
+  store.hydrantUnits = snapshot.hydrantUnits;
+  store.kotakP3kUnits = snapshot.kotakP3kUnits;
+  store.kotakK3Units = snapshot.kotakK3Units;
+  store.eyeWashUnits = snapshot.eyeWashUnits;
+  store.sumatoUnits = snapshot.sumatoUnits;
+  store.aparSpareUnits = snapshot.aparSpareUnits;
+  store.records = mergeHydrantTestRecords(
+    store.records ?? [],
+    snapshot.hydrantTestRecords
+  );
+  store.monthlyChecklistCorrections = snapshot.monthlyChecklistCorrections;
+  store.checklistVerifications = snapshot.checklistVerifications;
+  store.dataVerifications = mergeDataVerifications(
+    store.dataVerifications ?? {},
+    snapshot.dataVerifications,
+    localHydrantTestIds,
+    new Set(snapshot.hydrantTestRecords.map((rec) => rec.id))
+  );
+}
+
+async function pullCeklisIntoStore(
+  store: PersistedHseStore,
+  actorName: string
+): Promise<void> {
+  const snapshot = await pullCeklis(extractCeklisSnapshot(store), actorName);
+  applyCeklisSnapshot(store, snapshot);
+  persistStore(store);
+}
+
 export async function handleLocalApiRequest(
   inputUrl: string,
   init?: RequestInit
@@ -3433,12 +3558,17 @@ export async function handleLocalApiRequest(
   const kind = logbookKindForPath(pathname);
   const logbookSheets = isSheetsSource('logbook');
   const incidentSheets = isSheetsSource('insiden');
+  const ceklisSheets = isSheetsSource('ceklis');
   const isBootstrap = pathname === '/api/bootstrap';
   const logbookRelevant = logbookSheets && (Boolean(kind) || isBootstrap);
   const incidentRelevant =
     incidentSheets && (isIncidentPath(pathname) || isBootstrap);
+  const ceklisRelevant =
+    ceklisSheets &&
+    (isBootstrap ||
+      isCeklisPath(pathname, method, parseBody(init), loadStore()));
 
-  if (!logbookRelevant && !incidentRelevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3456,6 +3586,9 @@ export async function handleLocalApiRequest(
       }
       if (incidentRelevant) {
         await pullIncidentsIntoStore(store, actorName);
+      }
+      if (ceklisRelevant) {
+        await pullCeklisIntoStore(store, actorName);
       }
     } catch (err) {
       if (isBootstrap) {
@@ -3487,8 +3620,17 @@ export async function handleLocalApiRequest(
     incidentRelevant && isIncidentPath(pathname)
       ? (store.incidents ?? []).map((incident) => ({ ...incident }))
       : null;
+  const beforeCeklis: CeklisSnapshot | null =
+    ceklisRelevant && !isBootstrap
+      ? (JSON.parse(
+          JSON.stringify(extractCeklisSnapshot(store))
+        ) as CeklisSnapshot)
+      : null;
+  const beforeNotifications = beforeCeklis
+    ? [...(store.notifications ?? [])]
+    : null;
 
-  if (!beforeLogbook && !beforeIncidents) {
+  if (!beforeLogbook && !beforeIncidents && !beforeCeklis) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3542,6 +3684,18 @@ export async function handleLocalApiRequest(
         await deleteIncidents(deletedIds);
       }
     }
+    if (beforeCeklis) {
+      const { changed, deleted } = diffCeklisEntries(
+        entriesFromSnapshot(beforeCeklis),
+        entriesFromSnapshot(extractCeklisSnapshot(afterStore))
+      );
+      if (changed.length > 0) {
+        await pushCeklisEntries(changed, actorName);
+      }
+      if (deleted.length > 0) {
+        await deleteCeklisEntries(deleted);
+      }
+    }
     return response;
   } catch (err) {
     if (beforeLogbook && kind) {
@@ -3550,8 +3704,18 @@ export async function handleLocalApiRequest(
     if (beforeIncidents) {
       afterStore.incidents = beforeIncidents;
     }
+    if (beforeCeklis) {
+      applyCeklisSnapshot(afterStore, beforeCeklis);
+      if (beforeNotifications) {
+        afterStore.notifications = beforeNotifications;
+      }
+    }
     persistStore(afterStore);
-    const moduleLabel = beforeIncidents ? 'insiden' : 'logbook';
+    const moduleLabel = beforeCeklis
+      ? 'ceklis'
+      : beforeIncidents
+        ? 'insiden'
+        : 'logbook';
     return jsonResponse(
       {
         error:

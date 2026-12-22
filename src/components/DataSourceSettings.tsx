@@ -30,6 +30,13 @@ import {
   migrateLocalIncidentsToSheets,
   type IncidentMigrationResult,
 } from '../utils/incidentSheets';
+import {
+  CEKLIS_BACKUP_STORAGE_KEY,
+  buildCeklisBackup,
+  extractCeklisSnapshot,
+  migrateLocalCeklisToSheets,
+  type CeklisMigrationResult,
+} from '../utils/checklistSheets';
 import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
@@ -59,6 +66,10 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [migratingIncident, setMigratingIncident] = useState(false);
   const [incidentMigrationResult, setIncidentMigrationResult] =
     useState<IncidentMigrationResult | null>(null);
+  const [migratingCeklis, setMigratingCeklis] = useState(false);
+  const [ceklisMigrationResults, setCeklisMigrationResults] = useState<
+    CeklisMigrationResult[] | null
+  >(null);
 
   useEffect(() => {
     const settings = loadSheetsSettings();
@@ -129,7 +140,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? group === 'insiden'
+        ? group === 'ceklis'
+          ? 'Saklar Ceklis Berkala dialihkan ke Sheets: unit APAR, Hydrant, Pengujian Hydrant, Kotak P3K, Kotak K3, Eye Wash, APAR Sumato, APAR cadangan, jejak koreksi Admin, dan verifikasi ceklis membaca/menulis tab ceklis_apar, ceklis_hydrant, pengujian_hydrant, ceklis_p3k, ceklis_k3, dan ceklis_lainnya lewat pintu server (foto dan tanda tangan ke Drive folder ceklis). Pada peralihan pertama, data ceklis lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Kunci ceklis bulanan tanggal 1 dan koreksi Admin beralasan tertulis tetap berlaku.'
+          : group === 'insiden'
           ? 'Saklar Pelaporan Insiden dialihkan ke Sheets: laporan insiden membaca/menulis tab insiden lewat pintu server (lampiran dan tanda tangan ke Drive folder insiden). Pada peralihan pertama, insiden lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; insiden lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Jumlah pekerja statistik tetap pengaturan lokal sampai modul pengaturan berpindah.'
           : group === 'logbook'
             ? 'Saklar Logbook/TPS dialihkan ke Sheets: Log Book Limbah B3 dan Sampah Domestik membaca/menulis tab logbook_b3 dan sampah_domestik lewat pintu server (paraf ke Drive folder logbook), dan kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Pada peralihan pertama, data logbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
@@ -262,6 +275,68 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
       );
     } finally {
       setMigratingIncident(false);
+    }
+  };
+
+  /**
+   * Satu ketukan pemindahan data lama ceklis, pola persis
+   * logbook dan insiden: cadangan berkas diunduh + salinan
+   * localStorage disimpan, data ceklis lokal diunggah lewat
+   * pintu server, jumlah dicocokkan per jenis ceklis, lalu
+   * saklar ceklis diganti ke Sheets. Data lokal tidak dihapus.
+   */
+  const migrateCeklis = async () => {
+    setMigratingCeklis(true);
+    setError(null);
+    setFeedback(null);
+    setCeklisMigrationResults(null);
+    try {
+      const snapshot = extractCeklisSnapshot(getLocalStoreSnapshot());
+      const backup = buildCeklisBackup(snapshot);
+      try {
+        window.localStorage.setItem(
+          CEKLIS_BACKUP_STORAGE_KEY,
+          JSON.stringify(backup)
+        );
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-ceklis-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results = await migrateLocalCeklisToSheets(snapshot, user.name);
+      setCeklisMigrationResults(results);
+
+      const cocok = results.every(
+        (r) => r.uploadedCount + r.skippedCount === r.localCount
+      );
+      if (cocok) {
+        const next = { ...sources, ceklis: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama ceklis selesai dipindahkan dan jumlahnya cocok. Saklar Ceklis Berkala kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar ceklis belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama ceklis belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama ceklis belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingCeklis(false);
     }
   };
 
@@ -455,6 +530,41 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
             total di spreadsheet sekarang{' '}
             {incidentMigrationResult.sheetCountAfter} laporan.
           </p>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Ceklis ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan data ceklis lokal perangkat ini diunduh dulu,
+          unit APAR, Hydrant, Pengujian Hydrant, Kotak P3K, Kotak K3, Eye
+          Wash, APAR Sumato, APAR cadangan, jejak koreksi Admin, dan
+          verifikasi ceklis yang belum ada di spreadsheet diunggah lewat
+          pintu server (foto dan tanda tangan ke Drive folder ceklis),
+          jumlahnya dicocokkan per jenis ceklis, lalu saklar Ceklis Berkala
+          diganti ke Sheets. Data lokal tidak dihapus. Kunci ceklis bulanan
+          tanggal 1 dan koreksi Admin beralasan tertulis tetap berlaku.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migrateCeklis()}
+          disabled={migratingCeklis}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingCeklis ? 'Memindahkan data lama...' : 'Pindahkan Data Lama Ceklis'}
+        </button>
+        {ceklisMigrationResults && (
+          <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+            {ceklisMigrationResults.map((r) => (
+              <li key={r.kind}>
+                {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
+                {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
+                total di spreadsheet sekarang {r.sheetCountAfter} data.
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
