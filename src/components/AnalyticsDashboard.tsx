@@ -575,17 +575,17 @@ export function AnalyticsDashboard({
   const showModul = sectionTab === 'all' || sectionTab === 'modul';
 
   return (
-    <div ref={dashboardRootRef} className="space-y-6 pb-20 md:pb-8">
+    <div ref={dashboardRootRef} className="mhkn-dashboard-ambient space-y-6 pb-20 md:pb-8">
       {/* Executive Hero Command Banner — Primary Visual Focal Anchor */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#003468] via-[#0054A6] to-[#009652] text-white p-5 sm:p-7 shadow-[0_16px_40px_-14px_rgba(0,84,166,0.45)] ring-1 ring-white/15">
+      <section className="mhkn-dash-hero relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#003468] via-[#0054A6] to-[#009652] text-white p-5 sm:p-7 shadow-[0_16px_40px_-14px_rgba(0,84,166,0.45)] ring-1 ring-white/15">
         {/* Subtle Mayapada Green & Sky Ambient Glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-[#00C46B]/30 blur-3xl"
+          className="mhkn-dash-orb pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-[#00C46B]/30 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#38BDF8]/25 blur-3xl"
+          className="mhkn-dash-orb mhkn-dash-orb-late pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#38BDF8]/25 blur-3xl"
         />
         {/* Subtle Architectural Grid Accent */}
         <svg

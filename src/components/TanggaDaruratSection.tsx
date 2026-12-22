@@ -730,11 +730,7 @@ export const TanggaDaruratSection = forwardRef<
                             setForm((prev) => ({
                               ...prev,
                               unitId: unit.id,
-                              lokasi:
-                                prev.lokasi ===
-                                getTanggaDaruratUnit(prev.unitId).lokasi
-                                  ? unit.lokasi
-                                  : prev.lokasi,
+                              lokasi: unit.lokasi,
                             }))
                           }
                           className={`min-h-[40px] flex-1 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
@@ -767,14 +763,25 @@ export const TanggaDaruratSection = forwardRef<
                 </div>
                 <div>
                   <label className={labelCls}>Lokasi *</label>
-                  <input
-                    type="text"
-                    value={form.lokasi}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, lokasi: e.target.value }))
-                    }
+                  <select
+                    value={form.unitId}
+                    onChange={(e) => {
+                      const unit = getTanggaDaruratUnit(e.target.value);
+                      setForm((prev) => ({
+                        ...prev,
+                        unitId: unit.id,
+                        lokasi: unit.lokasi,
+                      }));
+                    }}
                     className={inputCls}
-                  />
+                    aria-label="Lokasi Tangga Darurat"
+                  >
+                    {TANGGA_DARURAT_UNITS.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {unit.sisi}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className={labelCls}>Pelaksana Inspeksi *</label>

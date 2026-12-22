@@ -1063,8 +1063,9 @@ export async function buildGeneralReportDocxDocument(
   const finalTitle = options.customTitle?.trim() || report.title;
   const templateStyle: ReportTemplateStyle = options.templateStyle ?? 'lengkap';
   const totalRowCount = options.totalRowCount ?? report.rows.length;
-  const sigs =
-    report.signatories && report.signatories.length > 0
+  const sigs = report.hideSignatories
+    ? []
+    : report.signatories && report.signatories.length > 0
       ? report.signatories
       : options.defaultSignatories;
 

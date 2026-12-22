@@ -284,6 +284,8 @@ export interface PrintableReportData {
    * Ronde Fasilitas: tanda tangannya berada di dalam formulir contoh.
    */
   hidePengesahan?: boolean;
+  /** Sembunyikan blok penandatangan laporan (mis. Audit MKKG: blok "Jakarta, ... Fire Safety Manager" dihapus atas permintaan pengguna). Tanda tangan digital pengekspor/verifikator tetap tampil. */
+  hideSignatories?: boolean;
   /** Tanda tangan digital pengekspor (dari langkah ekspor). */
   exporterSignature?: import('./exportSignature').ExportSignature | null;
   /** Tanda tangan verifikator (unduh final dari antrean). */
@@ -316,7 +318,7 @@ export interface PrintableReportData {
    * Data Audit MKKG dokumen 1–11: bila ada, lembar export dirender
    * sebagai satu dokumen gabungan berurutan 1–11 mengikuti format
    * dokumen acuan pengguna (judul dokumen, bagian, tabel label:nilai,
-   * tabel grid, data pendukung, penandatangan Fire Safety Manager).
+   * tabel grid, data pendukung; tanpa blok penandatangan).
    */
   mkkgAudit?: MkkgAuditPayload;
   /**
@@ -490,8 +492,9 @@ export async function downloadExcelReport(
   const finalTitle = options.customTitle?.trim() || report.title;
   const templateStyle: ReportTemplateStyle = options.templateStyle ?? 'lengkap';
   const totalRowCount = options.totalRowCount ?? report.rows.length;
-  const sigs =
-    report.signatories && report.signatories.length > 0
+  const sigs = report.hideSignatories
+    ? []
+    : report.signatories && report.signatories.length > 0
       ? report.signatories
       : DEFAULT_REPORT_SIGNATORIES;
 
@@ -730,11 +733,11 @@ export async function downloadExcelReport(
   const nameRowIdx = rowIdx + 3;
   const roleRowIdx = rowIdx + 4;
 
-  sheet.getRow(headingRowIdx).height = 18;
-  sheet.getRow(spaceRowIdx).height = 46;
-  sheet.getRow(lineRowIdx).height = 10;
-  sheet.getRow(nameRowIdx).height = 19;
-  sheet.getRow(roleRowIdx).height = 17;
+  sheet.getRow(headingRowIdx).height = sigs.length > 0 ? 18 : 2;
+  sheet.getRow(spaceRowIdx).height = sigs.length > 0 ? 46 : 2;
+  sheet.getRow(lineRowIdx).height = sigs.length > 0 ? 10 : 2;
+  sheet.getRow(nameRowIdx).height = sigs.length > 0 ? 19 : 2;
+  sheet.getRow(roleRowIdx).height = sigs.length > 0 ? 17 : 2;
 
   const sigSpans = splitColumnsEvenly(colCount, sigs.length);
   sigs.forEach((sig, sIdx) => {
@@ -1339,9 +1342,10 @@ export function buildMcfaBeritaAcaraMarkup(
  * Markup export gabungan Audit MKKG dokumen 1–11 mengikuti format
  * dokumen acuan unggahan pengguna: tiap dokumen mulai halaman baru,
  * judul dokumen, heading bagian, tabel label : nilai bergaris,
- * tabel grid (data pompa/valve/data pendukung), lalu
- * "Jakarta, <tanggal>" + nama + Fire Safety Manager.
- * Tanda tangan digital pengekspor/verifikator sesudah dokumen 11.
+ * tabel grid (data pompa/valve/data pendukung). Blok penandatangan
+ * "Jakarta, <tanggal>" + nama + Fire Safety Manager dihapus atas
+ * permintaan pengguna (2026-12-22); tanda tangan digital
+ * pengekspor/verifikator tetap sesudah dokumen 11.
  */
 export function buildMkkgAuditMarkup(
   report: PrintableReportData,
@@ -1351,11 +1355,6 @@ export function buildMkkgAuditMarkup(
   const d = report.mkkgAudit;
   if (!d) return '';
   const logoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
-  const sigs =
-    report.signatories && report.signatories.length > 0
-      ? report.signatories
-      : DEFAULT_REPORT_SIGNATORIES;
-
   const docHtml = MKKG_DOCUMENTS.map((doc) => {
     const parts: string[] = [];
     let fieldRows: string[] = [];
@@ -1429,17 +1428,7 @@ export function buildMkkgAuditMarkup(
   if (report.verifierSignature) {
     exportEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
   }
-  const sigCells = sigs
-    .map(
-      (s) => `<td class="mkkg-sigcell" style="width:${100 / sigs.length}%;">
-        <p>${escapeHtml(s.heading)}</p>
-        <div class="mkkg-sig-space">${s.signatureDataUrl ? `<img src="${s.signatureDataUrl}" style="max-height:52px;max-width:150px;object-fit:contain;" />` : ''}</div>
-        <p>${escapeHtml(s.name)}</p>
-        <p>${escapeHtml(s.role)}</p>
-      </td>`
-    )
-    .join('');
-  const exportHtml = `<table class="mkkg-sigbox" border="1" cellspacing="0" cellpadding="0"><tr>${sigCells}</tr></table>${
+  const exportHtml =
     exportEntries.length === 0
       ? ''
       : `<div style="margin-top:20px;">
@@ -1455,8 +1444,7 @@ export function buildMkkgAuditMarkup(
       </div>`
         )
         .join('')}
-    </div>`
-  }`;
+    </div>`;
 
   const htmlOpen = forWord
     ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
@@ -1495,11 +1483,7 @@ export function buildMkkgAuditMarkup(
   .mkkg-grid td { border: 1px solid #000; padding: 2px 5px; vertical-align: top; white-space: pre-line; word-wrap: break-word; line-height: 1.25; }
   .mkkg-grid-head { font-weight: bold; text-align: center; background: #EAF1F8; }
   .mkkg-grid-label { background: #F7F9FB; }
-  .mkkg-sig-space { height: 42px; }
   .mkkg-foot { margin-top: 12px; padding-top: 4px; border-top: 1px solid #999; font-size: 7.5pt; color: #555; page-break-before: avoid; break-before: avoid; }
-  .mkkg-sigbox { width: 100%; border: 1px solid #999; border-collapse: collapse; table-layout: fixed; margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
-  .mkkg-sigcell { vertical-align: top; padding: 8px 12px 6px 12px; }
-  .mkkg-sigcell p { margin: 0; line-height: 1.3; }
 </style>
 </head>
 <body>
@@ -1543,7 +1527,6 @@ export function buildMkkgAuditReport(
     metaLines: [
       'Dokumen 1–11 : Data Bangunan s.d. Manajemen Keselamatan Kebakaran Gedung',
       `Tanggal Audit : ${d?.tanggalAudit || record.date}`,
-      `Penandatangan : ${d?.namaFireSafetyManager || 'Fire Safety Manager'}`,
     ],
     generatedAt: new Date().toLocaleString('id-ID', {
       dateStyle: 'long',
@@ -1555,14 +1538,9 @@ export function buildMkkgAuditReport(
     headers: ['DOKUMEN', 'URAIAN', 'ISIAN'],
     rows,
     hidePengesahan: true,
+    hideSignatories: true,
     mkkgAudit: d,
-    signatories: [
-      {
-        heading: d?.kotaTanggal || 'Jakarta,',
-        name: d?.namaFireSafetyManager?.trim() || 'Dedi Handoko',
-        role: 'Fire Safety Manager',
-      },
-    ],
+    signatories: [],
   };
 }
 
@@ -2138,8 +2116,9 @@ export function buildOfficialDocumentMarkup(
   const resolvedLogoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
   const templateStyle: ReportTemplateStyle = options?.templateStyle ?? 'lengkap';
   const totalRowCount = options?.totalRowCount ?? report.rows.length;
-  const sigs =
-    report.signatories && report.signatories.length > 0
+  const sigs = report.hideSignatories
+    ? []
+    : report.signatories && report.signatories.length > 0
       ? report.signatories
       : DEFAULT_REPORT_SIGNATORIES;
 
