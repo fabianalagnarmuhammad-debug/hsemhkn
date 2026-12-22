@@ -138,6 +138,18 @@ import {
   pushTenantEntries,
   type TenantSnapshot,
 } from './tenantSheets';
+import {
+  deleteRondeEntries,
+  diffRondeEntries,
+  entriesFromRondeSnapshot,
+  extractRondeSnapshot,
+  isRondeRecord,
+  mergeRondeDataVerifications,
+  mergeRondeRecords,
+  pullRonde,
+  pushRondeEntries,
+  type RondeSnapshot,
+} from './rondeSheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -3373,8 +3385,8 @@ async function handleLocalApiRequestInner(
 /**
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
  * program migrasi database bertahap per modul (logbook,
- * insiden, dan ceklis selesai, tenant tahap ini, berikutnya
- * ronde → penilaian → komiteK3 → antrean → pengaturan).
+ * insiden, ceklis, dan tenant selesai, ronde tahap ini,
+ * berikutnya penilaian → komiteK3 → antrean → pengaturan).
  *
  * Saat saklar modul = Sheets (Kontrol Pengguna):
  * - Bootstrap dan GET modul menarik isi Sheets lebih dulu
@@ -3386,7 +3398,9 @@ async function handleLocalApiRequestInner(
  *   bulanan, Pengujian Hydrant, koreksi Admin, dan verifikasi
  *   untuk ceklis; profil tenant, hasil inspeksi tenant
  *   termasuk Edit Hasil Inspeksi Tenant berkode tetap, dan
- *   verifikasi untuk tenant) dijalankan logika lokal yang sama, lalu
+ *   verifikasi untuk tenant; simpan/Edit Ronde berkode tetap,
+ *   hapus temuan/ronde, dan verifikasi untuk ronde) dijalankan
+ *   logika lokal yang sama, lalu
  *   selisih entrinya didorong ke Sheets lewat pintu server.
  *   Bila dorongan gagal, cache dikembalikan ke keadaan
  *   sebelumnya dan pemanggil menerima galat — tidak ada
@@ -3517,6 +3531,41 @@ function isTenantPath(
   return false;
 }
 
+/**
+ * Jalur mutasi/baca modul ronde: record ronde tersimpan
+ * (bermuatan facilityTourData, termasuk Edit Ronde dan hapus
+ * temuan lewat PATCH) dan stempel verifikasi Unit Head HSE
+ * milik ronde. Record dan stempel modul lain tidak disentuh.
+ * Draf ronde dan draf edit tetap lokal per perangkat.
+ */
+function isRondePath(
+  pathname: string,
+  method: string,
+  body: Record<string, unknown>,
+  store: PersistedHseStore
+): boolean {
+  if (pathname === '/api/data-verifications') {
+    if (method === 'GET') return true;
+    const dataKind = typeof body.dataKind === 'string' ? body.dataKind : '';
+    if (dataKind !== 'record') return false;
+    const dataId = typeof body.dataId === 'string' ? body.dataId : '';
+    return (store.records ?? []).some(
+      (rec) => rec.id === dataId && isRondeRecord(rec)
+    );
+  }
+  if (pathname === '/api/records' && method === 'POST') {
+    return body.facilityTourData != null;
+  }
+  const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
+  if (recordMatch) {
+    const recordId = decodeURIComponent(recordMatch[1]);
+    const existing = (store.records ?? []).find((rec) => rec.id === recordId);
+    if (existing && isRondeRecord(existing)) return true;
+    return body.facilityTourData != null;
+  }
+  return false;
+}
+
 function logbookList(store: PersistedHseStore, kind: LogbookKind): LogbookEntry[] {
   return (kind === 'domestik' ? store.domesticWaste : store.b3WasteLogbook) as LogbookEntry[];
 }
@@ -3628,6 +3677,32 @@ async function pullTenantIntoStore(
   persistStore(store);
 }
 
+/** Pasang potret ronde ke store tanpa menyentuh modul lain. */
+function applyRondeSnapshot(
+  store: PersistedHseStore,
+  snapshot: RondeSnapshot
+): void {
+  const localRondeIds = new Set(
+    (store.records ?? []).filter(isRondeRecord).map((rec) => rec.id)
+  );
+  store.records = mergeRondeRecords(store.records ?? [], snapshot.records);
+  store.dataVerifications = mergeRondeDataVerifications(
+    store.dataVerifications ?? {},
+    snapshot.dataVerifications,
+    localRondeIds,
+    new Set(snapshot.records.map((rec) => rec.id))
+  );
+}
+
+async function pullRondeIntoStore(
+  store: PersistedHseStore,
+  actorName: string
+): Promise<void> {
+  const snapshot = await pullRonde(extractRondeSnapshot(store), actorName);
+  applyRondeSnapshot(store, snapshot);
+  persistStore(store);
+}
+
 export async function handleLocalApiRequest(
   inputUrl: string,
   init?: RequestInit
@@ -3639,6 +3714,7 @@ export async function handleLocalApiRequest(
   const logbookSheets = isSheetsSource('logbook');
   const incidentSheets = isSheetsSource('insiden');
   const ceklisSheets = isSheetsSource('ceklis');
+  const tenantSheets = isSheetsSource('tenant');
   const isBootstrap = pathname === '/api/bootstrap';
   const logbookRelevant = logbookSheets && (Boolean(kind) || isBootstrap);
   const incidentRelevant =
@@ -3651,8 +3727,13 @@ export async function handleLocalApiRequest(
     tenantSheets &&
     (isBootstrap ||
       isTenantPath(pathname, method, parseBody(init), loadStore()));
+  const rondeSheets = isSheetsSource('ronde');
+  const rondeRelevant =
+    rondeSheets &&
+    (isBootstrap ||
+      isRondePath(pathname, method, parseBody(init), loadStore()));
 
-  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3676,6 +3757,9 @@ export async function handleLocalApiRequest(
       }
       if (tenantRelevant) {
         await pullTenantIntoStore(store, actorName);
+      }
+      if (rondeRelevant) {
+        await pullRondeIntoStore(store, actorName);
       }
     } catch (err) {
       if (isBootstrap) {
@@ -3725,8 +3809,17 @@ export async function handleLocalApiRequest(
   const beforeTenantNotifications = beforeTenant
     ? [...(store.notifications ?? [])]
     : null;
+  const beforeRonde: RondeSnapshot | null =
+    rondeRelevant && !isBootstrap
+      ? (JSON.parse(
+          JSON.stringify(extractRondeSnapshot(store))
+        ) as RondeSnapshot)
+      : null;
+  const beforeRondeNotifications = beforeRonde
+    ? [...(store.notifications ?? [])]
+    : null;
 
-  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant) {
+  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant && !beforeRonde) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3804,6 +3897,18 @@ export async function handleLocalApiRequest(
         await deleteTenantEntries(deleted);
       }
     }
+    if (beforeRonde) {
+      const { changed, deleted } = diffRondeEntries(
+        entriesFromRondeSnapshot(beforeRonde),
+        entriesFromRondeSnapshot(extractRondeSnapshot(afterStore))
+      );
+      if (changed.length > 0) {
+        await pushRondeEntries(changed, actorName);
+      }
+      if (deleted.length > 0) {
+        await deleteRondeEntries(deleted);
+      }
+    }
     return response;
   } catch (err) {
     if (beforeLogbook && kind) {
@@ -3824,9 +3929,17 @@ export async function handleLocalApiRequest(
         afterStore.notifications = beforeTenantNotifications;
       }
     }
+    if (beforeRonde) {
+      applyRondeSnapshot(afterStore, beforeRonde);
+      if (beforeRondeNotifications) {
+        afterStore.notifications = beforeRondeNotifications;
+      }
+    }
     persistStore(afterStore);
-    const moduleLabel = beforeTenant
-      ? 'tenant'
+    const moduleLabel = beforeRonde
+      ? 'ronde'
+      : beforeTenant
+        ? 'tenant'
       : beforeCeklis
         ? 'ceklis'
       : beforeIncidents
