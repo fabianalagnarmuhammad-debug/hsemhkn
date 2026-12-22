@@ -15,6 +15,14 @@ import {
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { buildMcfaFormSections } from '../utils/mcfaBeritaAcaraForm';
 import { MKKG_DOCUMENTS } from '../data/mkkgAuditDocuments';
+import {
+  buildHydrantHasilUji,
+  buildHydrantParagrafPembuka,
+  buildHydrantRekomendasiLainnya,
+  buildHydrantRekomendasiTindakLanjut,
+  buildHydrantTekananPompa,
+  formatTanggalPanjangId,
+} from '../utils/hydrantBeritaAcaraForm';
 
 interface ReportExportModalProps {
   report: PrintableReportData | null;
@@ -416,6 +424,13 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
               />
             ) : finalReport.mkkgAudit ? (
               <MkkgAuditSheet
+                report={finalReport}
+                logoUrl={resolvedLogoUrl}
+                signatories={signatories}
+                onSign={(idx) => setActiveSignIdx(idx)}
+              />
+            ) : finalReport.hydrantBeritaAcara ? (
+              <HydrantBeritaAcaraSheet
                 report={finalReport}
                 logoUrl={resolvedLogoUrl}
                 signatories={signatories}
@@ -987,6 +1002,190 @@ function MkkgAuditSheet({
           <p className="text-[10px]">
             Ditandatangani: {formatSignatureDateTime(report.verifierSignature.signedAt)} WIB
           </p>
+        </div>
+      )}
+    </div>
+  );
+}
+/**
+ * Lembar Berita Acara Uji Fungsi Hydrant Indoor/Gedung persis dokumen
+ * acuan: logo Mayapada kecil kiri atas, judul BERITA ACARA tengah,
+ * Perihal/Lampiran, narasi hasil uji dan rekomendasi bernomor, blok
+ * penandatangan Pembuat Laporan / Pelaksana Kegiatan / Mengetahui,
+ * halaman DOKUMENTASI foto dua kolom. PDF diunduh dari lembar ini.
+ */
+function HydrantBeritaAcaraSheet({
+  report,
+  logoUrl,
+  signatories,
+  onSign,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+  signatories: ReportSignatory[];
+  onSign: (idx: number) => void;
+}) {
+  const d = report.hydrantBeritaAcara;
+  if (!d) return null;
+  const hasil = buildHydrantHasilUji(d);
+  const tekananPompa = buildHydrantTekananPompa(d);
+  const tindakLanjut = buildHydrantRekomendasiTindakLanjut(d);
+  const rekomendasiLainnya = buildHydrantRekomendasiLainnya(d);
+  const foto = (d.dokumentasiFoto ?? []).filter(Boolean);
+
+  const sigBlock = (idx: number, nama: string, jabatan: string) => {
+    const sig = signatories[idx];
+    return (
+      <div className="text-center min-w-0">
+        <div className="min-h-[72px] flex flex-col items-center justify-center gap-1 py-1">
+          {sig?.signatureDataUrl && (
+            <SignatureImageOrText
+              value={sig.signatureDataUrl}
+              alt={`Tanda tangan ${nama}`}
+              className="max-h-12 w-auto max-w-[150px] object-contain"
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => onSign(idx)}
+            className="no-print px-2 py-0.5 rounded border border-[#0054A6]/30 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+          >
+            <PenTool className="w-2.5 h-2.5" />
+            <span>{sig?.signatureDataUrl ? 'Ubah TTD' : 'Tanda Tangani'}</span>
+          </button>
+        </div>
+        <p className="font-bold underline">{sig?.name || nama}</p>
+        <p>{sig?.role || jabatan}</p>
+      </div>
+    );
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[820px] font-[Arial,Helvetica,sans-serif] text-black text-[13px] leading-relaxed">
+      <img src={logoUrl} alt="Mayapada Hospital" className="h-9 w-auto max-w-[150px] object-contain" />
+      <h2 className="mt-7 mb-9 text-center text-[15px] font-bold">BERITA ACARA</h2>
+      <table className="border-collapse">
+        <tbody>
+          <tr>
+            <td className="w-[92px] align-top">Perihal</td>
+            <td>: {d.perihal}</td>
+          </tr>
+          <tr>
+            <td className="align-top">Lampiran</td>
+            <td>: {d.lampiran}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="mt-5 text-justify">{buildHydrantParagrafPembuka(d)}</p>
+      <p className="text-justify">
+        Berdasarkan hasil uji fungsi <i>hydrant Indoor</i>/Gedung dinyatakan:
+      </p>
+      <ol className="list-decimal pl-6">
+        {hasil.map((line, idx) => (
+          <li key={idx} className="text-justify">{line}</li>
+        ))}
+      </ol>
+      <p className="mt-5 text-justify">
+        Berdasarkan hasil uji fungsi tersebut, HSE Mayapada Hospital Kuningan
+        merekomendasikan:
+      </p>
+      <ol className="list-decimal pl-6">
+        <li className="text-justify">
+          {d.rekomendasiStandar}
+          {tekananPompa.map((row) => (
+            <p key={row.label} className="ml-5">
+              - <b>{row.label}</b>&nbsp;&nbsp;: {row.nilai}
+            </p>
+          ))}
+        </li>
+        {tindakLanjut && <li className="text-justify">{tindakLanjut}</li>}
+        {rekomendasiLainnya.map((line, idx) => (
+          <li key={idx} className="text-justify">{line}</li>
+        ))}
+      </ol>
+      <p className="mt-5 text-justify">
+        Demikian berita acara ini dibuat untuk digunakan sebagaimana mestinya.
+      </p>
+      <p>
+        {d.kotaBeritaAcara || 'Jakarta'}, {formatTanggalPanjangId(d.tanggalBeritaAcara)}
+      </p>
+      <div data-pdf-block="signatories">
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <div>
+            <p>Pembuat Laporan,</p>
+            {sigBlock(0, d.namaPembuatLaporan, d.jabatanPembuatLaporan)}
+          </div>
+          <div className="col-span-2">
+            <p className="text-center">Pelaksana Kegiatan</p>
+            <div className="grid grid-cols-2 gap-2">
+              {sigBlock(1, d.namaPelaksana1, d.jabatanPelaksana1)}
+              {sigBlock(2, d.namaPelaksana2, d.jabatanPelaksana2)}
+            </div>
+          </div>
+        </div>
+        <p className="mt-9 text-center">Mengetahui</p>
+        <div className="grid grid-cols-2 gap-2">
+          {sigBlock(3, d.namaMengetahui1, d.jabatanMengetahui1)}
+          {sigBlock(4, d.namaMengetahui2, d.jabatanMengetahui2)}
+        </div>
+      </div>
+      {report.exporterSignature && (
+        <div data-pdf-block="exporter-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Export</p>
+          <p className="mt-2">Di-export dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.exporterSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.exporterSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.exporterSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.exporterSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.exporterSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
+      {report.verifierSignature && (
+        <div data-pdf-block="verifier-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Verifikator</p>
+          <p className="mt-2">Diverifikasi dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.verifierSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.verifierSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.verifierSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.verifierSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.verifierSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
+      {foto.length > 0 && (
+        <div data-pdf-block="dokumentasi" className="mt-10">
+          <img src={logoUrl} alt="Mayapada Hospital" className="h-9 w-auto max-w-[150px] object-contain" />
+          <h2 className="mt-7 mb-5 text-center text-[15px] font-bold">DOKUMENTASI</h2>
+          <p>{formatTanggalPanjangId(d.dokumentasiTanggal || d.tanggalUji)}</p>
+          <div className="mt-4 grid grid-cols-2">
+            {foto.map((src, idx) => (
+              <img
+                key={idx}
+                src={src}
+                alt={`Dokumentasi uji hydrant ${idx + 1}`}
+                className="w-full h-[250px] object-cover block"
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>
