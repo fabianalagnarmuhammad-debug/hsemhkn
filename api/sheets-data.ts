@@ -76,7 +76,7 @@ const LOGBOOK_COLUMNS = [
 /**
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
  * logbook (selesai) → insiden (selesai) → ceklis (selesai) →
- * tenant (selesai) → ronde (selesai) → penilaian (HSI/HVA/FSRA, tahap ini) → komiteK3 →
+ * tenant (selesai) → ronde (selesai) → penilaian (HSI/HVA/FSRA, selesai) → komiteK3 (tahap ini) →
  * antrean → pengaturan. Tambahkan entri modul berikutnya di
  * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
  * diganti sesudahnya.
@@ -236,7 +236,19 @@ const FSRA_COLUMNS = [
   'status_temuan','deadline','lampiran_drive_json','data_json',
 ] as const;
 
+const KOMITE_K3_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','jenis','kode',
+  'judul','tanggal','tahap_alur','status_laporan','pj','diverifikasi_oleh',
+  'lampiran_drive_json','data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  komiteK3: {
+    driveFolder: 'komite-k3',
+    tabs: {
+      komite_k3: KOMITE_K3_COLUMNS,
+    },
+  },
   penilaian: {
     // Folder penilaian tidak ada di daftar putih Apps Script
     // Versi 4; lampiran penilaian memakai folder dokumen-final.
