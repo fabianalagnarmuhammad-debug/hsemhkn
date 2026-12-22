@@ -75,11 +75,11 @@ const LOGBOOK_COLUMNS = [
 
 /**
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
- * logbook (selesai) → insiden (tahap ini) → ceklis → tenant →
- * ronde → penilaian (HSI/HVA/FSRA) → komiteK3 → antrean →
- * pengaturan. Tambahkan entri modul berikutnya di sini sesudah
- * modul itu teruji; saklarnya di Kontrol Pengguna diganti
- * sesudahnya.
+ * logbook (selesai) → insiden (selesai) → ceklis (tahap ini) →
+ * tenant → ronde → penilaian (HSI/HVA/FSRA) → komiteK3 →
+ * antrean → pengaturan. Tambahkan entri modul berikutnya di
+ * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
+ * diganti sesudahnya.
  */
 const INSIDEN_COLUMNS = [
   'id',
@@ -101,7 +101,52 @@ const INSIDEN_COLUMNS = [
   'data_json',
 ] as const;
 
+const CEKLIS_COLUMNS = [
+  'id',
+  'dibuat_pada',
+  'diubah_pada',
+  'dibuat_oleh',
+  'status',
+  'jenis',
+  'nomor',
+  'tahun',
+  'lantai',
+  'lokasi',
+  'pic',
+  'lampiran_drive_json',
+  'data_json',
+] as const;
+
+const PENGUJIAN_HYDRANT_COLUMNS = [
+  'id',
+  'dibuat_pada',
+  'diubah_pada',
+  'dibuat_oleh',
+  'status',
+  'jenis',
+  'kode',
+  'tanggal',
+  'titik_hydrant',
+  'penguji',
+  'tekanan_bar',
+  'debit_lpm',
+  'kesimpulan',
+  'lampiran_drive_json',
+  'data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  ceklis: {
+    driveFolder: 'ceklis',
+    tabs: {
+      ceklis_apar: CEKLIS_COLUMNS,
+      ceklis_hydrant: CEKLIS_COLUMNS,
+      pengujian_hydrant: PENGUJIAN_HYDRANT_COLUMNS,
+      ceklis_p3k: CEKLIS_COLUMNS,
+      ceklis_k3: CEKLIS_COLUMNS,
+      ceklis_lainnya: CEKLIS_COLUMNS,
+    },
+  },
   insiden: {
     driveFolder: 'insiden',
     tabs: {
