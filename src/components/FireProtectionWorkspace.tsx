@@ -161,6 +161,10 @@ import {
   type McfaBeritaAcaraSectionHandle,
 } from './McfaBeritaAcaraSection';
 import {
+  TanggaDaruratSection,
+  type TanggaDaruratSectionHandle,
+} from './TanggaDaruratSection';
+import {
   MkkgAuditSection,
   type MkkgAuditSectionHandle,
 } from './MkkgAuditSection';
@@ -267,6 +271,9 @@ interface FireProtectionWorkspaceProps {
   onClearInitialCardHydrant?: () => void;
   initialCardKotakK3Id?: string | null;
   onClearInitialCardKotakK3?: () => void;
+  /** Unit Tangga Darurat dari pindaian barcode/QR ('timur' | 'barat'). */
+  initialTanggaDaruratUnitId?: string | null;
+  onClearInitialTanggaDarurat?: () => void;
   onOpenBarcodeScanner?: () => void;
   onCreateApar: (payload: Partial<AparUnit>) => Promise<void>;
   onUpdateApar: (id: string, payload: Partial<AparUnit>) => Promise<void>;
@@ -687,6 +694,8 @@ export function FireProtectionWorkspace({
   onClearInitialCardHydrant,
   initialCardKotakK3Id,
   onClearInitialCardKotakK3,
+  initialTanggaDaruratUnitId,
+  onClearInitialTanggaDarurat,
   onOpenBarcodeScanner,
   onCreateApar,
   onUpdateApar,
@@ -1087,6 +1096,7 @@ export function FireProtectionWorkspace({
   const fireTrainingRef = useRef<FireTrainingSectionHandle | null>(null);
   const checklistRef = useRef<FireChecklistPanelHandle | null>(null);
   const mcfaRef = useRef<McfaBeritaAcaraSectionHandle | null>(null);
+  const tanggaDaruratRef = useRef<TanggaDaruratSectionHandle | null>(null);
   const mkkgRef = useRef<MkkgAuditSectionHandle | null>(null);
   const fsraRef = useRef<FsraAssessmentHandle | null>(null);
   const [fsraItemCount, setFsraItemCount] = useState<number>(58);
@@ -1618,6 +1628,15 @@ export function FireProtectionWorkspace({
     };
   }, [pendingHydrantCardId, pillar, aktifTab]);
 
+  // Pindaian barcode/QR label Tangga Darurat membuka sub-bagian
+  // Tangga Darurat; form pemantauan unitnya dibuka oleh section.
+  useEffect(() => {
+    if (!initialTanggaDaruratUnitId) return;
+    setPillar('pasif');
+    setPasifTab('tangga_darurat');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [initialTanggaDaruratUnitId]);
+
   useEffect(() => {
     if (!initialCardKotakK3Id) return;
     setPillar('kotak_emergency');
@@ -1922,13 +1941,13 @@ export function FireProtectionWorkspace({
     if (pillar === 'pasif') {
       if (pasifTab === 'jalur_evakuasi') return 'Input Jalur Evakuasi';
       if (pasifTab === 'titik_kumpul') return 'Input Titik Kumpul';
-      return 'Input Tangga Darurat';
+      return 'Input Pemantauan Tangga Darurat';
     }
     if (pillar === 'uji_pemeliharaan') {
       if (ujiTab === 'mcfa') return 'Input Berita Acara MCFA';
       if (ujiTab === 'emergency_call_lift') return 'Input Emergency Call Lift';
       if (ujiTab === 'hydrant_test') return 'Input Pengujian Hydrant';
-      return 'Input Check Tangga';
+      return 'Input Pemantauan Tangga Darurat';
     }
     return 'Input Data';
   }, [
@@ -1986,6 +2005,13 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'mkkg') {
       mkkgRef.current?.openCreateModal();
+      return;
+    }
+    if (
+      (pillar === 'pasif' && pasifTab === 'tangga_darurat') ||
+      (pillar === 'uji_pemeliharaan' && ujiTab === 'tangga_darurat')
+    ) {
+      tanggaDaruratRef.current?.openCreateModal();
       return;
     }
     checklistRef.current?.openCreateModal();
@@ -4488,6 +4514,21 @@ export function FireProtectionWorkspace({
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
+      ) : pillar === 'pasif' && pasifTab === 'tangga_darurat' ? (
+        <TanggaDaruratSection
+          key="pasif-tangga-darurat"
+          ref={tanggaDaruratRef}
+          user={user}
+          theme={theme}
+          records={visibleRecords}
+          initialUnitId={initialTanggaDaruratUnitId}
+          onClearInitialUnit={onClearInitialTanggaDarurat}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
       ) : pillar === 'pasif' ? (
         <FireChecklistPanel
           key={`pasif-${pasifTab}`}
@@ -4554,14 +4595,16 @@ export function FireProtectionWorkspace({
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : pillar === 'uji_pemeliharaan' && ujiTab === 'tangga_darurat' ? (
-        <FireChecklistPanel
+        <TanggaDaruratSection
           key="uji-tangga-darurat"
-          ref={checklistRef}
-          categoryKey="tangga_darurat"
+          ref={tanggaDaruratRef}
           user={user}
           theme={theme}
           records={visibleRecords}
+          initialUnitId={initialTanggaDaruratUnitId}
+          onClearInitialUnit={onClearInitialTanggaDarurat}
           onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}

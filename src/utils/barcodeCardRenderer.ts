@@ -301,6 +301,26 @@ function drawCategoryIconBadge(
       ctx.arc(cx + dx * u, cy + 15 * u, 3.2 * u, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (themeKey === 'tangga_darurat') {
+    // Emergency stairs: descending steps + handrail + exit arrow
+    ctx.lineWidth = 4.5 * u;
+    ctx.beginPath();
+    ctx.moveTo(cx - 18 * u, cy + 18 * u);
+    ctx.lineTo(cx - 6 * u, cy + 18 * u);
+    ctx.lineTo(cx - 6 * u, cy + 8 * u);
+    ctx.lineTo(cx + 5 * u, cy + 8 * u);
+    ctx.lineTo(cx + 5 * u, cy - 2 * u);
+    ctx.lineTo(cx + 17 * u, cy - 2 * u);
+    ctx.lineTo(cx + 17 * u, cy - 12 * u);
+    ctx.stroke();
+    ctx.lineWidth = 3.5 * u;
+    ctx.beginPath();
+    ctx.moveTo(cx - 17 * u, cy + 6 * u);
+    ctx.lineTo(cx + 16 * u, cy - 20 * u);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + 11 * u, cy - 17 * u, 3.4 * u, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // spill_kit: Erlenmeyer Chemical Flask + containment wave
     ctx.beginPath();

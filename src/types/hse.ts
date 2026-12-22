@@ -855,6 +855,30 @@ export interface McfaBeritaAcaraPayload {
 }
 
 /**
+ * Isian Formulir Pemantauan Tangga Darurat (MHKN/K3/031/2025-00):
+ * Lokasi, Tanggal Inspeksi, 13 butir Uraian Inspeksi/Objek Penilaian
+ * dengan Penilaian Ya/Tidak dan Keterangan, Pelaksana Inspeksi.
+ * Unit inventaris gedung MHKN: Timur dan Barat.
+ */
+export interface TanggaDaruratItemAnswer {
+  id: string;
+  label: string;
+  penilaian: 'Ya' | 'Tidak' | '';
+  keterangan: string;
+}
+
+export interface TanggaDaruratPayload {
+  /** Unit inventaris: 'timur' | 'barat'. */
+  unitId: string;
+  lokasi: string;
+  /** Tanggal Inspeksi (YYYY-MM-DD). */
+  tanggalInspeksi: string;
+  /** Nama Pelaksana Inspeksi (penandatangan formulir). */
+  pelaksanaInspeksi: string;
+  items: TanggaDaruratItemAnswer[];
+}
+
+/**
  * Isian Audit Manajemen Keselamatan Kebakaran Gedung (MKKG)
  * dokumen 1–11 berurutan (skema di src/data/mkkgAuditDocuments.ts).
  */
@@ -912,6 +936,7 @@ export interface HseRecord {
   envReportData?: EnvReportRecordPayload;
   hydrantTestData?: HydrantTestPayload;
   mcfaBeritaAcaraData?: McfaBeritaAcaraPayload;
+  tanggaDaruratData?: TanggaDaruratPayload;
   mkkgAuditData?: MkkgAuditPayload;
   notes?: string;
   attachment?: ReportAttachment;
