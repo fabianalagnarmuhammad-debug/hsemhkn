@@ -65,6 +65,13 @@ import {
   migrateLocalKomiteK3ToSheets,
   type KomiteK3MigrationResult,
 } from '../utils/komiteK3Sheets';
+import {
+  ANTREAN_BACKUP_STORAGE_KEY,
+  buildAntreanBackup,
+  migrateLocalAntreanToSheets,
+  type AntreanMigrationResult,
+} from '../utils/antreanSheets';
+import { loadExportQueue } from '../utils/exportSignature';
 import { loadHsiWorkbooks } from '../data/hsiOfficial2026Data';
 import {
   loadHvaCustomFms,
@@ -119,6 +126,10 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [migratingKomiteK3, setMigratingKomiteK3] = useState(false);
   const [komiteK3MigrationResults, setKomiteK3MigrationResults] = useState<
     KomiteK3MigrationResult[] | null
+  >(null);
+  const [migratingAntrean, setMigratingAntrean] = useState(false);
+  const [antreanMigrationResults, setAntreanMigrationResults] = useState<
+    AntreanMigrationResult[] | null
   >(null);
 
   useEffect(() => {
@@ -190,7 +201,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? group === 'komiteK3'
+        ? group === 'antrean'
+          ? 'Saklar Antrean Verifikator dialihkan ke Sheets: dokumen menunggu, ditandatangani, dan ditolak beserta payload dokumen final, tanda tangan pengekspor dan penerima, serta status notifikasi email membaca/menulis tab antrean_verifikator lewat pintu server (tanda tangan ke Drive folder tanda-tangan). Tarikan berjalan saat aplikasi dimuat dan dorongan setiap antrean disimpan. Pada peralihan pertama, antrean lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Daftar penerima Kelola Penerima tetap khusus Admin dan tidak berubah.'
+          : group === 'komiteK3'
           ? 'Saklar Laporan Komite K3 dialihkan ke Sheets: laporan Komite K3 beserta tahap alur HSE Membuat Laporan, Terinput ke Disnaker, Terunggah, dan HC Verifikasi membaca/menulis tab komite_k3 lewat pintu server (lampiran PDF ke Drive folder komite-k3). Pada peralihan pertama, laporan lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
           : group === 'penilaian'
           ? 'Saklar HSI, HVA & FSRA dialihkan ke Sheets: workbook penilaian per tahun membaca/menulis tab hsi_jawaban, hva_peristiwa, dan fsra lewat pintu server (jawaban instrumen HSI Bahasa Indonesia, peristiwa HVA termasuk Pemetaan JCI dan FMS buatan sendiri, butir dan temuan FSRA). Tarikan berjalan saat aplikasi dimuat dan dorongan setiap workbook disimpan. Pada peralihan pertama, workbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. FMS bawaan 5-12 tetap tidak dapat dihapus dan susunan penandatangan export tidak berubah.'
@@ -655,6 +668,68 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     }
   };
 
+  /**
+   * Satu ketukan pemindahan data lama Antrean Verifikator, pola
+   * persis modul sebelumnya: cadangan berkas diunduh + salinan
+   * localStorage disimpan, entri antrean lokal diunggah lewat
+   * pintu server, jumlah dicocokkan per status antrean, lalu
+   * saklar antrean diganti ke Sheets. Data lokal tidak dihapus.
+   */
+  const migrateAntrean = async () => {
+    setMigratingAntrean(true);
+    setError(null);
+    setFeedback(null);
+    setAntreanMigrationResults(null);
+    try {
+      const queue = loadExportQueue();
+      const backup = buildAntreanBackup(queue);
+      try {
+        window.localStorage.setItem(
+          ANTREAN_BACKUP_STORAGE_KEY,
+          JSON.stringify(backup)
+        );
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-antrean-verifikator-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results = await migrateLocalAntreanToSheets(queue, user.name);
+      setAntreanMigrationResults(results);
+
+      const cocok = results.every(
+        (r) => r.uploadedCount + r.skippedCount === r.localCount
+      );
+      if (cocok) {
+        const next = { ...sources, antrean: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama Antrean Verifikator selesai dipindahkan dan jumlahnya cocok. Saklar Antrean Verifikator kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar Antrean Verifikator belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama Antrean Verifikator belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama Antrean Verifikator belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingAntrean(false);
+    }
+  };
+
   return (
     <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div>
@@ -1018,6 +1093,43 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
                 {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
                 {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
                 total di spreadsheet sekarang {r.sheetCountAfter} data.
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Antrean Verifikator ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan antrean verifikator lokal perangkat ini
+          diunduh dulu, dokumen menunggu, ditandatangani, dan ditolak yang
+          belum ada di spreadsheet diunggah lewat pintu server (tanda tangan
+          pengekspor dan penerima ke Drive folder tanda-tangan, status
+          notifikasi email ikut berpindah), jumlahnya dicocokkan per status
+          antrean, lalu saklar Antrean Verifikator diganti ke Sheets. Data
+          lokal tidak dihapus. Daftar penerima Kelola Penerima tetap khusus
+          Admin dan tidak berubah.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migrateAntrean()}
+          disabled={migratingAntrean}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingAntrean
+            ? 'Memindahkan data lama...'
+            : 'Pindahkan Data Lama Antrean Verifikator'}
+        </button>
+        {antreanMigrationResults && (
+          <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+            {antreanMigrationResults.map((r) => (
+              <li key={r.status}>
+                {r.label}: lokal {r.localCount} dokumen, masuk spreadsheet{' '}
+                {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
+                total di spreadsheet sekarang {r.sheetCountAfter} dokumen.
               </li>
             ))}
           </ul>

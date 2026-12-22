@@ -76,8 +76,8 @@ const LOGBOOK_COLUMNS = [
 /**
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
  * logbook (selesai) → insiden (selesai) → ceklis (selesai) →
- * tenant (selesai) → ronde (selesai) → penilaian (HSI/HVA/FSRA, selesai) → komiteK3 (tahap ini) →
- * antrean → pengaturan. Tambahkan entri modul berikutnya di
+ * tenant (selesai) → ronde (selesai) → penilaian (HSI/HVA/FSRA, selesai) → komiteK3 (selesai) →
+ * antrean (tahap ini) → pengaturan. Tambahkan entri modul berikutnya di
  * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
  * diganti sesudahnya.
  */
@@ -242,7 +242,20 @@ const KOMITE_K3_COLUMNS = [
   'lampiran_drive_json','data_json',
 ] as const;
 
+const ANTREAN_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','judul','format',
+  'penerima_id','penerima_nama','penerima_jabatan','penerima_email',
+  'pengekspor_nama','status_email','catatan_verifikator',
+  'lampiran_drive_json','data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  antrean: {
+    driveFolder: 'tanda-tangan',
+    tabs: {
+      antrean_verifikator: ANTREAN_COLUMNS,
+    },
+  },
   komiteK3: {
     driveFolder: 'komite-k3',
     tabs: {

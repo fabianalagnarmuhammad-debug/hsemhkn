@@ -151,6 +151,7 @@ import {
   type RondeSnapshot,
 } from './rondeSheets';
 import { pullPenilaian } from './penilaianSheets';
+import { pullAntrean } from './antreanSheets';
 import {
   deleteKomiteK3Entries,
   diffKomiteK3Entries,
@@ -3398,11 +3399,12 @@ async function handleLocalApiRequestInner(
 /**
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
  * program migrasi database bertahap per modul (logbook,
- * insiden, ceklis, tenant, ronde, dan penilaian HSI/HVA/FSRA
- * selesai, komiteK3 tahap ini, berikutnya antrean →
- * pengaturan). Workbook penilaian tidak lewat jalur API ini:
- * tarikannya berjalan saat bootstrap ke localStorage workbook
- * dan dorongannya dari fungsi save workbook (penilaianSheets).
+ * insiden, ceklis, tenant, ronde, penilaian HSI/HVA/FSRA, dan
+ * komiteK3 selesai, antrean tahap ini, berikutnya pengaturan).
+ * Workbook penilaian dan antrean verifikator tidak lewat jalur
+ * API ini: tarikannya berjalan saat bootstrap ke localStorage
+ * masing-masing dan dorongannya dari fungsi save workbook
+ * (penilaianSheets) / saveExportQueue (antreanSheets).
  *
  * Saat saklar modul = Sheets (Kontrol Pengguna):
  * - Bootstrap dan GET modul menarik isi Sheets lebih dulu
@@ -3820,8 +3822,10 @@ export async function handleLocalApiRequest(
     komiteK3Sheets &&
     (isBootstrap ||
       isKomiteK3Path(pathname, method, parseBody(init), loadStore()));
+  const antreanSheets = isSheetsSource('antrean');
+  const antreanRelevant = antreanSheets && isBootstrap;
 
-  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant && !komiteK3Relevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant && !komiteK3Relevant && !antreanRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3854,6 +3858,9 @@ export async function handleLocalApiRequest(
       }
       if (komiteK3Relevant) {
         await pullKomiteK3IntoStore(store, actorName);
+      }
+      if (antreanRelevant) {
+        await pullAntrean(actorName);
       }
     } catch (err) {
       if (isBootstrap) {
