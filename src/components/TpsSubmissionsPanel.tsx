@@ -13,8 +13,13 @@ import { formatKgId } from '../data/domesticWasteSeed';
 
 /**
  * Daftar kiriman TPS publik dari Google Sheets (Tahap 1 migrasi
- * spreadsheet + Drive). Tampil hanya saat saklar modul logbook =
- * Sheets dan sambungan terisi di perangkat Admin ini.
+ * spreadsheet + Drive). Tampil saat saklar modul logbook = Sheets.
+ *
+ * Panel membaca daftar dan memperbarui status lewat pintu server
+ * `/api/tps-admin` (kunci Apps Script hanya di server), jadi Admin
+ * tidak perlu mengisi kunci per perangkat. Bila pintu server belum
+ * terkonfigurasi, panel memakai sambungan per perangkat dari
+ * Kontrol Pengguna sebagai cadangan.
  *
  * Kiriman berstatus "menunggu" ditinjau Admin:
  * - Terima: baris dibuat menjadi entri Log Book Sampah Domestik
@@ -62,15 +67,40 @@ export function TpsSubmissionsPanel() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rejectNotes, setRejectNotes] = useState<Record<string, string>>({});
+  const [viaServer, setViaServer] = useState<boolean | null>(null);
 
-  const active = isSheetsSource('logbook') && isSheetsConfigured();
+  const active = isSheetsSource('logbook');
 
   const load = useCallback(async () => {
     if (!active) return;
     setLoading(true);
     setError(null);
     try {
-      const data = await sheetsReadRows('logbook', TPS_TAB);
+      let data: Record<string, string>[] | null = null;
+      const serverRes = await fetch('/api/tps-admin?action=list').catch(() => null);
+      const serverBody = serverRes
+        ? ((await serverRes.json().catch(() => null)) as {
+            ok?: boolean;
+            configured?: boolean;
+            error?: string;
+            data?: Record<string, string>[];
+          } | null)
+        : null;
+      if (serverBody?.configured) {
+        if (!serverBody.ok) {
+          throw new Error(serverBody.error || 'Gagal membaca kiriman TPS lewat pintu server.');
+        }
+        data = serverBody.data ?? [];
+        setViaServer(true);
+      } else if (isSheetsConfigured()) {
+        data = await sheetsReadRows('logbook', TPS_TAB);
+        setViaServer(false);
+      } else {
+        setViaServer(null);
+        throw new Error(
+          'Pintu panel kiriman TPS di server belum terpasang dan sambungan Sheets perangkat ini belum diisi di Kontrol Pengguna.'
+        );
+      }
       const mapped = data.map(toPanelRow).filter((row) => row.id);
       mapped.sort((a, b) => {
         const rank = (s: TpsSubmissionStatus) => (s === 'menunggu' ? 0 : 1);
@@ -97,6 +127,26 @@ export function TpsSubmissionsPanel() {
     status: TpsSubmissionStatus,
     note: string
   ): Promise<void> => {
+    if (viaServer) {
+      const res = await fetch('/api/tps-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update',
+          id: row.id,
+          status,
+          catatan_penolakan: note,
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+      } | null;
+      if (!res.ok || !body?.ok) {
+        throw new Error(body?.error || 'Gagal memperbarui status kiriman TPS lewat pintu server.');
+      }
+      return;
+    }
     await sheetsUpsertRow('logbook', TPS_TAB, {
       id: row.id,
       dibuat_pada: row.dibuat_pada,
@@ -192,7 +242,8 @@ export function TpsSubmissionsPanel() {
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400">
         Kiriman dari formulir publik TPS tersimpan di Google Sheets (tab kiriman_tps) dan parafnya
-        di Drive. Terima untuk memasukkannya ke Log Book, atau tolak dengan catatan. Mengalihkan
+        di Drive. Panel ini membaca dan memperbarui status lewat pintu server, tanpa kunci per
+        perangkat. Terima untuk memasukkannya ke Log Book, atau tolak dengan catatan. Mengalihkan
         saklar modul logbook kembali ke Lokal di Kontrol Pengguna menyembunyikan panel ini dan
         menghentikan kiriman Sheets baru.
       </p>
