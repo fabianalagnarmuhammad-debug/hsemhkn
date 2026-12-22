@@ -5,10 +5,15 @@ import { SignatureModalShell } from './SignatureModalShell';
 import {
   loadExportRecipients,
   registerExportSignatureStepHandler,
+  type ChosenExportSignatory,
   type ExportRecipient,
   type ExportSignatureStepRequest,
   type ExportSignatureStepResult,
 } from '../utils/exportSignature';
+import {
+  loadExportSignatoryOptions,
+  type ExportSignatoryOption,
+} from '../utils/exportSignatories';
 
 interface ExportSignatureModalProps {
   /** Nama pengguna sesi saat ini (nilai awal nama pengekspor). */
@@ -28,6 +33,9 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
   const [sendToQueue, setSendToQueue] = useState(false);
   const [recipientId, setRecipientId] = useState('');
   const [recipients, setRecipients] = useState<ExportRecipient[]>([]);
+  const [signatoryOptions, setSignatoryOptions] = useState<ExportSignatoryOption[]>([]);
+  /** Pilihan penandatangan per indeks peran; '' = bawaan dokumen. */
+  const [signatoryChoice, setSignatoryChoice] = useState<Record<number, string>>({});
   const resolverRef = useRef<((result: ExportSignatureStepResult) => void) | null>(null);
 
   useEffect(() => {
@@ -41,6 +49,8 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
           const list = loadExportRecipients();
           setRecipients(list);
           setRecipientId(list[0]?.id ?? '');
+          setSignatoryOptions(loadExportSignatoryOptions());
+          setSignatoryChoice({});
           setRequest(req);
         })
     );
@@ -56,6 +66,20 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
   if (!request) return null;
 
   const recipient = recipients.find((r) => r.id === recipientId) ?? null;
+  const signatorySlots = request.signatorySlots ?? [];
+  const chosenSignatories: ChosenExportSignatory[] | null =
+    signatorySlots.length > 0
+      ? signatorySlots.map((slot, idx) => {
+          const option = signatoryOptions.find((o) => o.id === signatoryChoice[idx]);
+          return option
+            ? { roleLabel: slot.roleLabel, name: option.name, title: option.title }
+            : {
+                roleLabel: slot.roleLabel,
+                name: slot.defaultName,
+                title: slot.defaultTitle,
+              };
+        })
+      : null;
   const canSign = name.trim().length > 0 && Boolean(signature);
   const canQueue = sendToQueue && recipient !== null;
 
@@ -69,6 +93,7 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
           }
         : null,
       recipient: canQueue ? recipient : null,
+      signatories: chosenSignatories,
       cancelled: false,
     });
   };
@@ -112,6 +137,42 @@ export function ExportSignatureModal({ defaultExporterName }: ExportSignatureMod
               className="mt-1 w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-white"
             />
           </label>
+
+          {signatorySlots.length > 0 && (
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Penandatangan Dokumen
+              </span>
+              {signatorySlots.map((slot, idx) => (
+                <label key={`${slot.roleLabel}-${idx}`} className="block">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    {slot.roleLabel.replace(/:$/, '')}
+                  </span>
+                  <select
+                    value={signatoryChoice[idx] ?? ''}
+                    onChange={(e) =>
+                      setSignatoryChoice((prev) => ({ ...prev, [idx]: e.target.value }))
+                    }
+                    aria-label={`Penandatangan ${slot.roleLabel.replace(/:$/, '')}`}
+                    className="mt-0.5 w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-white"
+                  >
+                    <option value="">
+                      Bawaan dokumen — {slot.defaultName} — {slot.defaultTitle}
+                    </option>
+                    {signatoryOptions.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name} — {o.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                Pilihan nama dan jabatan diatur Admin di Kontrol Pengguna. Tanpa diubah,
+                dokumen memakai penandatangan bawaannya.
+              </span>
+            </div>
+          )}
 
           <div>
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">

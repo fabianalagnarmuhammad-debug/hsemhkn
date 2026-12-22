@@ -361,12 +361,39 @@ export async function downloadExportWorkbook(
   format: ExportFormat = 'xlsx'
 ): Promise<void> {
   if (!options.skipSignatureStep) {
+    // Penandatangan dapat dipilih saat ekspor dari daftar pilihan
+    // yang diatur Admin di Kontrol Pengguna; susunan resmi dokumen
+    // ini (options.signatories atau EXPORT_SIGNATORIES) menjadi
+    // bawaannya. Ekspor tanpa blok pengesahan (Ronde) tidak memilih.
+    const defaultSignatories =
+      options.signatories && options.signatories.length > 0
+        ? options.signatories
+        : EXPORT_SIGNATORIES;
     const step = await requestExportSignatureStep({
       title: options.title,
       formatLabel: EXPORT_FORMAT_LABELS[format],
+      signatorySlots: options.hidePengesahan
+        ? undefined
+        : defaultSignatories.map((s) => ({
+            roleLabel: s.role,
+            defaultName: s.name,
+            defaultTitle: s.title,
+          })),
     });
     if (step.cancelled) return;
-    options = { ...options, exporterSignature: step.exporterSignature };
+    options = {
+      ...options,
+      exporterSignature: step.exporterSignature,
+      ...(step.signatories && step.signatories.length > 0
+        ? {
+            signatories: step.signatories.map((s) => ({
+              role: s.roleLabel,
+              name: s.name,
+              title: s.title,
+            })),
+          }
+        : {}),
+    };
     if (step.recipient && step.exporterSignature) {
       enqueueExport({
         title: options.title,

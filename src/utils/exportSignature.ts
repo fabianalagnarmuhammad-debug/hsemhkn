@@ -12,6 +12,13 @@
  * Pengiriman antarperangkat menunggu backend bersama.
  */
 
+import type {
+  ChosenExportSignatory,
+  ExportSignatorySlot,
+} from './exportSignatories';
+
+export type { ChosenExportSignatory, ExportSignatorySlot };
+
 export interface ExportSignature {
   /** Nama penandatangan (terketik, dapat diubah). */
   name: string;
@@ -44,6 +51,7 @@ export interface EmailNotificationResult {
 }
 
 export type ExportQueueStatus = 'menunggu' | 'ditandatangani' | 'ditolak';
+
 
 export type ExportQueuePayload =
   | { kind: 'workbook'; options: unknown; format: 'xlsx' | 'pdf' | 'docx' }
@@ -237,11 +245,23 @@ export interface ExportSignatureStepRequest {
   title: string;
   /** Label format (Excel/PDF/Word). */
   formatLabel: string;
+  /**
+   * Peran penandatangan dokumen yang dapat dipilih saat ekspor.
+   * Bila tidak diisi, langkah ekspor tidak menampilkan pilihan
+   * penandatangan dan dokumen memakai susunan bawaannya.
+   */
+  signatorySlots?: ExportSignatorySlot[];
 }
 
 export interface ExportSignatureStepResult {
   /** null bila pengguna melewati langkah tanda tangan. */
   exporterSignature: ExportSignature | null;
+  /**
+   * Penandatangan terpilih per peran. null bila langkah dilewati
+   * atau dokumen tidak punya peran yang dapat dipilih — dokumen
+   * memakai susunan penandatangan bawaannya.
+   */
+  signatories?: ChosenExportSignatory[] | null;
   /** Penerima antrean bila opsi antrean dipilih. */
   recipient: ExportRecipient | null;
   /** true bila pengguna membatalkan ekspor. */
