@@ -75,8 +75,8 @@ function emptyPayload(): MkkgAuditPayload {
   const today = new Date().toISOString().slice(0, 10);
   return {
     tanggalAudit: today,
-    kotaTanggal: 'Jakarta,',
-    namaFireSafetyManager: 'Dedi Handoko',
+    kotaTanggal: '',
+    namaFireSafetyManager: '',
     values: mkkgDefaultValues(),
     grids: mkkgDefaultGrids(),
   };
@@ -691,7 +691,7 @@ export const MkkgAuditSection = forwardRef<MkkgAuditSectionHandle, MkkgAuditSect
                         type="text"
                         value={form.kotaTanggal}
                         onChange={(e) => setForm((p) => ({ ...p, kotaTanggal: e.target.value }))}
-                        placeholder="Jakarta, 15 Agustus 2025"
+                        placeholder="Jakarta, 22 Desember 2026"
                         className={inputCls}
                       />
                     </div>

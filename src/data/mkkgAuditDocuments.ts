@@ -7,10 +7,13 @@
  * 7 Sistem Pengendalian Asap, 8 Sistem Transportasi Vertikal,
  * 9 Sistem Pemadam Khusus, 10 Sistem Proteksi Pasif,
  * 11 Manajemen Keselamatan Kebakaran Gedung.
- * Nilai bawaan field/grid adalah isian pada dokumen acuan itu sendiri
- * dan dapat diubah saat input. Penandatangan tiap dokumen acuan:
- * Jakarta, <tanggal> — Fire Safety Manager (nama pada dokumen 1 & 11:
- * Dedi Handoko).
+ * Koreksi pengguna 2026-12-22: kesebelas dokumen acuan adalah isian
+ * yang mesti diisi pada dokumen MKKG, jadi semua isian DIKOSONGKAN
+ * (nilai contoh pada dokumen acuan, termasuk sisa gedung lain, tidak
+ * dipakai sebagai nilai bawaan). Yang dipertahankan hanya struktur
+ * formulirnya: judul, heading, label field, serta label baris/kolom
+ * tabel grid. Penandatangan tiap dokumen: kota/tanggal + nama Fire
+ * Safety Manager diisi pengguna saat input.
  */
 
 export type MkkgBlock =
@@ -34,7 +37,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Nama Bangunan",
     "id": "d1f1",
-    "defaultValue": "MAYAPADA HOSPITAL KUNINGAN"
+    "defaultValue": ""
    },
    {
     "kind": "para",
@@ -42,37 +45,37 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
    },
    {
     "kind": "para",
-    "text": "Bangunan Gedung Mayapada Hospital Kuningan adalah Bangunan Tinggi yang terdiri dari 9 lantai, 1 basement dengan ketinggian ± 50 Meter dan luas bangunan, sbb:"
+    "text": "Bangunan Gedung ..... adalah Bangunan ..... yang terdiri dari ..... lantai, ..... basement dengan ketinggian ± ..... Meter dan luas bangunan, sbb:"
    },
    {
     "kind": "field",
     "label": "Basement 1",
     "id": "d1f2",
-    "defaultValue": "3.473 m2"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lantai 1",
     "id": "d1f3",
-    "defaultValue": "1.706 m2"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lantai 2 s.d 9",
     "id": "d1f4",
-    "defaultValue": "8 x 1.536 m2 = 13.429 m2"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Luas Total",
     "id": "d1f5",
-    "defaultValue": "18.608 m2"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penggunaan Bangunan",
     "id": "d1f6",
-    "defaultValue": "Rumah Sakit dan Fasilitasnya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -80,25 +83,25 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
    },
    {
     "kind": "para",
-    "text": "Untuk struktur bangunan gedung Menara BCA terdiri dari :"
+    "text": "Untuk struktur bangunan gedung ..... terdiri dari :"
    },
    {
     "kind": "field",
     "label": "Kerangka",
     "id": "d1f7",
-    "defaultValue": "Beton Bertulang"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Dinding",
     "id": "d1f8",
-    "defaultValue": "Tembok dan Kaca"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Atap",
     "id": "d1f9",
-    "defaultValue": "Dak Beton"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -106,19 +109,19 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
    },
    {
     "kind": "para",
-    "text": "Untuk sumber daya listrik bangunan gedung Mayapada Hospital Kuningan terdiri dari :"
+    "text": "Untuk sumber daya listrik bangunan gedung ..... terdiri dari :"
    },
    {
     "kind": "field",
     "label": "PLN",
     "id": "d1f10",
-    "defaultValue": "1500 KVA"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Genset",
     "id": "d1f11",
-    "defaultValue": "2 x 1030 KVA (Star Automatis)"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -126,31 +129,31 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
    },
    {
     "kind": "para",
-    "text": "Untuk perizinan bangunan gedung Mayapada Hospital Kuningan yang dimiliki terdiri dari :"
+    "text": "Untuk perizinan bangunan gedung ..... yang dimiliki terdiri dari :"
    },
    {
     "kind": "field",
     "label": "Nomer IMB",
     "id": "d1f12",
-    "defaultValue": "No. 17/C.37b/31.74/-1.785.51/2019, tanggal 22-01-2019"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Rekomendasi IPB",
     "id": "d1f13",
-    "defaultValue": "-"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Sertifikat Laik Fungsi",
     "id": "d1f14",
-    "defaultValue": "No. 7/C.39b/31.74.02.1003.01.K.1.a.b/1/-1.784, 1/2020, tanggal 13-02-2020"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Sertifikat Keselamat Kebakaran",
     "id": "d1f15",
-    "defaultValue": "No. 3/E.1b/31.74.02.1003.31.K-1.b.d/1/TM 33.09/e/2025, tanggal 02-01-2025"
+    "defaultValue": ""
    }
   ]
  },
@@ -166,31 +169,31 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Jumlah Lokasi Akses Masuk",
     "id": "d2f1",
-    "defaultValue": "2 Titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi akses masuk",
     "id": "d2f2",
-    "defaultValue": "Jl. HR Rasuna Said"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lebar Pintu Gerbang",
     "id": "d2f3",
-    "defaultValue": "6 (Enam) Meter"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tinggi Portal",
     "id": "d2f4",
-    "defaultValue": "Tidak ada portal"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Radius Putar akses masuk",
     "id": "d2f5",
-    "defaultValue": "8 Meter"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -218,7 +221,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Tanda atau tulisan lapisan perkerasan",
     "id": "d2f9",
-    "defaultValue": "Tidak Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -263,14 +266,14 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah pintu masuk",
     "indent": true,
     "id": "d2f15",
-    "defaultValue": "2 pintu"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi pintu masuk",
     "indent": true,
     "id": "d2f16",
-    "defaultValue": "Sisi Jl. MH Thamrin"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -298,7 +301,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Perlu akses atau password?",
     "indent": true,
     "id": "d2f20",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -362,7 +365,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Tersedia shaft untuk pemadam kebakaran",
     "indent": true,
     "id": "d2f28",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -376,21 +379,21 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Lift Kebakaran",
     "indent": true,
     "id": "d2f30",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tangga kebakaran",
     "indent": true,
     "id": "d2f31",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lobby tahan api dan kedap asap",
     "indent": true,
     "id": "d2f32",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -630,7 +633,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Tulisan peringatan koridor buntu",
     "id": "d3f11",
-    "defaultValue": "Tidak ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -646,37 +649,37 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Bahan pintu kebakaran dan tingkat ketahan api",
     "id": "d3f13",
-    "defaultValue": "Besi dengan tingkat ketahanan 2 jam"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lebar, tinggi dan ketebalan pintu kebakaran",
     "id": "d3f14",
-    "defaultValue": "L : 100 cm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pintu dilengkapi dengan batang panic",
     "id": "d3f15",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pintu dilengkapi dengan penutup otomatis",
     "id": "d3f16",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pintu kebakaran dilengkapi dengan kaca intip",
     "id": "d3f17",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Arah membuka pintu kebakaran",
     "id": "d3f18",
-    "defaultValue": "Kedalam"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -692,7 +695,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Jumlah tangga kebakaran",
     "id": "d3f20",
-    "defaultValue": "Tersedia/terpasang 2 (dua) unit tangga darurat kebakaran yang menghubungan setiap lantai"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -704,7 +707,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Lebar tangga",
     "id": "d3f22",
-    "defaultValue": "120 cm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -716,19 +719,19 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Lebar anak tangga",
     "id": "d3f24",
-    "defaultValue": "26 cm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tinggi anak tangga",
     "id": "d3f25",
-    "defaultValue": "18 cm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tinggi Railing",
     "id": "d3f26",
-    "defaultValue": "90 cm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -740,13 +743,13 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Railing kedua sisi tangga",
     "id": "d3f28",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Sistem pengendali asap sumur tangga kebakaran",
     "id": "d3f29",
-    "defaultValue": "Pressurize Fan"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -912,49 +915,49 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Lokasi penempatan tanda petunjuk arah jalan keluar",
     "id": "d3f53",
-    "defaultValue": "Diatas setiap pintu tangga kebakaran dan koridor"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tanda petunjuk arah jalan keluar mudah dilihat",
     "id": "d3f54",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tanda petunjuh arah keluar dilengkapi dengan lampu",
     "id": "d3f55",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lampu tersebut dilengkapi dengan sumber daya darurat",
     "id": "d3f56",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Apakah sumber daya darurat berfungsi",
     "id": "d3f57",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Ukuran tanda petunjuk arah jalan keluar",
     "id": "d3f58",
-    "defaultValue": "10 cm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Warna tanda petunjuk arah jalan keluar",
     "id": "d3f59",
-    "defaultValue": "Tulisan Putih dengan warna dasar Hijau"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tulisan tanda petunjuk arah",
     "id": "d3f60",
-    "defaultValue": "Baik dan Terbaca jelas"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -1004,13 +1007,13 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Volume reservoir bawah",
     "id": "d4f1",
-    "defaultValue": "173 m3"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Volume reservoir atas",
     "id": "d4f2",
-    "defaultValue": "173 m3"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1022,7 +1025,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Persedian air untuk kebakaran",
     "id": "d4f4",
-    "defaultValue": "Di bawah : 150 m3 Di Lt. 27 : 43 m3"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1044,37 +1047,37 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Apakah ruang mudah dicapai (tidak becek dan bebas banjir)",
     "id": "d4f7",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Cukup ruang gerak untuk pemeriksaan , pengujian dan bebas dari penempatan bahan yg mudah terbakar",
     "id": "d4f8",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tersedia APD",
     "id": "d4f9",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Ventilasi yang cukup",
     "id": "d4f10",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tersedianya penerangan darurat",
     "id": "d4f11",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Knalpot Diesel Engine",
     "id": "d4f12",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -1084,43 +1087,43 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Pompa Pacu",
     "id": "d4f13",
-    "defaultValue": "Ya, 2 unit (Lt. Basement )"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pompa Utama",
     "id": "d4f14",
-    "defaultValue": "Ya, 2 unit (Lt. Basement )"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pompa Cadangan (Diesel)",
     "id": "d4f15",
-    "defaultValue": "Ya, 2 unit (Lt. Basement )"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Apakah digabung dengan sistem sprinkler",
     "id": "d4f16",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Terbagi dalam zona (low, med, high)",
     "id": "d4f17",
-    "defaultValue": "Low dan Med"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Posisi selector pompa (Auto/manual)",
     "id": "d4f18",
-    "defaultValue": "Auto"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Data masing-masing Pompa",
     "id": "d4f19",
-    "defaultValue": "Lantai Basement"
+    "defaultValue": ""
    },
    {
     "kind": "grid",
@@ -1136,44 +1139,44 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
      [
       "",
       "Merk/Type",
-      "Joslyn Pumps",
-      "750 US GPM",
-      "National"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Kapasitas",
-      "96 ltr/mnt",
-      "120 Mtr",
-      "750 US GPM"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Total Head",
-      "130 mtr",
-      "2.900 RPM",
-      "120 Mtr"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Putaran",
-      "2.900 RPM",
-      "150 HP",
-      "2900 RPM"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Daya Motor",
-      "4 KW",
-      "Positif",
-      "170 HP"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Hisapan",
-      "Positif",
-      "750 US GPM",
-      "Positif"
+      "",
+      "",
+      ""
      ]
     ]
    },
@@ -1181,7 +1184,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Data masing-masing Pompa",
     "id": "d4f20",
-    "defaultValue": "Lantai Basement"
+    "defaultValue": ""
    },
    {
     "kind": "grid",
@@ -1195,39 +1198,39 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
      ],
      [
       "Merk/Type",
-      "Joslyn Pumps",
-      "National",
-      "National"
+      "",
+      "",
+      ""
      ],
      [
       "Kapasitas",
-      "96 ltr/mnt",
-      "750 US GPM",
-      "750 US GPM"
+      "",
+      "",
+      ""
      ],
      [
       "Total Head",
-      "130 mtr",
-      "120 Mtr",
-      "120 Mtr"
+      "",
+      "",
+      ""
      ],
      [
       "Putaran",
-      "2.900 RPM",
-      "2.900 RPM",
-      "2900 RPM"
+      "",
+      "",
+      ""
      ],
      [
       "Daya Motor",
-      "4 KW",
-      "150 HP",
-      "170 HP"
+      "",
+      "",
+      ""
      ],
      [
       "Hisapan",
-      "Positif",
-      "Positif",
-      "Positif"
+      "",
+      "",
+      ""
      ]
     ]
    },
@@ -1239,79 +1242,79 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Panel Kontrol",
     "id": "d4f21",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pipa Penguji",
     "id": "d4f22",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Flow meter",
     "id": "d4f23",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Katup Penguji",
     "id": "d4f24",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Air Release Valve",
     "id": "d4f25",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pressure Switch",
     "id": "d4f26",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Manometer tekan",
     "id": "d4f27",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pressure tank",
     "id": "d4f28",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Panel control setiap pompa",
     "id": "d4f29",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Manometer hisap",
     "id": "d4f30",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Fleksibel Join",
     "id": "d4f31",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kabel sumber daya tahan api, benturan dan pancaran air",
     "id": "d4f32",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Priming tank bila pompa isapan negatif",
     "id": "d4f33",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -1373,7 +1376,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Pipa hisap",
     "indent": true,
     "id": "d4f42",
-    "defaultValue": "6”"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1387,14 +1390,14 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Pipa Penyalur",
     "indent": true,
     "id": "d4f44",
-    "defaultValue": "6”"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pipa Tegak",
     "indent": true,
     "id": "d4f45",
-    "defaultValue": "6”"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -1484,13 +1487,13 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Kondisi hidran Halaman",
     "id": "d4f46",
-    "defaultValue": "Baik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jumlah dan lokasi penempatan",
     "id": "d4f47",
-    "defaultValue": "2 buah, sisi jl samping gedung arah ke IGD dan sisi jl samping genset pintu keluar"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1568,25 +1571,25 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Kondisi hidran gedung",
     "id": "d4f58",
-    "defaultValue": "Baik dan mudah dijangkau"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jumlah keseluruhan hidran gedung",
     "id": "d4f59",
-    "defaultValue": "20 titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi penempatan disetiap lantai",
     "id": "d4f60",
-    "defaultValue": "2 titik/lantai"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jumlah setiap lantai",
     "id": "d4f61",
-    "defaultValue": "2 titik/lantai"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1599,56 +1602,56 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Selang",
     "indent": true,
     "id": "d4f63",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pemancar/nozel",
     "indent": true,
     "id": "d4f64",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Box hidran",
     "indent": true,
     "id": "d4f65",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Gate valve (landing valve)",
     "indent": true,
     "id": "d4f66",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter outlet",
     "indent": true,
     "id": "d4f67",
-    "defaultValue": "1 ½ “"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter pemipaan",
     "indent": true,
     "id": "d4f68",
-    "defaultValue": "1 ½ “ & 2 ½ “"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis Kopling Landing valve",
     "indent": true,
     "id": "d4f69",
-    "defaultValue": "Machino, Van der Hyde"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter outlet landing valve",
     "indent": true,
     "id": "d4f70",
-    "defaultValue": "2 ½ “"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -1658,46 +1661,46 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Kondisi",
     "id": "d4f71",
-    "defaultValue": "Baik dan mudah dijangkau"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Mudah dijangkau mobil unit pemadam kebakaran",
     "id": "d4f72",
-    "defaultValue": "ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jumlah",
     "id": "d4f73",
-    "defaultValue": "1 titik 2 type masukan"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi penempatan",
     "id": "d4f74",
-    "defaultValue": "Di halaman depan bangunan gedung"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter outlet",
     "indent": true,
     "id": "d4f75",
-    "defaultValue": "2 ½ “"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter pemipaan",
     "indent": true,
     "id": "d4f76",
-    "defaultValue": "2 ½ “"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis Kopling",
     "indent": true,
     "id": "d4f77",
-    "defaultValue": "Van der hyde"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1908,13 +1911,13 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Volume reservoir bawah",
     "id": "d5f1",
-    "defaultValue": "200 m3"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Volume reservoir atas",
     "id": "d5f2",
-    "defaultValue": "300 m3"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1926,7 +1929,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Persedian air untuk kebakaran",
     "id": "d5f4",
-    "defaultValue": "Di bawah : 150 m3 Di Lt. 27 : 43 m3"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1938,7 +1941,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Sumber air lain (PDAM,Sungai, Kolam, dll)",
     "id": "d5f6",
-    "defaultValue": "PDAM, Deep Weel, Kolam"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1954,19 +1957,19 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Apakah ruang mudah dicapai (tidak becek dan bebas banjir)",
     "id": "d5f8",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Cukup ruang gerak untuk pemeriksaan , pengujian dan bebas dari penempatan bahan yg mudah terbakar",
     "id": "d5f9",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tersedia APD",
     "id": "d5f10",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -1984,19 +1987,19 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Tersedianya penerangan darurat",
     "id": "d5f13",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Sarana Komunikasi",
     "id": "d5f14",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Knalpot Diesel Engine menerus ke udara bebas",
     "id": "d5f15",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -2006,31 +2009,31 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Pompa Pacu",
     "id": "d5f16",
-    "defaultValue": "Ya, 2 unit (Lt. Basement dan 28)"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pompa Utama",
     "id": "d5f17",
-    "defaultValue": "Ya, 2 unit (Lt. Basement dan 28)"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pompa Cadangan (Diesel)",
     "id": "d5f18",
-    "defaultValue": "Ya, 2 unit (Lt. Basement dan 28)"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Apakah digabung dengan sistem hidran",
     "id": "d5f19",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Terbagi dalam zona (low, med, high)",
     "id": "d5f20",
-    "defaultValue": "Low dan high"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2042,13 +2045,13 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Posisi selector pompa (Auto/manual)",
     "id": "d5f22",
-    "defaultValue": "Auto"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Data masing-masing Pompa",
     "id": "d5f23",
-    "defaultValue": "Lantai Basement"
+    "defaultValue": ""
    },
    {
     "kind": "grid",
@@ -2064,44 +2067,44 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
      [
       "",
       "Merk/Type",
-      "Grundfos /CR 5-29",
-      "Aurora/6-485-12",
-      "Aurora/6-485-12 YU 6N-UF 52"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Kapasitas",
-      "90 ltr/mnt",
-      "2.850 ltr/mnt",
-      "2.850 ltr/mnt"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Total Head",
-      "173 mtr",
-      "163 Mtr",
-      "163 Mtr"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Putaran",
-      "2.900 RPM",
-      "2.950 RPM",
-      "2950 RPM"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Daya Motor",
-      "4 KW",
-      "178 KW",
-      "195 KW"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Hisapan",
-      "Positif",
-      "Negatif",
-      "Negatif"
+      "",
+      "",
+      ""
      ]
     ]
    },
@@ -2109,7 +2112,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Data masing-masing Pompa",
     "id": "d5f24",
-    "defaultValue": "Lantai 28"
+    "defaultValue": ""
    },
    {
     "kind": "grid",
@@ -2125,44 +2128,44 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
      [
       "",
       "Merk/Type",
-      "Grundfos /CR 5-29",
-      "Aurora/6-485-14 HH",
-      "Aurora/5-491-18 AU-JW6H-UF60"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Kapasitas",
-      "60 ltr/mnt",
-      "3.850 ltr/mnt",
-      "3.800 ltr/mnt"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Total Head",
-      "177 mtr",
-      "167 Mtr",
-      "167 Mtr"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Putaran",
-      "2.900 RPM",
-      "2.950 RPM",
-      "2950 RPM"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Daya Motor",
-      "4 KW",
-      "223 KW",
-      "268 KW"
+      "",
+      "",
+      ""
      ],
      [
       "",
       "Hisapan",
-      "Positif",
-      "Negatif",
-      "Negatif"
+      "",
+      "",
+      ""
      ]
     ]
    },
@@ -2174,73 +2177,73 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Panel Kontrol",
     "id": "d5f25",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pipa Penguji",
     "id": "d5f26",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Flow meter",
     "id": "d5f27",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Katup Penguji",
     "id": "d5f28",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Air Realease Valve",
     "id": "d5f29",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pressure Switch",
     "id": "d5f30",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Manometer tekan",
     "id": "d5f31",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pressure tank",
     "id": "d5f32",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Manometer hisap",
     "id": "d5f33",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Fleksibel Join",
     "id": "d5f34",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kabel sumber daya tahan api, benturan dan pancaran air",
     "id": "d5f35",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Priming tank bila pompa isapan negatif",
     "id": "d5f36",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -2250,13 +2253,13 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Apakah setiap pompa terhubung langsung dengan reservoir dengan pipa",
     "id": "d5f37",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Apapak pipa hisap dilengkapi foot valve (untuk isapan negative)",
     "id": "d5f38",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2302,7 +2305,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Pipa hisap",
     "indent": true,
     "id": "d5f45",
-    "defaultValue": "Pompa Pacu : Pompa Utama : 6” Pompa cadangan : 6”"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2316,7 +2319,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Pipa Penyalur",
     "indent": true,
     "id": "d5f47",
-    "defaultValue": "4” dan 2”"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2406,25 +2409,25 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
      [
       "-",
       "MCV",
-      "Di ruang AHU Lt. 3, 10, 17, 22, 25, 29, 33, 37, 41, 45, 49, 52",
-      "12 Buah",
-      "Baik",
-      "4”"
+      "",
+      "",
+      "",
+      ""
      ],
      [
       "-",
       "BCV",
-      "1 titik/lantai",
-      "55 buah",
-      "Baik",
+      "",
+      "",
+      "",
       ""
      ],
      [
       "-",
       "Flow Switch",
-      "1 titik/lantai",
-      "55 buah",
-      "Baik",
+      "",
+      "",
+      "",
       ""
      ]
     ]
@@ -2438,49 +2441,49 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jenis",
     "indent": true,
     "id": "d5f51",
-    "defaultValue": "Victaulic"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jumlah",
     "indent": true,
     "id": "d5f52",
-    "defaultValue": "1.300 titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi",
     "indent": true,
     "id": "d5f53",
-    "defaultValue": "Dibawah langit-langit disetiap lantai"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Temperatur Kerja",
     "indent": true,
     "id": "d5f54",
-    "defaultValue": "68°C"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter Keluaran",
     "indent": true,
     "id": "d5f55",
-    "defaultValue": "15 mm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jarak Antar Titik",
     "indent": true,
     "id": "d5f56",
-    "defaultValue": "3 – 4 Meter"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kondisi",
     "indent": true,
     "id": "d5f57",
-    "defaultValue": "Baik"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -2490,46 +2493,46 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Kondisi",
     "id": "d5f58",
-    "defaultValue": "Baik dan mudah dijangkau"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Mudah dijangkau mobil unit pemadam kebakaran",
     "id": "d5f59",
-    "defaultValue": "ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jumlah",
     "id": "d5f60",
-    "defaultValue": "1 titik 2 type masukan"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi penempatan",
     "id": "d5f61",
-    "defaultValue": "Di halaman depan bangunan"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter outlet",
     "indent": true,
     "id": "d5f62",
-    "defaultValue": "2 ½ “"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diameter pemipaan",
     "indent": true,
     "id": "d5f63",
-    "defaultValue": "2 ½ “"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis Kopling",
     "indent": true,
     "id": "d5f64",
-    "defaultValue": "Van der hyde"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2730,14 +2733,14 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Lokasi Pusat pengendali kebakaran",
     "indent": true,
     "id": "d6f6",
-    "defaultValue": "Lantai 1"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Ukuran ruang pusat pengendali kebakaran",
     "indent": true,
     "id": "d6f7",
-    "defaultValue": "50 m2"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2751,49 +2754,49 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Phone jack",
     "indent": true,
     "id": "d6f9",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Supervisory panel",
     "indent": true,
     "id": "d6f10",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "PC Graphic MCFA",
     "indent": true,
     "id": "d6f11",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Paging system",
     "indent": true,
     "id": "d6f12",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "CCTV",
     "indent": true,
     "id": "d6f13",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Emergency Evacuation Tool",
     "indent": true,
     "id": "d6f14",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Fire Trolley",
     "indent": true,
     "id": "d6f15",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2807,35 +2810,35 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah",
     "indent": true,
     "id": "d6f17",
-    "defaultValue": "2 buah"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Merek",
     "indent": true,
     "id": "d6f18",
-    "defaultValue": "Hochiki"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Type",
     "indent": true,
     "id": "d6f19",
-    "defaultValue": "NFS 2-3030"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penempatan",
     "indent": true,
     "id": "d6f20",
-    "defaultValue": "Lantai 1"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kelengkapan",
     "indent": true,
     "id": "d6f21",
-    "defaultValue": "Battery Ni-Cad 24 volt Layar Penunjuk Power Layar penunjuk lantai/zone Lampu penunjuk trouble Lampu penunjuk alarm Switch silence Switch reset Buzzer"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2848,33 +2851,33 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Sistem Lift",
     "indent": true,
     "id": "d6f23",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pressurized fan",
     "indent": true,
     "id": "d6f24",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tata Udara AHU",
     "indent": true,
     "id": "d6f25",
-    "defaultValue": "Ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis detector di setiap lantai",
     "id": "d6f26",
-    "defaultValue": "ROR, Ionisasi, Fixed Temperature"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jarak antar titik-titik detector",
     "id": "d6f27",
-    "defaultValue": "4-5 meter"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2887,49 +2890,49 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah",
     "indent": true,
     "id": "d6f29",
-    "defaultValue": "36 titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis",
     "indent": true,
     "id": "d6f30",
-    "defaultValue": "ROR"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Merek",
     "indent": true,
     "id": "d6f31",
-    "defaultValue": "Hochiki"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Type",
     "indent": true,
     "id": "d6f32",
-    "defaultValue": "Hochiki"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penempatan",
     "indent": true,
     "id": "d6f33",
-    "defaultValue": "Area dapur dan ruang panel"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jarak antar detektor",
     "indent": true,
     "id": "d6f34",
-    "defaultValue": "4-5 meter"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kepekaan Temperatur Kerja",
     "indent": true,
     "id": "d6f35",
-    "defaultValue": "Pengembangan suhu 10°-15° /menit"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2942,42 +2945,42 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah",
     "indent": true,
     "id": "d6f37",
-    "defaultValue": "516 titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis",
     "indent": true,
     "id": "d6f38",
-    "defaultValue": "Ionisasi"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Merek",
     "indent": true,
     "id": "d6f39",
-    "defaultValue": "Hochiki"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Type",
     "indent": true,
     "id": "d6f40",
-    "defaultValue": "Hochiki"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penempatan",
     "indent": true,
     "id": "d6f41",
-    "defaultValue": "Dibawah langit-langit pada setiap lantai"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jarak antar detektor",
     "indent": true,
     "id": "d6f42",
-    "defaultValue": "4-5 meter"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -2990,49 +2993,49 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah",
     "indent": true,
     "id": "d6f44",
-    "defaultValue": "10 titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis",
     "indent": true,
     "id": "d6f45",
-    "defaultValue": "Fixed Temperature"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Merek",
     "indent": true,
     "id": "d6f46",
-    "defaultValue": "Hochiki"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Type",
     "indent": true,
     "id": "d6f47",
-    "defaultValue": "Hochiki"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penempatan",
     "indent": true,
     "id": "d6f48",
-    "defaultValue": "Di area dapur dan ruang panel"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jarak antar detektor",
     "indent": true,
     "id": "d6f49",
-    "defaultValue": "4-5 meter"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kepekaan Temperatur Kerja",
     "indent": true,
     "id": "d6f50",
-    "defaultValue": "57° C"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -3045,27 +3048,27 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah titik panggil manual",
     "indent": true,
     "id": "d6f52",
-    "defaultValue": "20 titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penempatan titik panggil manual",
     "indent": true,
     "id": "d6f53",
-    "defaultValue": "Pada setiap kotak hidran"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jenis titik panggil manual",
     "indent": true,
     "id": "d6f54",
-    "defaultValue": "Break Glass"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Bel alarm dan lampu peringatan (strobe light)",
     "id": "d6f55",
-    "defaultValue": "Ada, 20 titik pada setiap box hydrant gedung"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -3078,14 +3081,14 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah telepon darurat",
     "indent": true,
     "id": "d6f57",
-    "defaultValue": "20 titik"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penempatan telepon darurat",
     "indent": true,
     "id": "d6f58",
-    "defaultValue": "Pada setiap box hydrant gedung"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -3195,13 +3198,13 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Jumlah Pressurized fan",
     "id": "d7f1",
-    "defaultValue": "2 (dua) unit"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi Penempatan Pressurized fan",
     "id": "d7f2",
-    "defaultValue": "Di Lantai Atap"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -3214,47 +3217,47 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Merk",
     "indent": true,
     "id": "d7f4",
-    "defaultValue": "Axial"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kapasitas",
     "indent": true,
     "id": "d7f5",
-    "defaultValue": "12.000 CFM"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Putaran",
     "indent": true,
     "id": "d7f6",
-    "defaultValue": "2.900 Rpm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tekanan statis",
     "indent": true,
     "id": "d7f7",
-    "defaultValue": "1,2” WG"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Daya",
     "indent": true,
     "id": "d7f8",
-    "defaultValue": "Motor Listrik 15 KW"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Terkoneksi ke sistem alarm kebakaran",
     "id": "d7f9",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tombol manual dipusat pengendali",
     "id": "d7f10",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -3575,25 +3578,25 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Jumlah Seluruh Lift",
     "id": "d8f1",
-    "defaultValue": "9 unit"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jumlah Lift kebakaran",
     "id": "d8f2",
-    "defaultValue": "2 unit"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lift Kebakaran bisa melayani semua lantai",
     "id": "d8f3",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokasi Lift Kebakaran",
     "id": "d8f4",
-    "defaultValue": "Lantai 1 Lift Service"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -3606,21 +3609,21 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Merk",
     "indent": true,
     "id": "d8f6",
-    "defaultValue": "Kone"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kapasitas",
     "indent": true,
     "id": "d8f7",
-    "defaultValue": "1.000 kg/12 Orang"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Ukuran kereta",
     "indent": true,
     "id": "d8f8",
-    "defaultValue": "120 cm x 150 cm x 150 cm"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -3633,31 +3636,31 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Lift Kebakaran memiliki shaft sendiri",
     "id": "d8f10",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Tingkat ketahanan api shaft lift kebakaran",
     "id": "d8f11",
-    "defaultValue": "2 Jam"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lift terkoneksi dengan sistem alarm kebakaran",
     "id": "d8f12",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lobby lift bebas asap dan diberi tekanan udara",
     "id": "d8f13",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penempatan fireman Switch",
     "id": "d8f14",
-    "defaultValue": "Di Lantai 1"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -3668,7 +3671,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Jumlah Ecalator",
     "indent": true,
     "id": "d8f15",
-    "defaultValue": "Tidak ada"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -3717,43 +3720,43 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Semua lift turun ke lantai dasar",
     "id": "d8f21",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pintu lift membuka",
     "id": "d8f22",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lift penumpang masih bisa dioperasikan",
     "id": "d8f23",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lift kebakaran bisa langsung digunakan",
     "id": "d8f24",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Smoke extra bekerja secara otomatis",
     "id": "d8f25",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lift Kebakaran bisa berhenti di semua lantai",
     "id": "d8f26",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lift kebakaran bisa dipanggil dari lantai-lantai",
     "id": "d8f27",
-    "defaultValue": "Tidak"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -3827,7 +3830,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Ruangan yang dilindungi",
     "id": "d9f1",
-    "defaultValue": "Ruang Server IT"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -3839,7 +3842,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Sistem bisa kerja secara otomatis dan manual",
     "id": "d9f3",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -4370,7 +4373,7 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Tingkat ketahanan api dan stabilitas struktur dan bahan bangunan",
     "indent": true,
     "id": "d10f14",
-    "defaultValue": "Type A (….jam)"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -4524,19 +4527,19 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Semua divisi dilibatkan dalam organisasi MKKG",
     "id": "d11f1",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Setiap lantai sudah memiliki peran kebakaran",
     "id": "d11f2",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Anggaran untuk mendukung MKKG",
     "id": "d11f3",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -4546,19 +4549,19 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "MKKG sudah membuat RTDK",
     "id": "d11f4",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "RTDK mudah di Mengerti",
     "id": "d11f5",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "RTDK dapat dilaksanakan dan efektif untuk diaplikasikan",
     "id": "d11f6",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
@@ -4571,62 +4574,62 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "label": "Penanggulangan",
     "indent": true,
     "id": "d11f8",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Komunikasi",
     "indent": true,
     "id": "d11f9",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Penyelamatan",
     "indent": true,
     "id": "d11f10",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "PPPK",
     "indent": true,
     "id": "d11f11",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Pemadam",
     "indent": true,
     "id": "d11f12",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Evakuasi",
     "indent": true,
     "id": "d11f13",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Logistik",
     "indent": true,
     "id": "d11f14",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Koordinasi",
     "indent": true,
     "id": "d11f15",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Sosialisasi RTDK kepada penghuni",
     "id": "d11f16",
-    "defaultValue": "Ya, Dilakukan minimal 1 tahun sekali"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -4636,61 +4639,61 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Semua penghuni mendapatkan penyuluhan dan pelatihan kebakaran",
     "id": "d11f17",
-    "defaultValue": "Ya, dilakukan minimal 1 tahun sekali"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Jadwal penyuluhan dan pelatihan kebakaran",
     "id": "d11f18",
-    "defaultValue": "Ya, Minimal 1 tahun sekali"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Program Latihan Evakuasi",
     "id": "d11f19",
-    "defaultValue": "Ya, Minimal 1 tahun sekali"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Latihan Evakuasi melibatkan semua penghuni",
     "id": "d11f20",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Latihan evakuasi di supervise oleh Inspektur kebakaran DPKPB",
     "id": "d11f21",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Program pengembangan wawasan untuk SDM",
     "id": "d11f22",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Kursus masalah kebakaran",
     "id": "d11f23",
-    "defaultValue": "Ya, Pelatihan berkala"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Diklat masalah kebakaran",
     "id": "d11f24",
-    "defaultValue": "Ya, Pelatihan berkala"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Lokakarya masalah kebakaran",
     "id": "d11f25",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Seminar masalah kebakaran",
     "id": "d11f26",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -4700,25 +4703,25 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
     "kind": "field",
     "label": "Program perawatan berkala proteksi kebakaran oleh MKKG",
     "id": "d11f27",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Petugas khusus untuk perawatan berkala proteksi kebakaran",
     "id": "d11f28",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Perawatan berkala dilakukan secara periodeik (Harian, mingguan, bulanan)",
     "id": "d11f29",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "field",
     "label": "Perbaikan terhadap kerusakan pada sistem proteksi kebakaran",
     "id": "d11f30",
-    "defaultValue": "Ya"
+    "defaultValue": ""
    },
    {
     "kind": "heading",
@@ -4733,31 +4736,31 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
       "Team Alat Pemadam Api Ringan"
      ],
      [
-      "Ada",
-      "Ada"
+      "",
+      ""
      ],
      [
       "Team Pemadam",
       "Team PPK"
      ],
      [
-      "Ada",
-      "Ada"
+      "",
+      ""
      ],
      [
       "Team Rescue",
       "Team Floor Warden"
      ],
      [
-      "Ada",
-      "Ada"
+      "",
+      ""
      ],
      [
       "Team Observer",
       "Team Informasi"
      ],
      [
-      "Ada",
+      "",
       ""
      ],
      [
@@ -4765,32 +4768,32 @@ export const MKKG_DOCUMENTS: MkkgDocument[] = [
       "Training Tenant Warden"
      ],
      [
-      "Ada",
-      "Ada"
+      "",
+      ""
      ],
      [
       "Training Prosedur Keadaan Darurat",
       "Training P3K"
      ],
      [
-      "Ada",
-      "Ada"
+      "",
+      ""
      ],
      [
       "Training Fire Ground",
       "Latihan Evacuation Drill"
      ],
      [
-      "Ada",
-      "Ada"
+      "",
+      ""
      ],
      [
       "Latihan Gabungan dengan Dinas pemadam Kebakaran",
       "Latihan Gabungan dengan Dinas pemadam Kebakaran"
      ],
      [
-      "Ada",
-      "Ada"
+      "",
+      ""
      ]
     ]
    }
