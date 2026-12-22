@@ -37,6 +37,13 @@ import {
   migrateLocalCeklisToSheets,
   type CeklisMigrationResult,
 } from '../utils/checklistSheets';
+import {
+  TENANT_BACKUP_STORAGE_KEY,
+  buildTenantBackup,
+  extractTenantSnapshot,
+  migrateLocalTenantToSheets,
+  type TenantMigrationResult,
+} from '../utils/tenantSheets';
 import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
@@ -69,6 +76,10 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [migratingCeklis, setMigratingCeklis] = useState(false);
   const [ceklisMigrationResults, setCeklisMigrationResults] = useState<
     CeklisMigrationResult[] | null
+  >(null);
+  const [migratingTenant, setMigratingTenant] = useState(false);
+  const [tenantMigrationResults, setTenantMigrationResults] = useState<
+    TenantMigrationResult[] | null
   >(null);
 
   useEffect(() => {
@@ -140,7 +151,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? group === 'ceklis'
+        ? group === 'tenant'
+          ? 'Saklar Inspeksi Tenant dialihkan ke Sheets: hasil inspeksi tenant, temuan, profil tenant, dan verifikasi Unit Head HSE membaca/menulis tab tenant_hasil dan tenant_temuan lewat pintu server (foto dokumentasi temuan ke Drive folder tenant). Pada peralihan pertama, data tenant lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Edit Hasil Inspeksi Tenant tetap berkode tetap dan draf otomatis tenant tetap lokal per perangkat.'
+          : group === 'ceklis'
           ? 'Saklar Ceklis Berkala dialihkan ke Sheets: unit APAR, Hydrant, Pengujian Hydrant, Kotak P3K, Kotak K3, Eye Wash, APAR Sumato, APAR cadangan, jejak koreksi Admin, dan verifikasi ceklis membaca/menulis tab ceklis_apar, ceklis_hydrant, pengujian_hydrant, ceklis_p3k, ceklis_k3, dan ceklis_lainnya lewat pintu server (foto dan tanda tangan ke Drive folder ceklis). Pada peralihan pertama, data ceklis lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Kunci ceklis bulanan tanggal 1 dan koreksi Admin beralasan tertulis tetap berlaku.'
           : group === 'insiden'
           ? 'Saklar Pelaporan Insiden dialihkan ke Sheets: laporan insiden membaca/menulis tab insiden lewat pintu server (lampiran dan tanda tangan ke Drive folder insiden). Pada peralihan pertama, insiden lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; insiden lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Jumlah pekerja statistik tetap pengaturan lokal sampai modul pengaturan berpindah.'
@@ -337,6 +350,69 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
       );
     } finally {
       setMigratingCeklis(false);
+    }
+  };
+
+  /**
+   * Satu ketukan pemindahan data lama tenant, pola persis
+   * logbook, insiden, dan ceklis: cadangan berkas diunduh +
+   * salinan localStorage disimpan, data tenant lokal diunggah
+   * lewat pintu server, jumlah dicocokkan per jenis data
+   * tenant, lalu saklar tenant diganti ke Sheets. Data lokal
+   * tidak dihapus.
+   */
+  const migrateTenant = async () => {
+    setMigratingTenant(true);
+    setError(null);
+    setFeedback(null);
+    setTenantMigrationResults(null);
+    try {
+      const snapshot = extractTenantSnapshot(getLocalStoreSnapshot());
+      const backup = buildTenantBackup(snapshot);
+      try {
+        window.localStorage.setItem(
+          TENANT_BACKUP_STORAGE_KEY,
+          JSON.stringify(backup)
+        );
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-tenant-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results = await migrateLocalTenantToSheets(snapshot, user.name);
+      setTenantMigrationResults(results);
+
+      const cocok = results.every(
+        (r) => r.uploadedCount + r.skippedCount === r.localCount
+      );
+      if (cocok) {
+        const next = { ...sources, tenant: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama tenant selesai dipindahkan dan jumlahnya cocok. Saklar Inspeksi Tenant kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar tenant belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama tenant belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama tenant belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingTenant(false);
     }
   };
 
@@ -558,6 +634,40 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
         {ceklisMigrationResults && (
           <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
             {ceklisMigrationResults.map((r) => (
+              <li key={r.kind}>
+                {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
+                {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
+                total di spreadsheet sekarang {r.sheetCountAfter} data.
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Tenant ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan data tenant lokal perangkat ini diunduh dulu,
+          hasil inspeksi tenant, temuan, profil tenant, dan verifikasi Unit
+          Head HSE yang belum ada di spreadsheet diunggah lewat pintu server
+          (foto dokumentasi temuan ke Drive folder tenant), jumlahnya
+          dicocokkan per jenis data tenant, lalu saklar Inspeksi Tenant
+          diganti ke Sheets. Data lokal tidak dihapus. Edit Hasil Inspeksi
+          Tenant tetap berkode tetap dan draf otomatis tenant tetap lokal.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migrateTenant()}
+          disabled={migratingTenant}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingTenant ? 'Memindahkan data lama...' : 'Pindahkan Data Lama Tenant'}
+        </button>
+        {tenantMigrationResults && (
+          <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+            {tenantMigrationResults.map((r) => (
               <li key={r.kind}>
                 {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
                 {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
