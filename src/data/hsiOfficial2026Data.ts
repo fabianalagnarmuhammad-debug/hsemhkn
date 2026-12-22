@@ -304,7 +304,7 @@ export const OFFICIAL_HSI_2026_SIGNATORIES: HsiSignatory[] = [
   },
   {
     roleLabel: 'Disetujui Oleh:',
-    name: 'dr. Daesy Sugesty Muktiyani, MARS',
+    name: 'dr. Deasy Sugesty Muktiyani, MARS',
     title: 'Direktur Rumah Sakit',
   },
 ];

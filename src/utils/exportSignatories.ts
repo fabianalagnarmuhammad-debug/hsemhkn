@@ -52,7 +52,7 @@ export const DEFAULT_EXPORT_SIGNATORY_OPTIONS: ExportSignatoryOption[] = [
   { id: 'dwi-novrita-maulidia', name: 'Dwi Novrita Maulidia', title: 'Kadept PSQRM' },
   {
     id: 'daesy-sugesty-muktiyani',
-    name: 'dr. Daesy Sugesty Muktiyani, MARS',
+    name: 'dr. Deasy Sugesty Muktiyani, MARS',
     title: 'Hospital Director',
   },
   { id: 'selamet-efendi', name: 'Selamet Efendi', title: 'Unit Head FMS' },

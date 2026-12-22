@@ -198,7 +198,7 @@ export const EXPORT_SIGNATORIES: ExportSignatory[] = [
   },
   {
     role: 'Disetujui Oleh',
-    name: 'dr. Daesy Sugesty Muktiyani, MARS',
+    name: 'dr. Deasy Sugesty Muktiyani, MARS',
     title: 'Hospital Director',
   },
 ];
