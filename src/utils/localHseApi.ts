@@ -150,6 +150,7 @@ import {
   pushRondeEntries,
   type RondeSnapshot,
 } from './rondeSheets';
+import { pullPenilaian } from './penilaianSheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -3385,8 +3386,11 @@ async function handleLocalApiRequestInner(
 /**
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
  * program migrasi database bertahap per modul (logbook,
- * insiden, ceklis, dan tenant selesai, ronde tahap ini,
- * berikutnya penilaian → komiteK3 → antrean → pengaturan).
+ * insiden, ceklis, tenant, dan ronde selesai, penilaian
+ * HSI/HVA/FSRA tahap ini, berikutnya komiteK3 → antrean →
+ * pengaturan). Workbook penilaian tidak lewat jalur API ini:
+ * tarikannya berjalan saat bootstrap ke localStorage workbook
+ * dan dorongannya dari fungsi save workbook (penilaianSheets).
  *
  * Saat saklar modul = Sheets (Kontrol Pengguna):
  * - Bootstrap dan GET modul menarik isi Sheets lebih dulu
@@ -3732,8 +3736,10 @@ export async function handleLocalApiRequest(
     rondeSheets &&
     (isBootstrap ||
       isRondePath(pathname, method, parseBody(init), loadStore()));
+  const penilaianSheets = isSheetsSource('penilaian');
+  const penilaianRelevant = penilaianSheets && isBootstrap;
 
-  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -3760,6 +3766,9 @@ export async function handleLocalApiRequest(
       }
       if (rondeRelevant) {
         await pullRondeIntoStore(store, actorName);
+      }
+      if (penilaianRelevant) {
+        await pullPenilaian(actorName);
       }
     } catch (err) {
       if (isBootstrap) {

@@ -76,7 +76,7 @@ const LOGBOOK_COLUMNS = [
 /**
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
  * logbook (selesai) → insiden (selesai) → ceklis (selesai) →
- * tenant (selesai) → ronde (tahap ini) → penilaian (HSI/HVA/FSRA) → komiteK3 →
+ * tenant (selesai) → ronde (selesai) → penilaian (HSI/HVA/FSRA, tahap ini) → komiteK3 →
  * antrean → pengaturan. Tambahkan entri modul berikutnya di
  * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
  * diganti sesudahnya.
@@ -216,7 +216,37 @@ const RONDE_TEMUAN_COLUMNS = [
   'data_json',
 ] as const;
 
+
+const HSI_JAWABAN_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','jenis','tahun',
+  'modul','sub_bagian','nomor','judul','bahaya','bobot','penilaian',
+  'lampiran_drive_json','data_json',
+] as const;
+
+const HVA_PERISTIWA_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','jenis','tahun',
+  'fms_id','kode_fms','peristiwa','probabilitas','dampak_manusia',
+  'dampak_properti','dampak_bisnis','kesiapsiagaan','respons_internal',
+  'respons_eksternal','catatan','lampiran_drive_json','data_json',
+] as const;
+
+const FSRA_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','jenis','tahun',
+  'kategori','nomor','pertanyaan','penilaian','pic','catatan_pendukung',
+  'status_temuan','deadline','lampiran_drive_json','data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  penilaian: {
+    // Folder penilaian tidak ada di daftar putih Apps Script
+    // Versi 4; lampiran penilaian memakai folder dokumen-final.
+    driveFolder: 'dokumen-final',
+    tabs: {
+      hsi_jawaban: HSI_JAWABAN_COLUMNS,
+      hva_peristiwa: HVA_PERISTIWA_COLUMNS,
+      fsra: FSRA_COLUMNS,
+    },
+  },
   ronde: {
     driveFolder: 'ronde',
     tabs: {
