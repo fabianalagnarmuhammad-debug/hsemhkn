@@ -1323,6 +1323,8 @@ export interface LogbookHseParaf {
   hseParafTitle?: string;
   /** Waktu paraf disimpan, format ISO 8601. */
   hseParafAt?: string;
+  /** Id berkas gambar paraf HSE di Google Drive (sumber data Sheets). */
+  hseParafDriveId?: string;
 }
 
 export interface DomesticWasteEntry extends LogbookHseParaf {
@@ -1341,6 +1343,7 @@ export interface DomesticWasteEntry extends LogbookHseParaf {
   mudahTeruraiKg: number | null; // (I)
   petugas: string; // (J) Nama & Paraf Petugas Pencatat Sampah
   petugasParaf?: string; // Digital paraf data URL drawn by petugas before submitting
+  petugasParafDriveId?: string; // Id berkas paraf petugas di Google Drive (sumber data Sheets)
   // Pengolahan Sampah
   olahDaurUlangKg: number | null; // (K)
   olahResiduKg: number | null; // (L)
@@ -1372,6 +1375,7 @@ export interface B3WasteLogbookEntry extends LogbookHseParaf {
   // Petugas TPS (Nama & Paraf digital wajib sebelum submit)
   petugas: string;
   petugasParaf?: string;
+  petugasParafDriveId?: string; // Id berkas paraf petugas di Google Drive (sumber data Sheets)
   updatedAt?: string;
 }
 

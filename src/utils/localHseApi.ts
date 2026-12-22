@@ -100,6 +100,14 @@ import {
   resolveIncidentType,
 } from './incidentWorkflow';
 import { DEFAULT_HSE_PARAF_TITLE } from './hseLogbookParaf';
+import { isSheetsSource } from './dataSource';
+import {
+  deleteLogbookEntries,
+  pullLogbookEntries,
+  pushLogbookEntries,
+  type LogbookEntry,
+  type LogbookKind,
+} from './logbookSheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -852,7 +860,7 @@ function syncIncidentOverallStatus(incident: IncidentReport): IncidentReport {
   return { ...incident, overallStatus };
 }
 
-export async function handleLocalApiRequest(
+async function handleLocalApiRequestInner(
   inputUrl: string,
   init?: RequestInit
 ): Promise<Response> {
@@ -3324,4 +3332,165 @@ export async function handleLocalApiRequest(
   }
 
   return jsonResponse({ error: `Endpoint lokal tidak ditemukan: ${method} ${pathname}` }, 404);
+}
+
+/**
+ * Pembungkus sinkronisasi Logbook ke Google Sheets + Drive.
+ *
+ * Saat saklar modul logbook = Sheets (Kontrol Pengguna):
+ * - Bootstrap dan GET logbook menarik isi Sheets lebih dulu
+ *   (termasuk migrasi unggah data lokal pada peralihan pertama
+ *   dan cadangan entri lokal yang tidak ada di Sheets).
+ * - Mutasi logbook (tambah/edit/hapus/import/pickup/paraf)
+ *   dijalankan logika lokal yang sama, lalu selisih entrinya
+ *   didorong ke Sheets lewat pintu server. Bila dorongan gagal,
+ *   cache dikembalikan ke keadaan sebelumnya dan pemanggil
+ *   menerima galat — tidak ada keberhasilan palsu.
+ * Saat saklar = Lokal, pembungkus ini tidak mengubah apa pun.
+ * Pola yang sama dipakai modul berikutnya dalam program migrasi.
+ */
+const LOGBOOK_ROUTE_KINDS: Array<{ prefix: string; kind: LogbookKind }> = [
+  { prefix: '/api/domestic-waste', kind: 'domestik' },
+  { prefix: '/api/b3-waste', kind: 'b3' },
+];
+
+function logbookKindForPath(pathname: string): LogbookKind | null {
+  for (const route of LOGBOOK_ROUTE_KINDS) {
+    if (pathname === route.prefix || pathname.startsWith(`${route.prefix}/`)) {
+      return route.kind;
+    }
+  }
+  return null;
+}
+
+function logbookList(store: PersistedHseStore, kind: LogbookKind): LogbookEntry[] {
+  return (kind === 'domestik' ? store.domesticWaste : store.b3WasteLogbook) as LogbookEntry[];
+}
+
+function setLogbookList(
+  store: PersistedHseStore,
+  kind: LogbookKind,
+  entries: LogbookEntry[]
+): void {
+  if (kind === 'domestik') {
+    store.domesticWaste = entries as DomesticWasteEntry[];
+  } else {
+    store.b3WasteLogbook = entries as B3WasteLogbookEntry[];
+  }
+}
+
+async function pullLogbookIntoStore(
+  store: PersistedHseStore,
+  kinds: LogbookKind[],
+  actorName: string
+): Promise<void> {
+  for (const kind of kinds) {
+    const entries = await pullLogbookEntries(
+      kind,
+      logbookList(store, kind),
+      {
+        domesticWaste: store.domesticWaste ?? [],
+        b3WasteLogbook: store.b3WasteLogbook ?? [],
+      },
+      actorName
+    );
+    setLogbookList(store, kind, entries);
+  }
+  persistStore(store);
+}
+
+export async function handleLocalApiRequest(
+  inputUrl: string,
+  init?: RequestInit
+): Promise<Response> {
+  const urlObj = new URL(inputUrl, window.location.origin);
+  const pathname = urlObj.pathname;
+  const method = (init?.method || 'GET').toUpperCase();
+  const kind = logbookKindForPath(pathname);
+  const sheetsActive = isSheetsSource('logbook');
+
+  if (!sheetsActive || (!kind && pathname !== '/api/bootstrap')) {
+    return handleLocalApiRequestInner(inputUrl, init);
+  }
+
+  const store = loadStore();
+  const actorName = getPrimaryAdminUser().name;
+
+  if (method === 'GET') {
+    try {
+      await pullLogbookIntoStore(
+        store,
+        kind ? [kind] : ['domestik', 'b3'],
+        actorName
+      );
+    } catch (err) {
+      if (pathname === '/api/bootstrap') {
+        // Bootstrap tidak boleh menggagalkan masuk aplikasi:
+        // cache perangkat dipakai dan galatnya terlihat saat
+        // halaman logbook dimuat ulang (GET logbook).
+        return handleLocalApiRequestInner(inputUrl, init);
+      }
+      return jsonResponse(
+        {
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Gagal membaca logbook dari Google Sheets.',
+        },
+        502
+      );
+    }
+    return handleLocalApiRequestInner(inputUrl, init);
+  }
+
+  if (!kind) {
+    return handleLocalApiRequestInner(inputUrl, init);
+  }
+
+  const before = logbookList(store, kind).map((entry) => ({ ...entry }));
+  const beforeById = new Map(before.map((entry) => [entry.id, entry]));
+  const response = await handleLocalApiRequestInner(inputUrl, init);
+  if (!response.ok) return response;
+
+  const afterStore = loadStore();
+  const after = logbookList(afterStore, kind);
+  const afterIds = new Set(after.map((entry) => entry.id));
+  const changed = after.filter((entry) => {
+    const prev = beforeById.get(entry.id);
+    return !prev || JSON.stringify(prev) !== JSON.stringify(entry);
+  });
+  const deletedIds = before
+    .filter((entry) => !afterIds.has(entry.id))
+    .map((entry) => entry.id);
+
+  if (changed.length === 0 && deletedIds.length === 0) {
+    return response;
+  }
+
+  try {
+    const pushed = await pushLogbookEntries(kind, changed, beforeById, actorName);
+    await deleteLogbookEntries(kind, deletedIds);
+    if (pushed.length > 0) {
+      const pushedById = new Map(pushed.map((entry) => [entry.id, entry]));
+      setLogbookList(
+        afterStore,
+        kind,
+        logbookList(afterStore, kind).map((entry) => pushedById.get(entry.id) ?? entry)
+      );
+      persistStore(afterStore);
+    }
+    return response;
+  } catch (err) {
+    setLogbookList(afterStore, kind, before);
+    persistStore(afterStore);
+    return jsonResponse(
+      {
+        error:
+          err instanceof Error
+            ? `Perubahan logbook belum tersimpan ke Google Sheets: ${err.message}`
+            : 'Perubahan logbook belum tersimpan ke Google Sheets.',
+      },
+      502
+    );
+  }
 }

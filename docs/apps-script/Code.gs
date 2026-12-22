@@ -26,6 +26,18 @@
  *     (panel Admin; hanya mengubah kolom status,
  *     catatan_penolakan, dan diubah_pada satu baris kiriman_tps;
  *     status hanya "diterima" atau "ditolak")
+ *   { key, action: "tab_list", tab }
+ *   { key, action: "tab_upsert", tab, rows: [{ id, ... }, ...] }
+ *   { key, action: "tab_delete", tab, id }
+ *   { key, action: "tab_upload", file: { name, mimeType, base64, folder } }
+ *   { key, action: "tab_download", fileId }
+ *     (aksi generik migrasi modul per modul lewat pintu server
+ *     aplikasi; tab dan folder dibatasi daftar putih TAB_WHITELIST
+ *     dan FOLDER_WHITELIST di bawah — 21 tab dan 8 subfolder
+ *     rencana Tahap 0 — sehingga modul berikutnya cukup menambah
+ *     daftar putih kolom di endpoint server aplikasi, tanpa
+ *     Deploy Apps Script lagi. tab_download hanya melayani berkas
+ *     di dalam folder utama DRIVE_ROOT_FOLDER.)
  *
  * Balasan selalu JSON: { ok: true, data: ... } atau
  * { ok: false, error: "..." }.
@@ -64,6 +76,16 @@ function doPost(e) {
         return jsonOut_({ ok: true, data: readRows_('kiriman_tps') });
       case 'tps_update':
         return jsonOut_({ ok: true, data: updateTpsStatus_(payload) });
+      case 'tab_list':
+        return jsonOut_({ ok: true, data: readRows_(requireWhitelistedTab_(payload.tab)) });
+      case 'tab_upsert':
+        return jsonOut_({ ok: true, data: upsertRowsBatch_(payload.tab, payload.rows) });
+      case 'tab_delete':
+        return jsonOut_({ ok: true, data: deleteRowById_(payload.tab, payload.id) });
+      case 'tab_upload':
+        return jsonOut_({ ok: true, data: uploadWhitelistedFile_(payload.file || {}) });
+      case 'tab_download':
+        return jsonOut_({ ok: true, data: downloadDriveFile_(payload.fileId) });
       default:
         return jsonOut_({ ok: false, error: 'Aksi tidak dikenal: ' + payload.action });
     }
@@ -270,6 +292,174 @@ function updateTpsStatus_(payload) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Daftar putih tab dan folder untuk aksi generik tab_*.
+ * Isinya persis 21 tab dan 8 subfolder rencana Tahap 0, supaya
+ * seluruh modul program migrasi tercakup sejak sekarang dan
+ * Apps Script tidak perlu di-Deploy ulang per modul. Daftar
+ * putih kolom per modul ditegakkan di endpoint server aplikasi
+ * (api/sheets-data.ts), satu-satunya pemanggil aksi ini selain
+ * pemegang kunci.
+ */
+var TAB_WHITELIST = [
+  'insiden',
+  'ronde',
+  'ronde_temuan',
+  'ceklis_apar',
+  'ceklis_hydrant',
+  'pengujian_hydrant',
+  'ceklis_p3k',
+  'ceklis_k3',
+  'ceklis_lainnya',
+  'tenant_hasil',
+  'tenant_temuan',
+  'logbook_b3',
+  'sampah_domestik',
+  'kiriman_tps',
+  'hsi_jawaban',
+  'hva_peristiwa',
+  'fsra',
+  'komite_k3',
+  'antrean_verifikator',
+  'pengaturan',
+  'inventaris',
+];
+
+var FOLDER_WHITELIST = [
+  'ronde',
+  'insiden',
+  'tenant',
+  'ceklis',
+  'logbook',
+  'komite-k3',
+  'tanda-tangan',
+  'dokumen-final',
+];
+
+function requireWhitelistedTab_(tab) {
+  var name = String(tab || '');
+  if (TAB_WHITELIST.indexOf(name) === -1) {
+    throw new Error('Tab tidak ada dalam daftar putih: ' + name);
+  }
+  return name;
+}
+
+/** Upsert banyak baris sekaligus berdasarkan kolom id (maks 500). */
+function upsertRowsBatch_(tab, rows) {
+  var name = requireWhitelistedTab_(tab);
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error('Baris wajib diisi untuk tab_upsert.');
+  }
+  if (rows.length > 500) {
+    throw new Error('tab_upsert maksimal 500 baris per permintaan.');
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sheet = getOrCreateSheet_(name);
+    var merged = {};
+    rows.forEach(function (row) {
+      if (!row || !row.id) throw new Error('Setiap baris wajib punya kolom id.');
+      Object.keys(row).forEach(function (k) { merged[k] = ''; });
+    });
+    var headers = ensureHeaders_(sheet, merged);
+    var idCol = headers.indexOf('id') + 1;
+    var values = sheet.getDataRange().getValues();
+    var rowIndexById = {};
+    for (var r = 1; r < values.length; r++) {
+      rowIndexById[String(values[r][idCol - 1])] = r + 1;
+    }
+    var appended = 0;
+    var updated = 0;
+    rows.forEach(function (row) {
+      var id = String(row.id);
+      var existingRow = rowIndexById[id];
+      if (existingRow) {
+        sheet.getRange(existingRow, 1, 1, headers.length).setValues([rowToValues_(headers, row)]);
+        updated++;
+      } else {
+        sheet.appendRow(rowToValues_(headers, row));
+        rowIndexById[id] = sheet.getLastRow();
+        appended++;
+      }
+    });
+    return { appended: appended, updated: updated };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Hapus satu baris berdasarkan kolom id. */
+function deleteRowById_(tab, id) {
+  var name = requireWhitelistedTab_(tab);
+  var targetId = String(id || '');
+  if (!targetId) throw new Error('Id wajib diisi untuk tab_delete.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sheet = getOrCreateSheet_(name);
+    var values = sheet.getDataRange().getValues();
+    if (values.length < 2) return { deleted: false, id: targetId };
+    var headers = values[0].map(String);
+    var idCol = headers.indexOf('id');
+    if (idCol === -1) throw new Error('Kolom id tidak ada di tab ' + name + '.');
+    for (var r = 1; r < values.length; r++) {
+      if (String(values[r][idCol]) === targetId) {
+        sheet.deleteRow(r + 1);
+        return { deleted: true, id: targetId };
+      }
+    }
+    return { deleted: false, id: targetId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Unggah berkas hanya ke subfolder daftar putih di folder utama. */
+function uploadWhitelistedFile_(file) {
+  var folder = String((file && file.folder) || '');
+  if (FOLDER_WHITELIST.indexOf(folder) === -1) {
+    throw new Error('Folder tidak ada dalam daftar putih: ' + folder);
+  }
+  return uploadFile_(file);
+}
+
+function isInsideRootFolder_(file) {
+  var parents = file.getParents();
+  var guard = 0;
+  while (parents.hasNext() && guard < 10) {
+    var parent = parents.next();
+    if (parent.getName() === DRIVE_ROOT_FOLDER) return true;
+    parents = parent.getParents();
+    guard++;
+  }
+  return false;
+}
+
+/**
+ * Unduh berkas Drive sebagai base64, hanya bila berkas berada di
+ * dalam folder utama DRIVE_ROOT_FOLDER (mis. paraf logbook).
+ */
+function downloadDriveFile_(fileId) {
+  var id = String(fileId || '');
+  if (!id) throw new Error('fileId wajib diisi untuk tab_download.');
+  var file = DriveApp.getFileById(id);
+  if (!isInsideRootFolder_(file)) {
+    throw new Error('Berkas di luar folder ' + DRIVE_ROOT_FOLDER + ' tidak dilayani.');
+  }
+  var blob = file.getBlob();
+  var bytes = blob.getBytes();
+  if (bytes.length > 5 * 1024 * 1024) {
+    throw new Error('Berkas terlalu besar untuk diunduh lewat pintu data.');
+  }
+  return {
+    fileId: id,
+    name: file.getName(),
+    mimeType: blob.getContentType(),
+    base64: Utilities.base64Encode(bytes),
+  };
 }
 
 function jsonOut_(obj) {
