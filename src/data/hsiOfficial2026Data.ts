@@ -2,6 +2,7 @@
 // Based on WHO/PAHO Hospital Safety Index (2nd Edition) — Modules 2, 3, and 4 (Items 1–151)
 
 import { normalizeSignatoryTitles } from '../utils/signerTitles';
+import { queuePenilaianSync } from '../utils/penilaianSheets';
 
 export type HsiModuleId = 'module2' | 'module3' | 'module4';
 
@@ -2655,6 +2656,7 @@ export function saveHsiWorkbooks(workbooks: Record<number, HsiYearWorkbook>): vo
   } catch {
     // ignore storage quota errors
   }
+  queuePenilaianSync();
 }
 
 export function getHsiCategoryStyle(grade: HsiCategoryGrade): {

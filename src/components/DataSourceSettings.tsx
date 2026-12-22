@@ -51,6 +51,19 @@ import {
   migrateLocalRondeToSheets,
   type RondeMigrationResult,
 } from '../utils/rondeSheets';
+import {
+  PENILAIAN_BACKUP_STORAGE_KEY,
+  buildPenilaianBackup,
+  migrateLocalPenilaianToSheets,
+  type PenilaianMigrationResult,
+  type PenilaianSnapshot,
+} from '../utils/penilaianSheets';
+import { loadHsiWorkbooks } from '../data/hsiOfficial2026Data';
+import {
+  loadHvaCustomFms,
+  loadHvaWorkbooks,
+} from '../data/hvaOfficial2026Data';
+import { loadFsraWorkbooks } from '../data/fsraOfficial2026Data';
 import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
@@ -91,6 +104,10 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [migratingRonde, setMigratingRonde] = useState(false);
   const [rondeMigrationResults, setRondeMigrationResults] = useState<
     RondeMigrationResult[] | null
+  >(null);
+  const [migratingPenilaian, setMigratingPenilaian] = useState(false);
+  const [penilaianMigrationResults, setPenilaianMigrationResults] = useState<
+    PenilaianMigrationResult[] | null
   >(null);
 
   useEffect(() => {
@@ -162,7 +179,9 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     setSources(next);
     setFeedback(
       kind === 'sheets'
-        ? group === 'ronde'
+        ? group === 'penilaian'
+          ? 'Saklar HSI, HVA & FSRA dialihkan ke Sheets: workbook penilaian per tahun membaca/menulis tab hsi_jawaban, hva_peristiwa, dan fsra lewat pintu server (jawaban instrumen HSI Bahasa Indonesia, peristiwa HVA termasuk Pemetaan JCI dan FMS buatan sendiri, butir dan temuan FSRA). Tarikan berjalan saat aplikasi dimuat dan dorongan setiap workbook disimpan. Pada peralihan pertama, workbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. FMS bawaan 5-12 tetap tidak dapat dihapus dan susunan penandatangan export tidak berubah.'
+          : group === 'ronde'
           ? 'Saklar Ronde Fasilitas dialihkan ke Sheets: ronde tersimpan, temuan, dan verifikasi Unit Head HSE membaca/menulis tab ronde dan ronde_temuan lewat pintu server (foto temuan/dokumentasi dan tanda tangan digital Pembuat Ceklis ke Drive folder ronde). Pada peralihan pertama, data ronde lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Format ekspor ronde persis contoh Agustus 2026 tidak berubah, Edit Ronde tetap berkode tetap, dan draf ronde tetap lokal per perangkat.'
           : group === 'tenant'
           ? 'Saklar Inspeksi Tenant dialihkan ke Sheets: hasil inspeksi tenant, temuan, profil tenant, dan verifikasi Unit Head HSE membaca/menulis tab tenant_hasil dan tenant_temuan lewat pintu server (foto dokumentasi temuan ke Drive folder tenant). Pada peralihan pertama, data tenant lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; data lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Edit Hasil Inspeksi Tenant tetap berkode tetap dan draf otomatis tenant tetap lokal per perangkat.'
@@ -492,6 +511,74 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     }
   };
 
+  /**
+   * Satu ketukan pemindahan data lama penilaian HSI/HVA/FSRA,
+   * pola persis modul sebelumnya: cadangan berkas diunduh +
+   * salinan localStorage disimpan, workbook lokal (termasuk
+   * seed resmi yang sedang tampil) diunggah lewat pintu server,
+   * jumlah dicocokkan per jenis data penilaian, lalu saklar
+   * penilaian diganti ke Sheets. Data lokal tidak dihapus.
+   */
+  const migratePenilaian = async () => {
+    setMigratingPenilaian(true);
+    setError(null);
+    setFeedback(null);
+    setPenilaianMigrationResults(null);
+    try {
+      const snapshot: PenilaianSnapshot = {
+        hsi: loadHsiWorkbooks(),
+        hva: loadHvaWorkbooks(),
+        fsra: loadFsraWorkbooks(),
+        customFms: loadHvaCustomFms(),
+      };
+      const backup = buildPenilaianBackup(snapshot);
+      try {
+        window.localStorage.setItem(
+          PENILAIAN_BACKUP_STORAGE_KEY,
+          JSON.stringify(backup)
+        );
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-penilaian-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results = await migrateLocalPenilaianToSheets(snapshot, user.name);
+      setPenilaianMigrationResults(results);
+
+      const cocok = results.every(
+        (r) => r.uploadedCount + r.skippedCount === r.localCount
+      );
+      if (cocok) {
+        const next = { ...sources, penilaian: 'sheets' as DataSourceKind };
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          'Data lama penilaian HSI/HVA/FSRA selesai dipindahkan dan jumlahnya cocok. Saklar HSI, HVA & FSRA kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.'
+        );
+      } else {
+        setError(
+          'Jumlah hasil pemindahan belum cocok, saklar penilaian belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.'
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama penilaian belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : 'Pemindahan data lama penilaian belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.'
+      );
+    } finally {
+      setMigratingPenilaian(false);
+    }
+  };
+
   return (
     <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div>
@@ -780,6 +867,42 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
         {rondeMigrationResults && (
           <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
             {rondeMigrationResults.map((r) => (
+              <li key={r.kind}>
+                {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
+                {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},
+                total di spreadsheet sekarang {r.sheetCountAfter} data.
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2">
+        <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+          Pindahkan Data Lama Penilaian ke Sheets
+        </p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          Satu ketukan: cadangan workbook HSI/HVA/FSRA lokal perangkat ini
+          diunduh dulu, jawaban instrumen HSI, peristiwa HVA termasuk
+          Pemetaan JCI dan FMS buatan sendiri, serta butir dan temuan FSRA
+          yang belum ada di spreadsheet diunggah lewat pintu server,
+          jumlahnya dicocokkan per jenis data penilaian, lalu saklar HSI,
+          HVA &amp; FSRA diganti ke Sheets. Data lokal tidak dihapus. FMS
+          bawaan 5-12 tetap tidak dapat dihapus dan susunan penandatangan
+          export tidak berubah.
+        </p>
+        <button
+          type="button"
+          onClick={() => void migratePenilaian()}
+          disabled={migratingPenilaian}
+          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {migratingPenilaian ? 'Memindahkan data lama...' : 'Pindahkan Data Lama Penilaian'}
+        </button>
+        {penilaianMigrationResults && (
+          <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+            {penilaianMigrationResults.map((r) => (
               <li key={r.kind}>
                 {r.label}: lokal {r.localCount} data, masuk spreadsheet{' '}
                 {r.uploadedCount}, dilewati karena sudah ada {r.skippedCount},

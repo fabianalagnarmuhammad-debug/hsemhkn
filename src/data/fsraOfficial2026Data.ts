@@ -1,4 +1,5 @@
 import { normalizeSignatoryTitles } from '../utils/signerTitles';
+import { queuePenilaianSync } from '../utils/penilaianSheets';
 
 export type FsraCategoryCode =
   | 'A'
@@ -953,6 +954,7 @@ export function saveFsraWorkbooks(workbooks: Record<number, FsraYearWorkbook>): 
   } catch {
     // ignore quota errors
   }
+  queuePenilaianSync();
 }
 
 export function getFsraRatingLabel(rating: FsraRating): string {

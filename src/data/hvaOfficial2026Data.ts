@@ -2,6 +2,7 @@
 // Adopted from Kaiser Permanente HVA Tool aligned with JCI 7th Edition (FMS 5 – FMS 12)
 
 import { normalizeSignatoryTitles } from '../utils/signerTitles';
+import { queuePenilaianSync } from '../utils/penilaianSheets';
 
 export type BuiltinHvaFmsId =
   | 'fms5'
@@ -1020,6 +1021,7 @@ export function saveHvaWorkbooks(workbooks: Record<number, HvaYearWorkbook>): vo
   } catch {
     // ignore quota errors
   }
+  queuePenilaianSync();
 }
 
 // ---------------------------------------------------------------------------
@@ -1064,6 +1066,7 @@ export function saveHvaCustomFms(list: HvaFmsCategoryMeta[]): void {
   } catch {
     // ignore quota errors
   }
+  queuePenilaianSync();
 }
 
 export function createHvaCustomFmsMeta(
