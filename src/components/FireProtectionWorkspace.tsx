@@ -4471,6 +4471,11 @@ export function FireProtectionWorkspace({
           onUpdateReport={onUpdateFireDrill}
           onDeleteReport={onDeleteFireDrill}
           onOpenPrintReport={onOpenPrintReport}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
         />
       ) : isHydrantVisible ? (
         <HydrantSection

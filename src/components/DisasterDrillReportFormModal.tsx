@@ -5,7 +5,6 @@ import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import {
   DISASTER_DRILL_CATEGORIES,
   DISASTER_LOCATIONS,
-  type DisasterDrillCategory,
 } from '../data/emergencyDisasterConfig';
 import type {
   DisasterDrillActionPlan,
@@ -37,14 +36,16 @@ import {
 import type { ThemeMode } from '../utils/theme';
 
 export interface DisasterDrillReportFormModalProps {
+  /** 'bencana' (bawaan) atau 'kebakaran': pola isian/evaluasi yang sama. */
+  variant?: 'bencana' | 'kebakaran';
   user: SessionUser;
   theme: ThemeMode;
   open: boolean;
   /** Record laporan drill yang diedit; null untuk buat baru. */
   editing: HseRecord | null;
   /** Kategori simulasi pilihan aplikasi (disimpan sebagai documentRef). */
-  category: DisasterDrillCategory;
-  onCategoryChange?: (category: DisasterDrillCategory) => void;
+  category: string;
+  onCategoryChange?: (category: string) => void;
   onClose: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
@@ -53,7 +54,7 @@ export interface DisasterDrillReportFormModalProps {
 const DRAFT_KEY = 'mhkn_hse_disaster_drill_report_draft_v1';
 
 interface DisasterDrillReportDraft {
-  category: DisasterDrillCategory;
+  category: string;
   form: DisasterDrillReportPayload;
 }
 
@@ -89,7 +90,19 @@ const EVALUATION_ACTIVE_CLASS: Record<string, string> = {
  * penandatangan. Draf otomatis hanya untuk buat baru (pola MCFA);
  * edit record tersimpan tidak memakai draf.
  */
+const FIRE_DRILL_CATEGORIES = [
+  'Laporan Fire Drill',
+  'Simulasi Code Red',
+  'Simulasi Code Purple',
+  'Simulasi Evakuasi Kebakaran',
+  'Praktik Penggunaan APAR',
+  'Uji Hydrant Indoor & Tim Damkar Internal',
+  'Uji Hydrant Outdoor & Tim Damkar Internal',
+  'Simulasi Gabungan (Joint Drill Damkar)',
+];
+
 export function DisasterDrillReportFormModal({
+  variant = 'bencana',
   user,
   theme,
   open,
@@ -104,7 +117,11 @@ export function DisasterDrillReportFormModal({
   const [form, setForm] = useState<DisasterDrillReportPayload>(() =>
     emptyDisasterDrillReportPayload(user.name)
   );
-  const [category, setCategory] = useState<DisasterDrillCategory>(categoryProp);
+  const isFire = variant === 'kebakaran';
+  const categoryOptions: string[] = isFire ? FIRE_DRILL_CATEGORIES : [...DISASTER_DRILL_CATEGORIES];
+  const draftKey = isFire ? 'mhkn_hse_fire_drill_report_draft_v1' : DRAFT_KEY;
+  const reportLabel = isFire ? 'Laporan Simulasi Kebakaran' : 'Laporan Drill Emergency Bencana';
+  const [category, setCategory] = useState<string>(categoryProp);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [savedDraft, setSavedDraft] =
@@ -121,7 +138,7 @@ export function DisasterDrillReportFormModal({
     resetTouched: resetDraftTouched,
     setSavedAt: setDraftSavedAt,
   } = useFormDraftAutosave<DisasterDrillReportDraft>({
-    key: DRAFT_KEY,
+    key: draftKey,
     enabled: open && !editing && !draftBannerVisible,
     fingerprint,
     initialFingerprint,
@@ -146,11 +163,10 @@ export function DisasterDrillReportFormModal({
         editing.disasterDrillReportData,
         user.name
       );
-      const editingCategory = DISASTER_DRILL_CATEGORIES.includes(
-        editing.documentRef as DisasterDrillCategory
-      )
-        ? (editing.documentRef as DisasterDrillCategory)
-        : categoryProp;
+      const editingCategory =
+        editing.documentRef && categoryOptions.includes(editing.documentRef)
+          ? editing.documentRef
+          : categoryProp;
       setForm(next);
       setCategory(editingCategory);
       setInitialFingerprint(JSON.stringify({ category: editingCategory, form: next }));
@@ -162,7 +178,7 @@ export function DisasterDrillReportFormModal({
     setCategory(categoryProp);
     const fp = JSON.stringify({ category: categoryProp, form: next });
     setInitialFingerprint(fp);
-    const existing = readFormDraft<DisasterDrillReportDraft>(DRAFT_KEY);
+    const existing = readFormDraft<DisasterDrillReportDraft>(draftKey);
     if (existing && JSON.stringify(existing.data) !== fp) {
       setSavedDraft(existing);
       setDraftBannerVisible(true);
@@ -181,7 +197,7 @@ export function DisasterDrillReportFormModal({
   const setText = (key: TextKey, value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
-  const setCategoryAndNotify = (next: DisasterDrillCategory) => {
+  const setCategoryAndNotify = (next: string) => {
     setCategory(next);
     onCategoryChange?.(next);
   };
@@ -215,7 +231,7 @@ export function DisasterDrillReportFormModal({
 
   const handleClose = () => {
     if (!editing && fingerprint !== initialFingerprint) {
-      writeFormDraft<DisasterDrillReportDraft>(DRAFT_KEY, { category, form });
+      writeFormDraft<DisasterDrillReportDraft>(draftKey, { category, form });
     }
     onClose();
   };
@@ -233,11 +249,13 @@ export function DisasterDrillReportFormModal({
     const needsFollowUp = disasterDrillReportNeedsFollowUp(form);
     const lokasi = form.lokasi.trim();
     const payload: Record<string, unknown> = {
-      moduleId: 'k3_kedaruratan_bencana',
-      subCategory: DISASTER_DRILL_REPORT_SUBCATEGORY,
+      moduleId: isFire ? 'k3_proteksi_kebakaran' : 'k3_kedaruratan_bencana',
+      subCategory: isFire ? 'Laporan Simulasi Kebakaran' : DISASTER_DRILL_REPORT_SUBCATEGORY,
       flowDetail: category,
-      title: `Laporan Drill Emergency Bencana — ${lokasi}`,
-      reportTitle: `Laporan Drill Emergency Bencana (${DISASTER_DRILL_REPORT_FORM_CODE}) — ${lokasi}`,
+      title: `${reportLabel} — ${lokasi}`,
+      reportTitle: isFire
+        ? `${reportLabel} — ${lokasi}`
+        : `${reportLabel} (${DISASTER_DRILL_REPORT_FORM_CODE}) — ${lokasi}`,
       location: lokasi,
       date: form.tanggalSimulasi,
       pic: form.koordinatorSimulasi.trim() || user.name,
@@ -255,14 +273,14 @@ export function DisasterDrillReportFormModal({
         await onUpdateRecord(editing.id, payload);
       } else {
         await onCreateRecord(payload);
-        clearFormDraft(DRAFT_KEY);
+        clearFormDraft(draftKey);
         setSavedDraft(null);
         setDraftBannerVisible(false);
       }
       onClose();
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : 'Gagal menyimpan laporan drill bencana.'
+        err instanceof Error ? err.message : `Gagal menyimpan ${reportLabel.toLowerCase()}.`
       );
     } finally {
       setSubmitting(false);
@@ -353,17 +371,17 @@ export function DisasterDrillReportFormModal({
       className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Formulir Laporan Drill Emergency Bencana"
+      aria-label={`Formulir ${reportLabel}`}
     >
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 inline-flex items-center gap-1.5">
               <Siren className="w-3.5 h-3.5" />
-              {DISASTER_DRILL_REPORT_FORM_CODE} · {DISASTER_DRILL_REPORT_SUBCATEGORY}
+              {isFire ? 'Simulasi Kebakaran & Evakuasi' : `${DISASTER_DRILL_REPORT_FORM_CODE} · ${DISASTER_DRILL_REPORT_SUBCATEGORY}`}
             </p>
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-              {editing ? 'Edit ' : 'Isi '}Laporan Drill Emergency Bencana
+              {editing ? 'Edit ' : 'Isi '}{reportLabel}
             </h3>
           </div>
           <button
@@ -379,7 +397,7 @@ export function DisasterDrillReportFormModal({
         <form onSubmit={handleSubmit} className="px-5 py-4 space-y-3">
           {draftBannerVisible && savedDraft && !editing && (
             <DraftResumeBanner
-              title="Draf Laporan Drill Bencana Belum Selesai"
+              title={`Draf ${reportLabel} Belum Selesai`}
               savedAt={savedDraft.savedAt}
               detail={`${savedDraft.data.form.lokasi || '-'} · ${savedDraft.data.category}.`}
               onResume={() => {
@@ -387,9 +405,7 @@ export function DisasterDrillReportFormModal({
                   savedDraft.data.form,
                   user.name
                 );
-                const resumedCategory = DISASTER_DRILL_CATEGORIES.includes(
-                  savedDraft.data.category
-                )
+                const resumedCategory = categoryOptions.includes(savedDraft.data.category)
                   ? savedDraft.data.category
                   : categoryProp;
                 setForm(resumedForm);
@@ -418,11 +434,11 @@ export function DisasterDrillReportFormModal({
               <select
                 value={category}
                 onChange={(e) =>
-                  setCategoryAndNotify(e.target.value as DisasterDrillCategory)
+                  setCategoryAndNotify(e.target.value)
                 }
                 className={inputCls}
               >
-                {DISASTER_DRILL_CATEGORIES.map((c) => (
+                {categoryOptions.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -694,11 +710,11 @@ export function DisasterDrillReportFormModal({
 
       <ConfirmDeleteModal
         open={draftDiscardOpen}
-        itemName="Draf Laporan Drill Bencana"
+        itemName={`Draf ${reportLabel}`}
         itemDetail="Isian draf yang tersimpan otomatis di perangkat ini akan dihapus."
         onCancel={() => setDraftDiscardOpen(false)}
         onConfirm={() => {
-          clearFormDraft(DRAFT_KEY);
+          clearFormDraft(draftKey);
           setSavedDraft(null);
           setDraftBannerVisible(false);
           setDraftDiscardOpen(false);

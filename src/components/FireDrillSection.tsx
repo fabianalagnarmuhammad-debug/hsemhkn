@@ -30,12 +30,15 @@ import {
 } from '../data/fireDrillConfig';
 import type {
   FireDrillReport,
+  HseRecord,
   FireDrillScenario,
   FireDrillStatus,
   SessionUser,
 } from '../types/hse';
 import { compressEvidencePhoto } from '../utils/aparBarcode';
-import { buildFireDrillReportsExport, type PrintableReportData } from '../utils/exportHelpers';
+import { buildDisasterDrillReportFormReport, buildFireDrillReportsExport, type PrintableReportData } from '../utils/exportHelpers';
+import { DisasterDrillReportFormModal } from './DisasterDrillReportFormModal';
+import type { ThemeMode } from '../utils/theme';
 import { apiFetch } from '../utils/toastBus';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
@@ -80,6 +83,11 @@ interface FireDrillSectionProps {
   onUpdateReport: (id: string, payload: Partial<FireDrillSubmitPayload>) => Promise<void>;
   onDeleteReport: (id: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
+  theme?: ThemeMode;
+  records?: HseRecord[];
+  onCreateRecord?: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord?: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
+  onDeleteRecord?: (recordId: string) => Promise<void>;
 }
 
 interface DraftForm {
@@ -160,6 +168,11 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
       onUpdateReport,
       onDeleteReport,
       onOpenPrintReport,
+      theme = 'light',
+      records = [],
+      onCreateRecord,
+      onUpdateRecord,
+      onDeleteRecord,
     },
     ref
   ) {
@@ -221,6 +234,13 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
     const canVerify = user.role === 'ADMIN' || user.role === 'VERIFIKATOR';
 
     const summary = useMemo(() => summarizeFireDrillReports(reports), [reports]);
+    const [fireFormOpen, setFireFormOpen] = useState(false);
+    const [editingFireRecord, setEditingFireRecord] = useState<HseRecord | null>(null);
+    const fireReportRecords = useMemo(
+      () => records.filter((r) => r.subCategory === 'Laporan Simulasi Kebakaran' && r.disasterDrillReportData)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+      [records]
+    );
 
     const ym = useYearMonthFilter(reports, (r) => r.tanggal);
 
@@ -636,6 +656,14 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
 
             <button
               type="button"
+              onClick={() => { setEditingFireRecord(null); setFireFormOpen(true); }}
+              className="min-h-[36px] px-3.5 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Flame className="w-3.5 h-3.5" />
+              <span>Isi Laporan Simulasi Kebakaran</span>
+            </button>
+            <button
+              type="button"
               onClick={openCreateModal}
               className="min-h-[36px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -644,6 +672,40 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
             </button>
           </div>
         </div>
+
+        {fireReportRecords.length > 0 && (
+          <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-2">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Laporan Simulasi Kebakaran (pola simulasi bencana)</h3>
+            {fireReportRecords.map((rec) => (
+              <div key={rec.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2.5">
+                <span className="font-mono text-[11px] font-bold text-[#B91C1C] dark:text-red-400">{rec.code}</span>
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">{rec.title}</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">{rec.date} · {rec.documentRef || '-'} · {rec.status}</span>
+                <span className="ml-auto flex gap-1.5">
+                  <button type="button" onClick={() => onOpenPrintReport(buildDisasterDrillReportFormReport(rec, user.name))} className="min-h-[36px] px-3 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold cursor-pointer">Pratinjau &amp; Export</button>
+                  <button type="button" onClick={() => { setEditingFireRecord(rec); setFireFormOpen(true); }} className="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">Edit</button>
+                  {onDeleteRecord && (
+                    <button type="button" onClick={() => void onDeleteRecord(rec.id)} className="min-h-[36px] px-3 rounded-lg border border-red-200 text-red-600 text-xs font-semibold cursor-pointer">Hapus</button>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {onCreateRecord && onUpdateRecord && (
+          <DisasterDrillReportFormModal
+            variant="kebakaran"
+            user={user}
+            theme={theme}
+            open={fireFormOpen}
+            editing={editingFireRecord}
+            category={editingFireRecord?.documentRef || 'Laporan Fire Drill'}
+            onClose={() => { setFireFormOpen(false); setEditingFireRecord(null); }}
+            onCreateRecord={onCreateRecord}
+            onUpdateRecord={onUpdateRecord}
+          />
+        )}
 
         {/* Reports Table */}
         <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">

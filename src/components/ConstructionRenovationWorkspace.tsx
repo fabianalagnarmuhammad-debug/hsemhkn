@@ -22,35 +22,24 @@ import {
   FileDown,
   HardHat,
   Plus,
-  Siren,
   Wrench,
 } from 'lucide-react';
 import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
-  isConstructionDisasterDrillRecord,
   isContractorAuditRecord,
   isPcraChecklistEvaluationRecord,
   isPcraDailyChecklistRecord,
   isPcraFollowUpRecord,
   isPcraMonitoringRecord,
-  isPcraRiskAssessmentRecord,
 } from '../data/constructionRenovationConfig';
 import { openRiskRegisterPcra } from '../utils/riskRegisterSso';
 import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import {
-  ConstructionDrillSection,
-  type ConstructionDrillHandle,
-} from './ConstructionDrillSection';
-import {
   ContractorAuditSection,
   type ContractorAuditHandle,
 } from './ContractorAuditSection';
-import {
-  PcraAssessmentSection,
-  type PcraAssessmentHandle,
-} from './PcraAssessmentSection';
 import {
   PcraEvaluationSection,
   type PcraEvaluationHandle,
@@ -79,11 +68,10 @@ interface ConstructionRenovationWorkspaceProps {
 }
 
 type ConstructionPillar =
-  | 'pcra_assessment'
+  | 'risk_register'
   | 'pcra_evaluation'
   | 'pcra_followup'
   | 'contractor_audit'
-  | 'construction_drill'
   | 'pcra_daily_checklist'
   | 'pcra_monitoring';
 
@@ -127,11 +115,9 @@ export function ConstructionRenovationWorkspace({
       sheets: [
         ...buildRecordSheets(yearScopedModuleRecords),
         ...([
-          ['PCRA — Penilaian Risiko', isPcraRiskAssessmentRecord],
           ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
           ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
           ['Audit Kontraktor', isContractorAuditRecord],
-          ['Simulasi Konstruksi', isConstructionDisasterDrillRecord],
           ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
           ['Monitoring PCRA', isPcraMonitoringRecord],
         ] as const)
@@ -145,14 +131,13 @@ export function ConstructionRenovationWorkspace({
   };
   const handleExportSubbagian = async (format: ExportFormat) => {
     const pillarMap = {
-      pcra_assessment: ['PCRA — Penilaian Risiko', isPcraRiskAssessmentRecord],
       pcra_evaluation: ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
       pcra_followup: ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
       contractor_audit: ['Audit Kontraktor', isContractorAuditRecord],
-      construction_drill: ['Simulasi Konstruksi', isConstructionDisasterDrillRecord],
       pcra_daily_checklist: ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
       pcra_monitoring: ['Monitoring PCRA', isPcraMonitoringRecord],
     } as const;
+    if (activePillar === 'risk_register') return;
     const [label, pred] = pillarMap[activePillar];
     await downloadExportWorkbook({
       flows: catalogFlow('k3_konstruksi_renovasi'),
@@ -165,7 +150,7 @@ export function ConstructionRenovationWorkspace({
   };
 
   const isDark = theme === 'dark';
-  const [activePillar, setActivePillar] = useState<ConstructionPillar>('pcra_assessment');
+  const [activePillar, setActivePillar] = useState<ConstructionPillar>('risk_register');
   const [ssoOpening, setSsoOpening] = useState(false);
 
   // Pintasan Risk Register ada di dalam bagian ini (bukan di sidebar):
@@ -181,21 +166,17 @@ export function ConstructionRenovationWorkspace({
     }
   };
 
-  const assessRef = useRef<PcraAssessmentHandle | null>(null);
   const evalRef = useRef<PcraEvaluationHandle | null>(null);
   const followUpRef = useRef<PcraFollowUpHandle | null>(null);
   const auditRef = useRef<ContractorAuditHandle | null>(null);
-  const drillRef = useRef<ConstructionDrillHandle | null>(null);
   const dailyRef = useRef<PcraDailyMonitoringHandle | null>(null);
   const monitoringRef = useRef<PcraDailyMonitoringHandle | null>(null);
 
   const counts = useMemo(
     () => ({
-      pcra_assessment: records.filter(isPcraRiskAssessmentRecord).length,
       pcra_evaluation: records.filter(isPcraChecklistEvaluationRecord).length,
       pcra_followup: records.filter(isPcraFollowUpRecord).length,
       contractor_audit: records.filter(isContractorAuditRecord).length,
-      construction_drill: records.filter(isConstructionDisasterDrillRecord).length,
       pcra_daily_checklist: records.filter(isPcraDailyChecklistRecord).length,
       pcra_monitoring: records.filter(isPcraMonitoringRecord).length,
     }),
@@ -210,10 +191,9 @@ export function ConstructionRenovationWorkspace({
       if (isPcraChecklistEvaluationRecord(target)) setActivePillar('pcra_evaluation');
       else if (isPcraFollowUpRecord(target)) setActivePillar('pcra_followup');
       else if (isContractorAuditRecord(target)) setActivePillar('contractor_audit');
-      else if (isConstructionDisasterDrillRecord(target)) setActivePillar('construction_drill');
       else if (isPcraDailyChecklistRecord(target)) setActivePillar('pcra_daily_checklist');
       else if (isPcraMonitoringRecord(target)) setActivePillar('pcra_monitoring');
-      else setActivePillar('pcra_assessment');
+      else setActivePillar('pcra_evaluation');
     }
     onClearInitialInspect?.();
   }, [initialInspectRecordId, onClearInitialInspect, records]);
@@ -226,11 +206,11 @@ export function ConstructionRenovationWorkspace({
     count: number;
   }> = [
     {
-      id: 'pcra_assessment',
+      id: 'risk_register',
       num: '1',
-      label: 'Asesmen Risiko PCRA',
-      icon: HardHat,
-      count: counts.pcra_assessment,
+      label: 'Risk Register FMSGA (PCRA)',
+      icon: ExternalLink,
+      count: 0,
     },
     {
       id: 'pcra_evaluation',
@@ -254,22 +234,15 @@ export function ConstructionRenovationWorkspace({
       count: counts.contractor_audit,
     },
     {
-      id: 'construction_drill',
-      num: '5',
-      label: 'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Disaster Drill)',
-      icon: Siren,
-      count: counts.construction_drill,
-    },
-    {
       id: 'pcra_daily_checklist',
-      num: '6',
+      num: '5',
       label: 'Checklist Harian PCRA',
       icon: CalendarCheck,
       count: counts.pcra_daily_checklist,
     },
     {
       id: 'pcra_monitoring',
-      num: '7',
+      num: '6',
       label: 'Monitoring',
       icon: Activity,
       count: counts.pcra_monitoring,
@@ -277,26 +250,22 @@ export function ConstructionRenovationWorkspace({
   ];
 
   const handleQuickCreate = () => {
-    if (activePillar === 'pcra_assessment') assessRef.current?.openCreateModal();
-    else if (activePillar === 'pcra_evaluation') evalRef.current?.openCreateModal();
+    if (activePillar === 'pcra_evaluation') evalRef.current?.openCreateModal();
     else if (activePillar === 'pcra_followup') followUpRef.current?.openCreateModal();
     else if (activePillar === 'contractor_audit') auditRef.current?.openCreateModal();
-    else if (activePillar === 'construction_drill') drillRef.current?.openCreateModal();
     else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openCreateModal();
     else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openCreateModal();
   };
 
   const handleQuickExport = () => {
-    if (activePillar === 'pcra_assessment') assessRef.current?.openExportReport();
-    else if (activePillar === 'pcra_evaluation') evalRef.current?.openExportReport();
+    if (activePillar === 'pcra_evaluation') evalRef.current?.openExportReport();
     else if (activePillar === 'pcra_followup') followUpRef.current?.openExportReport();
     else if (activePillar === 'contractor_audit') auditRef.current?.openExportReport();
-    else if (activePillar === 'construction_drill') drillRef.current?.openExportReport();
     else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openExportReport();
     else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openExportReport();
   };
 
-  const showQuickCreate = activePillar !== 'construction_drill' || user.role === 'ADMIN';
+  const showQuickCreate = activePillar !== 'risk_register';
 
   return (
     <div className="space-y-4">
@@ -331,9 +300,7 @@ export function ConstructionRenovationWorkspace({
               >
                 <Plus className="w-4 h-4" />
                 <span>
-                  {activePillar === 'pcra_assessment'
-                    ? 'Asesmen PCRA Baru'
-                    : activePillar === 'pcra_evaluation'
+                  {activePillar === 'pcra_evaluation'
                       ? 'Checklist Penilaian'
                       : activePillar === 'pcra_followup'
                         ? 'Catat Tindak Lanjut'
@@ -341,9 +308,7 @@ export function ConstructionRenovationWorkspace({
                           ? 'Audit Kontraktor'
                           : activePillar === 'pcra_daily_checklist'
                             ? 'Isi Checklist Harian'
-                            : activePillar === 'pcra_monitoring'
-                              ? 'Catat Monitoring'
-                              : 'Unggah Laporan Simulasi'}
+                            : 'Catat Monitoring'}
                 </span>
               </button>
             )}
@@ -392,7 +357,8 @@ export function ConstructionRenovationWorkspace({
 
       </ModuleHeaderCard>
 
-      {/* Pintasan Risk Register FMSGA (di dalam bagian ini) */}
+      {/* Nomor 1: pintasan Risk Register FMSGA */}
+      {activePillar === 'risk_register' && (
       <div
         className={`rounded-xl border px-5 py-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between ${
           isDark
@@ -401,7 +367,7 @@ export function ConstructionRenovationWorkspace({
         }`}
       >
         <div>
-          <h2 className="font-display text-sm sm:text-base font-bold">Risk Register FMSGA</h2>
+          <h2 className="font-display text-sm sm:text-base font-bold">1. Risk Register FMSGA</h2>
           <p className={`text-xs mt-0.5 ${isDark ? 'text-sky-200/80' : 'text-[#0054A6]/90'}`}>
             Buka PCRA di web Risk Register pada tab baru dengan masuk otomatis (SSO) seperti sebelumnya.
           </p>
@@ -417,21 +383,9 @@ export function ConstructionRenovationWorkspace({
           <span>{ssoOpening ? 'Membuka Risk Register...' : 'Buka Risk Register (PCRA)'}</span>
         </button>
       </div>
-
-      {/* Active Pillar Content */}
-      {activePillar === 'pcra_assessment' && (
-        <PcraAssessmentSection
-          ref={assessRef}
-          user={user}
-          theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onDeleteRecord={onDeleteRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-        />
       )}
 
+      {/* Active Pillar Content */}
       {activePillar === 'pcra_evaluation' && (
         <PcraEvaluationSection
           ref={evalRef}
@@ -461,19 +415,6 @@ export function ConstructionRenovationWorkspace({
       {activePillar === 'contractor_audit' && (
         <ContractorAuditSection
           ref={auditRef}
-          user={user}
-          theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onDeleteRecord={onDeleteRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-        />
-      )}
-
-      {activePillar === 'construction_drill' && (
-        <ConstructionDrillSection
-          ref={drillRef}
           user={user}
           theme={theme}
           records={records}

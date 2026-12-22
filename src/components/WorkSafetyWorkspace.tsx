@@ -70,6 +70,8 @@ import {
   TenantAuditSection,
   type TenantAuditSectionHandle,
 } from './TenantAuditSection';
+import { PeminjamanApdSection, type PeminjamanApdHandle } from './PeminjamanApdSection';
+import { isPeminjamanRecord, buildPeminjamanReport } from '../utils/peminjamanApd';
 import {
   WorkPermitJsaSection,
   type WorkPermitJsaHandle,
@@ -80,7 +82,8 @@ export type WorkSafetyPillar =
   | 'ronde_fasilitas'
   | 'inspeksi_tenant'
   | 'kotak_p3k'
-  | 'data_inventaris_apd';
+  | 'data_inventaris_apd'
+  | 'peminjaman_apd';
 
 interface WorkSafetyWorkspaceProps {
   user: SessionUser;
@@ -221,6 +224,10 @@ export function WorkSafetyWorkspace({
           ),
         },
         buildApdInventorySheet(),
+        ...(['APD', 'TOA'] as const).map((k) => {
+          const rep = buildPeminjamanReport(yearScopedModuleRecords, k, user.name);
+          return { name: `Data Pemakaian ${k}`, headers: rep.headers, rows: rep.rows };
+        }),
         buildMonthlyCorrectionSheet(['kotak-p3k'], yearFilter),
         buildCountRecapSheet('Rekap Tenant & P3K', tenants, [
           { label: 'Tenant per Status', keyFn: (t) => t.status },
@@ -238,6 +245,20 @@ export function WorkSafetyWorkspace({
         yearLabel: yearFilterLabel(yearFilter),
         preparedBy: user.name,
         sheets: [buildApdInventorySheet()],
+      }, format);
+      return;
+    }
+    if (activePillar === 'peminjaman_apd') {
+      await downloadExportWorkbook({
+        flows: catalogFlow('k3_keselamatan_kerja'),
+        title: 'Export Subbagian — Peminjaman APD & TOA',
+        slug: 'keselamatan-kerja-peminjaman_apd',
+        yearLabel: yearFilterLabel(yearFilter),
+        preparedBy: user.name,
+        sheets: (['APD', 'TOA'] as const).map((k) => {
+          const rep = buildPeminjamanReport(yearScopedModuleRecords, k, user.name);
+          return { name: `Data Pemakaian ${k}`, headers: rep.headers, rows: rep.rows };
+        }),
       }, format);
       return;
     }
@@ -284,6 +305,7 @@ export function WorkSafetyWorkspace({
   const facilityRoundRef = useRef<FacilityRoundSectionHandle | null>(null);
   const tenantAuditRef = useRef<TenantAuditSectionHandle | null>(null);
   const apdInventoryRef = useRef<ApdInventorySectionHandle | null>(null);
+  const peminjamanRef = useRef<PeminjamanApdHandle | null>(null);
 
   const pillarCounts = useMemo(
     () => ({
@@ -292,6 +314,7 @@ export function WorkSafetyWorkspace({
       inspeksi_tenant: records.filter(isInspeksiTenantRecord).length,
       kotak_p3k: kotakP3kUnits.length,
       data_inventaris_apd: apdInventory.length,
+      peminjaman_apd: records.filter(isPeminjamanRecord).length,
     }),
     [records, kotakP3kUnits.length, apdInventory.length]
   );
@@ -339,6 +362,9 @@ export function WorkSafetyWorkspace({
     if (activePillar === 'data_inventaris_apd') {
       apdInventoryRef.current?.openExportReport();
     }
+    if (activePillar === 'peminjaman_apd') {
+      peminjamanRef.current?.openExportReport();
+    }
   };
 
   const primaryActionLabel = useMemo(() => {
@@ -351,6 +377,8 @@ export function WorkSafetyWorkspace({
         return 'Input Inspeksi Tenant';
       case 'data_inventaris_apd':
         return 'Tambah Data APD';
+      case 'peminjaman_apd':
+        return 'Ajukan Peminjaman';
       default:
         return 'Input Data';
     }
@@ -371,6 +399,9 @@ export function WorkSafetyWorkspace({
     }
     if (activePillar === 'data_inventaris_apd') {
       apdInventoryRef.current?.openCreateModal();
+    }
+    if (activePillar === 'peminjaman_apd') {
+      peminjamanRef.current?.openCreateModal();
     }
   };
 
@@ -476,6 +507,13 @@ export function WorkSafetyWorkspace({
             count: pillarCounts.data_inventaris_apd,
             Icon: HardHat,
           },
+          {
+            id: 'peminjaman_apd' as const,
+            num: '6',
+            label: 'Peminjaman APD',
+            count: pillarCounts.peminjaman_apd,
+            Icon: ClipboardCheck,
+          },
         ].map(({ id, num, label, count, Icon }) => {
           const active = activePillar === id;
           return (
@@ -569,6 +607,16 @@ export function WorkSafetyWorkspace({
           onSaveInspection={onSaveKotakP3kInspection}
           onDeleteUnit={onDeleteKotakP3k}
           onOpenScanner={onOpenBarcodeScanner}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      ) : activePillar === 'peminjaman_apd' ? (
+        <PeminjamanApdSection
+          ref={peminjamanRef}
+          user={user}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : (

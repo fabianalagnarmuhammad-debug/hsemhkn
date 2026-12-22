@@ -1210,12 +1210,59 @@ async function handleLocalApiRequestInner(
       );
     }
     const key = monthlyCorrectionKey(formId, year, monthIndex);
+    const existingVerification = store.checklistVerifications?.[key];
+    // Alur penandatanganan ceklis: selesai -> Unit Head -> Kadept.
+    // Tahap kadept hanya diterima sesudah Unit Head tanda tangan.
+    const signStage = body.signStage === 'kadept' ? 'kadept' : 'unitHead';
+    const signerName =
+      typeof body.signerName === 'string' && body.signerName.trim()
+        ? body.signerName.trim().slice(0, 120)
+        : signStage === 'kadept'
+          ? 'Suwari'
+          : 'Dedi Handoko';
+    const signEntry = {
+      name: signerName,
+      title: signStage === 'kadept' ? 'Kadept FMSGA' : 'Unit Head HSE',
+      signatureDataUrl:
+        typeof body.signatureDataUrl === 'string' && body.signatureDataUrl
+          ? body.signatureDataUrl
+          : undefined,
+      signedAt: now,
+    };
+    if (signStage === 'kadept' && !existingVerification?.unitHead && !existingVerification?.verifiedBy) {
+      return jsonResponse(
+        { error: 'Ceklis harus ditandatangani Unit Head terlebih dahulu sebelum ke Kadept.' },
+        400
+      );
+    }
     const verification = {
-      verifiedBy: actor.name,
-      verifiedAt: now,
-      note: typeof body.note === 'string' && body.note.trim() ? body.note.trim().slice(0, 2000) : undefined,
-      photoDataUrl: typeof body.photoDataUrl === 'string' ? body.photoDataUrl : undefined,
-      photoName: typeof body.photoName === 'string' ? body.photoName.slice(0, 200) : undefined,
+      ...(existingVerification ?? {}),
+      verifiedBy: existingVerification?.verifiedBy ?? actor.name,
+      verifiedAt: existingVerification?.verifiedAt ?? now,
+      note:
+        typeof body.note === 'string' && body.note.trim()
+          ? body.note.trim().slice(0, 2000)
+          : existingVerification?.note,
+      photoDataUrl:
+        typeof body.photoDataUrl === 'string'
+          ? body.photoDataUrl
+          : existingVerification?.photoDataUrl,
+      photoName:
+        typeof body.photoName === 'string'
+          ? body.photoName.slice(0, 200)
+          : existingVerification?.photoName,
+      unitHead:
+        signStage === 'unitHead'
+          ? signEntry
+          : existingVerification?.unitHead ??
+            (existingVerification?.verifiedBy
+              ? {
+                  name: existingVerification.verifiedBy,
+                  title: 'Unit Head HSE',
+                  signedAt: existingVerification.verifiedAt,
+                }
+              : undefined),
+      kadept: signStage === 'kadept' ? signEntry : existingVerification?.kadept,
     };
     store.checklistVerifications = { ...(store.checklistVerifications ?? {}), [key]: verification };
     persistStore(store);
@@ -1777,7 +1824,13 @@ async function handleLocalApiRequestInner(
     const moduleId = (body.moduleId as ModuleId) || 'k3_keselamatan_kerja';
     const moduleMeta = MODULE_MAP[moduleId];
     const year = new Date().getFullYear();
-    const prefix = `${moduleId.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${year}-`;
+    const subCat = String(body.subCategory || '');
+    const prefix =
+      subCat === 'Peminjaman APD'
+        ? `PINJAM-APD-${year}-`
+        : subCat === 'Peminjaman TOA'
+          ? `PINJAM-TOA-${year}-`
+          : `${moduleId.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${year}-`;
     const code =
       typeof body.code === 'string' && body.code.trim()
         ? body.code.trim()
@@ -1805,6 +1858,15 @@ async function handleLocalApiRequestInner(
       createdAt: now,
       createdBy: actor.name,
     };
+    // Nomor dokumen otomatis: Berita Acara MCFA yang nomor BA-nya
+    // dikosongkan memakai nomor dokumen record yang baru dialokasikan.
+    if (newRecord.mcfaBeritaAcaraData && !newRecord.mcfaBeritaAcaraData.nomorBeritaAcara?.trim()) {
+      newRecord.mcfaBeritaAcaraData = {
+        ...newRecord.mcfaBeritaAcaraData,
+        nomorBeritaAcara: code,
+      };
+      newRecord.documentRef = code;
+    }
     store.records = [newRecord, ...store.records];
     const notification: RealtimeNotification = {
       id: generateId('notif'),
@@ -1871,6 +1933,9 @@ async function handleLocalApiRequestInner(
       'disasterDrillReportData',
       'mcfaBeritaAcaraData',
       'hydrantBeritaAcaraData',
+      'peminjamanApdData',
+      'tanggaDaruratData',
+      'mkkgAuditData',
       'numericValue',
       'numericTarget',
       'numericUnit',
@@ -2757,6 +2822,7 @@ async function handleLocalApiRequestInner(
     const list = store.tenants ?? [];
     const tenant: TenantProfile = {
       id: generateId('tenant'),
+      code: getNextCode(store, `tenant:${new Date().getFullYear()}`, `TENANT-${new Date().getFullYear()}-`, list.map((t) => t.code || '')),
       name: String(body.name || 'Tenant Baru').trim(),
       location: String(body.location || 'Lantai 1').trim(),
       picName: String(body.picName || '-').trim(),
@@ -2801,6 +2867,7 @@ async function handleLocalApiRequestInner(
       v === null || v === undefined || v === '' ? null : Number(v);
     const entry: DomesticWasteEntry = {
       id: generateId('waste'),
+      code: getNextCode(store, `sampah-domestik:${new Date().getFullYear()}`, `SD-MHKN-${new Date().getFullYear()}-`, list.map((w) => w.code || '')),
       no: Number(body.no) || nextNo,
       date: dateIso,
       dateLabel: String(body.dateLabel || formatIsoToExcelDate(dateIso)),
@@ -2841,6 +2908,7 @@ async function handleLocalApiRequestInner(
       const dateIso = String(item.date || now.slice(0, 10));
       return {
         id: generateId('waste'),
+        code: item.code?.trim() ? item.code.trim() : getNextCode(store, `sampah-domestik:${new Date().getFullYear()}`, `SD-MHKN-${new Date().getFullYear()}-`, existing.map((w) => w.code || '')),
         no: Number(item.no) || nextNo++,
         date: dateIso,
         dateLabel: String(item.dateLabel || formatIsoToExcelDate(dateIso)),
@@ -2974,6 +3042,7 @@ async function handleLocalApiRequestInner(
         : undefined;
     const entry: B3WasteLogbookEntry = {
       id: generateId('b3log'),
+      code: getNextCode(store, `limbah-b3:${new Date().getFullYear()}`, `B3LOG-MHKN-${new Date().getFullYear()}-`, list.map((w) => w.code || '')),
       no: Number(body.no) || nextNo,
       periodLabel: String(body.periodLabel || deriveB3PeriodLabelFromIso(tanggalMasuk)),
       jenisLimbah,
@@ -3053,6 +3122,7 @@ async function handleLocalApiRequestInner(
           : undefined;
       return {
         id: generateId('b3log'),
+        code: item.code?.trim() ? item.code.trim() : getNextCode(store, `limbah-b3:${new Date().getFullYear()}`, `B3LOG-MHKN-${new Date().getFullYear()}-`, existing.map((w) => w.code || '')),
         no: Number(item.no) || nextNo++,
         periodLabel: String(item.periodLabel || deriveB3PeriodLabelFromIso(tanggalMasuk)),
         jenisLimbah,
