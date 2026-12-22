@@ -151,6 +151,7 @@ import type {
   KotakK3Unit,
   KotakP3kUnit,
   McfaBeritaAcaraPayload,
+  DisasterDrillReportPayload,
   TanggaDaruratPayload,
   MkkgAuditPayload,
   SpillKitWeeklyCardData,
@@ -158,6 +159,12 @@ import type {
 } from '../types/hse';
 import { EMBEDDED_K3_LOGO, EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets';
 import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
+import {
+  DISASTER_DRILL_CONCLUSION_AREAS,
+  DISASTER_DRILL_EVALUATION_AREAS,
+  DISASTER_DRILL_EVALUATION_VALUES,
+  DISASTER_DRILL_REPORT_FORM_CODE,
+} from './disasterDrillReportForm';
 import {
   TANGGA_DARURAT_FORM_CODE,
   computeTanggaDaruratCompliance,
@@ -279,6 +286,16 @@ export interface PrintableReportData {
    * kotak penandatangan), bukan kop/tabel generik.
    */
   mcfaBeritaAcara?: McfaBeritaAcaraPayload;
+  /**
+   * Data Laporan Drill Emergency Bencana: bila ada, lembar export
+   * dirender persis formulir MHKN/K3/034/2025-00 (kop logo Mayapada
+   * kiri + logo K3 kanan, judul serif tengah, Informasi Latar
+   * Belakang, Evaluasi Simulasi berpita area hijau zaitun, SIMPULAN
+   * DAN PERENCANAAN AKSI, penandatangan K3L / Kadept FMS-GA /
+   * Hospital Director, kode formulir di kiri bawah tiap bagian),
+   * bukan kop/tabel generik.
+   */
+  disasterDrillReport?: DisasterDrillReportPayload;
   /**
    * Data Pemantauan Tangga Darurat: bila ada, lembar export dirender
    * persis formulir MHKN/K3/031/2025-00 (logo Mayapada kiri, kotak
@@ -1630,6 +1647,265 @@ export function buildTanggaDaruratMarkup(
 </html>`;
 }
 
+/**
+ * Markup lembar Laporan Drill Emergency Bencana persis formulir
+ * MHKN/K3/034/2025-00 unggahan pengguna (4 halaman Letter): kop logo
+ * Mayapada kiri + logo K3 hijau kanan pada tiap bagian halaman,
+ * judul serif tebal tengah, tabel Informasi Latar Belakang (label
+ * ±37% / isian), tabel Evaluasi Simulasi (Area Inti ±37% / Ya,
+ * Lengkap / Sebagian / Tidak / N/A / Keterangan, pita area hijau
+ * zaitun membentang penuh, garis hitam tipis) dengan pengulangan
+ * kepala "Evaluasi Simulasi" sebelum Keamanan dan Keselamatan dan
+ * sebelum "Apakah sistem akan memadai untuk 96 jam?" seperti
+ * aslinya, tabel SIMPULAN DAN PERENCANAAN AKSI, penandatangan
+ * Pembuat Laporan / Mengetahui dengan tiga garis tanda tangan
+ * (K3L / Kadept FMS-GA / Hospital Director di bawah garis), dan
+ * kode formulir di kiri bawah tiap bagian halaman. Pilihan
+ * evaluasi ditandai ✓ pada kolom terpilih; pilihan latar belakang
+ * (Aktual/Simulasi, Ya/Tidak) yang dipilih ditebalkan + ✓ dengan
+ * urutan kata formulir dipertahankan. Tanda tangan digital
+ * pengekspor/verifikator tetap ditampilkan sesudah blok
+ * penandatangan (skema yang sama seperti MCFA).
+ */
+export function buildDisasterDrillReportMarkup(
+  report: PrintableReportData,
+  customLogoUrl?: string | null,
+  forWord = false
+): string {
+  const d = report.disasterDrillReport;
+  if (!d) return '';
+  const logoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
+  const codeHtml = `<p class="dd-code">${DISASTER_DRILL_REPORT_FORM_CODE}</p>`;
+  const kopHtml = (withTitle: boolean) => `<table class="dd-head"><tr>
+    <td style="width:24%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:38px;width:auto;max-width:168px;object-fit:contain;display:block;" /></td>
+    <td></td>
+    <td style="width:12%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:50px;width:50px;object-fit:contain;" /></td>
+  </tr></table>${withTitle ? '<p class="dd-title">Laporan Drill Emergency Bencana</p>' : ''}`;
+
+  // Pilihan sebaris formulir ("Aktual / Simulasi", "Ya / Tidak"):
+  // yang dipilih ditebalkan dan diberi ✓, urutan kata tetap.
+  const choiceHtml = (options: string[], selected: string) =>
+    options
+      .map((opt) =>
+        opt === selected
+          ? `✓ <strong>${escapeHtml(opt)}</strong>`
+          : escapeHtml(opt)
+      )
+      .join(' / ');
+  const deskripsi = (d.deskripsiSimulasi || '').trim().replace(/^melibatkan\s+/i, '');
+  const estimasiHtml = (estimasi: string, phrase: string, pukul: string) =>
+    `${estimasi?.trim() ? `${escapeHtml(estimasi.trim())} · ` : ''}${phrase}${pukul?.trim() ? ` ${escapeHtml(pukul.trim())}` : ''}`;
+
+  const latarRows: [string, string][] = [
+    ['Tanggal simulasi', escapeHtml(d.tanggalSimulasi || '')],
+    ['Koordinator simulasi', escapeHtml(d.koordinatorSimulasi || '')],
+    [
+      'Tipe dan deskripsi simulasi',
+      choiceHtml(['Aktual', 'Simulasi'], d.tipeSimulasi || ''),
+    ],
+    ['', deskripsi ? `Melibatkan ${escapeHtml(deskripsi)}` : 'Melibatkan.....'],
+    [
+      '',
+      `Melibatkan komunitas secara luas : ${choiceHtml(['Ya', 'Tidak'], d.melibatkanKomunitas || '')}`,
+    ],
+    [
+      '',
+      `Melibatkan pimpinan-pimpinan tertinggi : ${choiceHtml(['Ya', 'Tidak'], d.melibatkanPimpinan || '')}`,
+    ],
+    ['Lokasi', escapeHtml(d.lokasi || '')],
+    ['Unit kerja yang terlibat', escapeHtml(d.unitKerjaTerlibat || '')],
+    [
+      'Estimasi waktu mulai simulasi',
+      estimasiHtml(d.estimasiMulai, 'Simulasi dimulai pukul :', d.pukulMulai),
+    ],
+    [
+      'Estimasi waktu selesai simulasi',
+      estimasiHtml(d.estimasiSelesai, 'Simulasi selesai pukul :', d.pukulSelesai),
+    ],
+    ['Tujuan umum simulasi', escapeHtml(d.tujuanUmum || '')],
+    ['Nama petugas pencatat', escapeHtml(d.namaPetugasPencatat || '')],
+    ['Catatan-catatan penting', escapeHtml(d.catatanPenting || '')],
+  ];
+  const latarHtml = `<table class="dd-table dd-latar">
+    <colgroup><col style="width:37%;" /><col style="width:63%;" /></colgroup>
+    <tr><td class="dd-latar-head" colspan="2">Informasi Latar Belakang</td></tr>
+    ${latarRows
+      .map(
+        ([label, value]) =>
+          `<tr><td>${escapeHtml(label)}</td><td class="dd-value">${value}</td></tr>`
+      )
+      .join('\n    ')}
+  </table>`;
+
+  const evalHeadHtml = `<tr><td class="dd-eval-head" colspan="6">Evaluasi Simulasi</td></tr>
+    <tr class="dd-colhead"><td>Area Inti</td>${DISASTER_DRILL_EVALUATION_VALUES.map(
+      (v) => `<td>${escapeHtml(v)}</td>`
+    ).join('')}<td>Keterangan</td></tr>`;
+  const evalItemHtml = (itemId: string, label: string) => {
+    const entry = d.evaluasi?.[itemId];
+    const tall = /^hal-ha/i.test(label) ? ' style="height:42px;"' : '';
+    return `<tr><td class="dd-item"${tall}>${escapeHtml(label)}</td>${DISASTER_DRILL_EVALUATION_VALUES.map(
+      (v) => `<td class="dd-check">${entry?.value === v ? '✓' : ''}</td>`
+    ).join('')}<td class="dd-ket">${escapeHtml(entry?.keterangan || '')}</td></tr>`;
+  };
+
+  // Evaluasi dirender per bagian halaman formulir asli: kop + kode
+  // diulang sebelum Keamanan dan Keselamatan (halaman 2) dan
+  // sebelum Manajemen Pasien (halaman 3); kepala Evaluasi Simulasi
+  // diulang sebelum Keamanan dan Keselamatan dan sebelum butir
+  // "Apakah sistem akan memadai untuk 96 jam?".
+  const evalSegments: string[][] = [[evalHeadHtml]];
+  for (const area of DISASTER_DRILL_EVALUATION_AREAS) {
+    if (area.id === 'keamanan-dan-keselamatan') {
+      evalSegments.push([evalHeadHtml]);
+    } else if (area.id === 'manajemen-pasien') {
+      evalSegments.push([]);
+    }
+    const rows = evalSegments[evalSegments.length - 1];
+    // Baris "Evaluasi efektivitas perbaikan…" pada formulir asli
+    // membentang penuh berlatar putih, bukan pita zaitun.
+    const bandClass =
+      area.id === 'evaluasi-efektivitas-perbaikan' ? 'dd-band dd-band-plain' : 'dd-band';
+    rows.push(`<tr><td class="${bandClass}" colspan="6">${escapeHtml(area.label)}</td></tr>`);
+    for (const item of area.items) {
+      if (item.id === 'lain-lain-sistem-memadai-96-jam') {
+        rows.push(evalHeadHtml);
+      }
+      rows.push(evalItemHtml(item.id, item.label));
+    }
+  }
+  const evalColgroup = `<colgroup><col style="width:37%;" /><col style="width:14%;" /><col style="width:11%;" /><col style="width:8%;" /><col style="width:7%;" /><col style="width:23%;" /></colgroup>`;
+  const evalHtml = evalSegments
+    .map(
+      (rows, segIdx) =>
+        `${segIdx > 0 ? `${codeHtml}${kopHtml(false)}` : ''}<table class="dd-table dd-eval">${evalColgroup}${rows.join('\n    ')}</table>`
+    )
+    .join('\n  ');
+
+  const simpulanHtml = `${codeHtml}${kopHtml(false)}<table class="dd-table dd-simpulan">
+    <tr><td class="dd-simpulan-head">SIMPULAN DAN PERENCANAAN AKSI</td></tr>
+    <tr><td class="dd-simpulan-box">Simpulan singkat dari simulasi kedaruratan:${d.simpulanSingkat?.trim() ? `\n${escapeHtml(d.simpulanSingkat.trim())}` : ''}</td></tr>
+  </table>
+  <table class="dd-table dd-aksi">
+    <colgroup><col style="width:28%;" /><col style="width:25%;" /><col style="width:16%;" /><col style="width:13%;" /><col style="width:18%;" /></colgroup>
+    <tr class="dd-aksi-head"><td>Isu / Konklusi</td><td>Rencana Tindak Lanjut</td><td>PIC</td><td>Deadline</td><td>Keterangan</td></tr>
+    ${DISASTER_DRILL_CONCLUSION_AREAS.map((area) => {
+      const plan = d.rencanaAksi?.[area.id];
+      return `<tr><td class="dd-band" colspan="5">${escapeHtml(area.label)}</td></tr>
+    <tr class="dd-aksi-row"><td>${escapeHtml(plan?.isu || '')}</td><td>${escapeHtml(plan?.rencana || '')}</td><td>${escapeHtml(plan?.pic || '')}</td><td>${escapeHtml(plan?.deadline || '')}</td><td>${escapeHtml(plan?.keterangan || '')}</td></tr>`;
+    }).join('\n    ')}
+  </table>`;
+
+  const sigNames = [
+    report.signatories?.[0]?.name || d.namaK3l?.trim() || 'K3L',
+    report.signatories?.[1]?.name || d.namaKadeptFmsga?.trim() || 'Suwari',
+    report.signatories?.[2]?.name ||
+      d.namaHospitalDirector?.trim() ||
+      'dr. Deasy Sugesty Muktiyani, MARS',
+  ];
+  const sigRoles = ['K3L', 'Kadept FMS-GA', 'Hospital Director'];
+  const sigHtml = `<table class="dd-sigbox">
+    <tr><td class="dd-sig-heading">Pembuat Laporan</td><td class="dd-sig-heading dd-sig-mengetahui" colspan="2">Mengetahui</td></tr>
+    <tr>${sigNames
+      .map((name, idx) => {
+        const sigImg = report.signatories?.[idx]?.signatureDataUrl;
+        return `<td class="dd-sig">
+        <div class="dd-sig-space">${sigImg ? `<img src="${sigImg}" style="max-height:52px;max-width:150px;object-fit:contain;" />` : ''}</div>
+        <p class="dd-sig-name">${escapeHtml(name)}</p>
+        <div class="dd-sig-line"></div>
+        <p class="dd-sig-role">${escapeHtml(sigRoles[idx])}</p>
+      </td>`;
+      })
+      .join('')}</tr>
+  </table>`;
+
+  const exportEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  const exportHtml =
+    exportEntries.length === 0
+      ? ''
+      : `<div style="margin-top:20px;">
+      <p style="font-weight:bold;font-size:10pt;">Tanda Tangan Export</p>
+      ${exportEntries
+        .map(
+          ({ role, sig }) => `<div style="margin-top:12px;">
+        <p style="font-size:9pt;">${escapeHtml(role)}:</p>
+        ${sig.signatureDataUrl ? `<img src="${sig.signatureDataUrl}" style="width:190px;height:60px;object-fit:contain;" />` : '<div style="height:48px;"></div>'}
+        <p style="border-top:1px solid #000;width:220px;padding-top:5px;font-weight:bold;font-size:9.5pt;">${escapeHtml(sig.name)}</p>
+        ${sig.title ? `<p style="font-size:8.5pt;">${escapeHtml(sig.title)}</p>` : ''}
+        <p style="font-size:8.5pt;">Ditandatangani: ${escapeHtml(sig.signedAt)}</p>
+      </div>`
+        )
+        .join('')}
+    </div>`;
+
+  const htmlOpen = forWord
+    ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
+    : `<!doctype html>\n<html lang="id">`;
+  const wordPageCss = forWord
+    ? `@page Section1 { size: 8.5in 11.0in; mso-page-orientation: portrait; margin: 1.27cm 1.9cm; } div.Section1 { page: Section1; }`
+    : '';
+
+  return `${htmlOpen}
+<head>
+<meta charset="utf-8" />
+<title>Laporan Drill Emergency Bencana — Mayapada Hospital Kuningan (MHKN)</title>
+<style>
+  ${wordPageCss}
+  body { font-family: Calibri, Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 9.5pt; background: #fff; }
+  .dd-sheet { width: 88%; margin: 0 auto; }
+  .dd-head { width: 100%; border-collapse: collapse; margin-top: 18px; break-after: avoid; page-break-after: avoid; }
+  .dd-head td { vertical-align: middle; padding: 0; }
+  .dd-sheet > .dd-head:first-child { margin-top: 0; }
+  .dd-title { text-align: center; font-family: "Times New Roman", Times, serif; font-size: 16pt; font-weight: bold; margin: 4px 0 10px 0; }
+  .dd-table { width: 100%; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; }
+  .dd-table td { border: 1px solid #000; padding: 2.5px 5px; vertical-align: middle; line-height: 1.25; word-wrap: break-word; }
+  .dd-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .dd-latar { margin-bottom: 18px; }
+  .dd-latar-head { text-align: center; font-size: 10pt; }
+  .dd-value { white-space: pre-line; }
+  .dd-eval-head { text-align: center; font-weight: bold; font-size: 10pt; }
+  .dd-colhead td { font-weight: bold; }
+  .dd-band { background: #C3BD96; font-weight: bold; }
+  .dd-band-plain { background: #fff; font-weight: normal; }
+  .dd-item { text-align: justify; }
+  .dd-check { text-align: center; font-weight: bold; font-size: 11pt; }
+  .dd-ket { vertical-align: top; white-space: pre-line; }
+  .dd-simpulan { border-bottom: none; }
+  .dd-simpulan-head { text-align: center; font-weight: bold; font-size: 10.5pt; }
+  .dd-simpulan-box { height: 88px; vertical-align: top; white-space: pre-line; }
+  .dd-aksi-row td { height: 26px; vertical-align: top; white-space: pre-line; }
+  .dd-code { font-size: 8.5pt; margin: 14px 0 0 0; }
+  .dd-sigbox { width: 100%; border-collapse: collapse; margin-top: 30px; table-layout: fixed; }
+  .dd-sigbox td { vertical-align: top; padding: 0; }
+  .dd-sig { width: 33.33%; }
+  .dd-sig-heading { padding-left: 2%; }
+  .dd-sig-mengetahui { padding-left: 27%; }
+  .dd-sig-space { height: 58px; display: flex; align-items: center; justify-content: center; }
+  .dd-sig-name { margin: 0; text-align: center; }
+  .dd-sig-line { border-top: 1px solid #000; width: 72%; margin: 2px auto 0 auto; }
+  .dd-sig-role { margin: 3px 0 0 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="Section1 dd-sheet">
+  ${kopHtml(true)}
+  ${latarHtml}
+  ${evalHtml}
+  ${simpulanHtml}
+  ${sigHtml}
+  ${codeHtml}
+  ${exportHtml}
+</div>
+</body>
+</html>`;
+}
+
 export function buildOfficialDocumentMarkup(
   report: PrintableReportData,
   customLogoUrl?: string | null,
@@ -1642,6 +1918,9 @@ export function buildOfficialDocumentMarkup(
 ): string {
   if (report.mcfaBeritaAcara) {
     return buildMcfaBeritaAcaraMarkup(report, customLogoUrl, forWord);
+  }
+  if (report.disasterDrillReport) {
+    return buildDisasterDrillReportMarkup(report, customLogoUrl, forWord);
   }
   if (report.tanggaDarurat) {
     return buildTanggaDaruratMarkup(report, customLogoUrl, forWord);
@@ -5917,6 +6196,121 @@ export function buildOfficialHsiWorkbookReport(
   };
 }
 
+/**
+ * Lembar Laporan Drill Emergency Bencana mengikuti persis formulir
+ * MHKN/K3/034/2025-00: Informasi Latar Belakang, Evaluasi Simulasi
+ * per area inti (nilai + keterangan), SIMPULAN DAN PERENCANAAN
+ * AKSI, penandatangan Pembuat Laporan (K3L) dan Mengetahui
+ * (Kadept FMS-GA, Hospital Director). Baris headers/rows adalah
+ * ringkasan terbaca untuk pratinjau/CSV; lembar resminya dirender
+ * buildDisasterDrillReportMarkup dari payload disasterDrillReport.
+ */
+export function buildDisasterDrillReportFormReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const d = record.disasterDrillReportData;
+  const rows: string[][] = [];
+  if (d) {
+    const latar: [string, string][] = [
+      ['Tanggal simulasi', d.tanggalSimulasi || '-'],
+      ['Koordinator simulasi', d.koordinatorSimulasi || '-'],
+      [
+        'Tipe dan deskripsi simulasi',
+        [d.tipeSimulasi, d.deskripsiSimulasi ? `Melibatkan ${d.deskripsiSimulasi}` : '']
+          .filter(Boolean)
+          .join(' · ') || '-',
+      ],
+      ['Melibatkan komunitas secara luas', d.melibatkanKomunitas || '-'],
+      ['Melibatkan pimpinan-pimpinan tertinggi', d.melibatkanPimpinan || '-'],
+      ['Lokasi', d.lokasi || '-'],
+      ['Unit kerja yang terlibat', d.unitKerjaTerlibat || '-'],
+      [
+        'Estimasi waktu mulai simulasi',
+        [d.estimasiMulai, d.pukulMulai ? `Simulasi dimulai pukul : ${d.pukulMulai}` : '']
+          .filter(Boolean)
+          .join(' · ') || '-',
+      ],
+      [
+        'Estimasi waktu selesai simulasi',
+        [d.estimasiSelesai, d.pukulSelesai ? `Simulasi selesai pukul : ${d.pukulSelesai}` : '']
+          .filter(Boolean)
+          .join(' · ') || '-',
+      ],
+      ['Tujuan umum simulasi', d.tujuanUmum || '-'],
+      ['Nama petugas pencatat', d.namaPetugasPencatat || '-'],
+      ['Catatan-catatan penting', d.catatanPenting || '-'],
+    ];
+    rows.push(['Informasi Latar Belakang', '', '', '']);
+    for (const [label, value] of latar) {
+      rows.push(['Informasi Latar Belakang', label, value, '']);
+    }
+    for (const area of DISASTER_DRILL_EVALUATION_AREAS) {
+      rows.push(['Evaluasi Simulasi', area.label, '', '']);
+      for (const item of area.items) {
+        const entry = d.evaluasi?.[item.id];
+        rows.push([
+          area.label,
+          item.label,
+          entry?.value || '-',
+          entry?.keterangan || '-',
+        ]);
+      }
+    }
+    rows.push(['SIMPULAN DAN PERENCANAAN AKSI', '', '', '']);
+    rows.push([
+      'Simpulan',
+      'Simpulan singkat dari simulasi kedaruratan',
+      d.simpulanSingkat || '-',
+      '',
+    ]);
+    for (const area of DISASTER_DRILL_CONCLUSION_AREAS) {
+      const plan = d.rencanaAksi?.[area.id];
+      rows.push([
+        area.label,
+        `Isu / Konklusi: ${plan?.isu || '-'}`,
+        `Rencana Tindak Lanjut: ${plan?.rencana || '-'}`,
+        `PIC: ${plan?.pic || '-'} · Deadline: ${plan?.deadline || '-'} · Keterangan: ${plan?.keterangan || '-'}`,
+      ]);
+    }
+  } else {
+    rows.push(['-', 'Data laporan drill bencana tidak ditemukan pada record ini.', record.notes || '-', '']);
+  }
+  return {
+    title: 'Laporan Drill Emergency Bencana',
+    subtitle: '',
+    metaLines: [
+      `Kode Formulir : ${DISASTER_DRILL_REPORT_FORM_CODE}`,
+      `Tanggal Simulasi : ${d?.tanggalSimulasi || record.date}`,
+      `Lokasi : ${d?.lokasi || record.location}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `laporan-drill-bencana-${record.date}-${record.code.toLowerCase()}`,
+    summaryMetrics: [],
+    headers: ['BAGIAN', 'URAIAN', 'HASIL / ISIAN', 'KETERANGAN'],
+    rows,
+    hidePengesahan: true,
+    disasterDrillReport: d,
+    signatories: [
+      { heading: 'Pembuat Laporan', name: d?.namaK3l?.trim() || 'K3L', role: 'K3L' },
+      {
+        heading: 'Mengetahui',
+        name: d?.namaKadeptFmsga?.trim() || 'Suwari',
+        role: 'Kadept FMS-GA',
+      },
+      {
+        heading: 'Mengetahui',
+        name: d?.namaHospitalDirector?.trim() || 'dr. Deasy Sugesty Muktiyani, MARS',
+        role: 'Hospital Director',
+      },
+    ],
+  };
+}
+
 export function buildDisasterDrillArchiveReport(
   records: HseRecord[],
   preparedBy: string
@@ -5987,6 +6381,9 @@ export function buildSingleDisasterDrillReport(
   record: HseRecord,
   preparedBy: string
 ): PrintableReportData {
+  if (record.disasterDrillReportData) {
+    return buildDisasterDrillReportFormReport(record, preparedBy);
+  }
   const items = record.checklist ?? [];
   const passed = items.filter((c) => c.checked).length;
   const pct = items.length > 0 ? Math.round((passed / items.length) * 100) : 100;

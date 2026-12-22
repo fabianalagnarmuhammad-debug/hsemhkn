@@ -887,6 +887,53 @@ export interface McfaBeritaAcaraPayload {
 }
 
 /**
+ * Isi Formulir Laporan Drill Emergency Bencana,
+ * kode formulir MHKN/K3/034/2025-00. Urutan field mengikuti
+ * Informasi Latar Belakang, Evaluasi Simulasi (10 area inti),
+ * SIMPULAN DAN PERENCANAAN AKSI, dan penandatangan formulir resmi.
+ * Kunci `evaluasi` adalah id butir dan kunci `rencanaAksi` adalah id
+ * area simpulan dari src/utils/disasterDrillReportForm.ts.
+ */
+export type DisasterDrillEvaluationValue = 'Ya, Lengkap' | 'Sebagian' | 'Tidak' | 'N/A' | '';
+
+export interface DisasterDrillEvaluationEntry {
+  value: DisasterDrillEvaluationValue;
+  keterangan: string;
+}
+
+export interface DisasterDrillActionPlan {
+  isu: string;
+  rencana: string;
+  pic: string;
+  deadline: string;
+  keterangan: string;
+}
+
+export interface DisasterDrillReportPayload {
+  tanggalSimulasi: string;
+  koordinatorSimulasi: string;
+  tipeSimulasi: 'Aktual' | 'Simulasi' | '';
+  deskripsiSimulasi: string;
+  melibatkanKomunitas: 'Ya' | 'Tidak' | '';
+  melibatkanPimpinan: 'Ya' | 'Tidak' | '';
+  lokasi: string;
+  unitKerjaTerlibat: string;
+  estimasiMulai: string;
+  pukulMulai: string;
+  estimasiSelesai: string;
+  pukulSelesai: string;
+  tujuanUmum: string;
+  namaPetugasPencatat: string;
+  catatanPenting: string;
+  evaluasi: Record<string, DisasterDrillEvaluationEntry>;
+  simpulanSingkat: string;
+  rencanaAksi: Record<string, DisasterDrillActionPlan>;
+  namaK3l?: string;
+  namaKadeptFmsga?: string;
+  namaHospitalDirector?: string;
+}
+
+/**
  * Isian Formulir Pemantauan Tangga Darurat (MHKN/K3/031/2025-00):
  * Lokasi, Tanggal Inspeksi, 13 butir Uraian Inspeksi/Objek Penilaian
  * dengan Penilaian Ya/Tidak dan Keterangan, Pelaksana Inspeksi.
@@ -968,6 +1015,7 @@ export interface HseRecord {
   envReportData?: EnvReportRecordPayload;
   hydrantTestData?: HydrantTestPayload;
   mcfaBeritaAcaraData?: McfaBeritaAcaraPayload;
+  disasterDrillReportData?: DisasterDrillReportPayload;
   tanggaDaruratData?: TanggaDaruratPayload;
   mkkgAuditData?: MkkgAuditPayload;
   notes?: string;

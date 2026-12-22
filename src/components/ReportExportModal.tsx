@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, FileText, Loader2, PenTool, X } from 'lucide-react';
 import type {
   PrintableReportData,
@@ -14,6 +14,11 @@ import {
 } from '../utils/exportSignature';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { buildMcfaFormSections } from '../utils/mcfaBeritaAcaraForm';
+import {
+  DISASTER_DRILL_CONCLUSION_AREAS,
+  DISASTER_DRILL_EVALUATION_AREAS,
+  DISASTER_DRILL_REPORT_FORM_CODE,
+} from '../utils/disasterDrillReportForm';
 import { MKKG_DOCUMENTS } from '../data/mkkgAuditDocuments';
 
 interface ReportExportModalProps {
@@ -407,7 +412,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             ref={sheetRef}
             className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 min-w-0 print:border-0 print:shadow-none print:rounded-none print:p-0"
           >
-            {finalReport.mcfaBeritaAcara ? (
+            {finalReport.disasterDrillReport ? (
+              <DisasterDrillReportSheet report={finalReport} logoUrl={resolvedLogoUrl} />
+            ) : finalReport.mcfaBeritaAcara ? (
               <McfaBeritaAcaraSheet
                 report={finalReport}
                 logoUrl={resolvedLogoUrl}
@@ -823,6 +830,263 @@ function McfaBeritaAcaraSheet({
   );
 }
 
+/** Pilihan formulir drill dengan tanda ✓ pada pilihan terpilih. */
+function drillChoice(value: string, first: string, second: string): string {
+  return `${first}${value === first ? ' ✓' : ''} / ${second}${value === second ? ' ✓' : ''}`;
+}
+
+/**
+ * Lembar Laporan Drill Emergency Bencana persis formulir
+ * MHKN/K3/034/2025-00: kop logo Mayapada kiri + logo K3 kanan, judul
+ * serif tebal tengah, tabel Informasi Latar Belakang, tabel Evaluasi
+ * Simulasi (pita area hijau zaitun, ✓ pada kolom terpilih; kepala
+ * tabel di <thead> sehingga berulang di tiap halaman PDF seperti
+ * formulir), tabel SIMPULAN DAN PERENCANAAN AKSI, penandatangan
+ * Pembuat Laporan/Mengetahui (K3L, Kadept FMS-GA, Hospital Director),
+ * kode formulir kiri bawah, lalu tanda tangan pengekspor/verifikator.
+ * PDF diunduh dari lembar ini.
+ */
+function DisasterDrillReportSheet({
+  report,
+  logoUrl,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+}) {
+  const d = report.disasterDrillReport;
+  if (!d) return null;
+  const cell = 'border border-black px-1.5 py-1 align-middle whitespace-pre-line break-words';
+  const band = 'border border-black bg-[#C3BD96] px-1.5 py-1 font-bold';
+  const checkCols = ['Ya, Lengkap', 'Sebagian', 'Tidak', 'N/A'] as const;
+  const backgroundRows: { label: string; value: string; minHeightPx?: number }[] = [
+    { label: 'Tanggal simulasi', value: d.tanggalSimulasi },
+    { label: 'Koordinator simulasi', value: d.koordinatorSimulasi },
+    {
+      label: 'Tipe dan deskripsi simulasi',
+      value: [
+        drillChoice(d.tipeSimulasi, 'Aktual', 'Simulasi'),
+        ...(d.deskripsiSimulasi ? [d.deskripsiSimulasi] : []),
+      ].join('\n'),
+    },
+    { label: '', value: 'Melibatkan.....' },
+    {
+      label: '',
+      value: `Melibatkan komunitas secara luas : ${drillChoice(d.melibatkanKomunitas, 'Ya', 'Tidak')}`,
+    },
+    {
+      label: '',
+      value: `Melibatkan pimpinan-pimpinan tertinggi : ${drillChoice(d.melibatkanPimpinan, 'Ya', 'Tidak')}`,
+    },
+    { label: 'Lokasi', value: d.lokasi },
+    { label: 'Unit kerja yang terlibat', value: d.unitKerjaTerlibat },
+    {
+      label: 'Estimasi waktu mulai simulasi',
+      value: `${d.estimasiMulai ? `Estimasi: ${d.estimasiMulai} — ` : ''}Simulasi dimulai pukul : ${d.pukulMulai}`,
+    },
+    {
+      label: 'Estimasi waktu selesai simulasi',
+      value: `${d.estimasiSelesai ? `Estimasi: ${d.estimasiSelesai} — ` : ''}Simulasi selesai pukul : ${d.pukulSelesai}`,
+    },
+    { label: 'Tujuan umum simulasi', value: d.tujuanUmum, minHeightPx: 34 },
+    { label: 'Nama petugas pencatat', value: d.namaPetugasPencatat },
+    { label: 'Catatan-catatan penting', value: d.catatanPenting, minHeightPx: 34 },
+  ];
+  const formSignatories = [
+    { name: d.namaK3l ?? '', role: 'K3L' },
+    { name: d.namaKadeptFmsga ?? '', role: 'Kadept FMS-GA' },
+    { name: d.namaHospitalDirector ?? '', role: 'Hospital Director' },
+  ];
+  return (
+    <div className="mx-auto w-full max-w-[860px] font-[Arial,Helvetica,sans-serif] text-black text-[12px] leading-snug">
+      <div data-pdf-block="drill-letterhead">
+        <div className="flex items-start justify-between gap-3">
+          <img src={logoUrl} alt="Mayapada Hospital" className="h-9 w-auto max-w-[170px] object-contain shrink-0" />
+          <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-11 w-11 object-contain shrink-0" />
+        </div>
+        <h2 className="mt-1 text-center font-[Georgia,'Times_New_Roman',serif] text-[21px] font-bold leading-tight">
+          Laporan Drill Emergency Bencana
+        </h2>
+      </div>
+
+      <div data-pdf-block="drill-background">
+        <table className="mt-2 w-full table-fixed border-collapse border-[1.5px] border-black">
+          <thead>
+            <tr>
+              <th colSpan={2} className={`${cell} text-center font-normal`}>
+                Informasi Latar Belakang
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {backgroundRows.map((row, idx) => (
+              <tr key={idx}>
+                <td className={`${cell} w-[39.7%]`}>{row.label}</td>
+                <td
+                  className={`${cell} w-[60.3%]`}
+                  style={row.minHeightPx ? { height: row.minHeightPx } : undefined}
+                >
+                  {row.value}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div data-pdf-block="drill-evaluation">
+        <table className="mt-5 w-full table-fixed border-collapse border-[1.5px] border-black">
+          <thead>
+            <tr>
+              <th colSpan={6} className={`${cell} text-center font-bold`}>
+                Evaluasi Simulasi
+              </th>
+            </tr>
+            <tr>
+              <th className={`${cell} w-[39.7%] text-left font-bold`}>Area Inti</th>
+              <th className={`${cell} w-[11.6%] text-left font-bold`}>Ya, Lengkap</th>
+              <th className={`${cell} w-[10.7%] text-left font-bold`}>Sebagian</th>
+              <th className={`${cell} w-[6.6%] text-left font-bold`}>Tidak</th>
+              <th className={`${cell} w-[6.8%] text-left font-bold`}>N/A</th>
+              <th className={`${cell} w-[24.6%] text-left font-bold`}>Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {DISASTER_DRILL_EVALUATION_AREAS.map((area) => (
+              <Fragment key={area.id}>
+                <tr>
+                  <td colSpan={6} className={band}>
+                    {area.label}
+                  </td>
+                </tr>
+                {area.items.map((item) => {
+                  const entry = d.evaluasi[item.id];
+                  return (
+                    <tr key={item.id}>
+                      <td className={cell}>{item.label}</td>
+                      {checkCols.map((col) => (
+                        <td key={col} className={`${cell} text-center text-[14px] font-bold`}>
+                          {entry?.value === col ? '✓' : ''}
+                        </td>
+                      ))}
+                      <td className={cell}>{entry?.keterangan ?? ''}</td>
+                    </tr>
+                  );
+                })}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div data-pdf-block="drill-conclusion">
+        <table className="mt-5 w-full table-fixed border-collapse border-[1.5px] border-black">
+          <thead>
+            <tr>
+              <th colSpan={5} className={`${cell} text-center font-bold`}>
+                SIMPULAN DAN PERENCANAAN AKSI
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colSpan={5} className={cell} style={{ height: 76 }}>
+                {'Simpulan singkat dari simulasi kedaruratan:'}
+                {d.simpulanSingkat ? `\n${d.simpulanSingkat}` : ''}
+              </td>
+            </tr>
+            <tr>
+              <td className={`${cell} w-[31%]`}>Isu / Konklusi</td>
+              <td className={`${cell} w-[23.5%]`}>Rencana Tindak Lanjut</td>
+              <td className={`${cell} w-[14.3%]`}>PIC</td>
+              <td className={`${cell} w-[12.8%]`}>Deadline</td>
+              <td className={`${cell} w-[18.4%]`}>Keterangan</td>
+            </tr>
+            {DISASTER_DRILL_CONCLUSION_AREAS.map((area) => {
+              const action = d.rencanaAksi[area.id];
+              return (
+                <Fragment key={area.id}>
+                  <tr>
+                    <td colSpan={5} className={band}>
+                      {area.label}
+                    </td>
+                  </tr>
+                  <tr style={{ height: 24 }}>
+                    <td className={cell}>{action?.isu ?? ''}</td>
+                    <td className={cell}>{action?.rencana ?? ''}</td>
+                    <td className={cell}>{action?.pic ?? ''}</td>
+                    <td className={cell}>{action?.deadline ?? ''}</td>
+                    <td className={cell}>{action?.keterangan ?? ''}</td>
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div data-pdf-block="signatories" className="mt-8">
+        <div className="grid grid-cols-3">
+          <p className="pl-6">Pembuat Laporan</p>
+          <p>Mengetahui</p>
+          <p />
+        </div>
+        <div className="mt-16 grid grid-cols-3 gap-10">
+          {formSignatories.map((sig) => (
+            <div key={sig.role} className="min-w-0 text-center">
+              <p className="min-h-[1.2em] whitespace-pre-line break-words">{sig.name}</p>
+              <p className="border-t border-black pt-1">{sig.role}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="mt-10 text-[10px]">{DISASTER_DRILL_REPORT_FORM_CODE}</p>
+
+      {report.exporterSignature && (
+        <div data-pdf-block="exporter-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Export</p>
+          <p className="mt-2">Di-export dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.exporterSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.exporterSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.exporterSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.exporterSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.exporterSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
+      {report.verifierSignature && (
+        <div data-pdf-block="verifier-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Verifikator</p>
+          <p className="mt-2">Diverifikasi dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.verifierSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.verifierSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.verifierSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.verifierSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.verifierSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Lembar gabungan Audit MKKG dokumen 1–11 mengikuti format dokumen
  * acuan pengguna: tiap dokumen judul + bagian + tabel label:nilai +
@@ -947,6 +1211,8 @@ function MkkgAuditSheet({
           ))}
         </div>
       </div>
+      <p className="mt-10 text-[10px]">{DISASTER_DRILL_REPORT_FORM_CODE}</p>
+
       {report.exporterSignature && (
         <div data-pdf-block="exporter-signature" className="pt-5">
           <p className="font-bold">Tanda Tangan Export</p>

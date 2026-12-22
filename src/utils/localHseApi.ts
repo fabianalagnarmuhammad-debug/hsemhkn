@@ -1868,6 +1868,7 @@ async function handleLocalApiRequestInner(
       'facilityTourData',
       'tenantAuditData',
       'hydrantTestData',
+      'disasterDrillReportData',
       'numericValue',
       'numericTarget',
       'numericUnit',
