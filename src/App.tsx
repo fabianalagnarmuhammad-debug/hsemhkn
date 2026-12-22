@@ -2528,11 +2528,12 @@ export default function App() {
           }}
         />
 
-        <main
-          className={`@container relative flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-7 w-full mx-auto transition-[max-width] duration-200 ${
-            desktopSidebarOpen ? 'max-w-[1460px]' : 'max-w-[1680px]'
-          }`}
-        >
+        {/* Konten memakai lebar penuh area di samping sidebar pada
+            semua bagian: tanpa batas lebar maksimum yang ditengahkan,
+            ruang kosong kiri-kanan tidak menumpuk saat sidebar
+            ditutup, dan saat sidebar dibuka konten menyusut rapi
+            mengikuti sisa lebar (drawer melayang di bawah xl tetap). */}
+        <main className="@container relative flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-7 xl:p-8 w-full min-w-0">
           {viewTransitioning && !(loadingData && records.length === 0) && !loadError && (
             <div
               className="mhkn-view-spinner-overlay no-print"
