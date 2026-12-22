@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, FileText, Loader2, PenTool, X } from 'lucide-react';
 import type {
   PrintableReportData,
@@ -14,6 +14,7 @@ import {
 } from '../utils/exportSignature';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { buildMcfaFormSections } from '../utils/mcfaBeritaAcaraForm';
+import { MKKG_DOCUMENTS } from '../data/mkkgAuditDocuments';
 
 interface ReportExportModalProps {
   report: PrintableReportData | null;
@@ -413,6 +414,13 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
                 signatories={signatories}
                 onSign={(idx) => setActiveSignIdx(idx)}
               />
+            ) : finalReport.mkkgAudit ? (
+              <MkkgAuditSheet
+                report={finalReport}
+                logoUrl={resolvedLogoUrl}
+                signatories={signatories}
+                onSign={(idx) => setActiveSignIdx(idx)}
+              />
             ) : (
             <>
             {/* Official Mayapada Hospital Letterhead (compact & always horizontal) */}
@@ -769,6 +777,176 @@ function McfaBeritaAcaraSheet({
         </div>
       </div>
       <p className="mt-1 text-[10px]">MHKN/K3/033/2025-00</p>
+      {report.exporterSignature && (
+        <div data-pdf-block="exporter-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Export</p>
+          <p className="mt-2">Di-export dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.exporterSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.exporterSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.exporterSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.exporterSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.exporterSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
+      {report.verifierSignature && (
+        <div data-pdf-block="verifier-signature" className="pt-5">
+          <p className="font-bold">Tanda Tangan Verifikator</p>
+          <p className="mt-2">Diverifikasi dan ditandatangani oleh:</p>
+          <div className="min-h-[54px] flex items-center py-1">
+            {report.verifierSignature.signatureDataUrl && (
+              <SignatureImageOrText
+                value={report.verifierSignature.signatureDataUrl}
+                alt={`Tanda tangan ${report.verifierSignature.name}`}
+                className="max-h-12 w-auto max-w-[180px] object-contain"
+              />
+            )}
+          </div>
+          <p className="font-bold border-t border-black pt-1 inline-block pr-10">
+            {report.verifierSignature.name}
+          </p>
+          <p className="text-[10px]">
+            Ditandatangani: {formatSignatureDateTime(report.verifierSignature.signedAt)} WIB
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Lembar gabungan Audit MKKG dokumen 1–11 mengikuti format dokumen
+ * acuan pengguna: tiap dokumen judul + bagian + tabel label:nilai +
+ * tabel grid + penandatangan Fire Safety Manager. PDF diunduh dari
+ * lembar ini; tanda tangan digital pengekspor/verifikator sesudahnya.
+ */
+function MkkgAuditSheet({
+  report,
+  logoUrl,
+  signatories,
+  onSign,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+  signatories: ReportSignatory[];
+  onSign: (idx: number) => void;
+}) {
+  const d = report.mkkgAudit;
+  if (!d) return null;
+  const cell = 'border border-black px-1.5 py-1 align-top whitespace-pre-line break-words';
+  return (
+    <div className="mx-auto w-full max-w-[860px] font-[Arial,Helvetica,sans-serif] text-black text-[12px] leading-snug">
+      {MKKG_DOCUMENTS.map((doc) => {
+        const parts: ReactNode[] = [];
+        let fieldRows: ReactNode[] = [];
+        const flush = (key: string) => {
+          if (fieldRows.length > 0) {
+            parts.push(
+              <table key={key} className="w-full table-fixed border-collapse border border-black">
+                <tbody>{fieldRows}</tbody>
+              </table>
+            );
+            fieldRows = [];
+          }
+        };
+        doc.blocks.forEach((block, bi) => {
+          if (block.kind === 'heading') {
+            flush(`f-${bi}`);
+            parts.push(
+              <p key={bi} className="mt-4 mb-0.5 font-bold">
+                {block.text}
+              </p>
+            );
+          } else if (block.kind === 'para') {
+            flush(`f-${bi}`);
+            parts.push(
+              <p key={bi} className="mt-2">
+                {block.text}
+              </p>
+            );
+          } else if (block.kind === 'field') {
+            fieldRows.push(
+              <tr key={block.id}>
+                <td className={`${cell} w-[52%] ${block.indent ? 'pl-5' : ''}`}>{block.label}</td>
+                <td className={`${cell} w-[3%] text-center`}>:</td>
+                <td className={`${cell} w-[45%]`}>{d.values[block.id] ?? ''}</td>
+              </tr>
+            );
+          } else {
+            flush(`f-${bi}`);
+            const rows = d.grids[block.id] ?? block.defaultRows;
+            parts.push(
+              <table key={block.id} className="mt-1 w-full border-collapse border border-black">
+                <tbody>
+                  {rows.map((row, ri) => (
+                    <tr key={ri}>
+                      {row.map((c, ci) => (
+                        <td key={ci} className={cell}>
+                          {c}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            );
+          }
+        });
+        flush('f-end');
+        return (
+          <div key={doc.no} data-pdf-block="mkkg-doc" className="mt-8 first:mt-0">
+            <div className="flex items-center gap-3">
+              <img src={logoUrl} alt="Mayapada Hospital" className="h-7 w-auto max-w-[130px] object-contain shrink-0" />
+              <h2 className="flex-1 text-center text-[15px] font-bold leading-tight">{doc.title}</h2>
+              <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-9 w-9 object-contain shrink-0" />
+            </div>
+            {parts}
+            <div className="mt-5 w-[260px]">
+              <p>{d.kotaTanggal || 'Jakarta,'}</p>
+              <div className="min-h-[56px]" />
+              <p className="font-bold underline">{d.namaFireSafetyManager || ''}</p>
+              <p>Fire Safety Manager</p>
+            </div>
+          </div>
+        );
+      })}
+      <div data-pdf-block="signatories" className="mt-6 border border-neutral-500">
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, signatories.length)}, minmax(0, 1fr))` }}>
+          {signatories.map((sig, idx) => (
+            <div key={`${sig.heading}-${idx}`} className="px-3 pt-2 pb-1 min-w-0">
+              <p>{sig.heading}</p>
+              <div className="min-h-[64px] flex flex-col items-start justify-center gap-1 py-1">
+                {sig.signatureDataUrl && (
+                  <SignatureImageOrText
+                    value={sig.signatureDataUrl}
+                    alt={`Tanda tangan ${sig.name}`}
+                    className="max-h-12 w-auto max-w-[150px] object-contain"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => onSign(idx)}
+                  className="no-print px-2 py-0.5 rounded border border-[#0054A6]/30 bg-[#0054A6]/10 hover:bg-[#0054A6]/20 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <PenTool className="w-2.5 h-2.5" />
+                  <span>{sig.signatureDataUrl ? 'Ubah TTD' : 'Tanda Tangani'}</span>
+                </button>
+              </div>
+              <p>{sig.name}</p>
+              <p>{sig.role}</p>
+            </div>
+          ))}
+        </div>
+      </div>
       {report.exporterSignature && (
         <div data-pdf-block="exporter-signature" className="pt-5">
           <p className="font-bold">Tanda Tangan Export</p>

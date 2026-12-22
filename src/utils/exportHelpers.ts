@@ -150,11 +150,13 @@ import type {
   KotakK3Unit,
   KotakP3kUnit,
   McfaBeritaAcaraPayload,
+  MkkgAuditPayload,
   SpillKitWeeklyCardData,
   SumatoUnit,
 } from '../types/hse';
 import { EMBEDDED_K3_LOGO, EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets';
 import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
+import { MKKG_DOCUMENTS } from '../data/mkkgAuditDocuments';
 import {
   EYE_WASH_CHECKLIST_ITEMS,
   EYE_WASH_DOC_CODE,
@@ -269,6 +271,13 @@ export interface PrintableReportData {
    * kotak penandatangan), bukan kop/tabel generik.
    */
   mcfaBeritaAcara?: McfaBeritaAcaraPayload;
+  /**
+   * Data Audit MKKG dokumen 1–11: bila ada, lembar export dirender
+   * sebagai satu dokumen gabungan berurutan 1–11 mengikuti format
+   * dokumen acuan pengguna (judul dokumen, bagian, tabel label:nilai,
+   * tabel grid, data pendukung, penandatangan Fire Safety Manager).
+   */
+  mkkgAudit?: MkkgAuditPayload;
 }
 
 export interface ReportExportOptions {
@@ -1276,6 +1285,214 @@ export function buildMcfaBeritaAcaraMarkup(
 </html>`;
 }
 
+
+/**
+ * Markup export gabungan Audit MKKG dokumen 1–11 mengikuti format
+ * dokumen acuan unggahan pengguna: tiap dokumen mulai halaman baru,
+ * judul dokumen, heading bagian, tabel label : nilai bergaris,
+ * tabel grid (data pompa/valve/data pendukung), lalu
+ * "Jakarta, <tanggal>" + nama + Fire Safety Manager.
+ * Tanda tangan digital pengekspor/verifikator sesudah dokumen 11.
+ */
+export function buildMkkgAuditMarkup(
+  report: PrintableReportData,
+  customLogoUrl?: string | null,
+  forWord = false
+): string {
+  const d = report.mkkgAudit;
+  if (!d) return '';
+  const logoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
+  const sigs =
+    report.signatories && report.signatories.length > 0
+      ? report.signatories
+      : DEFAULT_REPORT_SIGNATORIES;
+
+  const docHtml = MKKG_DOCUMENTS.map((doc) => {
+    const parts: string[] = [];
+    let fieldRows: string[] = [];
+    const flushFields = () => {
+      if (fieldRows.length > 0) {
+        parts.push(`<table class="mkkg-table"><tbody>${fieldRows.join('')}</tbody></table>`);
+        fieldRows = [];
+      }
+    };
+    for (const block of doc.blocks) {
+      if (block.kind === 'heading') {
+        flushFields();
+        parts.push(`<p class="mkkg-heading">${escapeHtml(block.text)}</p>`);
+      } else if (block.kind === 'para') {
+        flushFields();
+        parts.push(`<p class="mkkg-para">${escapeHtml(block.text)}</p>`);
+      } else if (block.kind === 'field') {
+        fieldRows.push(
+          `<tr><td class="mkkg-label${block.indent ? ' mkkg-indent' : ''}">${escapeHtml(block.label)}</td><td class="mkkg-colon">:</td><td class="mkkg-value">${escapeHtml(d.values[block.id] ?? '')}</td></tr>`
+        );
+      } else {
+        flushFields();
+        const rows = d.grids[block.id] ?? block.defaultRows;
+        const gridRows = rows
+          .map(
+            (r) =>
+              `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`
+          )
+          .join('');
+        parts.push(`<table class="mkkg-grid"><tbody>${gridRows}</tbody></table>`);
+      }
+    }
+    flushFields();
+    return `<div class="mkkg-doc">
+  <table class="mkkg-head"><tr>
+    <td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:26px;width:auto;max-width:120px;object-fit:contain;display:block;" /></td>
+    <td><p class="mkkg-title">${escapeHtml(doc.title)}</p></td>
+    <td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:32px;width:32px;object-fit:contain;" /></td>
+  </tr></table>
+  ${parts.join('\n  ')}
+  <div class="mkkg-sig">
+    <p>${escapeHtml(d.kotaTanggal || 'Jakarta,')}</p>
+    <div class="mkkg-sig-space"></div>
+    <p class="mkkg-sig-name">${escapeHtml(d.namaFireSafetyManager || '')}</p>
+    <p>Fire Safety Manager</p>
+  </div>
+</div>`;
+  }).join('\n');
+
+  const exportEntries: { role: string; sig: NonNullable<PrintableReportData['exporterSignature']> }[] = [];
+  if (report.exporterSignature) {
+    exportEntries.push({ role: 'Di-export dan ditandatangani oleh', sig: report.exporterSignature });
+  }
+  if (report.verifierSignature) {
+    exportEntries.push({ role: 'Diverifikasi dan ditandatangani oleh', sig: report.verifierSignature });
+  }
+  const sigCells = sigs
+    .map(
+      (s) => `<td class="mkkg-sigcell">
+        <p>${escapeHtml(s.heading)}</p>
+        <div class="mkkg-sig-space">${s.signatureDataUrl ? `<img src="${s.signatureDataUrl}" style="max-height:52px;max-width:150px;object-fit:contain;" />` : ''}</div>
+        <p>${escapeHtml(s.name)}</p>
+        <p>${escapeHtml(s.role)}</p>
+      </td>`
+    )
+    .join('');
+  const exportHtml = `<table class="mkkg-sigbox"><tr>${sigCells}</tr></table>${
+    exportEntries.length === 0
+      ? ''
+      : `<div style="margin-top:20px;">
+      <p style="font-weight:bold;font-size:10pt;">Tanda Tangan Export</p>
+      ${exportEntries
+        .map(
+          ({ role, sig }) => `<div style="margin-top:12px;">
+        <p style="font-size:9pt;">${escapeHtml(role)}:</p>
+        ${sig.signatureDataUrl ? `<img src="${sig.signatureDataUrl}" style="width:190px;height:60px;object-fit:contain;" />` : '<div style="height:48px;"></div>'}
+        <p style="border-top:1px solid #000;width:220px;padding-top:5px;font-weight:bold;font-size:9.5pt;">${escapeHtml(sig.name)}</p>
+        ${sig.title ? `<p style="font-size:8.5pt;">${escapeHtml(sig.title)}</p>` : ''}
+        <p style="font-size:8.5pt;">Ditandatangani: ${escapeHtml(sig.signedAt)}</p>
+      </div>`
+        )
+        .join('')}
+    </div>`
+  }`;
+
+  const htmlOpen = forWord
+    ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
+    : `<!doctype html>\n<html lang="id">`;
+
+  return `${htmlOpen}
+<head>
+<meta charset="utf-8" />
+<title>Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) — Mayapada Hospital Kuningan (MHKN)</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 9.5pt; background: #fff; }
+  .mkkg-sheet { width: 92%; margin: 0 auto; }
+  .mkkg-doc { page-break-before: always; }
+  .mkkg-doc:first-child { page-break-before: auto; }
+  .mkkg-head { width: 100%; border-collapse: collapse; }
+  .mkkg-head td { vertical-align: middle; padding: 0; }
+  .mkkg-title { text-align: center; font-size: 12.5pt; font-weight: bold; margin: 0; }
+  .mkkg-heading { font-weight: bold; margin: 12px 0 2px 0; font-size: 10pt; }
+  .mkkg-para { margin: 6px 0 2px 0; }
+  .mkkg-table { width: 100%; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; }
+  .mkkg-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .mkkg-table td { border: 1px solid #000; padding: 3px 4px; vertical-align: top; white-space: pre-line; word-wrap: break-word; }
+  .mkkg-label { width: 52%; }
+  .mkkg-indent { padding-left: 18px !important; }
+  .mkkg-colon { width: 3%; text-align: center; }
+  .mkkg-value { width: 45%; }
+  .mkkg-grid { width: 100%; border-collapse: collapse; border: 1px solid #000; margin: 4px 0; }
+  .mkkg-grid tr { break-inside: avoid; page-break-inside: avoid; }
+  .mkkg-grid td { border: 1px solid #000; padding: 3px 4px; vertical-align: top; white-space: pre-line; word-wrap: break-word; }
+  .mkkg-sig { margin-top: 18px; width: 260px; }
+  .mkkg-sig p { margin: 0; }
+  .mkkg-sig-space { height: 56px; display: flex; align-items: center; }
+  .mkkg-sig-name { font-weight: bold; text-decoration: underline; }
+  .mkkg-sigbox { width: 100%; border: 1px solid #999; border-collapse: collapse; margin-top: 16px; }
+  .mkkg-sigcell { vertical-align: top; padding: 8px 12px 4px 12px; }
+  .mkkg-sigcell p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="Section1 mkkg-sheet">
+${docHtml}
+${exportHtml}
+</div>
+</body>
+</html>`;
+}
+
+/** Laporan gabungan Audit MKKG dokumen 1–11 untuk Pratinjau & Export. */
+export function buildMkkgAuditReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const d = record.mkkgAuditData;
+  const rows: string[][] = [];
+  if (d) {
+    for (const doc of MKKG_DOCUMENTS) {
+      rows.push([String(doc.no), doc.title, '']);
+      for (const block of doc.blocks) {
+        if (block.kind === 'heading') {
+          rows.push(['', block.text, '']);
+        } else if (block.kind === 'field') {
+          rows.push([String(doc.no), block.label, d.values[block.id] ?? '']);
+        } else if (block.kind === 'grid') {
+          const gridRows = d.grids[block.id] ?? block.defaultRows;
+          for (const r of gridRows) {
+            rows.push([String(doc.no), r[0] ?? '', r.slice(1).join(' | ')]);
+          }
+        }
+      }
+    }
+  } else {
+    rows.push(['-', 'Data audit MKKG 1–11 tidak ditemukan pada record ini.', record.notes || '-']);
+  }
+  return {
+    title: 'Audit Manajemen Keselamatan Kebakaran Gedung (MKKG)',
+    subtitle: '',
+    metaLines: [
+      'Dokumen 1–11 : Data Bangunan s.d. Manajemen Keselamatan Kebakaran Gedung',
+      `Tanggal Audit : ${d?.tanggalAudit || record.date}`,
+      `Penandatangan : ${d?.namaFireSafetyManager || 'Fire Safety Manager'}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `audit-mkkg-1-11-${(d?.tanggalAudit || record.date).replace(/[^0-9]+/g, '-')}`,
+    summaryMetrics: [],
+    headers: ['DOKUMEN', 'URAIAN', 'ISIAN'],
+    rows,
+    hidePengesahan: true,
+    mkkgAudit: d,
+    signatories: [
+      {
+        heading: d?.kotaTanggal || 'Jakarta,',
+        name: d?.namaFireSafetyManager?.trim() || 'Dedi Handoko',
+        role: 'Fire Safety Manager',
+      },
+    ],
+  };
+}
+
 export function buildOfficialDocumentMarkup(
   report: PrintableReportData,
   customLogoUrl?: string | null,
@@ -1288,6 +1505,9 @@ export function buildOfficialDocumentMarkup(
 ): string {
   if (report.mcfaBeritaAcara) {
     return buildMcfaBeritaAcaraMarkup(report, customLogoUrl, forWord);
+  }
+  if (report.mkkgAudit) {
+    return buildMkkgAuditMarkup(report, customLogoUrl, forWord);
   }
   const finalTitle = customTitle?.trim() || report.title;
   const resolvedLogoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
