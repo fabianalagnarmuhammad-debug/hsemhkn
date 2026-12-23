@@ -449,57 +449,72 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             </div>
           </div>
 
-          {/* 3 Special Work Permit Sub-Category Cards */}
+          {/* 3 Special Work Permit Sub-Category Cards — style warna alur pelaporan insiden */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {WORK_PERMIT_FORMS.map((formDef) => {
               const item = WORK_PERMIT_TYPES.find((w) => w.type === formDef.subType) ?? WORK_PERMIT_TYPES[0];
               const selected = permitFilter === item.type;
               const Icon =
                 formDef.kind === 'height' ? Layers : formDef.kind === 'umum' ? ShieldCheck : Flame;
+              // Warna mengikuti makna jenis izin, pola kartu gradasi alur pelaporan insiden:
+              // panas = oranye-merah api, umum = biru langit, ketinggian = indigo.
+              const tone =
+                formDef.kind === 'hot'
+                  ? {
+                      card: 'bg-gradient-to-br from-orange-50 via-amber-50 to-red-50 dark:from-orange-950/50 dark:via-amber-950/40 dark:to-red-950/50 border-orange-200/80 dark:border-orange-800/60',
+                      bar: 'bg-gradient-to-r from-amber-400 via-orange-500 to-red-500',
+                      iconTile: 'bg-gradient-to-br from-amber-400 to-red-500',
+                      subtitle: 'text-orange-700 dark:text-orange-300',
+                      badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-200',
+                      ring: 'ring-2 ring-orange-500 border-orange-500 shadow-[0_12px_32px_-16px_rgba(249,115,22,0.55)]',
+                    }
+                  : formDef.kind === 'umum'
+                    ? {
+                        card: 'bg-gradient-to-br from-sky-50 via-blue-50 to-cyan-50 dark:from-sky-950/50 dark:via-blue-950/40 dark:to-cyan-950/50 border-sky-200/80 dark:border-sky-800/60',
+                        bar: 'bg-gradient-to-r from-sky-400 via-[#005EB8] to-cyan-500',
+                        iconTile: 'bg-gradient-to-br from-sky-400 to-[#005EB8]',
+                        subtitle: 'text-[#0054A6] dark:text-sky-300',
+                        badge: 'bg-sky-100 text-[#0054A6] dark:bg-sky-900/60 dark:text-sky-200',
+                        ring: 'ring-2 ring-[#005EB8] border-[#005EB8] shadow-[0_12px_32px_-16px_rgba(0,94,184,0.55)]',
+                      }
+                    : {
+                        card: 'bg-gradient-to-br from-indigo-50 via-violet-50 to-emerald-50 dark:from-indigo-950/50 dark:via-violet-950/40 dark:to-emerald-950/50 border-indigo-200/80 dark:border-indigo-800/60',
+                        bar: 'bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500',
+                        iconTile: 'bg-gradient-to-br from-indigo-500 to-violet-600',
+                        subtitle: 'text-indigo-700 dark:text-indigo-300',
+                        badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200',
+                        ring: 'ring-2 ring-indigo-500 border-indigo-500 shadow-[0_12px_32px_-16px_rgba(99,102,241,0.55)]',
+                      };
               return (
                 <button
                   key={item.type}
                   type="button"
                   onClick={() => setPermitFilter((prev) => (prev === item.type ? 'ALL' : item.type))}
-                  className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                    selected
-                      ? 'bg-[#0054A6] text-white border-[#0054A6]'
-                      : isDark
-                        ? 'bg-[#0C1A2E] border-slate-800 text-slate-100 hover:border-sky-500/60'
-                        : 'bg-white border-[#DCE7F3] text-slate-900 hover:border-[#0054A6]/60'
+                  className={`text-left rounded-2xl border overflow-hidden cursor-pointer transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,84,166,0.35)] ${tone.card} ${
+                    selected ? tone.ring : ''
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          selected ? 'text-emerald-300' : 'text-[#0054A6] dark:text-sky-400'
-                        }`}
-                      />
-                      <span>{formDef.title}</span>
-                    </span>
-                    <span
-                      className={`font-mono text-xs font-bold tabular-nums ${
-                        selected ? 'text-emerald-200' : 'text-[#00A651] dark:text-emerald-400'
-                      }`}
-                    >
-                      {countsByType[item.type]} Dok.
-                    </span>
+                  <div className={`h-1.5 w-full ${tone.bar}`} />
+                  <div className="p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                        <span
+                          className={`w-8 h-8 rounded-xl ${tone.iconTile} text-white shadow-sm flex items-center justify-center shrink-0`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <span>{formDef.title}</span>
+                      </span>
+                      <span
+                        className={`font-mono text-xs font-bold tabular-nums px-2 py-0.5 rounded-full ${tone.badge}`}
+                      >
+                        {countsByType[item.type]} Dok.
+                      </span>
+                    </div>
+                    <p className={`text-[11px] font-semibold mt-1.5 ml-10 ${tone.subtitle}`}>
+                      {item.indonesianLabel}
+                    </p>
                   </div>
-                  <p
-                    className={`text-[11px] font-medium mt-0.5 ${
-                      selected ? 'text-sky-100' : 'text-[#0054A6] dark:text-sky-300'
-                    }`}
-                  >
-                    {item.indonesianLabel}
-                  </p>
-                  <p
-                    className={`text-[11px] mt-1 line-clamp-2 leading-relaxed ${
-                      selected ? 'text-sky-100/90' : subtleText
-                    }`}
-                  >
-                    {formDef.formCode} · {item.description}
-                  </p>
                 </button>
               );
             })}
@@ -885,10 +900,6 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                 {activeFormDef.intro && (
                   <p className={`text-[11px] leading-relaxed ${subtleText}`}>{activeFormDef.intro}</p>
                 )}
-                {(activeFormDef.instructions ?? []).map((t) => (
-                  <p key={t} className={`text-[11px] leading-relaxed ${subtleText}`}>{t}</p>
-                ))}
-
                 {activeFormDef.multi.map((m) => (
                   <div key={m.key}>
                     <label className="block text-xs font-semibold mb-1.5">{m.label}</label>
