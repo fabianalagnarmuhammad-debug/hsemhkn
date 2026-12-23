@@ -56,6 +56,8 @@ function unitsForForm(formId: ChecklistFormId): PeriodUnitLike[] {
       return snapshot.kotakP3kUnits ?? [];
     case 'kotak-k3':
       return snapshot.kotakK3Units ?? [];
+    case 'emergency-call-lift':
+      return [];
     default:
       return [];
   }
@@ -76,6 +78,21 @@ export function getChecklistPeriodProgress(
   year: number,
   monthIndex: number
 ): ChecklistPeriodProgress {
+  if (formId === 'emergency-call-lift') {
+    const periode = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+    const snapshot = getLocalStoreSnapshot();
+    const filledUnits = new Set(
+      (snapshot.records ?? [])
+        .filter((r) => r.emergencyCallLiftData?.periode === periode)
+        .map((r) => r.emergencyCallLiftData?.unitId)
+    );
+    const total = 4;
+    return {
+      totalUnits: total,
+      filledUnits: filledUnits.size,
+      complete: filledUnits.size >= total,
+    };
+  }
   const units = unitsForForm(formId);
   const monthKey = CHECKLIST_MONTH_KEYS[monthIndex];
   const byNomor = new Map<string, PeriodUnitLike[]>();
@@ -137,6 +154,7 @@ const FORM_LABELS: Record<ChecklistFormId, string> = {
   hydrant: 'Checklist Bulanan Hydrant',
   'kotak-p3k': 'Checklist Kotak P3K',
   'kotak-k3': 'Kartu Kotak K3',
+  'emergency-call-lift': 'Ceklist Emergency Call Lift',
 };
 
 export function buildChecklistVerificationSheet(

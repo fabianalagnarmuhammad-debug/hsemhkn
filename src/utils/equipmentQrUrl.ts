@@ -8,6 +8,7 @@ const THEME_TO_QUERY_PARAM: Record<BarcodeEquipmentThemeKey, string> = {
   eye_wash: 'eyewash',
   spill_kit: 'spillkit',
   tangga_darurat: 'tanggadarurat',
+  emergency_call_lift: 'emergencycalllift',
 };
 
 export const EQUIPMENT_DEEP_LINK_PARAMS = [
@@ -21,6 +22,7 @@ export const EQUIPMENT_DEEP_LINK_PARAMS = [
   'bw',
   'spillkit',
   'tanggadarurat',
+  'emergencycalllift',
 ] as const;
 
 /**
