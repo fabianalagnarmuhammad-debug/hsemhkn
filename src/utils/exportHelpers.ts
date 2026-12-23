@@ -884,7 +884,8 @@ export function computePdfPageSlices(
   canvasHeight: number,
   maxPageSlicePx: number,
   safeCanvasBreaks: number[],
-  tableBands: MeasuredTableBand[]
+  tableBands: MeasuredTableBand[],
+  forcedCanvasBreaks: number[] = []
 ): PdfPageSlicePlan[] {
   const slices: PdfPageSlicePlan[] = [];
   if (canvasHeight <= 0 || maxPageSlicePx <= 0) return slices;
@@ -919,6 +920,10 @@ export function computePdfPageSlices(
       : maxPageSlicePx;
 
     let endY = Math.min(canvasHeight, offsetY + availableBodyPx);
+    const nextForced = forcedCanvasBreaks.find((y) => y > offsetY + 24 && y < canvasHeight - 4);
+    if (nextForced !== undefined && nextForced < endY) {
+      endY = nextForced;
+    }
 
     if (endY < canvasHeight) {
       const minPreferredY = offsetY + Math.floor(availableBodyPx * 0.25);
@@ -979,7 +984,8 @@ export function computePdfPageSlices(
 export async function downloadPdfFromPreviewElement(
   sheetElement: HTMLElement,
   filenameBase: string,
-  columnCount: number
+  columnCount: number,
+  options?: { orientation?: 'landscape' | 'portrait'; format?: 'a4' | 'letter' }
 ): Promise<void> {
   const [{ toCanvas }, { jsPDF }] = await Promise.all([
     import('html-to-image'),
@@ -1003,7 +1009,7 @@ export async function downloadPdfFromPreviewElement(
   };
 
   try {
-    const useLandscape = columnCount > 7;
+    const useLandscape = options?.orientation ? options.orientation === 'landscape' : columnCount > 7;
     const basePrintWidth = useLandscape ? 1040 : 760;
 
     scrollables.forEach((el) => {
@@ -1087,6 +1093,12 @@ export async function downloadPdfFromPreviewElement(
       }
     });
     safeDomBreaks.sort((a, b) => a - b);
+    const forcedDomBreaks = Array.from(
+      sheetElement.querySelectorAll<HTMLElement>('[data-pdf-page-break]')
+    )
+      .map((node) => node.getBoundingClientRect().top - sheetRect.top)
+      .filter((y) => y > 20 && y < renderHeight - 4)
+      .sort((a, b) => a - b);
 
     // Skip remote web-font CSS inlining so html-to-image never reads cross-origin CSSStyleSheet.cssRules
     const canvas = await toCanvas(sheetElement, {
@@ -1101,7 +1113,7 @@ export async function downloadPdfFromPreviewElement(
     const pdf = new jsPDF({
       orientation: useLandscape ? 'landscape' : 'portrait',
       unit: 'mm',
-      format: 'a4',
+      format: options?.format ?? 'a4',
       compress: true,
     });
 
@@ -1114,7 +1126,7 @@ export async function downloadPdfFromPreviewElement(
     const naturalHeightMm = (canvas.height / canvas.width) * printableWidthMm;
 
     // CASE 1: Compact 1-page report — fit cleanly onto 1 crisp A4 page with zero cuts
-    if (naturalHeightMm <= printableHeightMm * 1.18) {
+    if (forcedDomBreaks.length === 0 && naturalHeightMm <= printableHeightMm * 1.18) {
       const fitScale = naturalHeightMm > printableHeightMm ? printableHeightMm / naturalHeightMm : 1;
       const drawWidthMm = printableWidthMm * fitScale;
       const drawHeightMm = naturalHeightMm * fitScale;
@@ -1145,7 +1157,8 @@ export async function downloadPdfFromPreviewElement(
       canvas.height,
       maxPageSlicePx,
       safeCanvasBreaks,
-      tableBands
+      tableBands,
+      forcedDomBreaks.map((y) => Math.round(y * scaleY))
     );
 
     slices.forEach((slice, pageIndex) => {

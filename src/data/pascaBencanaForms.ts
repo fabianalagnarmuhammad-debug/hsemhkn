@@ -71,6 +71,8 @@ export interface PascaFormDef {
   formCode: string;
   docPrefix: string;
   orientation: 'landscape' | 'portrait';
+  /** Ukuran kertas formulir unggahan (036/038/039 Letter, 037 A4). */
+  pageFormat: 'letter' | 'a4';
   intro?: string;
   /** Pernyataan penting berbingkai pada formulir (036). */
   warning?: string;
@@ -113,6 +115,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3L/036-00',
     docPrefix: 'GEMPA-DAMPAK',
     orientation: 'landscape',
+    pageFormat: 'letter',
     fieldsLayout: 'pairs',
     warning:
       'PERNYATAAN PENTING: Sebagian retakan pada elemen struktural/non-struktural gedung ini SUDAH ADA SEBELUM kejadian/getaran gempa bumi berlangsung (kondisi pra-eksisting/pre-existing crack). Petugas pemeriksa WAJIB membandingkan dan memisahkan retakan lama (pra-gempa) dengan retakan baru/bertambah akibat gempa saat mengisi kolom Kondisi dan Keterangan/Temuan di bawah ini.',
@@ -189,6 +192,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3L/036-00',
     docPrefix: 'GEMPA-REKAP',
     orientation: 'landscape',
+    pageFormat: 'letter',
     introBand: true,
     omitFieldsInExport: ['tanggalRekap'],
     intro:
@@ -240,6 +244,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3L/037-00',
     docPrefix: 'RHA',
     orientation: 'portrait',
+    pageFormat: 'a4',
     intro:
       'Mengacu pada Lampiran 2, Pedoman Rumah Sakit Aman Bencana (Safe Hospital), Kemenkes RI, 2024',
     fields: [
@@ -324,6 +329,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3L/038-00',
     docPrefix: 'HEOC',
     orientation: 'portrait',
+    pageFormat: 'letter',
     intro:
       'Mengacu pada Lampiran 3, Pedoman Rumah Sakit Aman Bencana (Safe Hospital), Kemenkes RI, 2024. Laporan harian mencakup data dalam periode 24 jam sampai pukul 16.59 setiap harinya. Jika formulir ini TIDAK digunakan untuk laporan harian, tuliskan periode waktu (tanggal) yang dilaporkan.',
     fields: [
@@ -403,6 +409,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3/039-00',
     docPrefix: 'TRIASE',
     orientation: 'portrait',
+    pageFormat: 'letter',
     omitFieldsInExport: ['tanggalPemeriksaan', 'petugasPemeriksa'],
     intro:
       'Mengacu pada Lampiran 4, Pedoman Rumah Sakit Aman Bencana (Safe Hospital), Kemenkes RI, 2024. Ruang triase mengkategorikan korban berdasarkan warna prioritas kegawatan: MERAH/P1 (gawat darurat/mengancam nyawa), KUNING/P2 (mendesak), HIJAU/P3 (tidak gawat/dapat berjalan), dan HITAM/P0 (meninggal dunia). Peralatan disusun berjenjang menurut Level I-IV sesuai eskalasi kapasitas RS.',

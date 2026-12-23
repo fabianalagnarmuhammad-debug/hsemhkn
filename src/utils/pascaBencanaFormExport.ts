@@ -80,6 +80,7 @@ function headHtml(logoSrc: string | null | undefined): string {
 }
 
 const PB2_CSS = `
+  .pb2-sheet { font-family: Arial, Helvetica, sans-serif; color:#000; font-size:8.5pt; text-align:left; }
   body { font-family: Arial, Helvetica, sans-serif; color:#000; margin:0; font-size:8.5pt; }
   table { border-collapse:collapse; width:100%; }
   .pb2-kop td { border:none; padding:0; vertical-align:middle; }
@@ -124,15 +125,17 @@ export function buildPascaBencanaFormMarkup(
   documentNumber: string,
   logoSrc: string | null | undefined,
   signatures?: PascaExportSignatures,
-  forWord = false
+  forWord = false,
+  fragment = false
 ): string {
   const def = getPascaBencanaFormDef(payload.kind);
   const v = (key: string) => esc(payload.values[key] ?? '');
   const landscape = def.orientation === 'landscape';
   const margin = landscape ? '9mm' : '10mm';
+  const letter = def.pageFormat === 'letter';
   const pageCss = forWord
-    ? `@page Section1 { size: ${landscape ? '29.7cm 21.0cm; mso-page-orientation: landscape' : '21.0cm 29.7cm; mso-page-orientation: portrait'}; margin: 1cm; } div.Section1 { page: Section1; }`
-    : `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${margin}; }`;
+    ? `@page Section1 { size: ${letter ? (landscape ? '27.94cm 21.59cm' : '21.59cm 27.94cm') : landscape ? '29.7cm 21.0cm' : '21.0cm 29.7cm'}; mso-page-orientation: ${landscape ? 'landscape' : 'portrait'}; margin: 1cm; } div.Section1 { page: Section1; }`
+    : `@page { size: ${letter ? 'letter' : 'A4'} ${landscape ? 'landscape' : 'portrait'}; margin: ${margin}; }`;
 
   const omit = new Set(def.omitFieldsInExport ?? []);
   const visibleFields = def.fields.filter((f) => !omit.has(f.key));
@@ -182,7 +185,8 @@ export function buildPascaBencanaFormMarkup(
             lastGroup = row.group;
             groupNo = 0;
             const brk = t.breakBeforeGroup === row.group ? ' pb2-break' : '';
-            groupRow = `<tr class="pb2-group${brk}"><td colspan="${colCount}">${esc(row.group)}</td></tr>`;
+            const brkAttr = brk ? ' data-pdf-page-break="1"' : '';
+            groupRow = `<tr class="pb2-group${brk}"${brkAttr}><td colspan="${colCount}">${esc(row.group)}</td></tr>`;
           }
           groupNo += 1;
           const cells = t.columns
@@ -265,9 +269,7 @@ export function buildPascaBencanaFormMarkup(
     ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
     : `<!doctype html>\n<html lang="id">`;
 
-  return `${htmlOpen}
-<head><meta charset="utf-8" /><title>${esc(def.title)}</title><style>${pageCss}${PB2_CSS}</style></head>
-<body><div class="Section1">
+  const bodyInner = `
 ${kopHtml(def.title, logoSrc)}
 ${def.intro ? (def.introBand ? `<p class="pb2-band">${esc(def.intro)}</p>` : `<p class="pb2-intro">${esc(def.intro)}</p>`) : ''}
 ${omittedMeta ? `<p class="pb2-meta">${omittedMeta}</p>` : ''}
@@ -280,8 +282,13 @@ ${multiHtml}
 ${notesHtml}
 ${signersHtml}
 ${exportSigHtml(signatures)}
-<p class="pb2-code">${esc(def.formCode)}${documentNumber ? ` &nbsp;·&nbsp; No. Dokumen: ${esc(documentNumber)}` : ''}</p>
-</div></body></html>`;
+<p class="pb2-code">${esc(def.formCode)}${documentNumber ? ` &nbsp;·&nbsp; No. Dokumen: ${esc(documentNumber)}` : ''}</p>`;
+  if (fragment) {
+    return `<style>${PB2_CSS}</style><div class="pb2-sheet">${bodyInner}</div>`;
+  }
+  return `${htmlOpen}
+<head><meta charset="utf-8" /><title>${esc(def.title)}</title><style>${pageCss}${PB2_CSS}</style></head>
+<body><div class="Section1">${bodyInner}</div></body></html>`;
 }
 
 export function buildEmergencyCallLiftMarkup(
