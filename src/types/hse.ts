@@ -1058,6 +1058,19 @@ export interface PeminjamanApdPayload {
   emailStatus?: string;
 }
 
+/** Tiga formulir izin kerja resmi unggahan pengguna (2026-12-23). */
+export type WorkPermitFormKind = 'hot' | 'umum' | 'height';
+
+export interface WorkPermitFormPayload {
+  kind: WorkPermitFormKind;
+  /** Isian teks/tanggal/jam + nama penandatangan, kunci dari definisi formulir. */
+  values: Record<string, string>;
+  /** Jawaban checklist YA/TIDAK (N/A), kunci `<grup>-<indeks>`. */
+  checks: Record<string, string>;
+  /** Pilihan kotak centang per grup. */
+  selected: Record<string, string[]>;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -1104,6 +1117,7 @@ export interface HseRecord {
   mkkgAuditData?: MkkgAuditPayload;
   hydrantBeritaAcaraData?: HydrantBeritaAcaraPayload;
   peminjamanApdData?: PeminjamanApdPayload;
+  workPermitFormData?: WorkPermitFormPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;

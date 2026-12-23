@@ -154,12 +154,15 @@ import type {
   McfaBeritaAcaraPayload,
   DisasterDrillReportPayload,
   TanggaDaruratPayload,
+  WorkPermitFormPayload,
   MkkgAuditPayload,
   SpillKitWeeklyCardData,
   SumatoUnit,
 } from '../types/hse';
 import { EMBEDDED_K3_LOGO, EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets';
 import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
+import { flattenWorkPermitForm, getWorkPermitFormDef } from '../data/workPermitForms';
+import { buildWorkPermitFormMarkup } from './workPermitFormExport';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
   DISASTER_DRILL_EVALUATION_AREAS,
@@ -329,6 +332,14 @@ export interface PrintableReportData {
    * DOKUMENTASI foto dua kolom), bukan kop/tabel generik.
    */
   hydrantBeritaAcara?: HydrantBeritaAcaraPayload;
+  /**
+   * Data formulir izin kerja resmi (Hot Work Permit / Formulir Izin
+   * Kerja umum / Working at Height Permit): lembar export dirender
+   * mengikuti formulir unggahan pengguna, bukan kop/tabel generik.
+   */
+  workPermitForm?: WorkPermitFormPayload;
+  /** Nomor dokumen otomatis record (ditampilkan pada formulir izin kerja). */
+  documentNumber?: string;
 }
 
 export interface ReportExportOptions {
@@ -2111,6 +2122,15 @@ export function buildOfficialDocumentMarkup(
   }
   if (report.hydrantBeritaAcara) {
     return buildHydrantBeritaAcaraMarkup(report, customLogoUrl, forWord);
+  }
+  if (report.workPermitForm) {
+    return buildWorkPermitFormMarkup(
+      report.workPermitForm,
+      report.documentNumber ?? '',
+      customLogoUrl,
+      { exporter: report.exporterSignature, verifier: report.verifierSignature },
+      forWord
+    );
   }
   const finalTitle = customTitle?.trim() || report.title;
   const resolvedLogoSrc = customLogoUrl || EMBEDDED_MAYAPADA_LOGO_LIGHT;
@@ -5140,6 +5160,32 @@ export function buildSingleWorkPermitReport(
   record: HseRecord,
   preparedBy: string
 ): PrintableReportData {
+  if (record.workPermitFormData) {
+    const def = getWorkPermitFormDef(record.workPermitFormData.kind);
+    return {
+      title: `${def.title} — ${record.code}`,
+      subtitle: '',
+      metaLines: [
+        `Kode Formulir : ${def.formCode}`,
+        `Nomor Dokumen : ${record.code}`,
+        `Tanggal : ${record.date}${record.dueDate ? ` s/d ${record.dueDate}` : ''} · Status : ${record.status}`,
+      ],
+      generatedAt: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
+      preparedBy,
+      filenameBase: `izin-kerja-${record.code.toLowerCase()}-${record.date}`,
+      summaryMetrics: [],
+      headers: ['URAIAN', 'ISIAN'],
+      rows: flattenWorkPermitForm(record.workPermitFormData).map((r) => [r.label, r.value]),
+      signatories: def.signers.map((sg) => ({
+        heading: 'Tanda Tangan,',
+        name: record.workPermitFormData?.values[sg.key] ?? '',
+        role: sg.role,
+      })),
+      hidePengesahan: true,
+      workPermitForm: record.workPermitFormData,
+      documentNumber: record.code,
+    };
+  }
   const items = record.checklist ?? [];
   const passed = items.filter((i) => i.checked).length;
   const pct = items.length > 0 ? Math.round((passed / items.length) * 100) : 100;

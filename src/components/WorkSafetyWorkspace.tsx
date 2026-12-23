@@ -562,6 +562,7 @@ export function WorkSafetyWorkspace({
           theme={theme}
           records={records}
           onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}

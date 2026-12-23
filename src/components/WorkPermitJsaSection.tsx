@@ -1,7 +1,6 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
   ClipboardCheck,
   Download,
@@ -12,32 +11,44 @@ import {
   Layers,
   MapPin,
   Paperclip,
+  Pencil,
   Plus,
   Search,
   ShieldCheck,
   Upload,
   X,
-  XCircle,
   Trash2,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import {
-  SAFETY_LOCATIONS,
+  clearFormDraft,
+  readFormDraft,
+  useFormDraftAutosave,
+  writeFormDraft,
+  type FormDraftEnvelope,
+} from '../utils/formDraft';
+import {
+  WORK_PERMIT_FORMS,
+  emptyWorkPermitForm,
+  flattenWorkPermitForm,
+  getWorkPermitFormDef,
+} from '../data/workPermitForms';
+import {
   WORK_PERMIT_SUBCATEGORY,
   WORK_PERMIT_TYPES,
   computeSafetyChecklistScore,
-  createChecklistFromTemplate,
   isWorkPermitRecord,
   resolveWorkPermitSubType,
   type WorkPermitSubType,
 } from '../data/workSafetyConfig';
 import type {
-  ChecklistItem,
   HseRecord,
   RecordStatus,
   ReportAttachment,
-  RiskLevel,
   SessionUser,
+  WorkPermitFormKind,
+  WorkPermitFormPayload,
 } from '../types/hse';
 import {
   buildSingleWorkPermitReport,
@@ -57,6 +68,7 @@ interface WorkPermitJsaSectionProps {
   theme: ThemeMode;
   records: HseRecord[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
   onVerifyRecord: (recordId: string, status: RecordStatus, verificationNote: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
@@ -77,7 +89,7 @@ function formatDateId(isoDate?: string): string {
 
 export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJsaSectionProps>(
   function WorkPermitJsaSection(
-    { user, theme, records, onCreateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
+    { user, theme, records, onCreateRecord, onUpdateRecord, onDeleteRecord, onVerifyRecord, onOpenPrintReport },
     ref
   ) {
     const isDark = theme === 'dark';
@@ -99,23 +111,19 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
     const [formOpen, setFormOpen] = useState(false);
     const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
 
-    // Form state
-    const [permitType, setPermitType] = useState<WorkPermitSubType>('High Work Permit');
-    const [title, setTitle] = useState('');
-    const [location, setLocation] = useState('Rooftop Chiller & Helipad Area');
-    const [contractor, setContractor] = useState('');
-    const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-    const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10));
-    const [pic, setPic] = useState(user.name);
-    const [riskLevel, setRiskLevel] = useState<RiskLevel>('Tinggi');
-    const [notes, setNotes] = useState('');
-    const [checklist, setChecklist] = useState<ChecklistItem[]>(() =>
-      createChecklistFromTemplate(WORK_PERMIT_TYPES[0].defaultChecklist, true)
+    // Form state — tiga formulir izin kerja resmi unggahan pengguna.
+    const [formPayload, setFormPayload] = useState<WorkPermitFormPayload>(() =>
+      emptyWorkPermitForm('hot')
     );
+    const [editing, setEditing] = useState<HseRecord | null>(null);
     const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<WorkPermitFormPayload> | null>(null);
+    const [draftBannerVisible, setDraftBannerVisible] = useState(false);
+    const [draftDiscardOpen, setDraftDiscardOpen] = useState(false);
+    const [initialFingerprint, setInitialFingerprint] = useState('');
 
     const [verifyNote, setVerifyNote] = useState('');
     const [verifying, setVerifying] = useState(false);
@@ -138,16 +146,14 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       }
     };
 
-    const activePermitMeta = useMemo(
-      () => WORK_PERMIT_TYPES.find((p) => p.type === permitType) ?? WORK_PERMIT_TYPES[0],
-      [permitType]
-    );
+    const activeFormDef = getWorkPermitFormDef(formPayload.kind);
 
     const countsByType = useMemo(() => {
       const counts: Record<WorkPermitSubType, number> = {
         'High Work Permit': 0,
         'Confined Space Permit': 0,
         'Hot Work Permit': 0,
+        'Izin Kerja Umum': 0,
       };
       for (const rec of jsaRecords) {
         counts[resolveWorkPermitSubType(rec)] += 1;
@@ -178,30 +184,85 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       });
     }, [ym.filtered, permitFilter, statusFilter, searchQuery]);
 
-    const handlePermitTypeChange = (next: WorkPermitSubType) => {
-      setPermitType(next);
-      const found = WORK_PERMIT_TYPES.find((p) => p.type === next) ?? WORK_PERMIT_TYPES[0];
-      setChecklist(createChecklistFromTemplate(found.defaultChecklist, true));
-    };
+    const DRAFT_KEY = 'mhkn_hse_izin_kerja_draft_v1';
+    const fingerprint = JSON.stringify(formPayload);
+    const {
+      savedAt: draftSavedAt,
+      warning: draftWarning,
+      resetTouched: resetDraftTouched,
+    } = useFormDraftAutosave<WorkPermitFormPayload>({
+      key: DRAFT_KEY,
+      enabled: formOpen && !editing && !draftBannerVisible,
+      fingerprint,
+      initialFingerprint,
+      buildDraft: () => formPayload,
+      onSaved: (savedAt) => setSavedDraft({ savedAt, data: formPayload }),
+    });
+
+    const kindForType = (type: WorkPermitSubType): WorkPermitFormKind =>
+      type === 'Izin Kerja Umum' ? 'umum' : type === 'High Work Permit' ? 'height' : 'hot';
 
     const openCreateModal = (defaultType?: WorkPermitSubType) => {
-      const chosenType = defaultType ?? (permitFilter !== 'ALL' ? permitFilter : 'High Work Permit');
-      const found = WORK_PERMIT_TYPES.find((p) => p.type === chosenType) ?? WORK_PERMIT_TYPES[0];
-      const today = new Date().toISOString().slice(0, 10);
-      setPermitType(chosenType);
-      setTitle('');
-      setLocation(SAFETY_LOCATIONS[0]);
-      setContractor('');
-      setDate(today);
-      setDueDate(today);
-      setPic(user.name);
-      setRiskLevel('Tinggi');
-      setNotes('');
-      setChecklist(createChecklistFromTemplate(found.defaultChecklist, true));
+      const chosenType =
+        defaultType ?? (permitFilter !== 'ALL' ? permitFilter : 'Hot Work Permit');
+      const next = emptyWorkPermitForm(kindForType(chosenType));
+      setEditing(null);
+      setFormPayload(next);
       setAttachment(undefined);
       setFormError('');
+      const fp = JSON.stringify(next);
+      setInitialFingerprint(fp);
+      resetDraftTouched();
+      const existing = readFormDraft<WorkPermitFormPayload>(DRAFT_KEY);
+      if (existing && JSON.stringify(existing.data) !== fp) {
+        setSavedDraft(existing);
+        setDraftBannerVisible(true);
+      } else {
+        setSavedDraft(null);
+        setDraftBannerVisible(false);
+      }
       setFormOpen(true);
     };
+
+    const openEditModal = (rec: HseRecord) => {
+      if (!rec.workPermitFormData) return;
+      setEditing(rec);
+      setFormPayload({
+        ...emptyWorkPermitForm(rec.workPermitFormData.kind),
+        ...rec.workPermitFormData,
+        values: { ...rec.workPermitFormData.values },
+        checks: { ...rec.workPermitFormData.checks },
+        selected: { ...rec.workPermitFormData.selected },
+      });
+      setAttachment(rec.attachment);
+      setFormError('');
+      setDraftBannerVisible(false);
+      setFormOpen(true);
+    };
+
+    const handleCloseForm = () => {
+      if (!editing && fingerprint !== initialFingerprint) {
+        writeFormDraft(DRAFT_KEY, formPayload);
+      }
+      setFormOpen(false);
+      setEditing(null);
+    };
+
+    const setValue = (key: string, value: string) =>
+      setFormPayload((prev) => ({ ...prev, values: { ...prev.values, [key]: value } }));
+    const toggleSelected = (key: string, option: string) =>
+      setFormPayload((prev) => {
+        const cur = prev.selected[key] ?? [];
+        return {
+          ...prev,
+          selected: {
+            ...prev.selected,
+            [key]: cur.includes(option) ? cur.filter((o) => o !== option) : [...cur, option],
+          },
+        };
+      });
+    const setCheck = (key: string, value: string) =>
+      setFormPayload((prev) => ({ ...prev, checks: { ...prev.checks, [key]: value } }));
 
     const openExportReport = () => {
       onOpenPrintReport(buildWorkPermitRekapReport(filteredRecords, user.name));
@@ -234,51 +295,83 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       reader.readAsDataURL(file);
     };
 
-    const formScore = useMemo(() => computeSafetyChecklistScore(checklist), [checklist]);
-
     const handleSubmit = async (e: FormEvent) => {
       e.preventDefault();
-      if (!title.trim()) {
-        setFormError('Judul pekerjaan / uraian aktivitas JSA wajib diisi.');
-        return;
+      const def = activeFormDef;
+      for (const f of def.fields) {
+        if (f.required && !(formPayload.values[f.key] ?? '').trim()) {
+          setFormError(`${f.label} wajib diisi.`);
+          return;
+        }
       }
-      if (!location.trim()) {
-        setFormError('Lokasi area kerja wajib diisi.');
-        return;
-      }
+      const v = formPayload.values;
+      const title =
+        formPayload.kind === 'hot'
+          ? v.namaPekerjaan?.trim()
+          : formPayload.kind === 'umum'
+            ? v.deskripsiPekerjaan?.trim()
+            : v.deskripsiPekerjaan?.trim();
+      const location =
+        formPayload.kind === 'umum'
+          ? v.pemohon?.trim()
+          : v.lokasi?.trim();
+      const date =
+        v.tanggal || v.mulaiTanggal || v.berlakuDariTanggal || new Date().toISOString().slice(0, 10);
+      const dueDate =
+        v.berlakuSampaiTanggal || v.selesaiTanggal || date;
+      const pic =
+        v.pemohon?.trim() ||
+        v.ttdHso?.trim() ||
+        v.melakukanPekerjaan?.trim() ||
+        user.name;
+      const yaTidak = def.checkGroups
+        .filter((g) => g.mode === 'ya-tidak')
+        .flatMap((g) => g.items.map((_, idx) => formPayload.checks[`${g.id}-${idx}`] ?? ''));
+      const hasTidak = yaTidak.includes('Tidak');
+      const payload: Record<string, unknown> = {
+        moduleId: 'k3_keselamatan_kerja',
+        subCategory: WORK_PERMIT_SUBCATEGORY,
+        flowDetail: `K3 → Keselamatan Kerja → Izin Kerja → ${def.title}`,
+        title: title || def.title,
+        reportTitle: `${def.title} — ${title || def.indonesianLabel}`,
+        location: location || 'Mayapada Hospital Kuningan',
+        date,
+        dueDate,
+        pic,
+        riskLevel: 'Tinggi',
+        status: hasTidak ? 'Perlu Tindak Lanjut' : 'Menunggu Verifikasi',
+        documentRef: def.subType,
+        rcaSummary:
+          v.namaKontraktor?.trim() || v.melakukanPekerjaan?.trim() || v.pemohon?.trim() || '',
+        checklist: def.checkGroups.flatMap((g) =>
+          g.items.map((item, idx) => ({
+            id: `${g.id}-${idx}`,
+            label: `${g.title} — ${item}`,
+            checked:
+              g.mode === 'ya-tidak'
+                ? formPayload.checks[`${g.id}-${idx}`] === 'Ya'
+                : (formPayload.selected[g.id] ?? []).includes(item),
+          }))
+        ),
+        notes: `${def.title} (${def.formCode})${editing ? ` · Nomor Dokumen ${editing.code}` : ''}`,
+        attachment,
+        workPermitFormData: formPayload,
+      };
       setSubmitting(true);
       setFormError('');
       try {
-        const hasFindings = formScore.findings.length > 0;
-        await onCreateRecord({
-          moduleId: 'k3_keselamatan_kerja',
-          subCategory: WORK_PERMIT_SUBCATEGORY,
-          title: title.trim(),
-          reportTitle: `JSA & ${permitType} — ${title.trim()}`,
-          location: location.trim(),
-          date,
-          dueDate: dueDate || date,
-          pic: pic.trim() || user.name,
-          riskLevel,
-          status: hasFindings ? 'Perlu Tindak Lanjut' : 'Menunggu Verifikasi',
-          documentRef: permitType,
-          rcaSummary: contractor.trim() || `Pelaksana Internal · Pengawas: ${pic.trim() || user.name}`,
-          checklist: checklist.map((c) => ({
-            id: c.id,
-            label: c.label,
-            checked: c.checked,
-            note: c.note?.trim() || undefined,
-          })),
-          notes:
-            notes.trim() ||
-            (hasFindings
-              ? `${formScore.findings.length} persyaratan keselamatan JSA belum terpenuhi.`
-              : `Seluruh ${formScore.total} persyaratan keselamatan ${permitType} terpenuhi.`),
-          attachment,
-        });
+        if (editing) {
+          await onUpdateRecord(editing.id, payload);
+        } else {
+          await onCreateRecord(payload);
+          clearFormDraft(DRAFT_KEY);
+          setSavedDraft(null);
+          setDraftBannerVisible(false);
+        }
         setFormOpen(false);
+        setEditing(null);
       } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan dokumen JSA & Izin Kerja.');
+        setFormError(err instanceof Error ? err.message : 'Gagal menyimpan izin kerja.');
       } finally {
         setSubmitting(false);
       }
@@ -351,21 +444,18 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                 className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
-                <span>Input JSA &amp; Izin Kerja</span>
+                <span>Isi Izin Kerja</span>
               </button>
             </div>
           </div>
 
           {/* 3 Special Work Permit Sub-Category Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {WORK_PERMIT_TYPES.map((item) => {
+            {WORK_PERMIT_FORMS.map((formDef) => {
+              const item = WORK_PERMIT_TYPES.find((w) => w.type === formDef.subType) ?? WORK_PERMIT_TYPES[0];
               const selected = permitFilter === item.type;
               const Icon =
-                item.type === 'High Work Permit'
-                  ? Layers
-                  : item.type === 'Confined Space Permit'
-                    ? ShieldCheck
-                    : Flame;
+                formDef.kind === 'height' ? Layers : formDef.kind === 'umum' ? ShieldCheck : Flame;
               return (
                 <button
                   key={item.type}
@@ -386,7 +476,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                           selected ? 'text-emerald-300' : 'text-[#0054A6] dark:text-sky-400'
                         }`}
                       />
-                      <span>{item.type}</span>
+                      <span>{formDef.title}</span>
                     </span>
                     <span
                       className={`font-mono text-xs font-bold tabular-nums ${
@@ -408,7 +498,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       selected ? 'text-sky-100/90' : subtleText
                     }`}
                   >
-                    {item.description}
+                    {formDef.formCode} · {item.description}
                   </p>
                 </button>
               );
@@ -423,7 +513,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold tabular-nums">{jsaRecords.length}</span>
               <span className={`text-xs ${subtleText}`}>
-                High ({countsByType['High Work Permit']}) · Confined ({countsByType['Confined Space Permit']}) · Hot ({countsByType['Hot Work Permit']})
+                Hot ({countsByType['Hot Work Permit']}) · Umum ({countsByType['Izin Kerja Umum']}) · Ketinggian ({countsByType['High Work Permit']}){countsByType['Confined Space Permit'] > 0 ? ` · Ruang Terbatas lama (${countsByType['Confined Space Permit']})` : ''}
               </span>
             </div>
           </div>
@@ -452,7 +542,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
         {/* Filter Toolbar */}
         <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 ${cardSurface}`}>
           <div className="flex flex-wrap items-center gap-1.5">
-            {(['ALL', ...WORK_PERMIT_TYPES.map((w) => w.type)] as Array<'ALL' | WorkPermitSubType>).map(
+            {(['ALL', 'Hot Work Permit', 'Izin Kerja Umum', 'High Work Permit', ...(countsByType['Confined Space Permit'] > 0 ? ['Confined Space Permit' as const] : [])] as Array<'ALL' | WorkPermitSubType>).map(
               (item) => {
                 const active = permitFilter === item;
                 return (
@@ -468,7 +558,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                           : 'bg-[#F3F8FC] text-slate-600 hover:bg-[#E4F0FA] hover:text-[#0054A6]'
                     }`}
                   >
-                    {item === 'ALL' ? 'Semua Sub-Kategori JSA' : item}
+                    {item === 'ALL' ? 'Semua Izin Kerja' : item === 'Izin Kerja Umum' ? 'Formulir Izin Kerja (Umum)' : item === 'High Work Permit' ? 'Working at Height Permit' : item}
                   </button>
                 );
               }
@@ -549,7 +639,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         className="mt-3 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />
-                        <span>Input JSA Pertama</span>
+                        <span>Isi Izin Kerja Pertama</span>
                       </button>
                     </td>
                   </tr>
@@ -650,6 +740,20 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                               <Eye className="w-3.5 h-3.5" />
                               <span>Detail</span>
                             </button>
+                            {rec.workPermitFormData && (
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(rec)}
+                                className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                                  isDark
+                                    ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                                    : 'border-[#CBDCEB] text-[#0054A6] hover:bg-[#EFF6FC]'
+                                }`}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() =>
@@ -693,17 +797,15 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           </div>
         </div>
 
-        {/* CREATE JSA & WORK PERMIT MODAL */}
+        {/* CREATE / EDIT IZIN KERJA — tiga formulir resmi unggahan pengguna */}
         {formOpen && (
           <div
             className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            aria-label="Input Dokumen JSA & Izin Kerja"
+            aria-label="Input Izin Kerja"
           >
-            <div
-              className={`rounded-2xl border w-full max-w-2xl shadow-2xl my-auto overflow-hidden ${cardSurface}`}
-            >
+            <div className={`rounded-2xl border w-full max-w-3xl shadow-2xl my-auto overflow-hidden ${cardSurface}`}>
               <div
                 className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${
                   isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
@@ -711,15 +813,16 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
               >
                 <div>
                   <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
-                    Izin Kerja (Work Permit) · Job Safety Analysis (JSA)
+                    Izin Kerja · {activeFormDef.formCode}
+                    {editing ? ` · Nomor Dokumen ${editing.code}` : ' · Nomor dokumen otomatis'}
                   </p>
                   <h3 className="font-display font-bold text-lg">
-                    Input &amp; Arsip Dokumen JSA Baru
+                    {editing ? 'Edit' : 'Isi'} {activeFormDef.title}
                   </h3>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setFormOpen(false)}
+                  onClick={handleCloseForm}
                   aria-label="Tutup modal"
                   className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                 >
@@ -735,225 +838,229 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   </div>
                 )}
 
-                {/* 3 Special Work Permit Sub-Category Selector */}
-                <div>
-                  <label className="block text-xs font-semibold mb-1.5">
-                    Pilih Sub-Kategori Izin Kerja Khusus (JSA) *
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {WORK_PERMIT_TYPES.map((item) => {
-                      const active = permitType === item.type;
-                      return (
-                        <button
-                          key={item.type}
-                          type="button"
-                          onClick={() => handlePermitTypeChange(item.type)}
-                          className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#0054A6] text-white border-[#0054A6]'
-                              : isDark
-                                ? 'bg-slate-900 border-slate-700 text-slate-200 hover:border-sky-500'
-                                : 'bg-white border-[#CBDCEB] text-slate-800 hover:border-[#0054A6]'
-                          }`}
-                        >
-                          <div className="text-xs font-bold">{item.type}</div>
-                          <div
-                            className={`text-[11px] mt-0.5 ${
-                              active ? 'text-sky-100' : subtleText
+                {draftBannerVisible && savedDraft && !editing && (
+                  <DraftResumeBanner
+                    title="Draf Izin Kerja Belum Selesai"
+                    savedAt={savedDraft.savedAt}
+                    detail={getWorkPermitFormDef(savedDraft.data.kind).title}
+                    onResume={() => {
+                      setFormPayload(savedDraft.data);
+                      setDraftBannerVisible(false);
+                    }}
+                    onDiscard={() => setDraftDiscardOpen(true)}
+                  />
+                )}
+                <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />
+
+                {!editing && (
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">Jenis Izin Kerja *</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {WORK_PERMIT_FORMS.map((item) => {
+                        const active = formPayload.kind === item.kind;
+                        return (
+                          <button
+                            key={item.kind}
+                            type="button"
+                            onClick={() => setFormPayload(emptyWorkPermitForm(item.kind))}
+                            className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                                : isDark
+                                  ? 'bg-slate-900 border-slate-700 text-slate-200 hover:border-sky-500'
+                                  : 'bg-white border-[#CBDCEB] text-slate-800 hover:border-[#0054A6]'
                             }`}
                           >
-                            {item.indonesianLabel}
-                          </div>
-                        </button>
-                      );
-                    })}
+                            <div className="text-xs font-bold">{item.title}</div>
+                            <div className={`text-[11px] mt-0.5 ${active ? 'text-sky-100' : subtleText}`}>
+                              {item.indonesianLabel} · {item.formCode}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Judul Pekerjaan / Uraian Aktivitas *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Contoh: Perawatan Chiller Rooftop / Pengelasan Pipa Medis / Pembersihan GWT"
-                    className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                  />
-                </div>
+                {activeFormDef.intro && (
+                  <p className={`text-[11px] leading-relaxed ${subtleText}`}>{activeFormDef.intro}</p>
+                )}
+                {(activeFormDef.instructions ?? []).map((t) => (
+                  <p key={t} className={`text-[11px] leading-relaxed ${subtleText}`}>{t}</p>
+                ))}
+
+                {activeFormDef.multi.map((m) => (
+                  <div key={m.key}>
+                    <label className="block text-xs font-semibold mb-1.5">{m.label}</label>
+                    <div className="flex flex-wrap gap-2">
+                      {m.options.map((opt) => {
+                        const active = (formPayload.selected[m.key] ?? []).includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => toggleSelected(m.key, opt)}
+                            className={`min-h-[36px] px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
+                              active
+                                ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                                : isDark
+                                  ? 'bg-slate-900 border-slate-700 text-slate-300'
+                                  : 'bg-white border-[#CBDCEB] text-slate-700'
+                            }`}
+                          >
+                            {active ? '☑ ' : '☐ '}{opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {m.otherKey && (
+                      <input
+                        type="text"
+                        value={formPayload.values[m.otherKey] ?? ''}
+                        onChange={(e) => setValue(m.otherKey as string, e.target.value)}
+                        placeholder="Lainnya: sebutkan"
+                        className={`w-full h-9 px-3 mt-2 rounded-lg border text-xs outline-none ${inputSurface}`}
+                      />
+                    )}
+                  </div>
+                ))}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Lokasi Kerja *</label>
-                    <input
-                      type="text"
-                      list="jsa-locations"
-                      required
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    />
-                    <datalist id="jsa-locations">
-                      {SAFETY_LOCATIONS.map((loc) => (
-                        <option key={loc} value={loc} />
-                      ))}
-                    </datalist>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">
-                      Kontraktor / Tim Pelaksana
-                    </label>
-                    <input
-                      type="text"
-                      value={contractor}
-                      onChange={(e) => setContractor(e.target.value)}
-                      placeholder="Nama vendor/kontraktor & jumlah pekerja"
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    />
-                  </div>
+                  {activeFormDef.fields.map((f) => (
+                    <div key={f.key} className={f.type === 'textarea' ? 'sm:col-span-2' : ''}>
+                      <label className="block text-xs font-semibold mb-1">
+                        {f.label}{f.required ? ' *' : ''}
+                      </label>
+                      {f.type === 'textarea' ? (
+                        <textarea
+                          rows={3}
+                          value={formPayload.values[f.key] ?? ''}
+                          onChange={(e) => setValue(f.key, e.target.value)}
+                          className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+                      ) : (
+                        <input
+                          type={f.type ?? 'text'}
+                          value={formPayload.values[f.key] ?? ''}
+                          onChange={(e) => setValue(f.key, e.target.value)}
+                          className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+                      )}
+                    </div>
+                  ))}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Tanggal Mulai *</label>
-                    <input
-                      type="date"
-                      required
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Berlaku Sampai</label>
-                    <input
-                      type="date"
-                      value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs font-mono outline-none ${inputSurface}`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Pengawas HSE / PIC</label>
-                    <input
-                      type="text"
-                      value={pic}
-                      onChange={(e) => setPic(e.target.value)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Tingkat Risiko</label>
-                    <select
-                      value={riskLevel}
-                      onChange={(e) => setRiskLevel(e.target.value as RiskLevel)}
-                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                    >
-                      <option value="Tinggi">Tinggi</option>
-                      <option value="Sedang">Sedang</option>
-                      <option value="Rendah">Rendah</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Dynamic JSA Safety Checklist */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                {activeFormDef.checkGroups.map((g) => (
+                  <div key={g.id} className="space-y-2">
                     <label className="text-xs font-semibold flex items-center gap-1.5">
                       <ClipboardCheck className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-                      <span>Checklist Persyaratan JSA — {activePermitMeta.type}</span>
+                      <span>{g.title}{g.mode === 'ya-tidak' ? ' — YA / TIDAK (N/A)' : ''}</span>
                     </label>
-                    <span className="font-mono text-xs font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
-                      {formScore.passed}/{formScore.total} ({formScore.pct}%)
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    {checklist.map((item, idx) => {
-                      const meta = activePermitMeta.defaultChecklist[idx];
-                      return (
-                        <div
-                          key={item.id}
-                          className={`rounded-xl border p-3 space-y-2 ${
-                            item.checked
-                              ? isDark
-                                ? 'bg-slate-900/60 border-slate-800'
-                                : 'bg-[#F8FBFE] border-[#DCE7F3]'
-                              : isDark
-                                ? 'bg-amber-950/20 border-amber-800/60'
-                                : 'bg-amber-50/70 border-amber-200'
-                          }`}
-                        >
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold">
-                                {idx + 1}. {item.label}
-                              </p>
-                              {meta && (
-                                <p className={`text-[11px] mt-0.5 ${subtleText}`}>{meta.criterion}</p>
-                              )}
-                            </div>
-                            <div className="inline-flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setChecklist((prev) =>
-                                    prev.map((c, i) => (i === idx ? { ...c, checked: true } : c))
-                                  )
-                                }
-                                className={`h-7 px-2.5 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                                  item.checked
-                                    ? 'bg-[#00A651] text-white'
-                                    : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                                }`}
-                              >
-                                <Check className="w-3 h-3" />
-                                <span>Sesuai</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setChecklist((prev) =>
-                                    prev.map((c, i) => (i === idx ? { ...c, checked: false } : c))
-                                  )
-                                }
-                                className={`h-7 px-2.5 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                                  !item.checked
-                                    ? 'bg-[#003B73] text-white'
-                                    : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                                }`}
-                              >
-                                <XCircle className="w-3 h-3" />
-                                <span>Temuan</span>
-                              </button>
-                            </div>
+                    {g.items.map((item, idx) => (
+                      <div
+                        key={`${g.id}-${idx}`}
+                        className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                          isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-[#F8FBFE] border-[#DCE7F3]'
+                        }`}
+                      >
+                        <p className="text-xs font-medium min-w-0">
+                          {g.mode === 'ya-tidak' ? `${idx + 1}. ` : ''}{item}
+                        </p>
+                        {g.mode === 'ya-tidak' ? (
+                          <div className="inline-flex items-center gap-1 shrink-0">
+                            {['Ya', 'Tidak'].map((ans) => {
+                              const active = formPayload.checks[`${g.id}-${idx}`] === ans;
+                              return (
+                                <button
+                                  key={ans}
+                                  type="button"
+                                  onClick={() => setCheck(`${g.id}-${idx}`, active ? '' : ans)}
+                                  className={`h-7 px-2.5 rounded-md text-[11px] font-semibold cursor-pointer ${
+                                    active
+                                      ? ans === 'Ya'
+                                        ? 'bg-[#00A651] text-white'
+                                        : 'bg-[#003B73] text-white'
+                                      : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                                  }`}
+                                >
+                                  {active ? '☑ ' : '☐ '}{ans === 'Tidak' ? 'Tidak (N/A)' : 'Ya'}
+                                </button>
+                              );
+                            })}
                           </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => toggleSelected(g.id, item)}
+                            className={`h-7 px-2.5 rounded-md text-[11px] font-semibold shrink-0 cursor-pointer ${
+                              (formPayload.selected[g.id] ?? []).includes(item)
+                                ? 'bg-[#00A651] text-white'
+                                : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {(formPayload.selected[g.id] ?? []).includes(item) ? '☑ Tercentang' : '☐ Centang'}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))}
 
-                          {!item.checked && (
-                            <input
-                              type="text"
-                              value={item.note ?? ''}
-                              onChange={(e) =>
-                                setChecklist((prev) =>
-                                  prev.map((c, i) => (i === idx ? { ...c, note: e.target.value } : c))
-                                )
-                              }
-                              placeholder="Catat temuan / syarat pengendalian yang wajib dipenuhi..."
-                              className={`w-full h-8 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
-                            />
-                          )}
-                        </div>
-                      );
-                    })}
+                {activeFormDef.trailingFields.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {activeFormDef.trailingFields.map((f) => (
+                      <div key={f.key} className={f.type === 'textarea' ? 'sm:col-span-2' : ''}>
+                        <label className="block text-xs font-semibold mb-1">{f.label}</label>
+                        {f.type === 'textarea' ? (
+                          <textarea
+                            rows={3}
+                            value={formPayload.values[f.key] ?? ''}
+                            onChange={(e) => setValue(f.key, e.target.value)}
+                            className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            value={formPayload.values[f.key] ?? ''}
+                            onChange={(e) => setValue(f.key, e.target.value)}
+                            className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold">Penandatangan (nama)</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {activeFormDef.signers.map((sg) => (
+                      <div key={sg.key}>
+                        <label className="block text-[11px] font-medium mb-1">{sg.role}</label>
+                        <input
+                          type="text"
+                          value={formPayload.values[sg.key] ?? ''}
+                          onChange={(e) => setValue(sg.key, e.target.value)}
+                          placeholder="Nama penandatangan"
+                          className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                        />
+                        {sg.extraKey && (
+                          <input
+                            type="text"
+                            value={formPayload.values[sg.extraKey] ?? ''}
+                            onChange={(e) => setValue(sg.extraKey as string, e.target.value)}
+                            placeholder={sg.extraLabel}
+                            className={`w-full h-9 px-3 mt-2 rounded-lg border text-xs outline-none ${inputSurface}`}
+                          />
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                {/* Upload JSA Document Archive */}
                 <div>
                   <label className="block text-xs font-semibold mb-1">
-                    Unggah Dokumen JSA / Lampiran Izin Kerja (PDF, Word, Excel, Gambar ≤ 4 MB)
+                    Lampiran Gambar / Dokumen (PDF, Word, Excel, Gambar ≤ 4 MB)
                   </label>
                   <input
                     ref={fileInputRef}
@@ -973,7 +1080,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       }`}
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{attachment ? 'Ganti Dokumen JSA' : 'Pilih File Dokumen JSA'}</span>
+                      <span>{attachment ? 'Ganti Lampiran' : 'Pilih Lampiran'}</span>
                     </button>
                     {attachment && (
                       <span className="text-xs font-medium text-[#00A651] dark:text-emerald-400 inline-flex items-center gap-1.5">
@@ -992,23 +1099,10 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Ringkasan Identifikasi Bahaya &amp; Langkah Pengendalian JSA
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Uraikan potensi bahaya utama, APD khusus, prosedur LOTO, atau catatan pengawasan..."
-                    className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
-                  />
-                </div>
-
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
-                    onClick={() => setFormOpen(false)}
+                    onClick={handleCloseForm}
                     className="min-h-[38px] px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
                   >
                     Batal
@@ -1018,13 +1112,26 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     disabled={submitting}
                     className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? 'Menyimpan...' : 'Simpan Dokumen JSA'}
+                    {submitting ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Izin Kerja'}
                   </button>
                 </div>
               </form>
             </div>
           </div>
         )}
+
+        <ConfirmDeleteModal
+          open={draftDiscardOpen}
+          itemName="Draf Izin Kerja"
+          deleting={false}
+          onCancel={() => setDraftDiscardOpen(false)}
+          onConfirm={() => {
+            clearFormDraft(DRAFT_KEY);
+            setSavedDraft(null);
+            setDraftBannerVisible(false);
+            setDraftDiscardOpen(false);
+          }}
+        />
 
         {/* DETAIL & VERIFICATION MODAL */}
         {inspectRecord && (
@@ -1090,7 +1197,25 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   </div>
                 )}
 
-                {inspectRecord.checklist && inspectRecord.checklist.length > 0 && (
+                {inspectRecord.workPermitFormData && (
+                  <div className="space-y-1.5">
+                    <p className="font-semibold text-[#0054A6] dark:text-sky-300">
+                      Isian {getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).title} ({getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).formCode})
+                    </p>
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-[#DCE7F3] dark:border-slate-800 rounded-xl overflow-hidden">
+                      {flattenWorkPermitForm(inspectRecord.workPermitFormData)
+                        .filter((row) => row.value.trim() !== '')
+                        .map((row) => (
+                          <div key={row.label} className="px-3.5 py-2 flex items-start justify-between gap-3">
+                            <p className="font-medium">{row.label}</p>
+                            <p className="text-right whitespace-pre-line">{row.value}</p>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {!inspectRecord.workPermitFormData && inspectRecord.checklist && inspectRecord.checklist.length > 0 && (
                   <div className="space-y-1.5">
                     <p className="font-semibold text-[#0054A6] dark:text-sky-300">
                       Rincian Checklist Persyaratan JSA

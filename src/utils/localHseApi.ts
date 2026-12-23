@@ -1825,8 +1825,15 @@ async function handleLocalApiRequestInner(
     const moduleMeta = MODULE_MAP[moduleId];
     const year = new Date().getFullYear();
     const subCat = String(body.subCategory || '');
+    const permitKind = (body.workPermitFormData as { kind?: string } | undefined)?.kind;
     const prefix =
-      subCat === 'Peminjaman APD'
+      permitKind === 'hot'
+        ? `IK-HOT-${year}-`
+        : permitKind === 'umum'
+          ? `IK-UMUM-${year}-`
+          : permitKind === 'height'
+            ? `IK-HEIGHT-${year}-`
+            : subCat === 'Peminjaman APD'
         ? `PINJAM-APD-${year}-`
         : subCat === 'Peminjaman TOA'
           ? `PINJAM-TOA-${year}-`
@@ -1934,6 +1941,7 @@ async function handleLocalApiRequestInner(
       'mcfaBeritaAcaraData',
       'hydrantBeritaAcaraData',
       'peminjamanApdData',
+      'workPermitFormData',
       'tanggaDaruratData',
       'mkkgAuditData',
       'numericValue',

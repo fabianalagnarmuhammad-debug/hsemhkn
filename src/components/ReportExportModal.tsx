@@ -14,6 +14,7 @@ import {
 } from '../utils/exportSignature';
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { buildMcfaFormSections } from '../utils/mcfaBeritaAcaraForm';
+import { buildWorkPermitFormMarkup } from '../utils/workPermitFormExport';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
   DISASTER_DRILL_EVALUATION_AREAS,
@@ -421,7 +422,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             ref={sheetRef}
             className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 min-w-0 print:border-0 print:shadow-none print:rounded-none print:p-0"
           >
-            {finalReport.disasterDrillReport ? (
+            {finalReport.workPermitForm ? (
+              <WorkPermitFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
+            ) : finalReport.disasterDrillReport ? (
               <DisasterDrillReportSheet report={finalReport} logoUrl={resolvedLogoUrl} />
             ) : finalReport.mcfaBeritaAcara ? (
               <McfaBeritaAcaraSheet
@@ -1466,4 +1469,30 @@ function HydrantBeritaAcaraSheet({
       )}
     </div>
   );
+}
+
+
+/**
+ * Lembar pratinjau formulir izin kerja resmi (Hot Work Permit /
+ * Formulir Izin Kerja umum / Working at Height Permit) mengikuti
+ * dokumen unggahan pengguna. PDF diunduh dari lembar ini; markup
+ * yang sama dipakai export HTML/Word.
+ */
+function WorkPermitFormSheet({
+  report,
+  logoUrl,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+}) {
+  if (!report.workPermitForm) return null;
+  const html = buildWorkPermitFormMarkup(
+    report.workPermitForm,
+    report.documentNumber ?? '',
+    logoUrl,
+    { exporter: report.exporterSignature, verifier: report.verifierSignature },
+    false,
+    true
+  );
+  return <div data-pdf-block="work-permit-form" dangerouslySetInnerHTML={{ __html: html }} />;
 }
