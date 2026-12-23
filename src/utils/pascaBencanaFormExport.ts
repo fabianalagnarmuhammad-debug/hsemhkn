@@ -300,7 +300,8 @@ export function buildEmergencyCallLiftMarkup(
   stagedSignatures?: {
     unitHead?: { name: string; title: string; signedAt: string; signatureDataUrl?: string } | null;
     kadept?: { name: string; title: string; signedAt: string; signatureDataUrl?: string } | null;
-  }
+  },
+  fragment = false
 ): string {
   const unit = getEmergencyCallLiftUnit(payload.unitId);
   const pageCss = forWord
@@ -344,14 +345,13 @@ export function buildEmergencyCallLiftMarkup(
       }</td></tr></table>`
     : '';
 
-  return `${htmlOpen}
-<head><meta charset="utf-8" /><title>Ceklist Pemeriksaan Emergency Call Lift</title><style>${pageCss}${CSS}
+  const eclCss = `${CSS}
   .ecl-kicker { font-size:9pt; letter-spacing:1px; color:#334155; margin:0; }
   .ecl-title { font-size:17pt; font-weight:bold; margin:2px 0; }
   .ecl-sub { font-size:9pt; color:#334155; margin:0 0 10px 0; }
   .ecl-head th { background:#0b3a5c; color:#fff; }
-</style></head>
-<body><div class="Section1">
+`;
+  const bodyInner = `
 ${headHtml(logoSrc)}
 <p class="ecl-kicker">FORMULIR INSPEKSI KESELAMATAN FASILITAS RUMAH SAKIT</p>
 <p class="ecl-title">Ceklist Pemeriksaan Emergency Call Lift</p>
@@ -370,6 +370,15 @@ ${documentNumber ? `<p class="pb-p">Nomor Dokumen: ${esc(documentNumber)} · Per
 <tr><td><div class="pb-sigspace"></div><p class="pb-signame">${esc(payload.petugasPemeriksa) || '&nbsp;'}</p></td><td><div class="pb-sigspace"></div><p class="pb-signame">${esc(payload.petugasFcc) || '&nbsp;'}</p></td><td><div class="pb-sigspace"></div><p class="pb-signame">&nbsp;</p></td></tr></table>
 ${stagedHtml}
 ${exportSigHtml(signatures)}
-<p class="pb-code">Ceklist Pemeriksaan Emergency Call Lift Rumah Sakit</p>
+<p class="pb-code">Ceklist Pemeriksaan Emergency Call Lift Rumah Sakit</p>`;
+  if (fragment) {
+    const scopedCss = eclCss
+      .replace('body {', '.ecl-sheet {')
+      .replace('table { border-collapse:collapse; width:100%; }', '.ecl-sheet table { border-collapse:collapse; width:100%; }');
+    return `<style>${scopedCss}</style><div class="ecl-sheet">${bodyInner}</div>`;
+  }
+  return `${htmlOpen}
+<head><meta charset="utf-8" /><title>Ceklist Pemeriksaan Emergency Call Lift</title><style>${pageCss}${eclCss}</style></head>
+<body><div class="Section1">${bodyInner}
 </div></body></html>`;
 }
