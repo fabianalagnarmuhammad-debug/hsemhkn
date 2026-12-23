@@ -704,15 +704,15 @@ function McfaBeritaAcaraSheet({
   const d = report.mcfaBeritaAcara;
   if (!d) return null;
   const sections = buildMcfaFormSections(d);
-  const cell = 'border border-black px-1.5 py-1 align-middle whitespace-pre-line break-words';
+  const cell = 'border border-black px-1 py-0.5 align-middle whitespace-pre-line break-words';
   return (
-    <div className="mx-auto w-full max-w-[860px] font-[Arial,Helvetica,sans-serif] text-black text-[12px] leading-snug">
+    <div className="mx-auto w-[86%] max-w-[740px] font-[Arial,Helvetica,sans-serif] text-black text-[11px] leading-snug">
       <div className="flex items-center gap-3">
-        <img src={logoUrl} alt="Mayapada Hospital" className="h-7 w-auto max-w-[130px] object-contain shrink-0" />
-        <h2 className="flex-1 text-center text-[15px] font-bold leading-tight">
+        <img src={logoUrl} alt="Mayapada Hospital" className="h-6 w-auto max-w-[110px] object-contain shrink-0" />
+        <h2 className="flex-1 text-center text-[13px] font-bold leading-tight">
           FORMULIR BERITA ACARA KEJADIAN FIRE ALARM
         </h2>
-        <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-9 w-9 object-contain shrink-0" />
+        <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-8 w-8 object-contain shrink-0" />
       </div>
       {sections.map((sec, secIdx) => (
         <div key={sec.heading} data-pdf-block="mcfa-section">
@@ -720,12 +720,12 @@ function McfaBeritaAcaraSheet({
             <>
               <p className="mt-1 text-[10px]">MHKN/K3/033/2025-00</p>
               <div className="mt-5 flex items-center justify-between">
-                <img src={logoUrl} alt="Mayapada Hospital" className="h-7 w-auto max-w-[130px] object-contain" />
-                <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-9 w-9 object-contain" />
+                <img src={logoUrl} alt="Mayapada Hospital" className="h-6 w-auto max-w-[110px] object-contain" />
+                <img src="/assets/logo-k3-transparent.png" alt="Logo K3" className="h-8 w-8 object-contain" />
               </div>
             </>
           )}
-          <p className="mt-4 mb-0.5 font-bold">{sec.heading}</p>
+          <p className="mt-3 mb-0.5 font-bold text-[11px]">{sec.heading}</p>
           <table className="w-full table-fixed border-collapse border-[1.5px] border-black">
             <thead>
               <tr>
@@ -745,7 +745,7 @@ function McfaBeritaAcaraSheet({
                         <tbody>
                           {row.options.map((opt) => (
                             <tr key={opt.label}>
-                              <td className="border-b border-black px-1.5 py-1 last:border-b-0">
+                              <td className="border-b border-black px-1 py-[3px] last:border-b-0">
                                 {opt.checked ? '☑' : '☐'}{' '}
                                 <span className={opt.bold ? 'font-bold' : undefined}>{opt.label}</span>
                                 {opt.label === 'Lainnya' ? `: ${opt.otherText ?? ''}` : ''}
@@ -755,7 +755,7 @@ function McfaBeritaAcaraSheet({
                         </tbody>
                       </table>
                     ) : (
-                      <span className="block px-1.5 py-1">
+                      <span className="block px-1 py-0.5">
                         {row.valuePrefix ? `${row.valuePrefix} ` : ''}
                         {row.value ?? ''}
                       </span>

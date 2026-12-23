@@ -614,6 +614,7 @@ export function WorkSafetyWorkspace({
           ref={peminjamanRef}
           user={user}
           records={records}
+          apdInventoryItems={apdInventory}
           onCreateRecord={onCreateRecord}
           onUpdateRecord={onUpdateRecord}
           onDeleteRecord={onDeleteRecord}
@@ -624,6 +625,7 @@ export function WorkSafetyWorkspace({
           ref={apdInventoryRef}
           user={user}
           items={apdInventory}
+          records={records}
           onCreateItem={onCreateApdItem}
           onUpdateItem={onUpdateApdItem}
           onDeleteItem={onDeleteApdItem}
