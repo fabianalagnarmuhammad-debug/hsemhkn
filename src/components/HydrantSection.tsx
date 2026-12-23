@@ -64,12 +64,14 @@ import type {
   AparMonthKey,
   HydrantBoxType,
   HydrantFloorGroup,
+  HseRecord,
   HydrantMonthlyInspection,
   HydrantUnit,
   SessionUser,
 } from '../types/hse';
 import { compressEvidencePhoto } from '../utils/aparBarcode';
 import { getHydrantBarcodeValue } from '../utils/hydrantBarcode';
+import { latestHydrantTestForUnit } from '../data/hydrantTestConfig';
 import {
   DEFAULT_INSPECTOR_TITLE,
   signerLabel,
@@ -124,6 +126,8 @@ interface HydrantSectionProps {
   theme: ThemeMode;
   customLogoUrl?: string | null;
   hydrantUnits: HydrantUnit[];
+  /** Record modul kebakaran untuk kolom Pengujian terakhir inventaris. */
+  records?: HseRecord[];
   onCreateHydrant: (payload: Partial<HydrantUnit>) => Promise<void>;
   onUpdateHydrant: (id: string, payload: Partial<HydrantUnit>) => Promise<void>;
   onSaveHydrantInspection: (
@@ -477,6 +481,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
       theme,
       customLogoUrl,
       hydrantUnits,
+      records = [],
       onCreateHydrant,
       onUpdateHydrant,
       onSaveHydrantInspection,
@@ -843,6 +848,12 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
         buildHydrantInventoryReport(filteredUnits, {
           floorLabel: selectedFloor === 'ALL' ? 'Semua Lantai' : selectedFloor,
           preparedBy: user.name,
+          latestTestByUnitId: Object.fromEntries(
+            filteredUnits.map((u) => {
+              const t = latestHydrantTestForUnit(u, records);
+              return [u.id, t ? `${t.dateLabel} — ${t.detail}` : 'Belum pernah diuji'];
+            })
+          ),
         })
       );
     };
@@ -1431,7 +1442,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[920px] text-xs">
+                  <table className="w-full text-left border-collapse min-w-[1080px] text-xs">
                     <thead>
                       <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                         <th className="py-3 px-3 w-12">No</th>
@@ -1441,6 +1452,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                         <th className="py-3 px-3">Jenis</th>
                         <th className="py-3 px-3">Departemen</th>
                         <th className="py-3 px-3">Status Inspeksi</th>
+                        <th className="py-3 px-3">Pengujian</th>
                         <th className="py-3 px-3">Keterangan</th>
                         <th className="py-3 px-3 text-right">Aksi</th>
                       </tr>
@@ -1448,7 +1460,7 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {visibleUnits.length === 0 ? (
                         <tr>
-                          <td colSpan={9} className="py-10 px-4 text-center text-slate-500 dark:text-slate-400">
+                          <td colSpan={10} className="py-10 px-4 text-center text-slate-500 dark:text-slate-400">
                             Tidak ada unit Hydrant yang cocok dengan filter pencarian.
                           </td>
                         </tr>
@@ -1500,6 +1512,23 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                                 <div className="mt-1">
                                   <DataVerificationControl dataKind="hydrant-unit" dataId={unit.id} user={user} compact />
                                 </div>
+                              </td>
+                              <td className="py-2.5 px-3 whitespace-nowrap">
+                                {(() => {
+                                  const lastTest = latestHydrantTestForUnit(unit, records);
+                                  return lastTest ? (
+                                    <>
+                                      <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                        {lastTest.dateLabel}
+                                      </span>
+                                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        {lastTest.detail}
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <span className="text-slate-400 dark:text-slate-500">Belum pernah diuji</span>
+                                  );
+                                })()}
                               </td>
                               <td title={unit.keterangan?.trim() || undefined} className="py-2.5 px-3 text-slate-600 dark:text-slate-400 truncate max-w-[160px]">
                                 {unit.keterangan?.trim() || '—'}
