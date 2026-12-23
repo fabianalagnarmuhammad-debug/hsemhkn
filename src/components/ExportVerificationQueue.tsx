@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
   Clock3,
   Download,
   FileSignature,
@@ -82,6 +83,37 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
   const [deleteTarget, setDeleteTarget] = useState<ExportQueueEntry | null>(null);
   const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
   const [notifyBusyId, setNotifyBusyId] = useState<string | null>(null);
+  // Keadaan buka-tutup bagian antrean, diingat selama sesi browser
+  // supaya pengguna tidak perlu scroll terlalu jauh.
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = sessionStorage.getItem('mhkn_antrean_collapsed_v1');
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const isSectionOpen = (key: string, defaultOpen = true) =>
+    collapsedSections[key] === undefined ? defaultOpen : !collapsedSections[key];
+  const toggleSection = (key: string, defaultOpen = true) => {
+    setCollapsedSections((prev) => {
+      const next = { ...prev, [key]: isSectionOpen(key, defaultOpen) };
+      try {
+        sessionStorage.setItem('mhkn_antrean_collapsed_v1', JSON.stringify(next));
+      } catch {
+        // sesi tanpa sessionStorage: keadaan tetap di memori komponen
+      }
+      return next;
+    });
+  };
+  const collapseChevron = (open: boolean) => (
+    <span className="ml-auto inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+      {open ? 'Tutup' : 'Buka'}
+      <ChevronDown
+        className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`}
+      />
+    </span>
+  );
 
   const refresh = () => {
     setEntries(loadExportQueue());
@@ -248,6 +280,35 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
     }
     return [...groups.values()];
   })();
+  const statusGroups: Array<{
+    key: ExportQueueEntry['status'];
+    label: string;
+    docs: ExportQueueEntry[];
+    defaultOpen: boolean;
+    headerClasses: string;
+  }> = [
+    {
+      key: 'menunggu',
+      label: 'Menunggu Tanda Tangan',
+      docs: entries.filter((e) => e.status === 'menunggu'),
+      defaultOpen: true,
+      headerClasses: 'bg-amber-50 dark:bg-amber-950/30',
+    },
+    {
+      key: 'ditandatangani',
+      label: 'Selesai — Sudah Ditandatangani',
+      docs: entries.filter((e) => e.status === 'ditandatangani'),
+      defaultOpen: false,
+      headerClasses: 'bg-emerald-50 dark:bg-emerald-950/30',
+    },
+    {
+      key: 'ditolak',
+      label: 'Ditolak',
+      docs: entries.filter((e) => e.status === 'ditolak'),
+      defaultOpen: false,
+      headerClasses: 'bg-rose-50 dark:bg-rose-950/30',
+    },
+  ];
 
   return (
     <section className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
@@ -309,15 +370,21 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
       />
 
       <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-3">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => toggleSection('panel-menunggu')}
+          aria-expanded={isSectionOpen('panel-menunggu')}
+          className="w-full min-h-[40px] text-left text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 cursor-pointer"
+        >
           <UserCheck className="w-4 h-4 text-amber-600 shrink-0" />
-          Dokumen Menunggu Tanda Tangan
-          {pendingCount > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">
-              {pendingCount}
-            </span>
-          )}
-        </h3>
+          <span className="min-w-0">Dokumen Menunggu Tanda Tangan</span>
+          <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold shrink-0">
+            {pendingCount} Dok.
+          </span>
+          {collapseChevron(isSectionOpen('panel-menunggu'))}
+        </button>
+        {isSectionOpen('panel-menunggu') && (
+          <>
         {pendingByRecipient.length === 0 ? (
           <p className="text-xs text-slate-600 dark:text-slate-300">
             Tidak ada dokumen yang menunggu tanda tangan saat ini.
@@ -328,12 +395,27 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
               key={`${group.recipientName}-${group.recipientTitle}`}
               className="rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 p-3"
             >
-              <p className="text-xs font-bold text-slate-900 dark:text-white">
-                {group.recipientName} — {group.recipientTitle}
-                <span className="ml-2 font-semibold text-amber-700 dark:text-amber-300">
-                  {group.docs.length} dokumen harus ditandatangani
+              <button
+                type="button"
+                onClick={() =>
+                  toggleSection(`penerima:${group.recipientName}-${group.recipientTitle}`)
+                }
+                aria-expanded={isSectionOpen(
+                  `penerima:${group.recipientName}-${group.recipientTitle}`
+                )}
+                className="w-full min-h-[36px] text-left text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2 cursor-pointer"
+              >
+                <span className="min-w-0 break-words">
+                  {group.recipientName} — {group.recipientTitle}
+                  <span className="ml-2 font-semibold text-amber-700 dark:text-amber-300">
+                    {group.docs.length} dokumen harus ditandatangani
+                  </span>
                 </span>
-              </p>
+                {collapseChevron(
+                  isSectionOpen(`penerima:${group.recipientName}-${group.recipientTitle}`)
+                )}
+              </button>
+              {isSectionOpen(`penerima:${group.recipientName}-${group.recipientTitle}`) && (
               <ul className="mt-2 space-y-2">
                 {group.docs.map((entry) => (
                   <li
@@ -361,8 +443,11 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                   </li>
                 ))}
               </ul>
+              )}
             </div>
           ))
+        )}
+          </>
         )}
       </div>
 
@@ -378,8 +463,31 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
           Antrean Verifikator" saat meng-export.
         </p>
       ) : (
-        <ul className="space-y-2">
-          {entries.map((entry) => (
+        <div className="space-y-3">
+          {statusGroups
+            .filter((group) => group.docs.length > 0)
+            .map((group) => (
+              <div
+                key={group.key}
+                className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection(`status:${group.key}`, group.defaultOpen)}
+                  aria-expanded={isSectionOpen(`status:${group.key}`, group.defaultOpen)}
+                  className={`w-full min-h-[44px] px-3 py-2 text-left flex items-center gap-2 cursor-pointer ${group.headerClasses}`}
+                >
+                  <span className="min-w-0 text-sm font-bold text-slate-900 dark:text-white break-words">
+                    {group.label}
+                  </span>
+                  <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-slate-900/80 dark:bg-white/15 text-white text-[11px] font-bold shrink-0">
+                    {group.docs.length} Dok.
+                  </span>
+                  {collapseChevron(isSectionOpen(`status:${group.key}`, group.defaultOpen))}
+                </button>
+                {isSectionOpen(`status:${group.key}`, group.defaultOpen) && (
+                  <ul className="space-y-2 p-2 sm:p-3">
+                    {group.docs.map((entry) => (
             <li
               key={entry.id}
               className="rounded-xl border border-slate-200 dark:border-slate-700 p-3"
@@ -476,8 +584,12 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
               </div>
 
             </li>
-          ))}
-        </ul>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+        </div>
       )}
 
       {error && !openEntry && (
