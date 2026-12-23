@@ -2890,6 +2890,8 @@ export function buildAparInventoryReport(
   options: {
     floorLabel: string;
     preparedBy: string;
+    /** Pengujian terakhir per id unit hydrant untuk kolom export. */
+    latestTestByUnitId?: Record<string, string>;
   }
 ): PrintableReportData {
   const powder = units.filter((u) => u.jenis === 'POWDER').length;
@@ -3211,7 +3213,7 @@ export function buildHydrantInventoryReport(
       { label: 'Hydrant Indoor', value: String(indoor) },
       { label: 'Hydrant Outdoor', value: String(outdoor) },
     ],
-    headers: ['NO', 'LANTAI / AREA', 'POSISI', 'JENIS', 'NOMOR', 'PIC', 'KETERANGAN'],
+    headers: ['NO', 'LANTAI / AREA', 'POSISI', 'JENIS', 'NOMOR', 'PIC', 'PENGUJIAN TERAKHIR', 'KETERANGAN'],
     rows: units.map((u, idx) => [
       String(idx + 1),
       u.lantai,
@@ -3219,6 +3221,7 @@ export function buildHydrantInventoryReport(
       u.tipeBox,
       u.nomor,
       u.pic || 'Dedi Handoko',
+      options.latestTestByUnitId?.[u.id] || 'Belum pernah diuji',
       u.keterangan?.trim() || '-',
     ]),
     signatories: [

@@ -4507,6 +4507,7 @@ export function FireProtectionWorkspace({
           theme={theme}
           customLogoUrl={customLogoUrl}
           hydrantUnits={hydrantUnits}
+          records={moduleAllRecords}
           initialTab={pillar === 'uji_pemeliharaan' ? 'card' : 'inventory'}
           scanPriorityMode={scanPriorityMode === 'hydrant'}
           onExitScanPriority={() => setScanPriorityMode(null)}

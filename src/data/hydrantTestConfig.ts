@@ -139,3 +139,95 @@ export function summarizeHydrantTests(records: HseRecord[]): HydrantTestSummary 
     avgFlowLpm: avg(flows),
   };
 }
+
+/** Pengujian terakhir satu unit hydrant untuk kolom Pengujian inventaris. */
+export interface LatestHydrantTest {
+  /** Tanggal pengujian (YYYY-MM-DD). */
+  date: string;
+  /** Tanggal tampil, mis. "23 Des 2026". */
+  dateLabel: string;
+  /** Ringkasan hasil, mis. "Berfungsi Baik · 5 bar". */
+  detail: string;
+  source: 'pengujian' | 'berita-acara';
+}
+
+const ID_MONTHS_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+function formatTestDateLabel(date: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!m) return date;
+  return `${Number(m[3])} ${ID_MONTHS_SHORT[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
+}
+
+function normalizePointText(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Nomor unit disebut sebagai token utuh di teks titik/area pengujian. */
+function mentionsUnitNumber(text: string, nomor: string): boolean {
+  const n = normalizePointText(nomor);
+  if (!n) return false;
+  return ` ${normalizePointText(text)} `.includes(` ${n} `);
+}
+
+/**
+ * Pengujian terakhir unit hydrant dari record Pengujian Hydrant dan
+ * Berita Acara Uji Fungsi Hydrant. Pencocokan: id unit pada muatan
+ * pengujian; cadangan label titik "Nomor — Lokasi (Lantai)" atau nomor
+ * unit disebut utuh; berita acara dicocokkan dari nomor unit / lokasi
+ * persis pada area lokasi uji.
+ */
+export function latestHydrantTestForUnit(
+  unit: HydrantUnit,
+  records: HseRecord[]
+): LatestHydrantTest | null {
+  let best: (LatestHydrantTest & { createdAt: string }) | null = null;
+  const consider = (cand: LatestHydrantTest & { createdAt: string }) => {
+    if (!cand.date) return;
+    if (
+      !best ||
+      cand.date > best.date ||
+      (cand.date === best.date && cand.createdAt > best.createdAt)
+    ) {
+      best = cand;
+    }
+  };
+  for (const rec of records) {
+    if (matchesHydrantTestRecord(rec)) {
+      const data = resolveHydrantTestData(rec);
+      const point = data.hydrantPoint || rec.location || '';
+      const matched =
+        data.hydrantUnitId === unit.id ||
+        normalizePointText(point) === normalizePointText(hydrantPointLabel(unit)) ||
+        mentionsUnitNumber(point, unit.nomor);
+      if (!matched) continue;
+      const parts = [data.conclusion];
+      if (typeof data.pressureBar === 'number') parts.push(formatHydrantPressure(data.pressureBar));
+      consider({
+        date: rec.date,
+        dateLabel: formatTestDateLabel(rec.date),
+        detail: parts.join(' · '),
+        source: 'pengujian',
+        createdAt: rec.createdAt,
+      });
+    } else if (rec.hydrantBeritaAcaraData) {
+      const d = rec.hydrantBeritaAcaraData;
+      const area = d.areaLokasi || rec.location || '';
+      const matched =
+        mentionsUnitNumber(area, unit.nomor) ||
+        normalizePointText(area) === normalizePointText(unit.lokasi);
+      if (!matched) continue;
+      const date = d.tanggalUji || rec.date;
+      const parts = ['Berita acara uji fungsi'];
+      if (d.tekananAirBar?.trim()) parts.push(`${d.tekananAirBar.trim()} bar`);
+      consider({
+        date,
+        dateLabel: formatTestDateLabel(date),
+        detail: parts.join(' · '),
+        source: 'berita-acara',
+        createdAt: rec.createdAt,
+      });
+    }
+  }
+  return best;
+}
