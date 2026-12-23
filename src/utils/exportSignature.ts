@@ -69,7 +69,8 @@ export type ExportQueueStatus = 'menunggu' | 'ditandatangani' | 'ditolak';
 export type ExportQueuePayload =
   | { kind: 'workbook'; options: unknown; format: 'xlsx' | 'pdf' | 'docx' }
   | { kind: 'printable'; report: unknown; format: 'xlsx' | 'pdf' | 'docx' }
-  | { kind: 'ronde'; roundId?: string; roundCode?: string; floor?: string; dataSnapshot?: unknown; preparedBy?: string; status?: string };
+  | { kind: 'ronde'; roundId?: string; roundCode?: string; floor?: string; dataSnapshot?: unknown; preparedBy?: string; status?: string }
+  | { kind: 'checklist'; formId: string; year: number; monthIndex: number; stage: 'unitHead' | 'kadept' };
 
 export interface ExportQueueEntry {
   id: string;
@@ -228,10 +229,10 @@ export async function notifyVerifierByEmail(
   }
 }
 
-export function enqueueExport(entry: Omit<ExportQueueEntry, 'id' | 'status'>): ExportQueueEntry {
+export function enqueueExport(entry: Omit<ExportQueueEntry, 'id' | 'status'> & { id?: string }): ExportQueueEntry {
   const full: ExportQueueEntry = {
     ...entry,
-    id: `expq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    id: entry.id ?? `expq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     status: 'menunggu',
   };
   saveExportQueue([full, ...loadExportQueue()]);

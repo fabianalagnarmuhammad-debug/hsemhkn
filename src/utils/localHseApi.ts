@@ -1118,7 +1118,7 @@ async function handleLocalApiRequestInner(
     const year = Number(body.year);
     const monthIndex = Number(body.monthIndex);
     const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
-    if (!isMonthlyCorrectionFormId(formId)) {
+    if (!isMonthlyCorrectionFormId(formId) && formId !== 'tangga-darurat') {
       return jsonResponse({ error: 'Formulir ceklis tidak dikenal.' }, 400);
     }
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
@@ -1186,6 +1186,33 @@ async function handleLocalApiRequestInner(
       'kotak-p3k': store.kotakP3kUnits ?? [],
       'kotak-k3': store.kotakK3Units ?? [],
     };
+    // Emergency Call Lift (4 unit) dan Tangga Darurat (2 unit)
+    // kemajuannya dari record periode, bukan daftar unit bulanan.
+    if (formId === 'emergency-call-lift' || formId === 'tangga-darurat') {
+      const periode = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+      const filledUnitIds = new Set(
+        (store.records ?? [])
+          .filter((r) =>
+            formId === 'emergency-call-lift'
+              ? r.emergencyCallLiftData?.periode === periode
+              : r.tanggaDaruratData?.tanggalInspeksi?.startsWith(periode)
+          )
+          .map((r) =>
+            formId === 'emergency-call-lift'
+              ? r.emergencyCallLiftData?.unitId
+              : r.tanggaDaruratData?.unitId
+          )
+      );
+      const totalUnits = formId === 'emergency-call-lift' ? 4 : 2;
+      if (filledUnitIds.size < totalUnits) {
+        return jsonResponse(
+          {
+            error: `Periode belum selesai: ${filledUnitIds.size} dari ${totalUnits} unit terisi. Verifikasi tersedia setelah seluruh unit periode ini terisi.`,
+          },
+          400
+        );
+      }
+    }
     const units = unitsByForm[formId] ?? [];
     const byNomor = new Map<string, typeof units>();
     for (const u of units) {
@@ -1201,7 +1228,11 @@ async function handleLocalApiRequestInner(
         filledCount += 1;
       }
     }
-    if (byNomor.size === 0 || filledCount < byNomor.size) {
+    if (
+      formId !== 'emergency-call-lift' &&
+      formId !== 'tangga-darurat' &&
+      (byNomor.size === 0 || filledCount < byNomor.size)
+    ) {
       return jsonResponse(
         {
           error: `Periode belum selesai: ${filledCount} dari ${byNomor.size} unit terisi. Verifikasi tersedia setelah seluruh unit periode ini terisi.`,

@@ -27,6 +27,10 @@ import {
   type ExportSignature,
 } from '../utils/exportSignature';
 import type { SessionUser } from '../types/hse';
+import {
+  recordChecklistQueueSignature,
+  syncChecklistQueue,
+} from '../utils/checklistQueue';
 
 interface ExportVerificationQueueProps {
   user: SessionUser;
@@ -84,6 +88,9 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
   };
 
   useEffect(() => {
+    // Ceklis periode selesai otomatis masuk antrean (Unit Head,
+    // lalu Kadept) — umum untuk semua checklist.
+    syncChecklistQueue();
     refresh();
     window.addEventListener(EXPORT_QUEUE_CHANGED_EVENT, refresh);
     return () => window.removeEventListener(EXPORT_QUEUE_CHANGED_EVENT, refresh);
@@ -109,7 +116,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
     setError(null);
   };
 
-  const handleSign = () => {
+  const handleSign = async () => {
     if (!openEntry) return;
     if (!signerName.trim() || !signature) {
       setError('Isi nama dan gambar tanda tangan terlebih dahulu.');
@@ -121,6 +128,18 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
       signatureDataUrl: signature,
       signedAt: new Date().toISOString(),
     };
+    try {
+      // Entri ceklis: tanda tangan dicatat ke verifikasi periode
+      // (tampil di export) dan tahap berikutnya masuk antrean.
+      await recordChecklistQueueSignature(openEntry, verifierSignature);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal mencatat tanda tangan ceklis.'
+      );
+      return;
+    }
     updateExportQueueEntry(openEntry.id, {
       status: 'ditandatangani',
       verifierSignature,
@@ -169,7 +188,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
         } else {
           await helpers.downloadHtmlReport(signedReport, null, signedReport.title, {});
         }
-      } else {
+      } else if (entry.payload.kind === 'ronde') {
         const { getLocalStoreSnapshot } = await import('../utils/localHseApi');
         const snapshot = getLocalStoreSnapshot();
         const record = snapshot.records.find(
@@ -244,7 +263,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
             )}
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Dokumen export yang dikirim untuk ditandatangani penerima tujuan. Antrean tersimpan
+            Dokumen export dan ceklis periode selesai yang menunggu tanda tangan penerima tujuan (ceklis: Unit Head lalu Kadept). Antrean tersimpan
             di perangkat/browser ini (mode lokal).
           </p>
         </div>
@@ -431,7 +450,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                       {notifyBusyId === entry.id ? 'Mengirim…' : 'Kirim Ulang Notifikasi Email'}
                     </button>
                   )}
-                {entry.status === 'ditandatangani' && (
+                {entry.status === 'ditandatangani' && entry.payload.kind !== 'checklist' && (
                   <button
                     type="button"
                     disabled={busyId === entry.id}
