@@ -26,6 +26,7 @@ import {
   Printer,
   Search,
   Trash2,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -71,6 +72,7 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { FlowStageCards } from './FlowStageCards';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface FacilityRoundSectionHandle {
@@ -1548,14 +1550,6 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                 Staf cukup memotret temuan dan menulis caption-nya. Ceklis inspeksi dan notulen tersusun otomatis,
                 lalu di-export menjadi satu PDF gabungan berisi ceklis, notulen, daftar hadir, dan dokumentasi.
               </p>
-              <div className="flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px] font-semibold">
-                {['1. Mulai Ronde', '2. Foto + Caption Temuan', '3. Dokumen Otomatis & Export PDF'].map((label, i) => (
-                  <span key={label} className="inline-flex items-center gap-1.5">
-                    <span className={`px-2 py-1 rounded-md ${isDark ? 'bg-slate-900 text-sky-200' : 'bg-white text-[#0054A6] border border-[#B8D4EE]'}`}>{label}</span>
-                    {i < 2 && <span aria-hidden="true">→</span>}
-                  </span>
-                ))}
-              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
@@ -1579,6 +1573,35 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
             </div>
           </div>
         </div>
+
+        {/* Alur ronde — style dan warna mengikuti alur pelaporan insiden */}
+        <FlowStageCards
+          title="Alur Ronde Fasilitas"
+          subtitle="Staf cukup foto + caption temuan, ceklis dan notulen tersusun otomatis, lalu tanda tangan Unit Head"
+          ariaLabel="Alur Ronde Fasilitas"
+          steps={[
+            {
+              label: 'Mulai Ronde',
+              desc: 'Pilih lantai/area dan peserta ronde mingguan',
+              icon: MapPin,
+            },
+            {
+              label: 'Foto + Caption Temuan',
+              desc: 'Staf memotret temuan dan menulis caption-nya',
+              icon: Camera,
+            },
+            {
+              label: 'Ceklis & Notulen Otomatis',
+              desc: 'Ceklis inspeksi dan notulen tersusun otomatis dari temuan',
+              icon: ListChecks,
+            },
+            {
+              label: 'Tanda Tangan Unit Head',
+              desc: 'Dokumen ronde ditandatangani Unit Head lalu di-export',
+              icon: UserCheck,
+            },
+          ]}
+        />
 
         {/* Draf ronde belum selesai */}
         {savedDraft && !formOpen && (
@@ -1883,12 +1906,18 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
                         key={item.id}
                         type="button"
                         onClick={() => goToStep(item.id)}
-                        className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
+                        className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold cursor-pointer text-white shadow-sm ${
                           step === item.id
-                            ? 'bg-[#0054A6] text-white'
-                            : isDark
-                              ? 'bg-slate-800 text-slate-200'
-                              : 'bg-[#EFF6FC] text-[#0054A6] border border-[#B8D4EE]'
+                            ? item.id === 1
+                              ? 'bg-gradient-to-br from-[#0054A6] to-[#0EA5E9] ring-2 ring-[#0284C7]/40'
+                              : item.id === 2
+                                ? 'bg-gradient-to-br from-amber-500 to-orange-500 ring-2 ring-amber-500/40'
+                                : 'bg-gradient-to-br from-emerald-500 to-teal-600 ring-2 ring-emerald-500/40'
+                            : item.id === 1
+                              ? 'bg-gradient-to-br from-[#0054A6]/55 to-[#0EA5E9]/55'
+                              : item.id === 2
+                                ? 'bg-gradient-to-br from-amber-500/55 to-orange-500/55'
+                                : 'bg-gradient-to-br from-emerald-500/55 to-teal-600/55'
                         }`}
                       >
                         {item.label}

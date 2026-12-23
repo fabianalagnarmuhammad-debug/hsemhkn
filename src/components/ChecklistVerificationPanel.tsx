@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Camera, ClipboardCheck, Loader2, StickyNote } from 'lucide-react';
+import { BadgeCheck, Camera, ClipboardCheck, Loader2, PenLine, ShieldCheck, StickyNote, UserCheck } from 'lucide-react';
 import type { ChecklistVerificationEntry, SessionUser } from '../types/hse';
 import {
   checklistSignStage,
@@ -11,6 +11,7 @@ import {
 } from '../utils/checklistVerifications';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import { SignaturePadField } from './SignaturePad';
+import { FlowStageCards, type FlowStageState } from './FlowStageCards';
 
 interface ChecklistVerificationPanelProps {
   formId: ChecklistFormId;
@@ -101,11 +102,40 @@ export function ChecklistVerificationPanel({
     }
   };
 
+  const stageDone = [
+    progress.complete || Boolean(verification),
+    Boolean(verification?.unitHead || verification?.verifiedBy),
+    Boolean(verification?.kadept),
+    stage === 'tuntas',
+  ];
+  const activeStageIndex = stageDone.findIndex((done) => !done);
+  const stageState = (i: number): FlowStageState =>
+    stageDone[i] ? 'done' : i === activeStageIndex ? 'active' : 'pending';
   const stageSteps = [
-    { key: 'selesai', label: 'Ceklis Selesai', done: progress.complete || Boolean(verification) },
-    { key: 'unitHead', label: 'Unit Head Tanda Tangan', done: Boolean(verification?.unitHead || verification?.verifiedBy) },
-    { key: 'kadept', label: 'Kadept Tanda Tangan', done: Boolean(verification?.kadept) },
-    { key: 'tuntas', label: 'Tuntas', done: stage === 'tuntas' },
+    {
+      label: 'Ceklis Selesai',
+      desc: 'Seluruh unit periode ini terisi',
+      icon: ClipboardCheck,
+      state: stageState(0),
+    },
+    {
+      label: 'Unit Head Tanda Tangan',
+      desc: 'Ceklis selesai langsung masuk ke Unit Head',
+      icon: UserCheck,
+      state: stageState(1),
+    },
+    {
+      label: 'Kadept Tanda Tangan',
+      desc: 'Sesudah Unit Head, lanjut ke Kadept',
+      icon: PenLine,
+      state: stageState(2),
+    },
+    {
+      label: 'Tuntas',
+      desc: 'Penandatanganan ceklis selesai',
+      icon: ShieldCheck,
+      state: stageState(3),
+    },
   ];
 
   return (
@@ -127,16 +157,14 @@ export function ChecklistVerificationPanel({
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {stageSteps.map((step, i) => (
-          <span key={step.key} className="inline-flex items-center gap-1.5">
-            <span className={`text-[11px] font-semibold px-2 py-1 rounded-full ${step.done ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
-              {i + 1}. {step.label}
-            </span>
-            {i < stageSteps.length - 1 && <span className="text-slate-300 dark:text-slate-600">→</span>}
-          </span>
-        ))}
-      </div>
+      {/* Tahap penandatanganan berwarna mengikuti urutan seperti Peminjaman APD */}
+      <FlowStageCards
+        compact
+        title="Alur Penandatanganan Ceklis"
+        subtitle="Ceklis Selesai → Unit Head → Kadept → Tuntas"
+        ariaLabel="Alur Penandatanganan Ceklis"
+        steps={stageSteps}
+      />
 
       {verification && (
         <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
