@@ -165,7 +165,12 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       const q = searchQuery.trim().toLowerCase();
       return ym.filtered.filter((rec) => {
         const subType = resolveWorkPermitSubType(rec);
-        if (permitFilter !== 'ALL' && subType !== permitFilter) return false;
+        // Ruang Terbatas lama sudah gabung ke Ketinggian: ikut tampil pada filter gabungan.
+        const matchesFilter =
+          permitFilter === 'ALL' ||
+          subType === permitFilter ||
+          (permitFilter === 'High Work Permit' && subType === 'Confined Space Permit');
+        if (!matchesFilter) return false;
         if (statusFilter !== 'ALL' && rec.status !== statusFilter) return false;
         if (!q) return true;
         return [
@@ -503,16 +508,16 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         >
                           <Icon className="w-4 h-4" />
                         </span>
-                        <span>{formDef.title}</span>
+                        <span>{formDef.displayTitle}</span>
                       </span>
                       <span
                         className={`font-mono text-xs font-bold tabular-nums px-2 py-0.5 rounded-full ${tone.badge}`}
                       >
-                        {countsByType[item.type]} Dok.
+                        {countsByType[item.type] + (formDef.kind === 'height' ? countsByType['Confined Space Permit'] : 0)} Dok.
                       </span>
                     </div>
                     <p className={`text-[11px] font-semibold mt-1.5 ml-10 ${tone.subtitle}`}>
-                      {item.indonesianLabel}
+                      {formDef.displaySubtitle}
                     </p>
                   </div>
                 </button>
@@ -528,7 +533,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold tabular-nums">{jsaRecords.length}</span>
               <span className={`text-xs ${subtleText}`}>
-                Hot ({countsByType['Hot Work Permit']}) · Umum ({countsByType['Izin Kerja Umum']}) · Ketinggian ({countsByType['High Work Permit']}){countsByType['Confined Space Permit'] > 0 ? ` · Ruang Terbatas lama (${countsByType['Confined Space Permit']})` : ''}
+                Panas ({countsByType['Hot Work Permit']}) · Umum ({countsByType['Izin Kerja Umum']}) · Ketinggian &amp; Ruang Terbatas ({countsByType['High Work Permit'] + countsByType['Confined Space Permit']})
               </span>
             </div>
           </div>
@@ -557,7 +562,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
         {/* Filter Toolbar */}
         <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 ${cardSurface}`}>
           <div className="flex flex-wrap items-center gap-1.5">
-            {(['ALL', 'Hot Work Permit', 'Izin Kerja Umum', 'High Work Permit', ...(countsByType['Confined Space Permit'] > 0 ? ['Confined Space Permit' as const] : [])] as Array<'ALL' | WorkPermitSubType>).map(
+            {(['ALL', 'Hot Work Permit', 'Izin Kerja Umum', 'High Work Permit'] as Array<'ALL' | WorkPermitSubType>).map(
               (item) => {
                 const active = permitFilter === item;
                 return (
@@ -573,7 +578,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                           : 'bg-[#F3F8FC] text-slate-600 hover:bg-[#E4F0FA] hover:text-[#0054A6]'
                     }`}
                   >
-                    {item === 'ALL' ? 'Semua Izin Kerja' : item === 'Izin Kerja Umum' ? 'Formulir Izin Kerja (Umum)' : item === 'High Work Permit' ? 'Working at Height Permit' : item}
+                    {item === 'ALL' ? 'Semua Izin Kerja' : item === 'Hot Work Permit' ? 'Izin Kerja Panas' : item === 'Izin Kerja Umum' ? 'Formulir Izin Kerja (Umum)' : 'Izin Kerja di Ketinggian dan Ruang Terbatas'}
                   </button>
                 );
               }
@@ -832,7 +837,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     {editing ? ` · Nomor Dokumen ${editing.code}` : ' · Nomor dokumen otomatis'}
                   </p>
                   <h3 className="font-display font-bold text-lg">
-                    {editing ? 'Edit' : 'Isi'} {activeFormDef.title}
+                    {editing ? 'Edit' : 'Isi'} {activeFormDef.displayTitle}
                   </h3>
                 </div>
                 <button
@@ -857,7 +862,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   <DraftResumeBanner
                     title="Draf Izin Kerja Belum Selesai"
                     savedAt={savedDraft.savedAt}
-                    detail={getWorkPermitFormDef(savedDraft.data.kind).title}
+                    detail={getWorkPermitFormDef(savedDraft.data.kind).displayTitle}
                     onResume={() => {
                       setFormPayload(savedDraft.data);
                       setDraftBannerVisible(false);
@@ -886,9 +891,9 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                                   : 'bg-white border-[#CBDCEB] text-slate-800 hover:border-[#0054A6]'
                             }`}
                           >
-                            <div className="text-xs font-bold">{item.title}</div>
+                            <div className="text-xs font-bold">{item.displayTitle}</div>
                             <div className={`text-[11px] mt-0.5 ${active ? 'text-sky-100' : subtleText}`}>
-                              {item.indonesianLabel} · {item.formCode}
+                              {item.displaySubtitle} · {item.formCode}
                             </div>
                           </button>
                         );
@@ -1211,7 +1216,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                 {inspectRecord.workPermitFormData && (
                   <div className="space-y-1.5">
                     <p className="font-semibold text-[#0054A6] dark:text-sky-300">
-                      Isian {getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).title} ({getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).formCode})
+                      Isian {getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).displayTitle} ({getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).formCode})
                     </p>
                     <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-[#DCE7F3] dark:border-slate-800 rounded-xl overflow-hidden">
                       {flattenWorkPermitForm(inspectRecord.workPermitFormData)

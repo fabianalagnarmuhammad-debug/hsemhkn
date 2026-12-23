@@ -35,6 +35,9 @@ export interface WorkPermitFormDef {
   /** Nilai documentRef / subtipe record. */
   subType: string;
   title: string;
+  /** Nama tampilan Bahasa Indonesia (kartu, chip, kepala form). Judul export tetap `title` resmi formulir. */
+  displayTitle: string;
+  displaySubtitle: string;
   indonesianLabel: string;
   formCode: string;
   pages: number;
@@ -53,6 +56,8 @@ export const WORK_PERMIT_FORMS: WorkPermitFormDef[] = [
     kind: 'hot',
     subType: 'Hot Work Permit',
     title: 'HOT WORK PERMIT',
+    displayTitle: 'IZIN KERJA PANAS',
+    displaySubtitle: 'Pekerjaan panas, percikan api, nyala terbuka',
     indonesianLabel: 'Izin Kerja Panas',
     formCode: 'MHKN/K3/029/2024/00',
     pages: 2,
@@ -147,6 +152,8 @@ export const WORK_PERMIT_FORMS: WorkPermitFormDef[] = [
     kind: 'umum',
     subType: 'Izin Kerja Umum',
     title: 'FORMULIR IZIN KERJA',
+    displayTitle: 'FORMULIR IZIN KERJA',
+    displaySubtitle: 'Izin Kerja Umum',
     indonesianLabel: 'Izin Kerja Umum',
     formCode: 'MHKN/FMS-GA/015/2024/00',
     pages: 1,
@@ -227,7 +234,9 @@ export const WORK_PERMIT_FORMS: WorkPermitFormDef[] = [
     kind: 'height',
     subType: 'High Work Permit',
     title: 'WORKING AT HEIGHT PERMIT',
-    indonesianLabel: 'Izin Kerja di Ketinggian',
+    displayTitle: 'IZIN KERJA DI KETINGGIAN DAN RUANG TERBATAS',
+    displaySubtitle: 'Gabungan ketinggian dan ruang terbatas',
+    indonesianLabel: 'Izin Kerja di Ketinggian dan Ruang Terbatas',
     formCode: 'MHKN/K3/027/2024/00',
     pages: 2,
     intro:
