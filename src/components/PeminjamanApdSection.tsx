@@ -4,6 +4,8 @@ import {
   ArrowRight,
   BadgeCheck,
   CheckCircle2,
+  ClipboardCheck,
+  ClipboardList,
   Clock,
   FileDown,
   HardHat,
@@ -14,7 +16,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { HseRecord, PeminjamanApdPayload, SessionUser } from '../types/hse';
+import type { ApdInventoryItem, HseRecord, PeminjamanApdPayload, SessionUser } from '../types/hse';
+import { formatApdJumlah } from '../data/apdInventorySeed';
+import { K3Emblem } from './K3Emblem';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import {
   PEMINJAMAN_APD_SUBCATEGORY,
@@ -38,6 +42,8 @@ export interface PeminjamanApdHandle {
 interface Props {
   user: SessionUser;
   records: HseRecord[];
+  /** Item Data Inventaris APD untuk pilihan dropdown Jenis APD. */
+  apdInventoryItems?: ApdInventoryItem[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
@@ -69,7 +75,7 @@ function emptyForm(kind: 'APD' | 'TOA', userName: string): PeminjamanApdPayload 
 }
 
 export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
-  function PeminjamanApdSection({ user, records, onCreateRecord, onUpdateRecord, onDeleteRecord, onOpenPrintReport }, ref) {
+  function PeminjamanApdSection({ user, records, apdInventoryItems = [], onCreateRecord, onUpdateRecord, onDeleteRecord, onOpenPrintReport }, ref) {
     const [kind, setKind] = useState<'APD' | 'TOA'>('APD');
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<HseRecord | null>(null);
@@ -235,19 +241,65 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
 
     return (
       <div className="space-y-4">
-        {/* Alur peminjaman berwarna */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          {PEMINJAMAN_FLOW_STEPS.map((step, i) => (
-            <div key={step.stage} className={`relative rounded-xl bg-gradient-to-br ${step.classes} text-white px-3.5 py-3 shadow-sm`}>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-[10px] font-bold w-5 h-5 rounded bg-white/25 inline-flex items-center justify-center">{i + 1}</span>
-                <span className="text-xs font-bold">{step.label}</span>
-                {i < PEMINJAMAN_FLOW_STEPS.length - 1 && <ArrowRight className="w-3.5 h-3.5 ml-auto opacity-80 hidden lg:block" />}
-              </div>
-              <p className="text-[11px] text-white/85 mt-1 leading-snug">{step.desc}</p>
+        {/* Alur peminjaman — style dan warna mengikuti alur pelaporan insiden */}
+        <section
+          aria-label="Alur Peminjaman APD dan TOA"
+          className="bg-white dark:bg-[#111C2E] border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_12px_32px_-16px_rgba(0,84,166,0.22)]"
+        >
+          <div className="px-5 py-4 bg-gradient-to-r from-[#003B73] via-[#005EB8] to-[#008E62] text-white flex flex-wrap items-center gap-3">
+            <K3Emblem white className="w-8 h-8 shrink-0" />
+            <div className="min-w-0">
+              <h3 className="font-display font-bold text-sm sm:text-base text-white leading-snug">
+                Alur Peminjaman APD &amp; TOA
+              </h3>
+              <p className="text-xs text-sky-100/90 mt-0.5">
+                4 tahapan peminjaman ke Unit HSE · Pengajuan wajib disetujui Unit HSE sebelum alat diambil
+              </p>
             </div>
-          ))}
-        </div>
+          </div>
+          <div className="p-5 space-y-5">
+            {/* Jalur tahap bernomor seperti alur pelaporan insiden */}
+            <div className="hidden lg:flex items-center gap-2 px-1">
+              {PEMINJAMAN_FLOW_STEPS.map((step, i) => (
+                <div key={step.stage} className="flex items-center gap-2 flex-1 min-w-0 last:flex-none">
+                  <div className={`flex items-center gap-2 text-xs font-bold ${step.textClasses} min-w-0`}>
+                    <span className={`w-6 h-6 rounded-full ${step.iconClasses} text-white font-mono text-[11px] font-bold flex items-center justify-center shadow-sm shrink-0`}>
+                      {i + 1}
+                    </span>
+                    <span className="whitespace-nowrap">{step.label}</span>
+                  </div>
+                  {i < PEMINJAMAN_FLOW_STEPS.length - 1 && (
+                    <>
+                      <span className={`flex-1 h-0.5 rounded-full ${step.trackClasses}`} />
+                      <ArrowRight className={`w-4 h-4 shrink-0 ${PEMINJAMAN_FLOW_STEPS[i + 1].textClasses}`} />
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+            {/* Kartu tahapan gradasi muda berbilah atas berwarna */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {PEMINJAMAN_FLOW_STEPS.map((step, i) => {
+                const StepIcon = [ClipboardList, ClipboardCheck, PackageCheck, CheckCircle2][i];
+                return (
+                  <div key={step.stage} className={`min-w-0 rounded-2xl border overflow-hidden flex flex-col ${step.cardClasses}`}>
+                    <div className={`h-1.5 w-full ${step.barClasses}`} />
+                    <div className="p-4 flex-1 flex flex-col gap-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className={`w-9 h-9 rounded-xl ${step.iconClasses} text-white shadow-sm flex items-center justify-center shrink-0`}>
+                          <StepIcon className="w-4.5 h-4.5" />
+                        </span>
+                        <span className={`font-mono text-[11px] font-bold ${step.textClasses}`}>TAHAP {i + 1}</span>
+                      </div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug">{step.label}</p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">{step.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
 
         {overdue.length > 0 && (
           <div className="rounded-xl border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-3 space-y-1" role="alert">
@@ -399,7 +451,32 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
               <div className="px-5 py-4 grid sm:grid-cols-2 gap-3">
                 {kind === 'APD' ? field('Teknisi', 'teknisi') : field('Unit', 'unit')}
                 {field('Peminjam', 'peminjam', { required: true })}
-                {kind === 'APD' && field('Jenis APD', 'jenisApd', { required: true, placeholder: 'Contoh: Sarung Tangan, Masker Respirator' })}
+                {kind === 'APD' && (
+                  <div>
+                    <label className={labelCls}>Jenis APD *</label>
+                    <select
+                      value={form.jenisApd ?? ''}
+                      onChange={(e) => patchForm({ jenisApd: e.target.value })}
+                      className={inputCls}
+                      aria-label="Jenis APD dari Data Inventaris APD"
+                    >
+                      <option value="">— Pilih APD dari Data Inventaris —</option>
+                      {apdInventoryItems.map((item) => (
+                        <option key={item.id} value={item.jenis}>
+                          {item.jenis} · {item.posisi} · {formatApdJumlah(item)}
+                        </option>
+                      ))}
+                      {form.jenisApd &&
+                        !apdInventoryItems.some((item) => item.jenis === form.jenisApd) && (
+                          <option value={form.jenisApd}>{form.jenisApd} (isian lama)</option>
+                        )}
+                    </select>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      Pilihan mengikuti Data Inventaris APD. Alat yang sedang dipinjam tampil berstatus
+                      &quot;Sedang Dipinjam&quot; pada Data Inventaris APD.
+                    </p>
+                  </div>
+                )}
                 {field('Tanggal', 'tanggal', { type: 'date', required: true })}
                 {field('Jam Pakai', 'jamPakai', { type: 'time' })}
                 {field('Jam Selesai', 'jamSelesai', { type: 'time' })}

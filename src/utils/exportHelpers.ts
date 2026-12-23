@@ -1236,7 +1236,7 @@ export function buildMcfaBeritaAcaraMarkup(
           return `<tr><td class="mcfa-no">${escapeHtml(row.no)}</td><td class="mcfa-label">${escapeHtml(row.label)}</td><td class="mcfa-detail"${minH}>${detail}</td></tr>`;
         })
         .join('');
-      return `${secIdx === 3 ? `<p class="mcfa-code">${MCFA_BERITA_ACARA_FORM_CODE}</p><table class="mcfa-head" style="margin-top:18px;"><tr><td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:26px;width:auto;max-width:120px;object-fit:contain;display:block;" /></td><td></td><td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:32px;width:32px;object-fit:contain;" /></td></tr></table>` : ''}<p class="mcfa-section">${escapeHtml(sec.heading)}</p>
+      return `${secIdx === 3 ? `<p class="mcfa-code">${MCFA_BERITA_ACARA_FORM_CODE}</p><table class="mcfa-head" style="margin-top:18px;"><tr><td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:20px;width:auto;max-width:96px;object-fit:contain;display:block;" /></td><td></td><td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:25px;width:25px;object-fit:contain;" /></td></tr></table>` : ''}<p class="mcfa-section">${escapeHtml(sec.heading)}</p>
   <table class="mcfa-table">
     <thead><tr><th class="mcfa-no">No</th><th>Uraian</th><th>Detail Isian</th></tr></thead>
     <tbody>${rows}</tbody>
@@ -1289,24 +1289,24 @@ export function buildMcfaBeritaAcaraMarkup(
 <meta charset="utf-8" />
 <title>FORMULIR BERITA ACARA KEJADIAN FIRE ALARM — Mayapada Hospital Kuningan (MHKN)</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 9.5pt; background: #fff; }
-  .mcfa-sheet { width: 86%; margin: 0 auto; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 9pt; background: #fff; }
+  .mcfa-sheet { width: 72%; margin: 0 auto; }
   .mcfa-head { width: 100%; border-collapse: collapse; }
   .mcfa-head td { vertical-align: middle; padding: 0; }
-  .mcfa-title { text-align: center; font-size: 12.5pt; font-weight: bold; margin: 0; }
-  .mcfa-section { font-weight: bold; margin: 14px 0 2px 0; font-size: 10pt; }
+  .mcfa-title { text-align: center; font-size: 11pt; font-weight: bold; margin: 0; }
+  .mcfa-section { font-weight: bold; margin: 12px 0 2px 0; font-size: 9pt; }
   .mcfa-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; table-layout: fixed; }
-  .mcfa-table th { border: 1px solid #000; text-align: center; font-weight: normal; padding: 3px 4px; }
+  .mcfa-table th { border: 1px solid #000; text-align: center; font-weight: normal; padding: 2px 3px; }
   .mcfa-table tr { break-inside: avoid; page-break-inside: avoid; }
-  .mcfa-table td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; white-space: pre-line; word-wrap: break-word; }
+  .mcfa-table td { border: 1px solid #000; padding: 2px 3px; vertical-align: middle; white-space: pre-line; word-wrap: break-word; }
   .mcfa-table .mcfa-no { width: 4.5%; text-align: center; }
   .mcfa-table .mcfa-label { width: 37%; }
-  .mcfa-table .mcfa-detail { width: 58.5%; padding: 0; }
-  .mcfa-value { display: block; padding: 3px 4px; }
+  .mcfa-table .mcfa-detail { width: 58.5%; padding: 0; vertical-align: top; }
+  .mcfa-value { display: block; padding: 2px 3px; }
   .mcfa-options { width: 100%; border-collapse: collapse; }
-  .mcfa-options td { border: none; border-bottom: 1px solid #000; padding: 4px; }
+  .mcfa-options td { border: none; border-bottom: 1px solid #000; padding: 3px; }
   .mcfa-options tr:last-child td { border-bottom: none; }
-  .mcfa-code { font-size: 8pt; margin: 4px 0 0 0; }
+  .mcfa-code { font-size: 7.5pt; margin: 3px 0 0 0; }
   .mcfa-sigbox { width: 100%; border: 1px solid #999; border-collapse: collapse; margin-top: 10px; }
   .mcfa-sig { width: 33.33%; vertical-align: top; padding: 8px 12px 4px 12px; }
   .mcfa-sig p { margin: 0; }
@@ -1318,9 +1318,9 @@ export function buildMcfaBeritaAcaraMarkup(
 <body>
 <div class="Section1 mcfa-sheet">
   <table class="mcfa-head"><tr>
-    <td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:26px;width:auto;max-width:120px;object-fit:contain;display:block;" /></td>
+    <td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:20px;width:auto;max-width:96px;object-fit:contain;display:block;" /></td>
     <td><p class="mcfa-title">FORMULIR BERITA ACARA KEJADIAN FIRE ALARM</p></td>
-    <td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:32px;width:32px;object-fit:contain;" /></td>
+    <td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:25px;width:25px;object-fit:contain;" /></td>
   </tr></table>
   ${sectionHtml}
   <table class="mcfa-sigbox">

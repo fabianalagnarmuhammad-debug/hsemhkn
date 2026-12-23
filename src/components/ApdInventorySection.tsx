@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  PackageCheck,
   Pencil,
   Plus,
   Search,
@@ -16,7 +17,8 @@ import {
   parseApdJumlahText,
   summarizeApdInventory,
 } from '../data/apdInventorySeed';
-import type { ApdCondition, ApdInventoryItem, SessionUser } from '../types/hse';
+import type { ApdCondition, ApdInventoryItem, HseRecord, SessionUser } from '../types/hse';
+import { activeApdLoansByJenis } from '../utils/peminjamanApd';
 import {
   buildApdInventoryReport,
   type PrintableReportData,
@@ -32,6 +34,8 @@ export interface ApdInventorySectionHandle {
 interface ApdInventorySectionProps {
   user: SessionUser;
   items: ApdInventoryItem[];
+  /** Record peminjaman untuk status "Sedang Dipinjam" per item. */
+  records?: HseRecord[];
   onCreateItem: (payload: Partial<ApdInventoryItem>) => Promise<void>;
   onUpdateItem: (id: string, payload: Partial<ApdInventoryItem>) => Promise<void>;
   onDeleteItem: (id: string) => Promise<void>;
@@ -73,7 +77,7 @@ export const ApdInventorySection = forwardRef<
   ApdInventorySectionHandle,
   ApdInventorySectionProps
 >(function ApdInventorySection(
-  { user, items, onCreateItem, onUpdateItem, onDeleteItem, onOpenPrintReport },
+  { user, items, records = [], onCreateItem, onUpdateItem, onDeleteItem, onOpenPrintReport },
   ref
 ) {
   const isAdmin = user.role === 'ADMIN';
@@ -101,6 +105,7 @@ export const ApdInventorySection = forwardRef<
     [items]
   );
   const summary = useMemo(() => summarizeApdInventory(items, []), [items]);
+  const activeLoans = useMemo(() => activeApdLoansByJenis(records), [records]);
   const allPositions = useMemo(() => {
     const set = new Set<string>(APD_POSITIONS_ORDER);
     for (const item of items) set.add(item.posisi);
@@ -112,12 +117,12 @@ export const ApdInventorySection = forwardRef<
       if (positionFilter !== 'ALL' && item.posisi !== positionFilter) return false;
       if (q) {
         const hay =
-          `${item.displayNo} ${item.posisi} ${item.jenis} ${formatApdJumlah(item)} ${formatApdKeterangan(item)}`.toLowerCase();
+          `${item.displayNo} ${item.posisi} ${item.jenis} ${formatApdJumlah(item)} ${formatApdKeterangan(item)} ${(activeLoans.get(item.jenis.trim().toLowerCase()) ?? []).map((l) => `sedang dipinjam ${l.peminjam} ${l.code}`).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [sortedItems, search, positionFilter]);
+  }, [sortedItems, search, positionFilter, activeLoans]);
 
   // Saringan Tahun+Bulan tampilan; ekspor tetap memakai seluruh sortedItems.
   const ym = useYearMonthFilter(filteredItems, apdItemDateValue);
@@ -373,6 +378,7 @@ export const ApdInventorySection = forwardRef<
                 visibleItems.map((item) => {
                   const isLayak = item.kondisi === 'LAYAK PAKAI';
                   const keterangan = formatApdKeterangan(item);
+                  const loans = activeLoans.get(item.jenis.trim().toLowerCase()) ?? [];
                   return (
                     <tr
                       key={item.id}
@@ -386,11 +392,27 @@ export const ApdInventorySection = forwardRef<
                       </td>
                       <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
                         {item.jenis}
+                        {loans.length > 0 && (
+                          <span className="mt-1 flex w-fit items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            <PackageCheck className="w-3.5 h-3.5 shrink-0" />
+                            Sedang Dipinjam
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-3 text-center font-mono font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                         {formatApdJumlah(item)}
                       </td>
                       <td className="py-3 px-3">
+                        {loans.length > 0 && (
+                          <span className="mb-1 block text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            {loans
+                              .map(
+                                (l) =>
+                                  `Sedang dipinjam oleh ${l.peminjam} (${l.code} · ${l.stage === 'diambil' ? 'sudah diambil' : 'disetujui, siap diambil'})`
+                              )
+                              .join('; ')}
+                          </span>
+                        )}
                         {keterangan ? (
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
