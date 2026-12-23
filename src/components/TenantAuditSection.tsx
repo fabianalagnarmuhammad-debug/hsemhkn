@@ -26,6 +26,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -299,6 +300,15 @@ export const TenantAuditSection = forwardRef<
     readVisibleWeeksPref()
   );
   const visibleWeekDefs = TENANT_AUDIT_WEEKS.filter((wk) => visibleWeeks.includes(wk.key));
+  // Tampilan kartu audit tenant khusus HP (layar sempit): satu item satu
+  // kartu untuk minggu terpilih. Desktop tetap tabel W1-W4 seperti semula;
+  // data dan logika simpan sama persis, hanya cara menampilkan.
+  const [mobileWeek, setMobileWeek] = useState<TenantAuditWeekKey>('w1');
+  const [collapsedMobileSections, setCollapsedMobileSections] = useState<string[]>([]);
+  const toggleMobileSection = (sectionId: string) =>
+    setCollapsedMobileSections((prev) =>
+      prev.includes(sectionId) ? prev.filter((id) => id !== sectionId) : [...prev, sectionId]
+    );
 
   const applyVisibleWeeks = (next: TenantAuditWeekKey[]) => {
     const normalized = normalizeVisibleWeeks(next);
@@ -1876,7 +1886,246 @@ export const TenantAuditSection = forwardRef<
                       })}
                     </div>
 
-                    {/* 8-Section Weekly Audit Table */}
+
+                    {/* Kartu per item khusus HP: definisi terbaca penuh, tombol
+                        S/TS/N/A besar untuk minggu terpilih, tanpa geser tabel. */}
+                    <div className="md:hidden space-y-3" data-tenant-audit-mobile-cards>
+                      <div
+                        className={`rounded-lg border px-2.5 py-2 flex flex-wrap items-center gap-1.5 ${
+                          isDark ? 'bg-slate-900 border-slate-800' : 'bg-[#F4F9FD] border-[#DCE7F3]'
+                        }`}
+                      >
+                        <span className="text-[11px] font-bold text-[#0054A6] dark:text-sky-300 mr-0.5">
+                          Minggu:
+                        </span>
+                        {TENANT_AUDIT_WEEKS.map((wk) => {
+                          const active = mobileWeek === wk.key;
+                          return (
+                            <button
+                              key={wk.key}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setMobileWeek(wk.key)}
+                              className={`h-9 px-3.5 rounded-md text-xs font-bold border cursor-pointer ${
+                                active
+                                  ? 'bg-[#0054A6] text-white border-[#0054A6]'
+                                  : isDark
+                                    ? 'border-slate-700 text-slate-400'
+                                    : 'border-[#CBDCEB] text-slate-500 bg-white'
+                              }`}
+                            >
+                              {wk.shortLabel}
+                            </button>
+                          );
+                        })}
+                        <span className={`text-[10px] font-mono ${subtleText}`}>
+                          {formatDateShortSlash(formData.weekDates[mobileWeek])}
+                        </span>
+                      </div>
+
+                      {visibleSectionsInForm.map((sec) => {
+                        const secItems = TENANT_AUDIT_TEMPLATE_ITEMS.filter(
+                          (t) => t.section === sec.id
+                        );
+                        const entryMap = new Map(formData.items.map((e) => [e.id, e]));
+                        const st = formCompliance.sectionStats[sec.id];
+                        const collapsed = collapsedMobileSections.includes(sec.id);
+                        return (
+                          <div
+                            key={sec.id}
+                            className={`rounded-xl border overflow-hidden ${
+                              isDark ? 'border-slate-800' : 'border-[#DCE7F3]'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleMobileSection(sec.id)}
+                              aria-expanded={!collapsed}
+                              className="w-full px-4 py-2.5 bg-[#008742] text-white flex items-center justify-between gap-2 cursor-pointer text-left"
+                            >
+                              <span className="min-w-0">
+                                <span className="block text-xs font-bold tracking-wide break-words">
+                                  {sec.title}
+                                </span>
+                                <span className="block font-mono text-[11px] tabular-nums opacity-90">
+                                  ({st.totalItems} item · {st.itemsWithTs} TS
+                                  {st.naMarks > 0 ? ` · ${st.naMarks} N/A` : ''})
+                                </span>
+                              </span>
+                              <ChevronDown
+                                className={`w-4 h-4 shrink-0 transition-transform ${collapsed ? '-rotate-90' : ''}`}
+                              />
+                            </button>
+                            {!collapsed && (
+                              <div className="p-2.5 space-y-2.5">
+                                {secItems.map((tpl) => {
+                                  const entry = entryMap.get(tpl.id) ?? {
+                                    id: tpl.id,
+                                    section: tpl.section,
+                                    w1: '',
+                                    w2: '',
+                                    w3: '',
+                                    w4: '',
+                                    temuan: '',
+                                    rencanaTindakLanjut: '',
+                                  };
+                                  const val = entry[mobileWeek];
+                                  const hasTs =
+                                    entry.w1 === 'TS' ||
+                                    entry.w2 === 'TS' ||
+                                    entry.w3 === 'TS' ||
+                                    entry.w4 === 'TS';
+                                  return (
+                                    <div
+                                      key={tpl.id}
+                                      className={`rounded-xl border p-3 space-y-2.5 ${
+                                        hasTs
+                                          ? isDark
+                                            ? 'bg-[#251524] border-rose-900/60'
+                                            : 'bg-[#FFF5F5] border-rose-200'
+                                          : tpl.isAddedItem
+                                            ? isDark
+                                              ? 'bg-[#262014] border-amber-900/60'
+                                              : 'bg-[#FFFBEB] border-amber-200'
+                                            : isDark
+                                              ? 'bg-[#0F1E34] border-slate-800'
+                                              : 'bg-white border-[#DCE7F3]'
+                                      }`}
+                                    >
+                                      <div className="flex items-start gap-2">
+                                        <span className="font-mono text-[11px] text-slate-500 pt-0.5 shrink-0">
+                                          {tpl.no}
+                                        </span>
+                                        <div className="min-w-0">
+                                          <p className="text-[13px] font-semibold leading-snug break-words">
+                                            {tpl.item}
+                                          </p>
+                                          {tpl.isAddedItem && (
+                                            <p className="text-[10px] font-medium text-amber-700 dark:text-amber-300 mt-0.5">
+                                              Item tambahan penyempurnaan
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <p className={`text-xs leading-relaxed break-words ${subtleText}`}>
+                                        {tpl.criterion}
+                                      </p>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        {(
+                                          [
+                                            { mark: 'S' as const, label: 'S', title: 'Sesuai', activeCls: 'bg-[#00A651] text-white border-[#00A651]' },
+                                            { mark: 'TS' as const, label: 'TS', title: 'Tidak Sesuai', activeCls: 'bg-amber-600 text-white border-amber-600' },
+                                            { mark: 'NA' as const, label: 'N/A', title: 'Tidak Tersedia / Not Available', activeCls: 'bg-slate-600 text-white border-slate-600 dark:bg-slate-500 dark:border-slate-500' },
+                                          ]
+                                        ).map((opt) => (
+                                          <button
+                                            key={opt.mark}
+                                            type="button"
+                                            onClick={() => toggleWeekMark(tpl.id, mobileWeek, opt.mark)}
+                                            title={opt.title}
+                                            aria-pressed={val === opt.mark}
+                                            className={`h-11 rounded-lg text-sm font-bold border transition-colors cursor-pointer ${
+                                              val === opt.mark
+                                                ? opt.activeCls
+                                                : isDark
+                                                  ? 'border-slate-700 text-slate-400'
+                                                  : 'border-slate-300 text-slate-500 bg-white'
+                                            }`}
+                                          >
+                                            {opt.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                      <input
+                                        type="text"
+                                        value={entry.temuan}
+                                        onChange={(e) => updateItemField(tpl.id, 'temuan', e.target.value)}
+                                        placeholder={hasTs ? 'Temuan: jelaskan temuan TS...' : 'Temuan'}
+                                        aria-label={`Temuan ${tpl.item}`}
+                                        className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+                                      />
+                                      <input
+                                        type="text"
+                                        value={entry.rencanaTindakLanjut}
+                                        onChange={(e) =>
+                                          updateItemField(tpl.id, 'rencanaTindakLanjut', e.target.value)
+                                        }
+                                        placeholder={
+                                          hasTs
+                                            ? 'Rencana tindak lanjut & batas waktu (maks. 2 mgg)...'
+                                            : 'Rencana tindak lanjut & batas waktu'
+                                        }
+                                        aria-label={`Rencana tindak lanjut ${tpl.item}`}
+                                        className={`w-full h-10 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
+                                      />
+                                      {entry.dokumentasiTemuan ? (
+                                        <div className="flex items-center gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setPreviewPhoto({
+                                                src: entry.dokumentasiTemuan!,
+                                                title: `${tpl.no}. ${tpl.item}`,
+                                                fileName: entry.dokumentasiTemuanName,
+                                              })
+                                            }
+                                            className="relative w-14 h-10 rounded overflow-hidden border border-[#CBDCEB] dark:border-slate-700 shrink-0 cursor-pointer"
+                                          >
+                                            <img
+                                              src={entry.dokumentasiTemuan}
+                                              alt={`Dokumentasi ${tpl.item}`}
+                                              className="w-full h-full object-cover"
+                                            />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => triggerFindingPhotoPicker(tpl.id)}
+                                            className={`h-9 px-3 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                                              isDark
+                                                ? 'border-slate-700 text-slate-300'
+                                                : 'border-[#CBDCEB] text-[#0054A6] bg-white'
+                                            }`}
+                                          >
+                                            <Camera className="w-3.5 h-3.5" /> Ganti Foto
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => removeFindingPhoto(tpl.id)}
+                                            aria-label={`Hapus foto dokumentasi ${tpl.item}`}
+                                            className="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 inline-flex items-center justify-center cursor-pointer"
+                                          >
+                                            <X className="w-4 h-4" />
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => triggerFindingPhotoPicker(tpl.id)}
+                                          className={`h-9 px-3 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                                            hasTs
+                                              ? isDark
+                                                ? 'border-amber-600/70 bg-amber-950/40 text-amber-200'
+                                                : 'border-amber-400 bg-amber-50 text-amber-800'
+                                              : isDark
+                                                ? 'border-slate-700 bg-slate-900 text-slate-300'
+                                                : 'border-[#CBDCEB] bg-white text-[#0054A6]'
+                                          }`}
+                                        >
+                                          <Camera className="w-3.5 h-3.5" /> Upload Foto Dokumentasi
+                                        </button>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* 8-Section Weekly Audit Table (desktop) */}
+                    <div className="hidden md:contents">
                     {visibleSectionsInForm.map((sec) => {
                       const secItems = TENANT_AUDIT_TEMPLATE_ITEMS.filter((t) => t.section === sec.id);
                       const entryMap = new Map(formData.items.map((e) => [e.id, e]));
@@ -2180,6 +2429,7 @@ export const TenantAuditSection = forwardRef<
                         </div>
                       );
                     })}
+                    </div>
                   </div>
                 )}
 
