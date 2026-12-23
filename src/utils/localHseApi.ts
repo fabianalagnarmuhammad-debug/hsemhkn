@@ -1871,7 +1871,9 @@ async function handleLocalApiRequestInner(
                 ? `TRIASE-${year}-`
                 : null;
     const prefix =
-      pascaPrefix ??
+      body.rondeMhgData
+        ? `RONDE-MHG-${year}-`
+        : pascaPrefix ??
       (body.emergencyCallLiftData
         ? `ECL-${year}-`
         : permitKind === 'hot'
@@ -1991,6 +1993,7 @@ async function handleLocalApiRequestInner(
       'workPermitFormData',
       'pascaBencanaFormData',
       'emergencyCallLiftData',
+      'rondeMhgData',
       'tanggaDaruratData',
       'mkkgAuditData',
       'numericValue',
@@ -3729,14 +3732,14 @@ function isRondePath(
     );
   }
   if (pathname === '/api/records' && method === 'POST') {
-    return body.facilityTourData != null;
+    return body.facilityTourData != null || body.rondeMhgData != null;
   }
   const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
   if (recordMatch) {
     const recordId = decodeURIComponent(recordMatch[1]);
     const existing = (store.records ?? []).find((rec) => rec.id === recordId);
     if (existing && isRondeRecord(existing)) return true;
-    return body.facilityTourData != null;
+    return body.facilityTourData != null || body.rondeMhgData != null;
   }
   return false;
 }

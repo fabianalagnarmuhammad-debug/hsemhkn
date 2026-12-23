@@ -19,6 +19,7 @@ import {
   buildEmergencyCallLiftMarkup,
   buildPascaBencanaFormMarkup,
 } from '../utils/pascaBencanaFormExport';
+import { buildRondeMhgMarkup } from '../utils/rondeMhgExport';
 import { buildTanggaDaruratMarkup } from '../utils/exportHelpers';
 import { getPascaBencanaFormDef } from '../data/pascaBencanaForms';
 import {
@@ -291,7 +292,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
         : null;
       // Ceklis Emergency Call Lift dan Formulir Pemantauan Tangga
       // Darurat unggahan pengguna: A4 potret.
-      const formPageOptions = pascaDef
+      const formPageOptions = finalReport.rondeMhg
+        ? { orientation: 'landscape' as const, format: 'a4' as const }
+        : pascaDef
         ? { orientation: pascaDef.orientation, format: pascaDef.pageFormat }
         : finalReport.emergencyCallLift || finalReport.tanggaDarurat
           ? { orientation: 'portrait' as const, format: 'a4' as const }
@@ -439,7 +442,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             ref={sheetRef}
             className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 min-w-0 print:border-0 print:shadow-none print:rounded-none print:p-0"
           >
-            {finalReport.pascaBencanaForm ? (
+            {finalReport.rondeMhg ? (
+              <RondeMhgFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
+            ) : finalReport.pascaBencanaForm ? (
               <PascaBencanaFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
             ) : finalReport.emergencyCallLift ? (
               <EmergencyCallLiftFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
@@ -1518,6 +1523,30 @@ function WorkPermitFormSheet({
     true
   );
   return <div data-pdf-block="work-permit-form" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/**
+ * Lembar pratinjau Ronde Fasilitas MHG mengikuti sheet Excel unggahan
+ * pengguna (A4 landscape). PDF diunduh dari lembar ini; markup yang
+ * sama dipakai export HTML/Word.
+ */
+function RondeMhgFormSheet({
+  report,
+  logoUrl,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+}) {
+  if (!report.rondeMhg) return null;
+  const html = buildRondeMhgMarkup(
+    report.rondeMhg,
+    report.documentNumber ?? '',
+    logoUrl,
+    { exporter: report.exporterSignature, verifier: report.verifierSignature },
+    false,
+    true
+  );
+  return <div data-pdf-block="ronde-mhg-form" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /**

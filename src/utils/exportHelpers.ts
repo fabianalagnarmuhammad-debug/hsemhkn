@@ -157,6 +157,7 @@ import type {
   WorkPermitFormPayload,
   PascaBencanaFormPayload,
   EmergencyCallLiftPayload,
+  RondeMhgPayload,
   MkkgAuditPayload,
   SpillKitWeeklyCardData,
   SumatoUnit,
@@ -177,6 +178,7 @@ import {
   buildEmergencyCallLiftMarkup,
   buildPascaBencanaFormMarkup,
 } from './pascaBencanaFormExport';
+import { buildRondeMhgMarkup } from './rondeMhgExport';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
   DISASTER_DRILL_EVALUATION_AREAS,
@@ -356,6 +358,8 @@ export interface PrintableReportData {
   pascaBencanaForm?: PascaBencanaFormPayload;
   /** Data ceklis Emergency Call Lift bulanan: export mengikuti ceklis unggahan. */
   emergencyCallLift?: EmergencyCallLiftPayload;
+  /** Data Ronde Fasilitas MHG: export mengikuti sheet Excel unggahan. */
+  rondeMhg?: RondeMhgPayload;
   /** Nomor dokumen otomatis record (ditampilkan pada formulir izin kerja). */
   documentNumber?: string;
 }
@@ -2167,6 +2171,15 @@ export function buildOfficialDocumentMarkup(
   if (report.workPermitForm) {
     return buildWorkPermitFormMarkup(
       report.workPermitForm,
+      report.documentNumber ?? '',
+      customLogoUrl,
+      { exporter: report.exporterSignature, verifier: report.verifierSignature },
+      forWord
+    );
+  }
+  if (report.rondeMhg) {
+    return buildRondeMhgMarkup(
+      report.rondeMhg,
       report.documentNumber ?? '',
       customLogoUrl,
       { exporter: report.exporterSignature, verifier: report.verifierSignature },
