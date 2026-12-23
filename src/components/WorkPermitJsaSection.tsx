@@ -919,7 +919,22 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         {period.selesaiTanggal} {period.selesaiJam} WIB
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInspectRecord(rec);
+                          setVerifyNote(rec.verificationNote ?? '');
+                        }}
+                        className={`min-h-[34px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                          isDark
+                            ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                            : 'border-[#CBDCEB] text-[#0054A6] hover:bg-[#EFF6FC]'
+                        }`}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Lihat Pengajuan</span>
+                      </button>
                       <button
                         type="button"
                         disabled={flowBusyId === rec.id}
@@ -959,7 +974,22 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         {pending.selesaiTanggal} {pending.selesaiJam} WIB
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInspectRecord(rec);
+                          setVerifyNote(rec.verificationNote ?? '');
+                        }}
+                        className={`min-h-[34px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                          isDark
+                            ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                            : 'border-[#CBDCEB] text-[#0054A6] hover:bg-[#EFF6FC]'
+                        }`}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Lihat Pengajuan</span>
+                      </button>
                       <button
                         type="button"
                         disabled={flowBusyId === rec.id}
@@ -1819,7 +1849,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             aria-label={`Detail JSA ${inspectRecord.code}`}
           >
             <div
-              className={`rounded-2xl border w-full max-w-2xl shadow-2xl my-auto overflow-hidden ${cardSurface}`}
+              className={`rounded-2xl border w-full max-w-3xl shadow-2xl my-auto overflow-hidden ${cardSurface}`}
             >
               <div
                 className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${
@@ -1828,6 +1858,10 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
               >
                 <div>
                   <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
+                    {workPermitStage(inspectRecord) === 'diajukan' ||
+                    inspectRecord.workPermitFormData?.flow?.perpanjanganMenunggu
+                      ? 'Pengajuan Izin Kerja — periksa isi formulir sebelum menyetujui/menolak · '
+                      : ''}
                     {inspectRecord.code} · {resolveWorkPermitSubType(inspectRecord)}
                   </p>
                   <h3 className="font-display font-bold text-base mt-0.5">{inspectRecord.title}</h3>
@@ -1917,14 +1951,17 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       Isian {getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).displayTitle} ({getWorkPermitFormDef(inspectRecord.workPermitFormData.kind).formCode})
                     </p>
                     <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-[#DCE7F3] dark:border-slate-800 rounded-xl overflow-hidden">
-                      {flattenWorkPermitForm(inspectRecord.workPermitFormData)
-                        .filter((row) => row.value.trim() !== '')
-                        .map((row) => (
-                          <div key={row.label} className="px-3.5 py-2 flex items-start justify-between gap-3">
-                            <p className="font-medium">{row.label}</p>
-                            <p className="text-right whitespace-pre-line">{row.value}</p>
-                          </div>
-                        ))}
+                      {flattenWorkPermitForm(inspectRecord.workPermitFormData).map((row, rowIdx) => (
+                        <div
+                          key={`${row.label}-${rowIdx}`}
+                          className="px-3.5 py-2 flex items-start justify-between gap-3"
+                        >
+                          <p className="font-medium">{row.label}</p>
+                          <p className="text-right whitespace-pre-line">
+                            {row.value.trim() !== '' ? row.value : '—'}
+                          </p>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -1982,7 +2019,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   </div>
                 )}
 
-                {canVerify && (
+                {(canVerify || inspectRecord.workPermitFormData) && (
                   <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
                     <p className="font-semibold text-[#0054A6] dark:text-sky-300">
                       Verifikasi &amp; Persetujuan Izin Kerja
@@ -2003,7 +2040,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6]/30 text-[#0054A6] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <FileDown className="w-3.5 h-3.5" />
-                        <span>Export Lembar JSA</span>
+                        <span>Pratinjau Formulir seperti Export</span>
                       </button>
 
                       <div className="flex flex-wrap items-center gap-2">
