@@ -603,8 +603,8 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
         </div>
 
         {/* Filter & Search Toolbar */}
-        <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-0">
+        <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -615,7 +615,7 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <select
               value={scenarioFilter}
               onChange={(e) => setScenarioFilter(e.target.value as 'ALL' | FireDrillScenario)}
