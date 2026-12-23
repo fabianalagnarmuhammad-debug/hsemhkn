@@ -19,6 +19,10 @@ export interface FlowStageStep {
   badge?: string;
   /** Pakai palet merah (tahap penolakan), bukan palet urutan. */
   danger?: boolean;
+  /** Label tahap khusus, mis. "3A" untuk hasil akhir bercabang. */
+  stageLabel?: string;
+  /** Kartu hasil akhir bercabang: ditampilkan berdampingan berpasangan. */
+  branch?: boolean;
 }
 
 const PALETTES = [
@@ -75,51 +79,67 @@ function paletteOf(step: FlowStageStep, index: number) {
   return PALETTES[Math.min(index, PALETTES.length - 1)];
 }
 
+function StageCard({ step, index, compact }: { step: FlowStageStep; index: number; compact?: boolean }) {
+  const palette = paletteOf(step, index);
+  const StepIcon = step.icon;
+  const muted = step.state === 'pending';
+  return (
+    <div
+      className={`min-w-0 h-full rounded-2xl border overflow-hidden flex flex-col ${palette.cardClasses} ${
+        step.state === 'active' ? palette.ringClasses : ''
+      } ${muted ? 'opacity-60 saturate-50' : ''}`}
+    >
+      <div className={`h-1.5 w-full ${palette.barClasses}`} />
+      <div className={`${compact ? 'p-3' : 'p-4'} flex-1 flex flex-col gap-2.5`}>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span
+            className={`w-9 h-9 rounded-xl ${palette.iconClasses} text-white shadow-sm flex items-center justify-center shrink-0`}
+          >
+            <StepIcon className="w-4 h-4" />
+          </span>
+          <span className={`font-mono text-[11px] font-bold ${palette.textClasses}`}>
+            TAHAP {step.stageLabel ?? index + 1}
+          </span>
+          {step.badge && (
+            <span
+              className={`ml-auto font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 ${palette.textClasses}`}
+            >
+              {step.badge}
+            </span>
+          )}
+        </div>
+        <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug">{step.label}</p>
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">{step.desc}</p>
+      </div>
+    </div>
+  );
+}
+
 function StageCards({ steps, compact }: { steps: FlowStageStep[]; compact?: boolean }) {
+  const branchSteps = steps.filter((step) => step.branch);
+  if (branchSteps.length >= 2) {
+    const mainSteps = steps.filter((step) => !step.branch);
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {mainSteps.map((step) => (
+          <StageCard key={step.label} step={step} index={steps.indexOf(step)} compact={compact} />
+        ))}
+        {/* Hasil akhir bercabang: dua kartu berdampingan (mis. Selesai / Ditolak) */}
+        <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+          {branchSteps.map((step) => (
+            <StageCard key={step.label} step={step} index={steps.indexOf(step)} compact={compact} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className={`grid grid-cols-1 sm:grid-cols-2 ${steps.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}
     >
-      {steps.map((step, i) => {
-        const palette = paletteOf(step, i);
-        const StepIcon = step.icon;
-        const muted = step.state === 'pending';
-        return (
-          <div
-            key={`${step.label}-${i}`}
-            className={`min-w-0 rounded-2xl border overflow-hidden flex flex-col ${palette.cardClasses} ${
-              step.state === 'active' ? palette.ringClasses : ''
-            } ${muted ? 'opacity-60 saturate-50' : ''}`}
-          >
-            <div className={`h-1.5 w-full ${palette.barClasses}`} />
-            <div className={`${compact ? 'p-3' : 'p-4'} flex-1 flex flex-col gap-2.5`}>
-              <div className="flex items-center gap-2.5">
-                <span
-                  className={`w-9 h-9 rounded-xl ${palette.iconClasses} text-white shadow-sm flex items-center justify-center shrink-0`}
-                >
-                  <StepIcon className="w-4 h-4" />
-                </span>
-                <span className={`font-mono text-[11px] font-bold ${palette.textClasses}`}>
-                  TAHAP {i + 1}
-                </span>
-                {step.badge && (
-                  <span
-                    className={`ml-auto font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 ${palette.textClasses}`}
-                  >
-                    {step.badge}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
-                {step.label}
-              </p>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
-                {step.desc}
-              </p>
-            </div>
-          </div>
-        );
-      })}
+      {steps.map((step, i) => (
+        <StageCard key={`${step.label}-${i}`} step={step} index={i} compact={compact} />
+      ))}
     </div>
   );
 }
@@ -158,29 +178,55 @@ export function FlowStageCards({ title, subtitle, steps, ariaLabel, compact }: F
       <div className="p-5 space-y-5">
         {/* Jalur tahap bernomor seperti alur pelaporan insiden */}
         <div className="hidden lg:flex items-center gap-2 px-1">
-          {steps.map((step, i) => {
-            const palette = paletteOf(step, i);
-            return (
-              <div key={`${step.label}-${i}`} className="flex items-center gap-2 flex-1 min-w-0 last:flex-none">
-                <div className={`flex items-center gap-2 text-xs font-bold ${palette.textClasses} min-w-0`}>
-                  <span
-                    className={`w-6 h-6 rounded-full ${palette.iconClasses} text-white font-mono text-[11px] font-bold flex items-center justify-center shadow-sm shrink-0`}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="whitespace-nowrap">{step.label}</span>
+          {steps
+            .filter((step) => !step.branch)
+            .map((step) => {
+              const i = steps.indexOf(step);
+              const palette = paletteOf(step, i);
+              const hasBranch = steps.some((s2) => s2.branch);
+              return (
+                <div key={step.label} className="flex items-center gap-2 flex-1 min-w-0">
+                  <div className={`flex items-center gap-2 text-xs font-bold ${palette.textClasses} min-w-0`}>
+                    <span
+                      className={`w-6 h-6 rounded-full ${palette.iconClasses} text-white font-mono text-[11px] font-bold flex items-center justify-center shadow-sm shrink-0`}
+                    >
+                      {step.stageLabel ?? i + 1}
+                    </span>
+                    <span className="whitespace-nowrap">{step.label}</span>
+                  </div>
+                  {(hasBranch || i < steps.length - 1) && (
+                    <>
+                      <span className={`flex-1 h-0.5 rounded-full ${palette.trackClasses}`} />
+                      <ArrowRight className="w-4 h-4 shrink-0 text-slate-400" />
+                    </>
+                  )}
                 </div>
-                {i < steps.length - 1 && (
-                  <>
-                    <span className={`flex-1 h-0.5 rounded-full ${palette.trackClasses}`} />
-                    <ArrowRight
-                      className={`w-4 h-4 shrink-0 ${paletteOf(steps[i + 1], i + 1).textClasses}`}
-                    />
-                  </>
-                )}
-              </div>
-            );
-          })}
+              );
+            })}
+          {steps.some((step) => step.branch) ? (
+            <div className="flex flex-col gap-1.5 shrink-0">
+              {steps
+                .filter((step) => step.branch)
+                .map((step) => {
+                  const i = steps.indexOf(step);
+                  const palette = paletteOf(step, i);
+                  return (
+                    <div
+                      key={step.label}
+                      className={`flex items-center gap-2 text-xs font-bold ${palette.textClasses}`}
+                    >
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      <span
+                        className={`h-6 px-1.5 rounded-full ${palette.iconClasses} text-white font-mono text-[11px] font-bold flex items-center justify-center shadow-sm shrink-0`}
+                      >
+                        {step.stageLabel ?? i + 1}
+                      </span>
+                      <span className="whitespace-nowrap">{step.label}</span>
+                    </div>
+                  );
+                })}
+            </div>
+          ) : null}
         </div>
         <StageCards steps={steps} />
       </div>

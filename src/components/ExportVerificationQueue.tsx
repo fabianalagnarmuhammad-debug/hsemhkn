@@ -272,7 +272,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
       {/* Alur antrean verifikator — style dan warna mengikuti alur pelaporan insiden */}
       <FlowStageCards
         title="Alur Antrean Verifikator"
-        subtitle="Dokumen export masuk antrean, menunggu tanda tangan penerima, lalu terverifikasi atau ditolak"
+        subtitle="Dokumen export masuk antrean, menunggu tanda tangan penerima, lalu selesai terverifikasi atau ditolak"
         ariaLabel="Alur Antrean Verifikator"
         steps={[
           {
@@ -289,10 +289,12 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
             state: pendingCount > 0 ? 'active' : undefined,
           },
           {
-            label: 'Terverifikasi',
-            desc: 'Sudah ditandatangani penerima tujuan',
+            label: 'Selesai',
+            desc: 'Terverifikasi tuntas, sudah ditandatangani penerima tujuan',
             icon: CheckCircle2,
             badge: `${signedCount} Dok.`,
+            stageLabel: '3A',
+            branch: true,
           },
           {
             label: 'Ditolak',
@@ -300,6 +302,8 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
             icon: XCircle,
             badge: `${rejectedCount} Dok.`,
             danger: true,
+            stageLabel: '3B',
+            branch: true,
           },
         ]}
       />
