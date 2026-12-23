@@ -2,7 +2,6 @@ import { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
-  PackageCheck,
   Pencil,
   Plus,
   Search,
@@ -159,6 +158,22 @@ export const ApdInventorySection = forwardRef<
       buildApdInventoryReport(sortedItems, [], user.name, {
         title: 'DATA INVENTARIS APD — MAYAPADA HOSPITAL KUNINGAN',
         filenameBase: `data-inventaris-apd-mhkn-${new Date().toISOString().slice(0, 10)}`,
+        statusPeminjamanByJenis: new Map(
+          sortedItems.map((item) => {
+            const loans = activeLoans.get(item.jenis.trim().toLowerCase()) ?? [];
+            return [
+              item.jenis.trim().toLowerCase(),
+              loans.length > 0
+                ? loans
+                    .map(
+                      (l) =>
+                        `Sedang Dipinjam — ${l.peminjam} (${l.stage === 'diambil' ? 'sudah diambil' : 'disetujui, siap diambil'})`
+                    )
+                    .join('; ')
+                : 'Tersedia',
+            ] as const;
+          })
+        ),
       })
     );
   };
@@ -353,13 +368,14 @@ export const ApdInventorySection = forwardRef<
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[700px] text-xs">
+          <table className="w-full text-left border-collapse min-w-[880px] text-xs">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                 <th className="py-3 px-4 w-14 text-center sticky left-0 z-10 bg-slate-50 dark:bg-slate-900">NO</th>
                 <th className="py-3 px-3">POSISI</th>
                 <th className="py-3 px-3">JENIS</th>
                 <th className="py-3 px-3 text-center">JUMLAH</th>
+                <th className="py-3 px-3">Status Peminjaman</th>
                 <th className="py-3 px-3">KETERANGAN</th>
                 <th className="py-3 px-4 text-right sticky right-0 z-10 bg-slate-50 dark:bg-slate-900 shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.15)]">AKSI</th>
               </tr>
@@ -368,7 +384,7 @@ export const ApdInventorySection = forwardRef<
               {visibleItems.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="py-10 text-center text-slate-500 dark:text-slate-400"
                   >
                     Tidak ada data inventaris APD sesuai pencarian.
@@ -392,27 +408,27 @@ export const ApdInventorySection = forwardRef<
                       </td>
                       <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
                         {item.jenis}
-                        {loans.length > 0 && (
-                          <span className="mt-1 flex w-fit items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                            <PackageCheck className="w-3.5 h-3.5 shrink-0" />
-                            Sedang Dipinjam
-                          </span>
-                        )}
                       </td>
                       <td className="py-3 px-3 text-center font-mono font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                         {formatApdJumlah(item)}
                       </td>
                       <td className="py-3 px-3">
-                        {loans.length > 0 && (
-                          <span className="mb-1 block text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                        {loans.length > 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
                             {loans
                               .map(
                                 (l) =>
-                                  `Sedang dipinjam oleh ${l.peminjam} (${l.code} · ${l.stage === 'diambil' ? 'sudah diambil' : 'disetujui, siap diambil'})`
+                                  `Sedang Dipinjam — ${l.peminjam} (${l.stage === 'diambil' ? 'sudah diambil' : 'disetujui, siap diambil'})`
                               )
                               .join('; ')}
                           </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                            Tersedia
+                          </span>
                         )}
+                      </td>
+                      <td className="py-3 px-3">
                         {keterangan ? (
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
