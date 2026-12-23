@@ -1,3 +1,5 @@
+import { ChecklistDocumentationPhotos, ChecklistDocumentationGallery } from './ChecklistDocumentationPhotos';
+import type { ChecklistDocumentationPhoto } from '../types/hse';
 import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
@@ -89,6 +91,7 @@ interface InventoryDraftData {
   pic: string;
   followUpAction: string;
   notes: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   items: InventoryChecklistItem[];
 }
 
@@ -97,7 +100,10 @@ function inventoryDraftKey(category: InventoryCategoryKind, linkedInventoryId: s
 }
 
 function inventoryDraftFingerprint(data: InventoryDraftData): string {
-  return JSON.stringify(data);
+  return JSON.stringify({
+    ...data,
+    documentationPhotos: (data.documentationPhotos ?? []).map((ph) => ph.id),
+  });
 }
 
 // ============================================================================
@@ -146,6 +152,7 @@ export const InventoryChecklistSection = forwardRef<
   const [pic, setPic] = useState(user.name);
   const [followUpAction, setFollowUpAction] = useState('');
   const [notes, setNotes] = useState('');
+  const [documentationPhotos, setDocumentationPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
   const [items, setItems] = useState<InventoryChecklistItem[]>(() =>
     createInventoryChecklistItems('B3', 'S')
   );
@@ -178,6 +185,7 @@ export const InventoryChecklistSection = forwardRef<
     pic,
     followUpAction,
     notes,
+    documentationPhotos,
     items,
   });
   const draftFingerprint = inventoryDraftFingerprint(buildDraftData());
@@ -233,6 +241,7 @@ export const InventoryChecklistSection = forwardRef<
     setPic(draft.pic);
     setFollowUpAction(draft.followUpAction);
     setNotes(draft.notes);
+    setDocumentationPhotos(draft.documentationPhotos ?? []);
     setItems(draft.items);
     setInitialFingerprint(inventoryDraftFingerprint(draft));
     resetDraftTouched();
@@ -308,6 +317,7 @@ export const InventoryChecklistSection = forwardRef<
       pic: user.name,
       followUpAction: '',
       notes: '',
+      documentationPhotos: [],
       items: createInventoryChecklistItems(cat, 'S'),
     };
     setCategory(nextData.category);
@@ -320,6 +330,7 @@ export const InventoryChecklistSection = forwardRef<
     setPic(nextData.pic);
     setFollowUpAction(nextData.followUpAction);
     setNotes(nextData.notes);
+    setDocumentationPhotos(nextData.documentationPhotos ?? []);
     setFormError('');
     const fp = inventoryDraftFingerprint(nextData);
     setInitialFingerprint(fp);
@@ -433,6 +444,7 @@ export const InventoryChecklistSection = forwardRef<
                 ? 'N/A'
                 : 'Sesuai',
         })),
+        documentationPhotos,
         notes:
           notes.trim() ||
           `Skor kepatuhan ${liveSummary.compliancePct}% (${liveSummary.sesuai} S, ${liveSummary.tidakSesuai} TS, ${liveSummary.na} N/A).`,
@@ -949,6 +961,10 @@ export const InventoryChecklistSection = forwardRef<
                 </table>
               </div>
 
+              <ChecklistDocumentationPhotos
+                photos={documentationPhotos}
+                onChange={setDocumentationPhotos}
+              />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">
@@ -1300,6 +1316,7 @@ export const InventoryChecklistSection = forwardRef<
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                      <ChecklistDocumentationGallery photos={inspectRecord.documentationPhotos ?? []} />
                       {(inspectRecord.inventoryData?.checklistItems ?? []).map((it, idx) => (
                         <tr key={it.id}>
                           <td className="py-2 px-3 text-center font-mono">{idx + 1}</td>

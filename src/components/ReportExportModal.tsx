@@ -649,6 +649,30 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             )}
             </>
             )}
+            {(finalReport.documentationPhotos ?? []).filter((ph) => ph.dataUrl).length > 0 && (
+              <div data-pdf-page-break="dokumentasi" className="pt-6">
+                <p className="text-center font-display font-bold text-sm text-slate-900">DOKUMENTASI</p>
+                <p className="text-center text-[11px] text-slate-500 mt-1">
+                  Foto dokumentasi pengisian checklist — {finalReport.title}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                  {(finalReport.documentationPhotos ?? [])
+                    .filter((ph) => ph.dataUrl)
+                    .map((ph, idx) => (
+                      <figure key={ph.id || idx} className="border border-slate-200 rounded-lg overflow-hidden">
+                        <img
+                          src={ph.dataUrl}
+                          alt={`Foto dokumentasi ${idx + 1}`}
+                          className="w-full h-56 object-cover"
+                        />
+                        <figcaption className="px-2 py-1.5 text-[11px] text-slate-600">
+                          {idx + 1}. {ph.caption || ph.fileName || 'Foto dokumentasi'}
+                        </figcaption>
+                      </figure>
+                    ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Kontrol geser horizontal: selalu terlihat saat tabel lebih lebar

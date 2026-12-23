@@ -1,3 +1,5 @@
+import { ChecklistDocumentationPhotos, ChecklistDocumentationGallery } from './ChecklistDocumentationPhotos';
+import type { ChecklistDocumentationPhoto } from '../types/hse';
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DataVerificationControl } from './DataVerificationControl';
 import { getDynamicChecklistYears, replaceIsoDateYear } from '../utils/checklistPeriod';
@@ -184,6 +186,7 @@ export const SafetyChecklistSection = forwardRef<
     createChecklistFromTemplate(meta.template, true)
   );
   const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
+  const [documentationPhotos, setDocumentationPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -250,6 +253,7 @@ export const SafetyChecklistSection = forwardRef<
     setNotes('');
     setChecklist(createChecklistFromTemplate(meta.template, true));
     setAttachment(undefined);
+    setDocumentationPhotos([]);
     setFormError('');
     setFormOpen(true);
   };
@@ -340,6 +344,7 @@ export const SafetyChecklistSection = forwardRef<
             ? `Ditemukan ${formScore.findings.length} indikator belum sesuai pada ${location.trim()}.`
             : `Seluruh ${formScore.total} indikator ${meta.shortTitle} terpenuhi 100%.`),
         attachment,
+        documentationPhotos,
       });
       setFormOpen(false);
     } catch (err) {
@@ -955,6 +960,10 @@ export const SafetyChecklistSection = forwardRef<
                 </div>
               </div>
 
+              <ChecklistDocumentationPhotos
+                photos={documentationPhotos}
+                onChange={setDocumentationPhotos}
+              />
               {/* Optional Attachment */}
               <div>
                 <label className="block text-xs font-semibold mb-1">
@@ -1121,6 +1130,7 @@ export const SafetyChecklistSection = forwardRef<
                 </div>
               )}
 
+              <ChecklistDocumentationGallery photos={inspectRecord.documentationPhotos ?? []} />
               {inspectRecord.attachment && (
                 <div className={`rounded-xl border p-3 flex items-center justify-between gap-3 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-[#DCE7F3] bg-[#F8FBFE]'}`}>
                   <div className="flex items-center gap-2 min-w-0">

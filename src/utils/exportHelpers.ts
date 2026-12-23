@@ -138,6 +138,7 @@ import type {
   AparMonthKey,
   AparSpareEntry,
   AparUnit,
+  ChecklistDocumentationPhoto,
   ApdInventoryItem,
   ApdUsageRecord,
   DomesticWasteEntry,
@@ -367,6 +368,8 @@ export interface PrintableReportData {
   emergencyCallLift?: EmergencyCallLiftPayload;
   /** Nomor dokumen otomatis record (ditampilkan pada formulir izin kerja). */
   documentNumber?: string;
+  /** Foto dokumentasi checklist: halaman DOKUMENTASI sesudah lembar checklist. */
+  documentationPhotos?: (ChecklistDocumentationPhoto & { caption?: string })[];
 }
 
 export interface ReportExportOptions {
@@ -850,6 +853,51 @@ export async function downloadExcelReport(
       sheet.getCell(sigRow, 1).font = { name: 'Calibri', size: 9, color: { argb: 'FF64748B' } };
       sigRow += 2;
     }
+  }
+
+  // Sheet DOKUMENTASI: foto dokumentasi checklist ikut di Excel.
+  const docPhotos = (report.documentationPhotos ?? []).filter((ph) => ph.dataUrl);
+  if (docPhotos.length > 0) {
+    const dokSheet = workbook.addWorksheet('Dokumentasi', {
+      views: [{ showGridLines: false }],
+      pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+    });
+    dokSheet.columns = [{ width: 55 }, { width: 55 }];
+    dokSheet.mergeCells(1, 1, 1, 2);
+    const dokTitle = dokSheet.getCell(1, 1);
+    dokTitle.value = 'DOKUMENTASI';
+    dokTitle.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF0F172A' } };
+    dokTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+    dokSheet.mergeCells(2, 1, 2, 2);
+    const dokSub = dokSheet.getCell(2, 1);
+    dokSub.value = sanitizeExcelCell(`Foto dokumentasi pengisian checklist — ${finalTitle}`);
+    dokSub.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
+    dokSub.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    docPhotos.forEach((ph, idx) => {
+      const col = idx % 2;
+      const row = 3 + Math.floor(idx / 2) * 16;
+      const match = /^data:image\/(png|jpe?g);base64,(.+)$/.exec(ph.dataUrl);
+      if (match) {
+        try {
+          const imageId = workbook.addImage({
+            base64: match[2],
+            extension: match[1] === 'png' ? 'png' : 'jpeg',
+          });
+          dokSheet.addImage(imageId, {
+            tl: { col: col + 0.05, row: row - 1 + 0.05 },
+            ext: { width: 360, height: 250 },
+            editAs: 'oneCell',
+          });
+        } catch {
+          // Foto gagal disematkan: keterangan tetap ditulis di bawah.
+        }
+      }
+      for (let r = row; r < row + 14; r++) dokSheet.getRow(r).height = 18;
+      const capCell = dokSheet.getCell(row + 14, col + 1);
+      capCell.value = sanitizeExcelCell(`${idx + 1}. ${ph.caption || ph.fileName || 'Foto dokumentasi'}`);
+      capCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF475569' } };
+      capCell.alignment = { wrapText: true, vertical: 'top' };
+    });
   }
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -2148,6 +2196,39 @@ export function buildHydrantBeritaAcaraMarkup(
 </html>`;
 }
 
+
+/** Halaman DOKUMENTASI foto checklist (sesudah lembar checklist). */
+export function buildDocumentationPhotosHtml(report: PrintableReportData): string {
+  const photos = (report.documentationPhotos ?? []).filter((ph) => ph.dataUrl);
+  if (photos.length === 0) return '';
+  const cells = photos
+    .map(
+      (ph, idx) => `<td style="width:50%;padding:6px;vertical-align:top;">
+        <img src="${ph.dataUrl}" alt="Foto dokumentasi ${idx + 1}" style="width:100%;height:250px;object-fit:cover;display:block;border:1px solid #cbd5e1;" />
+        <p style="margin:4px 0 0 0;font-size:8.5pt;color:#475569;">${idx + 1}. ${escapeHtml(ph.caption || ph.fileName || 'Foto dokumentasi')}</p>
+      </td>`
+    )
+    .join('');
+  const rows: string[] = [];
+  const cellList = cells.split('</td>').filter(Boolean).map((c) => `${c}</td>`);
+  for (let i = 0; i < cellList.length; i += 2) {
+    rows.push(`<tr>${cellList[i]}${cellList[i + 1] ?? '<td style="width:50%;"></td>'}</tr>`);
+  }
+  return `<div style="page-break-before:always;break-before:page;margin-top:28px;font-family:Arial,Helvetica,sans-serif;color:#000;">
+    <p style="text-align:center;font-size:12.5pt;font-weight:bold;margin:0 0 6px 0;">DOKUMENTASI</p>
+    <p style="text-align:center;font-size:9pt;color:#475569;margin:0 0 12px 0;">Foto dokumentasi pengisian checklist — ${escapeHtml(report.title)}</p>
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;">${rows.join('')}</table>
+  </div>`;
+}
+
+function withDocumentationPhotos(html: string, report: PrintableReportData): string {
+  const section = buildDocumentationPhotosHtml(report);
+  if (!section) return html;
+  return html.includes('</body>')
+    ? html.replace('</body>', `${section}</body>`)
+    : `${html}${section}`;
+}
+
 export function buildOfficialDocumentMarkup(
   report: PrintableReportData,
   customLogoUrl?: string | null,
@@ -2165,7 +2246,7 @@ export function buildOfficialDocumentMarkup(
     return buildDisasterDrillReportMarkup(report, customLogoUrl, forWord);
   }
   if (report.tanggaDarurat) {
-    return buildTanggaDaruratMarkup(report, customLogoUrl, forWord);
+    return withDocumentationPhotos(buildTanggaDaruratMarkup(report, customLogoUrl, forWord), report);
   }
   if (report.mkkgAudit) {
     return buildMkkgAuditMarkup(report, customLogoUrl, forWord);
@@ -2243,13 +2324,16 @@ export function buildOfficialDocumentMarkup(
             : null,
         }
       : undefined;
-    return buildEmergencyCallLiftMarkup(
-      report.emergencyCallLift,
-      report.documentNumber ?? '',
-      customLogoUrl,
-      { exporter: report.exporterSignature, verifier: report.verifierSignature },
-      forWord,
-      staged
+    return withDocumentationPhotos(
+      buildEmergencyCallLiftMarkup(
+        report.emergencyCallLift,
+        report.documentNumber ?? '',
+        customLogoUrl,
+        { exporter: report.exporterSignature, verifier: report.verifierSignature },
+        forWord,
+        staged
+      ),
+      report
     );
   }
   const finalTitle = customTitle?.trim() || report.title;
@@ -2326,7 +2410,7 @@ export function buildOfficialDocumentMarkup(
 
   const sigColWidth = `${Math.floor(100 / Math.max(1, sigs.length))}%`;
 
-  return `${htmlOpen}
+  return withDocumentationPhotos(`${htmlOpen}
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(finalTitle)} — Mayapada Hospital Kuningan (MHKN)</title>
@@ -2417,7 +2501,7 @@ export function buildOfficialDocumentMarkup(
   ${exportSignatureHtml}
 </div>
 </body>
-</html>`;
+</html>`, report);
 }
 
 /**
@@ -3136,6 +3220,16 @@ export function buildAparInspectionCardReport(
     ],
     headers: ['ITEM CHECK', ...APAR_MONTHS],
     rows: [tanggalRow, ...itemRows, parafRow, fotoRow],
+    documentationPhotos: APAR_MONTHS.flatMap((m) => {
+      const rec = unit.inspections?.[m];
+      if (!rec) return [];
+      const list: (ChecklistDocumentationPhoto & { caption?: string })[] = [];
+      if (rec.evidencePhotoUrl)
+        list.push({ id: `apar-${m}-bukti`, fileName: rec.evidencePhotoName || 'Foto bukti', dataUrl: rec.evidencePhotoUrl, caption: `Bulan ${m} ${unit.year} — Foto bukti pemeriksaan APAR ${unit.nomor}` });
+      for (const ph of rec.documentationPhotos ?? [])
+        list.push({ ...ph, caption: `Bulan ${m} ${unit.year} — ${ph.fileName || 'Foto dokumentasi'}` });
+      return list;
+    }),
     signatories: [
       { heading: 'PIC Pemeriksaan,', name: unit.pic || 'Dedi Handoko', role: 'Unit Head HSE' },
       { heading: 'Mengetahui,', name: 'Suwari', role: 'Kadep FMSGA' },
@@ -3375,6 +3469,16 @@ export function buildHydrantInspectionCardReport(
     ],
     headers: ['ITEM CHECK (STANDAR)', ...APAR_MONTHS],
     rows: [tanggalRow, ...itemRows, parafRow, fotoRow, ketRow],
+    documentationPhotos: APAR_MONTHS.flatMap((m) => {
+      const rec = unit.inspections?.[m];
+      if (!rec) return [];
+      const list: (ChecklistDocumentationPhoto & { caption?: string })[] = [];
+      if (rec.evidencePhotoUrl)
+        list.push({ id: `hydrant-${m}-bukti`, fileName: rec.evidencePhotoName || 'Foto bukti', dataUrl: rec.evidencePhotoUrl, caption: `Bulan ${m} ${unit.year} — Foto bukti pemeriksaan Hydrant ${unit.nomor}` });
+      for (const ph of rec.documentationPhotos ?? [])
+        list.push({ ...ph, caption: `Bulan ${m} ${unit.year} — ${ph.fileName || 'Foto dokumentasi'}` });
+      return list;
+    }),
     signatories: [
       { heading: 'PIC Pemeriksaan,', name: unit.pic || 'Dedi Handoko', role: 'Unit Head HSE' },
       { heading: 'Mengetahui,', name: 'Suwari', role: 'Kadep FMSGA' },
@@ -4564,6 +4668,23 @@ export function buildFireChecklistReport(
   };
 }
 
+function recordDocumentationPhotos(
+  record: HseRecord
+): (ChecklistDocumentationPhoto & { caption?: string })[] {
+  const photos: (ChecklistDocumentationPhoto & { caption?: string })[] = [
+    ...(record.documentationPhotos ?? []),
+  ];
+  if (record.attachment?.dataUrl?.startsWith('data:image/')) {
+    photos.push({
+      id: 'lampiran',
+      fileName: record.attachment.fileName,
+      dataUrl: record.attachment.dataUrl,
+      caption: `Lampiran bukti — ${record.attachment.fileName}`,
+    });
+  }
+  return photos;
+}
+
 export function buildSingleFireChecklistReport(
   reportTitle: string,
   record: HseRecord,
@@ -4611,6 +4732,7 @@ export function buildSingleFireChecklistReport(
     }),
     preparedBy,
     filenameBase: `checklist-${record.code.toLowerCase()}-${record.date}`,
+    documentationPhotos: recordDocumentationPhotos(record),
     summaryMetrics: [],
     headers: ['NO', 'INDIKATOR PEMERIKSAAN', 'HASIL', 'KETERANGAN / TEMUAN'],
     rows,
@@ -4621,6 +4743,48 @@ export function buildSingleFireChecklistReport(
   };
 }
 
+
+/** Daftar riwayat dokumen Pengujian Siamese dari DAMKAR. */
+export function buildPengujianSiameseReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
+  );
+  const rows: string[][] = sorted.map((rec, idx) => [
+    String(idx + 1),
+    rec.code,
+    rec.date,
+    rec.attachment?.fileName || '-',
+    rec.notes?.trim() || '-',
+    rec.pic,
+  ]);
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', 'Belum ada dokumen Pengujian Siamese dari DAMKAR.', '-', '-']);
+  }
+  return {
+    title: 'DAFTAR DOKUMEN PENGUJIAN SIAMESE — DAMKAR',
+    subtitle: '',
+    metaLines: [
+      'Unit : Health Safety Environment (HSE) · Pemeriksaan Uji Coba & Pemeliharaan',
+      `Total Dokumen : ${sorted.length}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    preparedBy,
+    filenameBase: `daftar-pengujian-siamese-damkar-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: ['NO', 'NO. DOKUMEN', 'TANGGAL PENGUJIAN', 'DOKUMEN DAMKAR', 'KETERANGAN', 'DIINPUT OLEH'],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: preparedBy, role: 'Tim HSE' },
+      { heading: 'Mengetahui,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+    ],
+  };
+}
 
 /** Kode formulir resmi Berita Acara Kejadian Fire Alarm (MCFA). */
 export const MCFA_BERITA_ACARA_FORM_CODE = 'MHKN/K3/033/2025-00';
@@ -4802,6 +4966,7 @@ export function buildTanggaDaruratReport(
     ]),
     hidePengesahan: true,
     tanggaDarurat: d,
+    documentationPhotos: d.documentationPhotos ?? record.documentationPhotos ?? [],
     signatories: [
       {
         heading: 'Pelaksana Inspeksi',
@@ -5546,6 +5711,7 @@ export function buildSingleEmergencyCallLiftReport(
     hidePengesahan: true,
     emergencyCallLift: data,
     documentNumber: record.code,
+    documentationPhotos: data?.documentationPhotos ?? record.documentationPhotos ?? [],
   };
 }
 
@@ -5699,6 +5865,7 @@ export function buildSingleSafetyChecklistReport(
     }),
     preparedBy,
     filenameBase: `checklist-${record.code.toLowerCase()}-${record.date}`,
+    documentationPhotos: recordDocumentationPhotos(record),
     summaryMetrics: [],
     headers: ['NO', 'INDIKATOR PEMERIKSAAN', 'HASIL', 'KETERANGAN / TEMUAN'],
     rows,
@@ -8229,6 +8396,7 @@ export function buildSpillKitWeeklyCardReport(
     }),
     preparedBy,
     filenameBase: `kartu-pemeriksaan-spill-kit-${slug}-${new Date().toISOString().slice(0, 10)}`,
+    documentationPhotos: card.documentationPhotos ?? [],
     summaryMetrics: [],
     headers: [
       'NO',
@@ -8316,12 +8484,19 @@ export function buildSingleInventoryChecklistReport(
 ): PrintableReportData {
   const d = record.inventoryData;
   if (d?.spillKitCard) {
-    return buildSpillKitWeeklyCardReport(
+    const spillReport = buildSpillKitWeeklyCardReport(
       d.spillKitCard,
       d.linkedAssetCode || record.documentRef || record.code,
       d.linkedItemName || record.title,
       preparedBy
     );
+    return {
+      ...spillReport,
+      documentationPhotos: [
+        ...(spillReport.documentationPhotos ?? []),
+        ...recordDocumentationPhotos(record),
+      ],
+    };
   }
   const items = d?.checklistItems ?? [];
   const calc = computeInventoryChecklistSummary(items);
@@ -8361,6 +8536,7 @@ export function buildSingleInventoryChecklistReport(
     }),
     preparedBy,
     filenameBase: `checklist-inventaris-${record.code.toLowerCase()}-${record.date}`,
+    documentationPhotos: recordDocumentationPhotos(record),
     summaryMetrics: [],
     headers: ['NO', 'ASPEK', 'ITEM PEMERIKSAAN', 'KRITERIA STANDAR', 'HASIL', 'TEMUAN', 'RENCANA TINDAK LANJUT'],
     rows,
@@ -10208,6 +10384,12 @@ export function buildKotakK3InspectionCardReport(
     }),
     preparedBy,
     filenameBase: `kartu-pemeriksaan-emergency-box-${barcode.toLowerCase()}-${year}`,
+    documentationPhotos: KOTAK_K3_MONTHS.flatMap((m) =>
+      (inspections[m]?.documentationPhotos ?? []).map((ph) => ({
+        ...ph,
+        caption: `Bulan ${m} ${year} — ${ph.fileName || 'Foto dokumentasi'}`,
+      }))
+    ),
     summaryMetrics: [
       { label: 'Nomor / Kode QR', value: `${unit.nomor} (${barcode})` },
       { label: 'Lokasi', value: `${unit.lantai} · ${unit.posisi}` },
@@ -10303,6 +10485,12 @@ export function buildKotakP3kInspectionCardReport(
     }),
     preparedBy,
     filenameBase: `ceklis-kotak-p3k-${unit.nomor.toLowerCase()}-${year}`,
+    documentationPhotos: KOTAK_P3K_MONTHS.flatMap((m) =>
+      (inspections[m]?.documentationPhotos ?? []).map((ph) => ({
+        ...ph,
+        caption: `Bulan ${m} ${year} — ${ph.fileName || 'Foto dokumentasi'}`,
+      }))
+    ),
     summaryMetrics: [
       { label: 'Kode QR P3K', value: barcode },
       { label: 'Lokasi', value: `${unit.lokasi} (${unit.lantai})` },
@@ -10390,6 +10578,10 @@ export function buildEyeWashInspectionCardReport(
     ],
     headers: ['NO', 'URAIAN PEMERIKSAAN', 'MINGGU 1', 'MINGGU 2', 'MINGGU 3', 'MINGGU 4'],
     rows,
+    documentationPhotos: (monthly?.documentationPhotos ?? []).map((ph) => ({
+      ...ph,
+      caption: `Bulan ${month} ${year} — ${ph.fileName || 'Foto dokumentasi'}`,
+    })),
     signatories: [
       {
         heading: 'Kepala Unit Ruangan,',

@@ -1,3 +1,4 @@
+import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
@@ -357,6 +358,7 @@ export function SpillKitInspectionCardModal({
                 : 'ADA',
         })),
         notes: notesParts.join(' '),
+        documentationPhotos: card.documentationPhotos ?? [],
         inventoryData: {
           kind: 'inventory_checklist',
           category: 'SPILL_KIT',
@@ -678,6 +680,12 @@ export function SpillKitInspectionCardModal({
                 </div>
               </div>
 
+              <ChecklistDocumentationPhotos
+                photos={card.documentationPhotos ?? []}
+                onChange={(documentationPhotos) =>
+                  setCard((prev) => ({ ...prev, documentationPhotos }))
+                }
+              />
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Saran / Rekomendasi:

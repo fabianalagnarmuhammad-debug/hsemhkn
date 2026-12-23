@@ -1,4 +1,5 @@
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { DataVerificationControl } from './DataVerificationControl';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import {
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import type {
   AparMonthKey,
+  ChecklistDocumentationPhoto,
   EyeWashEquipmentType,
   EyeWashUnit,
   EyeWashWeekEntry,
@@ -84,6 +86,7 @@ export interface EyeWashInspectionSavePayload {
   unitHeadHseName?: string;
   unitHeadHseTitle?: string;
   unitHeadHseSignatureDataUrl?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
 }
 
 interface EyeWashSectionProps {
@@ -196,6 +199,7 @@ interface EyeWashDraftData {
   unitHeadHseName: string;
   unitHeadHseTitle: string;
   unitHeadHseSig: string;
+  documentationPhotos: ChecklistDocumentationPhoto[];
   wizardStep: ChecklistWizardStep;
 }
 
@@ -213,11 +217,12 @@ function eyeWashDraftFingerprint(data: EyeWashDraftData): string {
     unitHeadHseName: data.unitHeadHseName,
     unitHeadHseTitle: data.unitHeadHseTitle,
     unitHeadHseSig: data.unitHeadHseSig,
+    documentationPhotos: (data.documentationPhotos ?? []).map((ph) => ph.id),
   });
 }
 
 function slimEyeWashDraft(data: EyeWashDraftData): EyeWashDraftData {
-  return { ...data, kepalaUnitSig: '', unitHeadHseSig: '' };
+  return { ...data, kepalaUnitSig: '', unitHeadHseSig: '', documentationPhotos: [] };
 }
 
 export function EyeWashInspectionCardModal({
@@ -247,6 +252,7 @@ export function EyeWashInspectionCardModal({
     M4: { tanggal: '', checks: {} },
   });
   const [saranRekomendasi, setSaranRekomendasi] = useState('');
+  const [documentationPhotos, setDocumentationPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
   const [kepalaUnitName, setKepalaUnitName] = useState('');
   const [kepalaUnitTitle, setKepalaUnitTitle] = useState(DEFAULT_KEPALA_UNIT_RUANGAN_TITLE);
   const [kepalaUnitSig, setKepalaUnitSig] = useState('');
@@ -272,6 +278,7 @@ export function EyeWashInspectionCardModal({
     unitHeadHseName,
     unitHeadHseTitle,
     unitHeadHseSig,
+    documentationPhotos,
     wizardStep,
   });
   const draftFingerprint = eyeWashDraftFingerprint(buildDraftData());
@@ -328,6 +335,7 @@ export function EyeWashInspectionCardModal({
     setUnitHeadHseName(draft.unitHeadHseName);
     setUnitHeadHseTitle(draft.unitHeadHseTitle);
     setUnitHeadHseSig(draft.unitHeadHseSig);
+    setDocumentationPhotos(draft.documentationPhotos ?? []);
     setWizardStep(draft.wizardStep);
     setInitialFingerprint(eyeWashDraftFingerprint(draft));
     resetDraftTouched();
@@ -381,6 +389,7 @@ export function EyeWashInspectionCardModal({
         DEFAULT_UNIT_HEAD_HSE_TITLE
       ),
       unitHeadHseSig: mData?.unitHeadHseSignatureDataUrl || '',
+      documentationPhotos: mData?.documentationPhotos ?? [],
       wizardStep: 1,
     };
     setWeeks(nextData.weeks);
@@ -391,6 +400,7 @@ export function EyeWashInspectionCardModal({
     setUnitHeadHseName(nextData.unitHeadHseName);
     setUnitHeadHseTitle(nextData.unitHeadHseTitle);
     setUnitHeadHseSig(nextData.unitHeadHseSig);
+    setDocumentationPhotos(nextData.documentationPhotos);
     setNotice(null);
     setError(null);
     setWizardStep(1);
@@ -465,6 +475,7 @@ export function EyeWashInspectionCardModal({
         unitHeadHseName: unitHeadHseName.trim() || 'Dedi Handoko',
         unitHeadHseTitle: signerTitleOrDefault(unitHeadHseTitle, DEFAULT_UNIT_HEAD_HSE_TITLE),
         unitHeadHseSignatureDataUrl: unitHeadHseSig || undefined,
+        documentationPhotos,
       });
       clearFormDraft(loadedDraftKey);
       setSavedDraft(null);
@@ -788,6 +799,13 @@ export function EyeWashInspectionCardModal({
                 ))}
               </div>
             </div>
+          )}
+
+          {wizardStep === 2 && (
+            <ChecklistDocumentationPhotos
+              photos={documentationPhotos}
+              onChange={setDocumentationPhotos}
+            />
           )}
 
           {wizardStep === 3 && (

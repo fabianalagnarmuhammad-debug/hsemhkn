@@ -22,6 +22,10 @@ import {
   X,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import {
+  ChecklistDocumentationGallery,
+  ChecklistDocumentationPhotos,
+} from './ChecklistDocumentationPhotos';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import { TanggaDaruratBarcodeLabelModal } from './TanggaDaruratBarcodeLabelModal';
 import { YearMonthFilter } from './YearMonthFilter';
@@ -191,7 +195,9 @@ export const TanggaDaruratSection = forwardRef<
     fingerprint,
     initialFingerprint,
     buildDraft: () => form,
-    onSaved: (savedAt) => setSavedDraft({ savedAt, data: form }),
+    slim: (data) => ({ ...data, documentationPhotos: [] }),
+    onSaved: (savedAt, photosDropped) =>
+      setSavedDraft({ savedAt, photosDropped, data: form }),
   });
 
   const openCreateModal = (unitId: TanggaDaruratUnitId = 'timur') => {
@@ -623,6 +629,9 @@ export const TanggaDaruratSection = forwardRef<
                   </>
                 );
               })()}
+              <ChecklistDocumentationGallery
+                photos={tanggaDaruratPayloadFromRecord(inspectRecord).documentationPhotos}
+              />
               {canVerify && (
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                   <input
@@ -699,6 +708,7 @@ export const TanggaDaruratSection = forwardRef<
                 <DraftResumeBanner
                   title="Draf Pemantauan Tangga Darurat Belum Selesai"
                   savedAt={savedDraft.savedAt}
+                  photosDropped={savedDraft.photosDropped}
                   detail={`${getTanggaDaruratUnit(savedDraft.data.unitId).nama} · ${savedDraft.data.tanggalInspeksi || '-'}.`}
                   onResume={() => {
                     setForm(savedDraft.data);
@@ -857,6 +867,12 @@ export const TanggaDaruratSection = forwardRef<
                 </div>
               </div>
 
+              <ChecklistDocumentationPhotos
+                photos={form.documentationPhotos ?? []}
+                onChange={(documentationPhotos) =>
+                  setForm((prev) => ({ ...prev, documentationPhotos }))
+                }
+              />
               {!editing && <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />}
               <div className="flex justify-end gap-2 pt-2">
                 <button
