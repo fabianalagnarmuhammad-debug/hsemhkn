@@ -120,7 +120,7 @@ export interface RondeEntry {
 
 /** Record ronde fasilitas: bermuatan facilityTourData. */
 export function isRondeRecord(rec: HseRecord): boolean {
-  return rec.facilityTourData != null;
+  return rec.facilityTourData != null || rec.rondeMhgData != null;
 }
 
 function isRondeDataVerification(
@@ -149,6 +149,22 @@ export function extractRondeSnapshot(
 
 /** Temuan ronde: findings terstruktur; ronde lama dari butir "Tidak". */
 function findingRows(rec: HseRecord) {
+  if (rec.rondeMhgData) {
+    const mhg = rec.rondeMhgData;
+    return Object.entries(mhg.scores ?? {})
+      .filter(([, score]) => score === '0')
+      .map(([idx]) => ({
+        temuanId: `mhg-${idx}`,
+        caption: mhg.findings?.[idx] ?? '',
+        lokasi: mhg.sectionLabel ?? '',
+        butirCeklis: `Item ${Number(idx) + 1}`,
+        tindakLanjut: '',
+        pic: '',
+        statusTemuan: '',
+        lantaiArea: `Ronde Fasilitas MHG — ${mhg.sectionLabel ?? ''}`,
+        tanggal: mhg.tanggalPelaksanaan || rec.date || '',
+      }));
+  }
   const tour = rec.facilityTourData;
   const lantaiArea =
     tour?.gambaranUmum?.namaSatkerRuangan || rec.location || '';
