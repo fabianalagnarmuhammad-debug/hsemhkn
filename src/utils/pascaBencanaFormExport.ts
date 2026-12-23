@@ -79,6 +79,46 @@ function headHtml(logoSrc: string | null | undefined): string {
   return `<table class="pb-head"><tr><td style="width:24%;"><img src="${esc(logo)}" alt="Mayapada Hospital" style="height:36px;width:auto;max-width:160px;object-fit:contain;display:block;" /></td><td></td><td style="width:12%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:40px;width:40px;object-fit:contain;" /></td></tr></table>`;
 }
 
+const PB2_CSS = `
+  body { font-family: Arial, Helvetica, sans-serif; color:#000; margin:0; font-size:8.5pt; }
+  table { border-collapse:collapse; width:100%; }
+  .pb2-kop td { border:none; padding:0; vertical-align:middle; }
+  .pb2-title { text-align:center; font-weight:bold; font-size:11.5pt; line-height:1.25; }
+  .pb2-intro { font-size:8pt; font-style:italic; margin:4px 0 6px 0; }
+  .pb2-band { border:1px solid #000; background:#d9e2ec; text-align:center; font-weight:bold; font-size:8.5pt; padding:3px 6px; margin:6px 0 0 0; }
+  .pb2-meta { font-size:8pt; text-align:right; margin:2px 0 4px 0; }
+  .pb2-warning { border:1px solid #b45309; background:#fef9e7; color:#b91c1c; font-style:italic; padding:4px 7px; font-size:7.5pt; margin:6px 0; }
+  .pb2-fields { margin-top:6px; }
+  .pb2-fields td { border:1px solid #000; padding:2px 5px; vertical-align:top; font-size:8.5pt; }
+  .pb2-flabel { font-weight:bold; width:38%; }
+  .pb2-pairlabel { font-weight:bold; width:17%; }
+  .pb2-pairvalue { width:33%; }
+  .pb2-section td { background:#cfe0ef; font-weight:bold; font-size:8.5pt; }
+  .pb2-tall td { height:26px; }
+  .pb2-table { margin:0 0 4px 0; }
+  .pb2-table th, .pb2-table td { border:1px solid #000; padding:2px 4px; vertical-align:top; font-size:8pt; }
+  .pb2-table th { background:#cfe0ef; text-align:center; font-weight:bold; }
+  .pb2-group td { background:#dbe7f3; font-weight:bold; }
+  .pb2-no { text-align:center; width:4%; }
+  .pb2-center { text-align:center; }
+  .pb2-boxlabel { font-weight:bold; margin:8px 0 2px 0; font-size:8.5pt; }
+  .pb2-box { border:1px solid #000; min-height:34px; padding:4px 6px; white-space:pre-line; }
+  .pb2-multi { margin:8px 0 2px 0; font-size:8.5pt; }
+  .pb2-note { font-size:8pt; margin:2px 0; }
+  .pb2-notebold { font-weight:bold; margin-top:8px; }
+  .pb2-code { font-size:8pt; margin-top:12px; }
+  .pb2-sigtable { margin-top:16px; }
+  .pb2-sigtable td { border:none; padding:2px 12px 2px 0; vertical-align:top; font-size:8.5pt; }
+  .pb2-sigspace { height:40px; }
+  .pb2-break { page-break-before:always; }
+  tr { page-break-inside:avoid; }
+`;
+
+function kopHtml(title: string, logoSrc: string | null | undefined): string {
+  const logo = logoSrc || EMBEDDED_MAYAPADA_LOGO_LIGHT;
+  return `<table class="pb2-kop"><tr><td style="width:23%;"><img src="${esc(logo)}" alt="Mayapada Hospital" style="height:34px;width:auto;max-width:150px;object-fit:contain;display:block;" /></td><td class="pb2-title">${esc(title)}</td><td style="width:11%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:38px;width:38px;object-fit:contain;" /></td></tr></table>`;
+}
+
 export function buildPascaBencanaFormMarkup(
   payload: PascaBencanaFormPayload,
   documentNumber: string,
@@ -89,32 +129,50 @@ export function buildPascaBencanaFormMarkup(
   const def = getPascaBencanaFormDef(payload.kind);
   const v = (key: string) => esc(payload.values[key] ?? '');
   const landscape = def.orientation === 'landscape';
+  const margin = landscape ? '9mm' : '10mm';
   const pageCss = forWord
-    ? `@page Section1 { size: ${landscape ? '29.7cm 21.0cm; mso-page-orientation: landscape' : '21.0cm 29.7cm; mso-page-orientation: portrait'}; margin: 1.2cm; } div.Section1 { page: Section1; }`
-    : `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 12mm; }`;
+    ? `@page Section1 { size: ${landscape ? '29.7cm 21.0cm; mso-page-orientation: landscape' : '21.0cm 29.7cm; mso-page-orientation: portrait'}; margin: 1cm; } div.Section1 { page: Section1; }`
+    : `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${margin}; }`;
 
-  const fieldsHtml =
-    def.fields.length > 0
-      ? `<table class="pb-fields">${def.fields
-          .map(
-            (f) =>
-              `<tr><td class="pb-flabel">${esc(f.label)}</td><td>${v(f.key).replace(/\n/g, '<br/>')}</td></tr>`
-          )
-          .join('')}</table>`
-      : '';
+  const omit = new Set(def.omitFieldsInExport ?? []);
+  const visibleFields = def.fields.filter((f) => !omit.has(f.key));
+  let fieldsHtml = '';
+  if (def.fieldsLayout === 'pairs') {
+    const rows: string[] = [];
+    for (let i = 0; i < visibleFields.length; i += 2) {
+      const a = visibleFields[i];
+      const b = visibleFields[i + 1];
+      rows.push(
+        `<tr><td class="pb2-pairlabel">${esc(a.exportLabel ?? a.label)}</td><td class="pb2-pairvalue">${v(a.key)}</td>${
+          b
+            ? `<td class="pb2-pairlabel">${esc(b.exportLabel ?? b.label)}</td><td class="pb2-pairvalue">${v(b.key)}</td>`
+            : '<td></td><td></td>'
+        }</tr>`
+      );
+    }
+    fieldsHtml = `<table class="pb2-fields">${rows.join('')}</table>`;
+  } else if (visibleFields.length > 0) {
+    fieldsHtml = `<table class="pb2-fields">${visibleFields
+      .map(
+        (f) =>
+          `${f.section ? `<tr class="pb2-section"><td colspan="2">${esc(f.section)}</td></tr>` : ''}<tr${
+            f.tall ? ' class="pb2-tall"' : ''
+          }><td class="pb2-flabel">${esc(f.exportLabel ?? f.label)}</td><td>${v(f.key).replace(/\n/g, '<br/>')}</td></tr>`
+      )
+      .join('')}</table>`;
+  }
 
-  const multiHtml = def.multi
-    .map((m) => {
-      const sel = payload.selected[m.key] ?? [];
-      const opts = m.options
-        .map((o) => `${sel.includes(o) ? '☑' : '☐'} ${esc(o)}`)
-        .join('&nbsp;&nbsp;&nbsp;');
-      return `<p class="pb-p"><b>${esc(m.label)}:</b> ${opts}</p>`;
+  const omittedMeta = [...omit]
+    .filter((k) => (payload.values[k] ?? '').trim())
+    .map((k) => {
+      const f = def.fields.find((x) => x.key === k);
+      return `${esc(f?.label ?? k)}: ${v(k)}`;
     })
-    .join('');
+    .join(' · ');
 
   const tablesHtml = def.tables
     .map((t) => {
+      const colCount = t.columns.length + 1 + (t.showNo ? 1 : 0) + (t.extraColumn ? 1 : 0);
       let lastGroup = '';
       let groupNo = 0;
       const rows = t.rows
@@ -123,69 +181,106 @@ export function buildPascaBencanaFormMarkup(
           if (row.group && row.group !== lastGroup) {
             lastGroup = row.group;
             groupNo = 0;
-            groupRow = `<tr class="pb-group"><td colspan="${t.columns.length + 2}">${esc(row.group)}</td></tr>`;
+            const brk = t.breakBeforeGroup === row.group ? ' pb2-break' : '';
+            groupRow = `<tr class="pb2-group${brk}"><td colspan="${colCount}">${esc(row.group)}</td></tr>`;
           }
           groupNo += 1;
           const cells = t.columns
             .map((c) => {
               const val = payload.values[`${t.id}:${idx}:${c.key}`] ?? '';
-              const center = c.type === 'select' || c.type === 'number' ? ' class="pb-center"' : '';
+              const center = c.type === 'select' || c.type === 'number' ? ' class="pb2-center"' : '';
               return `<td${center}>${esc(val)}</td>`;
             })
             .join('');
-          return `${groupRow}<tr><td class="pb-no">${groupNo}</td><td>${esc(row.label)}</td>${cells}</tr>`;
+          return `${groupRow}<tr>${t.showNo ? `<td class="pb2-no">${groupNo}</td>` : ''}${
+            t.extraColumn ? '<td></td>' : ''
+          }<td>${esc(row.label)}</td>${cells}</tr>`;
         })
         .join('');
-      const head = `<tr><th class="pb-no">NO</th><th>${esc(t.rowLabelHeader)}</th>${t.columns
+      const head = `<tr>${t.showNo ? '<th class="pb2-no">NO</th>' : ''}${
+        t.extraColumn ? `<th style="width:11%;">${esc(t.extraColumn)}</th>` : ''
+      }<th${t.labelWidth ? ` style="width:${t.labelWidth};"` : ''}>${esc(t.rowLabelHeader)}</th>${t.columns
         .map((c) => `<th${c.width ? ` style="width:${c.width};"` : ''}>${esc(c.label)}</th>`)
         .join('')}</tr>`;
-      return `${t.title ? `<p class="pb-section">${esc(t.title)}</p>` : ''}<table class="pb-table"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+      const titleRow = t.title
+        ? `<tr class="pb2-section"><td colspan="${colCount}">${esc(t.title)}</td></tr>`
+        : '';
+      return `<table class="pb2-table"><thead>${titleRow}${head}</thead><tbody>${rows}</tbody></table>`;
     })
     .join('');
 
-  const trailingHtml = def.trailingFields
+  const trailingTableFields = def.trailingFields.filter((f) => f.section || f.exportLabel);
+  const trailingBoxFields = def.trailingFields.filter((f) => !f.section && !f.exportLabel);
+  const trailingTableHtml =
+    trailingTableFields.length > 0
+      ? `<table class="pb2-fields">${trailingTableFields
+          .map(
+            (f) =>
+              f.exportLabel === ''
+                ? `<tr class="pb2-section"><td colspan="2">${esc(f.section ?? f.label)}</td></tr><tr class="pb2-tall"><td colspan="2">${v(f.key).replace(/\n/g, '<br/>')}</td></tr>`
+                : `${f.section ? `<tr class="pb2-section"><td colspan="2">${esc(f.section)}</td></tr>` : ''}<tr><td class="pb2-flabel">${esc(
+                    f.exportLabel ?? f.label
+                  )}</td><td>${v(f.key).replace(/\n/g, '<br/>')}</td></tr>`
+          )
+          .join('')}</table>`
+      : '';
+  const trailingBoxHtml = trailingBoxFields
     .map(
       (f) =>
-        `<p class="pb-section">${esc(f.label)}</p><p class="pb-p">${v(f.key).replace(/\n/g, '<br/>') || '&nbsp;'}</p>`
+        `<p class="pb2-boxlabel">${esc(f.label)}:</p><div class="pb2-box">${v(f.key).replace(/\n/g, '<br/>')}</div>`
+    )
+    .join('');
+
+  const multiHtml = def.multi
+    .map((m) => {
+      const sel = payload.selected[m.key] ?? [];
+      const opts = m.options
+        .map((o) => `[${sel.includes(o) ? '✓' : ' '}] ${esc(o)}`)
+        .join('&nbsp;&nbsp;&nbsp;');
+      return `<table class="pb2-kop"><tr><td style="width:38%;font-weight:bold;">${esc(m.label)}:</td><td>${opts}</td></tr></table>`;
+    })
+    .join('');
+
+  const notesHtml = (def.notes ?? [])
+    .map((n) =>
+      n.startsWith('Catatan Akhir:')
+        ? `<div class="pb2-warning">${esc(n)}</div>`
+        : `<p class="pb2-note${n === 'Catatan:' ? ' pb2-notebold' : ''}">${esc(n)}</p>`
     )
     .join('');
 
   const signersHtml =
     def.signers.length > 0
-      ? `<table class="pb-sigtable" style="margin-top:18px;"><tr>${def.signers
+      ? `<table class="pb2-sigtable"><tr>${def.signers
           .map((s) => `<td>${esc(s.heading)}</td>`)
           .join('')}</tr><tr>${def.signers
           .map(
             (s) =>
-              `<td><div class="pb-sigspace"></div><p class="pb-signame">${v(s.key) || '&nbsp;'}</p><p class="pb-p">(${esc(s.role)})</p></td>`
+              `<td><div class="pb2-sigspace"></div>${v(s.key) ? `<p class="pb2-note"><b>${v(s.key)}</b></p>` : ''}<p class="pb2-note">(${esc(s.role)})</p></td>`
           )
           .join('')}</tr></table>`
       : '';
-
-  const notesHtml = (def.notes ?? [])
-    .map((n) => `<p class="pb-note">${esc(n)}</p>`)
-    .join('');
 
   const htmlOpen = forWord
     ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
     : `<!doctype html>\n<html lang="id">`;
 
   return `${htmlOpen}
-<head><meta charset="utf-8" /><title>${esc(def.title)}</title><style>${pageCss}${CSS}</style></head>
+<head><meta charset="utf-8" /><title>${esc(def.title)}</title><style>${pageCss}${PB2_CSS}</style></head>
 <body><div class="Section1">
-${headHtml(logoSrc)}
-<p class="pb-title">${esc(def.title)}</p>
-${def.intro ? `<p class="pb-intro">${esc(def.intro)}</p>` : ''}
-${documentNumber ? `<p class="pb-docno">Nomor Dokumen: ${esc(documentNumber)}</p>` : ''}
+${kopHtml(def.title, logoSrc)}
+${def.intro ? (def.introBand ? `<p class="pb2-band">${esc(def.intro)}</p>` : `<p class="pb2-intro">${esc(def.intro)}</p>`) : ''}
+${omittedMeta ? `<p class="pb2-meta">${omittedMeta}</p>` : ''}
 ${fieldsHtml}
-${def.warning ? `<div class="pb-warning">${esc(def.warning)}</div>` : ''}
+${def.warning ? `<div class="pb2-warning">${esc(def.warning)}</div>` : ''}
 ${tablesHtml}
+${trailingBoxHtml}
+${trailingTableHtml}
 ${multiHtml}
-${trailingHtml}
 ${notesHtml}
 ${signersHtml}
 ${exportSigHtml(signatures)}
-<p class="pb-code">${esc(def.formCode)}</p>
+<p class="pb2-code">${esc(def.formCode)}${documentNumber ? ` &nbsp;·&nbsp; No. Dokumen: ${esc(documentNumber)}` : ''}</p>
 </div></body></html>`;
 }
 

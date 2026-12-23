@@ -410,20 +410,20 @@ export const PascaBencanaSection = forwardRef<PascaBencanaHandle, PascaBencanaSe
                   key={formDef.kind}
                   type="button"
                   onClick={() => setKindFilter((prev) => (prev === formDef.kind ? 'ALL' : formDef.kind))}
-                  className={`text-left rounded-2xl border overflow-hidden cursor-pointer transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,84,166,0.35)] ${tone.card} ${
+                  className={`h-full flex flex-col text-left rounded-2xl border overflow-hidden cursor-pointer transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,84,166,0.35)] ${tone.card} ${
                     selected ? 'ring-2 ring-[#005EB8] border-[#005EB8]' : ''
                   }`}
                 >
                   <div className={`h-1.5 w-full ${tone.bar}`} />
-                  <div className="p-3.5">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="p-3.5 flex-1 flex flex-col">
+                    <div className="flex items-start justify-between gap-2">
                       <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                         <span className={`w-8 h-8 rounded-xl ${tone.tile} text-white shadow-sm flex items-center justify-center shrink-0`}>
                           <Icon className="w-4 h-4" />
                         </span>
-                        <span>{formDef.displayTitle}</span>
+                        <span className="leading-snug">{formDef.displayTitle}</span>
                       </span>
-                      <span className={`font-mono text-xs font-bold tabular-nums px-2 py-0.5 rounded-full ${tone.badge}`}>
+                      <span className={`font-mono text-xs font-bold tabular-nums px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${tone.badge}`}>
                         {counts[formDef.kind]} Dok.
                       </span>
                     </div>

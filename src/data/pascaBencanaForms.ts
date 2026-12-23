@@ -21,6 +21,12 @@ export const PASCA_BENCANA_SUBCATEGORY = 'Dokumen Pasca Bencana';
 export interface PascaFieldDef {
   key: string;
   label: string;
+  /** Pita bagian pada export (mis. "1. KONDISI SEBELUM BENCANA"). */
+  section?: string;
+  /** Label khusus export bila berbeda dari label form. */
+  exportLabel?: string;
+  /** Baris isian tinggi pada export. */
+  tall?: boolean;
   type?: 'text' | 'date' | 'textarea' | 'select' | 'number';
   options?: string[];
   required?: boolean;
@@ -39,6 +45,14 @@ export interface PascaTableDef {
   title: string;
   /** Judul kolom label baris (mis. ITEM PEMERIKSAAN). */
   rowLabelHeader: string;
+  /** Kolom NO hanya bila formulir unggahan memilikinya. */
+  showNo?: boolean;
+  /** Lebar kolom label baris pada export. */
+  labelWidth?: string;
+  /** Kolom kosong tambahan sebelum label baris (mis. KATEGORI/RUANG triase). */
+  extraColumn?: string;
+  /** Kelompok yang mulai halaman baru pada export. */
+  breakBeforeGroup?: string;
   columns: PascaTableColumnDef[];
   rows: { label: string; group?: string }[];
 }
@@ -66,6 +80,12 @@ export interface PascaFormDef {
   trailingFields: PascaFieldDef[];
   signers: { key: string; heading: string; role: string }[];
   notes?: string[];
+  /** Identitas dua pasang label-isian per baris (036 evaluasi). */
+  fieldsLayout?: 'pairs' | 'single';
+  /** Isian form yang tidak tampil sebagai baris export (tidak ada di formulir). */
+  omitFieldsInExport?: string[];
+  /** Pengantar sebagai pita abu-biru di tengah (036 rekapitulasi). */
+  introBand?: boolean;
   /** Kunci values yang menjadi tanggal record. */
   dateKey?: string;
   /** Kunci values yang menjadi judul record. */
@@ -93,6 +113,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3L/036-00',
     docPrefix: 'GEMPA-DAMPAK',
     orientation: 'landscape',
+    fieldsLayout: 'pairs',
     warning:
       'PERNYATAAN PENTING: Sebagian retakan pada elemen struktural/non-struktural gedung ini SUDAH ADA SEBELUM kejadian/getaran gempa bumi berlangsung (kondisi pra-eksisting/pre-existing crack). Petugas pemeriksa WAJIB membandingkan dan memisahkan retakan lama (pra-gempa) dengan retakan baru/bertambah akibat gempa saat mengisi kolom Kondisi dan Keterangan/Temuan di bawah ini.',
     fields: [
@@ -108,6 +129,9 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
         id: 'gempa-penilaian',
         title: '',
         rowLabelHeader: 'ITEM PEMERIKSAAN',
+        showNo: true,
+        labelWidth: '24%',
+        breakBeforeGroup: 'C. PERALATAN & FASILITAS PENDUKUNG MEDIS',
         columns: gempaTableColumns,
         rows: [
           { group: 'A. STRUKTUR BANGUNAN (STRUKTURAL)', label: 'Kondisi pondasi (indikasi penurunan/amblas)' },
@@ -165,6 +189,8 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3L/036-00',
     docPrefix: 'GEMPA-REKAP',
     orientation: 'landscape',
+    introBand: true,
+    omitFieldsInExport: ['tanggalRekap'],
     intro:
       'Gedung: Mayapada Hospital Kuningan (1 gedung) | Lantai yang diperiksa: B s.d. 10, KECUALI Lantai 4 (tidak tersedia/tidak digunakan)',
     warning:
@@ -177,6 +203,8 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
         id: 'gempa-rekap',
         title: '',
         rowLabelHeader: 'LANTAI',
+        showNo: true,
+        labelWidth: '7%',
         columns: [
           { key: 'areaRuang', label: 'AREA/RUANG PADA LANTAI', width: '18%' },
           { key: 'temuan', label: 'TEMUAN KERUSAKAN', width: '24%' },
@@ -215,17 +243,18 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     intro:
       'Mengacu pada Lampiran 2, Pedoman Rumah Sakit Aman Bencana (Safe Hospital), Kemenkes RI, 2024',
     fields: [
-      { key: 'namaRumahSakit', label: 'A. NAMA RUMAH SAKIT' },
+      { key: 'namaRumahSakit', label: 'A. NAMA RUMAH SAKIT', exportLabel: 'A. NAMA RUMAH SAKIT (Mayapada Hospital)' },
       { key: 'lantaiAreaTerdampak', label: 'B. LANTAI/AREA TERDAMPAK (dari 1 Gedung, B-10 kecuali 4)' },
       { key: 'jenisBencana', label: 'C. JENIS BENCANA' },
       { key: 'waktuKejadian', label: 'D. WAKTU KEJADIAN BENCANA (Tanggal/Jam)', type: 'date', required: true },
-      { key: 'deskripsiKronologi', label: 'E. DESKRIPSI/KRONOLOGI BENCANA', type: 'textarea' },
+      { key: 'deskripsiKronologi', label: 'E. DESKRIPSI/KRONOLOGI BENCANA', type: 'textarea', tall: true },
     ],
     tables: [
       {
         id: 'rha-korban',
         title: 'F. JUMLAH KORBAN DI RUMAH SAKIT AKIBAT BENCANA/KRISIS KESEHATAN',
         rowLabelHeader: 'Kategori Korban',
+        labelWidth: '32%',
         columns: [
           { key: 'jumlah', label: 'Jumlah (orang)', type: 'number', width: '16%' },
           { key: 'lokasiPenanganan', label: 'Lokasi Penanganan (Lantai)', width: '24%' },
@@ -244,6 +273,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
         id: 'rha-lantai',
         title: 'G. KONDISI STRUKTUR & FASILITAS PER LANTAI (Gedung Mayapada Hospital, Lantai B1-B10 kecuali B4)',
         rowLabelHeader: 'Lantai',
+        labelWidth: '22%',
         columns: [
           { key: 'kondisiBangunan', label: 'Kondisi Bangunan (Baik/Rusak Ringan/Sedang/Berat)', type: 'select', options: ['Baik', 'Rusak Ringan', 'Rusak Sedang', 'Rusak Berat'], width: '24%' },
           { key: 'fungsiLayanan', label: 'Fungsi Layanan (Berfungsi/Terganggu/Tidak Berfungsi)', type: 'select', options: ['Berfungsi', 'Terganggu', 'Tidak Berfungsi'], width: '24%' },
@@ -255,6 +285,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
         id: 'rha-sumberdaya',
         title: 'H. KETERSEDIAAN SUMBER DAYA KRITIS RUMAH SAKIT',
         rowLabelHeader: 'Sumber Daya',
+        labelWidth: '30%',
         columns: [
           { key: 'kondisi', label: 'Kondisi/Ketersediaan', width: '24%' },
           { key: 'estimasiBertahan', label: 'Estimasi Bertahan (jam/hari)', width: '20%' },
@@ -274,9 +305,9 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     ],
     multi: [],
     trailingFields: [
-      { key: 'upayaPenanggulangan', label: 'I. UPAYA PENANGGULANGAN YANG TELAH DILAKUKAN', type: 'textarea' },
-      { key: 'bantuanDiperlukan', label: 'J. BANTUAN YANG DIPERLUKAN SEGERA', type: 'textarea' },
-      { key: 'rekomendasi', label: 'K. REKOMENDASI TINDAK LANJUT', type: 'textarea' },
+      { key: 'upayaPenanggulangan', label: 'I. UPAYA PENANGGULANGAN YANG TELAH DILAKUKAN', type: 'textarea', section: 'I. UPAYA PENANGGULANGAN YANG TELAH DILAKUKAN', exportLabel: '' },
+      { key: 'bantuanDiperlukan', label: 'J. BANTUAN YANG DIPERLUKAN SEGERA', type: 'textarea', section: 'J. BANTUAN YANG DIPERLUKAN SEGERA', exportLabel: '' },
+      { key: 'rekomendasi', label: 'K. REKOMENDASI TINDAK LANJUT', type: 'textarea', section: 'K. REKOMENDASI TINDAK LANJUT', exportLabel: '' },
     ],
     signers: [
       { key: 'ttdTimRha', heading: 'Dilaporkan oleh,', role: 'Tim RHA/HICS/MKKG Rumah Sakit' },
@@ -296,22 +327,23 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     intro:
       'Mengacu pada Lampiran 3, Pedoman Rumah Sakit Aman Bencana (Safe Hospital), Kemenkes RI, 2024. Laporan harian mencakup data dalam periode 24 jam sampai pukul 16.59 setiap harinya. Jika formulir ini TIDAK digunakan untuk laporan harian, tuliskan periode waktu (tanggal) yang dilaporkan.',
     fields: [
-      { key: 'namaRumahSakit', label: 'NAMA RUMAH SAKIT' },
+      { key: 'namaRumahSakit', label: 'NAMA RUMAH SAKIT', exportLabel: 'NAMA RUMAH SAKIT (Mayapada Hospital)' },
       { key: 'namaKejadian', label: 'NAMA KEJADIAN' },
       { key: 'lokasiKejadian', label: 'LOKASI KEJADIAN' },
       { key: 'tanggalKejadian', label: 'TANGGAL KEJADIAN', type: 'date' },
       { key: 'tanggalLaporan', label: 'TANGGAL LAPORAN (dd/mm/yyyy)', type: 'date', required: true },
       { key: 'periodePelaporan', label: 'PERIODE PELAPORAN (dd/mm/yyyy s.d. dd/mm/yyyy)' },
-      { key: 'situasiDemografis', label: '1. KONDISI SEBELUM BENCANA — Situasi demografis wilayah layanan', type: 'textarea' },
-      { key: 'gambaranSumberDaya', label: '1. KONDISI SEBELUM BENCANA — Gambaran sumber daya kesehatan RS', type: 'textarea' },
-      { key: 'kondisiKesehatanMasyarakat', label: '1. KONDISI SEBELUM BENCANA — Kondisi kesehatan masyarakat (indikator kesehatan)', type: 'textarea' },
-      { key: 'gambaranBencana', label: '2. GAMBARAN BENCANA / KRISIS KESEHATAN — Deskripsi & perkembangan situasi terkini', type: 'textarea' },
+      { key: 'situasiDemografis', label: '1. KONDISI SEBELUM BENCANA — Situasi demografis wilayah layanan', type: 'textarea', exportLabel: '- Situasi demografis wilayah layanan', section: '1. KONDISI SEBELUM BENCANA' },
+      { key: 'gambaranSumberDaya', label: '1. KONDISI SEBELUM BENCANA — Gambaran sumber daya kesehatan RS', type: 'textarea', exportLabel: '- Gambaran sumber daya kesehatan RS' },
+      { key: 'kondisiKesehatanMasyarakat', label: '1. KONDISI SEBELUM BENCANA — Kondisi kesehatan masyarakat (indikator kesehatan)', type: 'textarea', exportLabel: '- Kondisi kesehatan masyarakat (indikator kesehatan)' },
+      { key: 'gambaranBencana', label: '2. GAMBARAN BENCANA / KRISIS KESEHATAN — Deskripsi & perkembangan situasi terkini', type: 'textarea', exportLabel: 'Deskripsi & perkembangan situasi terkini', section: '2. GAMBARAN BENCANA / KRISIS KESEHATAN' },
     ],
     tables: [
       {
         id: 'heoc-dampak',
         title: '3. AKIBAT DAN DAMPAK BENCANA',
         rowLabelHeader: 'Uraian',
+        labelWidth: '28%',
         columns: [
           { key: 'dataJumlah', label: 'Data/Jumlah', width: '20%' },
           { key: 'lokasi', label: 'Lokasi (Lantai B1-10)', width: '22%' },
@@ -330,6 +362,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
         id: 'heoc-korban',
         title: '4. JUMLAH KORBAN',
         rowLabelHeader: 'Kategori',
+        labelWidth: '22%',
         columns: [
           { key: 'namaJkUsia', label: 'Nama / Jenis Kelamin / Usia', width: '28%' },
           { key: 'alamatAsal', label: 'Alamat / Asal', width: '22%' },
@@ -349,11 +382,11 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     ],
     multi: [],
     trailingFields: [
-      { key: 'rehabJangkaPendek', label: '5. KEBUTUHAN UNTUK REHABILITASI DAN REKONSTRUKSI KESEHATAN — Jangka pendek', type: 'textarea' },
-      { key: 'rehabJangkaMenengah', label: '5. KEBUTUHAN UNTUK REHABILITASI DAN REKONSTRUKSI KESEHATAN — Jangka menengah', type: 'textarea' },
-      { key: 'rehabJangkaPanjang', label: '5. KEBUTUHAN UNTUK REHABILITASI DAN REKONSTRUKSI KESEHATAN — Jangka panjang', type: 'textarea' },
-      { key: 'perkiraanBiaya', label: '6. PERKIRAAN BIAYA PENANGANAN & PERBAIKAN', type: 'textarea' },
-      { key: 'rekomendasiHeoc', label: '7. REKOMENDASI KEPADA HEOC / KLASTER KESEHATAN', type: 'textarea' },
+      { key: 'rehabJangkaPendek', label: '5. KEBUTUHAN UNTUK REHABILITASI DAN REKONSTRUKSI KESEHATAN — Jangka pendek', type: 'textarea', exportLabel: 'Jangka pendek', section: '5. KEBUTUHAN UNTUK REHABILITASI DAN REKONSTRUKSI KESEHATAN' },
+      { key: 'rehabJangkaMenengah', label: '5. KEBUTUHAN UNTUK REHABILITASI DAN REKONSTRUKSI KESEHATAN — Jangka menengah', type: 'textarea', exportLabel: 'Jangka menengah' },
+      { key: 'rehabJangkaPanjang', label: '5. KEBUTUHAN UNTUK REHABILITASI DAN REKONSTRUKSI KESEHATAN — Jangka panjang', type: 'textarea', exportLabel: 'Jangka panjang' },
+      { key: 'perkiraanBiaya', label: '6. PERKIRAAN BIAYA PENANGANAN & PERBAIKAN', type: 'textarea', exportLabel: '6. PERKIRAAN BIAYA PENANGANAN & PERBAIKAN' },
+      { key: 'rekomendasiHeoc', label: '7. REKOMENDASI KEPADA HEOC / KLASTER KESEHATAN', type: 'textarea', exportLabel: '7. REKOMENDASI KEPADA HEOC / KLASTER KESEHATAN' },
     ],
     signers: [
       { key: 'ttdPetugasData', heading: 'Dilaporkan oleh,', role: 'Petugas Data & Informasi RS' },
@@ -370,6 +403,7 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
     formCode: 'FRM/MHKN/K3/039-00',
     docPrefix: 'TRIASE',
     orientation: 'portrait',
+    omitFieldsInExport: ['tanggalPemeriksaan', 'petugasPemeriksa'],
     intro:
       'Mengacu pada Lampiran 4, Pedoman Rumah Sakit Aman Bencana (Safe Hospital), Kemenkes RI, 2024. Ruang triase mengkategorikan korban berdasarkan warna prioritas kegawatan: MERAH/P1 (gawat darurat/mengancam nyawa), KUNING/P2 (mendesak), HIJAU/P3 (tidak gawat/dapat berjalan), dan HITAM/P0 (meninggal dunia). Peralatan disusun berjenjang menurut Level I-IV sesuai eskalasi kapasitas RS.',
     fields: [
@@ -381,6 +415,10 @@ export const PASCA_BENCANA_FORMS: PascaFormDef[] = [
         id: 'triase-perlengkapan',
         title: '',
         rowLabelHeader: 'NAMA PERLENGKAPAN',
+        showNo: true,
+        extraColumn: 'KATEGORI/ RUANG',
+        labelWidth: '46%',
+        breakBeforeGroup: 'E. PERALATAN UMUM RUANG TRIASE',
         columns: [
           { key: 'level1', label: 'LEVEL I', type: 'select', options: ['✓'], width: '11%' },
           { key: 'level2', label: 'LEVEL II', type: 'select', options: ['✓'], width: '11%' },
