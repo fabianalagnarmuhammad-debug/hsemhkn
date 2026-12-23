@@ -15,7 +15,11 @@ import {
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { buildMcfaFormSections } from '../utils/mcfaBeritaAcaraForm';
 import { buildWorkPermitFormMarkup } from '../utils/workPermitFormExport';
-import { buildPascaBencanaFormMarkup } from '../utils/pascaBencanaFormExport';
+import {
+  buildEmergencyCallLiftMarkup,
+  buildPascaBencanaFormMarkup,
+} from '../utils/pascaBencanaFormExport';
+import { buildTanggaDaruratMarkup } from '../utils/exportHelpers';
 import { getPascaBencanaFormDef } from '../data/pascaBencanaForms';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
@@ -285,13 +289,18 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       const pascaDef = finalReport.pascaBencanaForm
         ? getPascaBencanaFormDef(finalReport.pascaBencanaForm.kind)
         : null;
+      // Ceklis Emergency Call Lift dan Formulir Pemantauan Tangga
+      // Darurat unggahan pengguna: A4 potret.
+      const formPageOptions = pascaDef
+        ? { orientation: pascaDef.orientation, format: pascaDef.pageFormat }
+        : finalReport.emergencyCallLift || finalReport.tanggaDarurat
+          ? { orientation: 'portrait' as const, format: 'a4' as const }
+          : undefined;
       await downloadPdfFromPreviewElement(
         sheetRef.current,
         finalReport.filenameBase,
         finalReport.headers.length,
-        pascaDef
-          ? { orientation: pascaDef.orientation, format: pascaDef.pageFormat }
-          : undefined
+        formPageOptions
       );
     } catch (err) {
       setExportError(
@@ -432,6 +441,10 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
           >
             {finalReport.pascaBencanaForm ? (
               <PascaBencanaFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
+            ) : finalReport.emergencyCallLift ? (
+              <EmergencyCallLiftFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
+            ) : finalReport.tanggaDarurat ? (
+              <TanggaDaruratFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
             ) : finalReport.workPermitForm ? (
               <WorkPermitFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
             ) : finalReport.disasterDrillReport ? (
@@ -1530,4 +1543,90 @@ function PascaBencanaFormSheet({
     true
   );
   return <div data-pdf-block="pasca-bencana-form" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+
+/**
+ * Lembar pratinjau ceklis Emergency Call Lift mengikuti ceklis
+ * unggahan pengguna (A4 potret). PDF diunduh dari lembar ini;
+ * markup yang sama dipakai export HTML/Word, termasuk tanda tangan
+ * bertahap Unit Head/Kadept dari verifikasi periode.
+ */
+function EmergencyCallLiftFormSheet({
+  report,
+  logoUrl,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+}) {
+  if (!report.emergencyCallLift) return null;
+  const [py, pm] = report.emergencyCallLift.periode.split('-').map(Number);
+  let staged:
+    | {
+        unitHead?: { name: string; title: string; signedAt: string; signatureDataUrl?: string } | null;
+        kadept?: { name: string; title: string; signedAt: string; signatureDataUrl?: string } | null;
+      }
+    | undefined;
+  try {
+    const raw = window.localStorage.getItem('mhkn_hse_portal_store_v1');
+    const parsed = raw
+      ? (JSON.parse(raw) as { checklistVerifications?: Record<string, unknown> })
+      : null;
+    const entry = parsed?.checklistVerifications?.[`emergency-call-lift:${py}-${pm}`] as
+      | {
+          verifiedBy?: string;
+          verifiedAt?: string;
+          unitHead?: { name: string; title: string; signedAt: string; signatureDataUrl?: string };
+          kadept?: { name: string; title: string; signedAt: string; signatureDataUrl?: string };
+        }
+      | undefined;
+    if (entry) {
+      staged = {
+        unitHead: entry.unitHead
+          ? { ...entry.unitHead, signedAt: new Date(entry.unitHead.signedAt).toLocaleString('id-ID') }
+          : entry.verifiedBy
+            ? {
+                name: entry.verifiedBy,
+                title: 'Unit Head HSE',
+                signedAt: entry.verifiedAt
+                  ? new Date(entry.verifiedAt).toLocaleString('id-ID')
+                  : '',
+              }
+            : null,
+        kadept: entry.kadept
+          ? { ...entry.kadept, signedAt: new Date(entry.kadept.signedAt).toLocaleString('id-ID') }
+          : null,
+      };
+    }
+  } catch {
+    staged = undefined;
+  }
+  const html = buildEmergencyCallLiftMarkup(
+    report.emergencyCallLift,
+    report.documentNumber ?? '',
+    logoUrl,
+    { exporter: report.exporterSignature, verifier: report.verifierSignature },
+    false,
+    staged,
+    true
+  );
+  return <div data-pdf-block="emergency-call-lift-form" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/**
+ * Lembar pratinjau Formulir Pemantauan Tangga Darurat
+ * MHKN/K3/031/2025-00 mengikuti formulir unggahan pengguna
+ * (A4 potret, satu halaman). PDF diunduh dari lembar ini; markup
+ * yang sama dipakai export HTML/Word.
+ */
+function TanggaDaruratFormSheet({
+  report,
+  logoUrl,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+}) {
+  if (!report.tanggaDarurat) return null;
+  const html = buildTanggaDaruratMarkup(report, logoUrl, false, true);
+  return <div data-pdf-block="tangga-darurat-form" dangerouslySetInnerHTML={{ __html: html }} />;
 }

@@ -1599,7 +1599,8 @@ export function buildMkkgAuditReport(
 export function buildTanggaDaruratMarkup(
   report: PrintableReportData,
   customLogoUrl?: string | null,
-  forWord = false
+  forWord = false,
+  fragment = false
 ): string {
   const d = report.tanggaDarurat;
   if (!d) return '';
@@ -1649,11 +1650,7 @@ export function buildTanggaDaruratMarkup(
   const htmlOpen = forWord
     ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="id">`
     : `<!doctype html>\n<html lang="id">`;
-  return `${htmlOpen}
-<head>
-<meta charset="utf-8" />
-<title>FORMULIR PEMANTAUAN TANGGA DARURAT — Mayapada Hospital Kuningan (MHKN)</title>
-<style>
+  const tdCss = `
   body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: ${forWord ? '0' : '24px'}; font-size: 10pt; background: #fff; }
   .td-sheet { width: 92%; margin: 0 auto; }
   .td-head { width: 100%; border-collapse: collapse; }
@@ -1675,10 +1672,8 @@ export function buildTanggaDaruratMarkup(
   .td-sig { text-align: center; width: 34%; }
   .td-sig p { margin: 0; }
   .td-sig-space { height: 64px; }
-</style>
-</head>
-<body>
-<div class="Section1 td-sheet">
+`;
+  const bodyInner = `
   <table class="td-head"><tr>
     <td style="width:46%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:44px;width:auto;max-width:190px;object-fit:contain;display:block;" /></td>
     <td><div class="td-titlebox">FORMULIR PEMANTAUAN<br/>TANGGA DARURAT</div></td>
@@ -1702,7 +1697,22 @@ export function buildTanggaDaruratMarkup(
       <p>(${escapeHtml(d.pelaksanaInspeksi || '…………………………')})</p>
     </td>
   </tr></table>
-  ${exportHtml}
+  ${exportHtml}`;
+  if (fragment) {
+    const scopedCss = tdCss.replace(
+      /body \{[^}]*\}/,
+      '.td-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 10pt; background: #fff; text-align: left; }'
+    );
+    return `<style>${scopedCss}</style><div class="td-sheet">${bodyInner}</div>`;
+  }
+  return `${htmlOpen}
+<head>
+<meta charset="utf-8" />
+<title>FORMULIR PEMANTAUAN TANGGA DARURAT — Mayapada Hospital Kuningan (MHKN)</title>
+<style>${tdCss}</style>
+</head>
+<body>
+<div class="Section1 td-sheet">${bodyInner}
 </div>
 </body>
 </html>`;
