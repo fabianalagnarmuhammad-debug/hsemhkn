@@ -1023,6 +1023,49 @@ export function computeTenantAuditCompliance(
   };
 }
 
+export interface TenantAuditWeekProgress {
+  week: TenantAuditWeekKey;
+  filled: number;
+  total: number;
+  complete: boolean;
+  completedAt?: string;
+}
+
+/** Kemajuan pengisian per minggu satu dokumen audit tenant (satu dokumen
+ *  per tenant per bulan, berisi W1-W4). Minggu selesai bila tanggal
+ *  selesainya tercatat saat simpan, atau (dokumen lama) seluruh item
+ *  minggu itu terisi. */
+export function tenantAuditWeekProgress(
+  data: TenantAuditFormData
+): Record<TenantAuditWeekKey, TenantAuditWeekProgress> {
+  const comp = computeTenantAuditCompliance(data.items);
+  const total = comp.totalItems;
+  const out = {} as Record<TenantAuditWeekKey, TenantAuditWeekProgress>;
+  for (const wk of TENANT_AUDIT_WEEKS) {
+    const filled = comp.weekStats[wk.key].filled;
+    const completedAt = data.weekCompletedAt?.[wk.key];
+    out[wk.key] = {
+      week: wk.key,
+      filled,
+      total,
+      complete: Boolean(completedAt) || (total > 0 && filled >= total),
+      completedAt,
+    };
+  }
+  return out;
+}
+
+/** Minggu pertama yang belum selesai; null bila W1-W4 tuntas semua. */
+export function tenantAuditNextWeek(
+  data: TenantAuditFormData
+): TenantAuditWeekKey | null {
+  const progress = tenantAuditWeekProgress(data);
+  for (const wk of TENANT_AUDIT_WEEKS) {
+    if (!progress[wk.key].complete) return wk.key;
+  }
+  return null;
+}
+
 export function buildChecklistItemsFromTenantAudit(data: TenantAuditFormData): ChecklistItem[] {
   const entryMap = new Map(data.items.map((e) => [e.id, e]));
   return TENANT_AUDIT_TEMPLATE_ITEMS.map((tpl) => {

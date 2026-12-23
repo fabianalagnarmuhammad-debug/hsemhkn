@@ -241,6 +241,10 @@ export interface TenantAuditFormData {
   namaPicTenant: string;
   lokasiTenant: string;
   weekDates: TenantAuditWeeklySignOff;
+  /** Tanggal (ISO) tiap minggu dinyatakan selesai diisi dan disimpan.
+   *  Dokumen lama tanpa field ini: minggu dianggap selesai bila
+   *  seluruh item minggu itu terisi. */
+  weekCompletedAt?: Partial<Record<TenantAuditWeekKey, string>>;
   items: TenantAuditItemEntry[];
   parafPjTenant: TenantAuditWeeklySignOff;
   parafFms: TenantAuditWeeklySignOff;
