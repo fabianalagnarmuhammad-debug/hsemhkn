@@ -1236,7 +1236,7 @@ export function buildMcfaBeritaAcaraMarkup(
           return `<tr><td class="mcfa-no">${escapeHtml(row.no)}</td><td class="mcfa-label">${escapeHtml(row.label)}</td><td class="mcfa-detail"${minH}>${detail}</td></tr>`;
         })
         .join('');
-      return `${secIdx === 3 ? `<p class="mcfa-code">${MCFA_BERITA_ACARA_FORM_CODE}</p><table class="mcfa-head" style="margin-top:18px;"><tr><td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:20px;width:auto;max-width:96px;object-fit:contain;display:block;" /></td><td></td><td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:25px;width:25px;object-fit:contain;" /></td></tr></table>` : ''}<p class="mcfa-section">${escapeHtml(sec.heading)}</p>
+      return `${secIdx === 3 ? `<p class="mcfa-code">${MCFA_BERITA_ACARA_FORM_CODE}</p><table class="mcfa-head" style="margin-top:18px;page-break-before:always;break-before:page;"><tr><td style="width:18%;"><img src="${escapeHtml(logoSrc)}" alt="Mayapada Hospital" style="height:20px;width:auto;max-width:96px;object-fit:contain;display:block;" /></td><td></td><td style="width:10%;text-align:right;"><img src="${EMBEDDED_K3_LOGO}" alt="Logo K3" style="height:25px;width:25px;object-fit:contain;" /></td></tr></table>` : ''}<p class="mcfa-section">${escapeHtml(sec.heading)}</p>
   <table class="mcfa-table">
     <thead><tr><th class="mcfa-no">No</th><th>Uraian</th><th>Detail Isian</th></tr></thead>
     <tbody>${rows}</tbody>
