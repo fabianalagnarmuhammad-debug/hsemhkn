@@ -1880,7 +1880,9 @@ async function handleLocalApiRequestInner(
             ? `PCRA-HASIL-${year}-`
             : null;
     const prefix =
-      pcraPrefix ??
+      body.rondeMhgData
+        ? `RONDE-MHG-${year}-`
+        : pcraPrefix ??
       pascaPrefix ??
       (body.emergencyCallLiftData
         ? `ECL-${year}-`
@@ -2002,6 +2004,7 @@ async function handleLocalApiRequestInner(
       'pascaBencanaFormData',
       'pcraData',
       'emergencyCallLiftData',
+      'rondeMhgData',
       'tanggaDaruratData',
       'mkkgAuditData',
       'numericValue',
@@ -3740,14 +3743,14 @@ function isRondePath(
     );
   }
   if (pathname === '/api/records' && method === 'POST') {
-    return body.facilityTourData != null;
+    return body.facilityTourData != null || body.rondeMhgData != null;
   }
   const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
   if (recordMatch) {
     const recordId = decodeURIComponent(recordMatch[1]);
     const existing = (store.records ?? []).find((rec) => rec.id === recordId);
     if (existing && isRondeRecord(existing)) return true;
-    return body.facilityTourData != null;
+    return body.facilityTourData != null || body.rondeMhgData != null;
   }
   return false;
 }

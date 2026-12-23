@@ -1187,6 +1187,36 @@ export interface EmergencyCallLiftPayload {
   correctionReason?: string;
 }
 
+/**
+ * Ronde Fasilitas MHG (Checklist Facility Tour FMSGA unggahan pengguna
+ * 2026-12-23): enam bagian Biomedis, Kesling, FMS-Sipil, GA, K3, FMS.
+ * Skor per item mengikuti legenda sheet: '10' Sesuai, '0' Tidak
+ * sesuai, 'NA' tidak berlaku. Kunci jawaban = indeks item pada
+ * definisi bagian di data/rondeMhgConfig.ts.
+ */
+export interface RondeMhgPhoto {
+  id: string;
+  dataUrl: string;
+  caption: string;
+}
+
+export interface RondeMhgPayload {
+  sectionId: string;
+  sectionLabel: string;
+  tanggalPelaksanaan: string;
+  petugasPengisi: string;
+  /** Skor per indeks item: '10' | '0' | 'NA'. */
+  scores: Record<string, string>;
+  /** Temuan / Catatan Lapangan per indeks item. */
+  findings: Record<string, string>;
+  /** Foto dokumentasi temuan + caption (pola ronde MHKN). */
+  photos: RondeMhgPhoto[];
+  /** Daftar hadir peserta ronde (tanda tangan basah di export). */
+  attendees: { nama: string; unit: string }[];
+  /** Notulen otomatis dari item berskor 0, dapat diedit petugas. */
+  notulen: string;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -1236,6 +1266,7 @@ export interface HseRecord {
   workPermitFormData?: WorkPermitFormPayload;
   pascaBencanaFormData?: PascaBencanaFormPayload;
   emergencyCallLiftData?: EmergencyCallLiftPayload;
+  rondeMhgData?: RondeMhgPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;

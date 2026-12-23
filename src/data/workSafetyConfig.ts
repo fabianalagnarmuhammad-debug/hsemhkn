@@ -470,6 +470,8 @@ export function resolveWorkPermitSubType(record: HseRecord): WorkPermitSubType {
 
 export function isRondeFasilitasRecord(record: HseRecord): boolean {
   if (record.moduleId !== 'k3_keselamatan_kerja') return false;
+  // Ronde Fasilitas MHG punya bagian tersendiri, bukan daftar MHKN.
+  if (record.rondeMhgData) return false;
   return (
     record.subCategory === RONDE_FASILITAS_SUBCATEGORY ||
     /ronde fasilitas|inspeksi keselamatan/i.test(record.subCategory || '')

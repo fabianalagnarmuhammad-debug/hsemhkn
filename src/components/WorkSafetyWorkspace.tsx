@@ -58,6 +58,10 @@ import {
   type FacilityRoundSectionHandle,
 } from './FacilityRoundSection';
 import {
+  FacilityRoundMhgSection,
+  type FacilityRoundMhgHandle,
+} from './FacilityRoundMhgSection';
+import {
   KotakP3kSection,
   type KotakP3kInspectionSavePayload,
 } from './KotakP3kSection';
@@ -303,6 +307,8 @@ export function WorkSafetyWorkspace({
   const [p3kScanPriority, setP3kScanPriority] = useState(false);
   const workPermitRef = useRef<WorkPermitJsaHandle | null>(null);
   const facilityRoundRef = useRef<FacilityRoundSectionHandle | null>(null);
+  const facilityRoundMhgRef = useRef<FacilityRoundMhgHandle | null>(null);
+  const [rondeTab, setRondeTab] = useState<'mhkn' | 'mhg'>('mhkn');
   const tenantAuditRef = useRef<TenantAuditSectionHandle | null>(null);
   const apdInventoryRef = useRef<ApdInventorySectionHandle | null>(null);
   const peminjamanRef = useRef<PeminjamanApdHandle | null>(null);
@@ -310,7 +316,7 @@ export function WorkSafetyWorkspace({
   const pillarCounts = useMemo(
     () => ({
       work_permit: records.filter(isWorkPermitRecord).length,
-      ronde_fasilitas: records.filter(isRondeFasilitasRecord).length,
+      ronde_fasilitas: records.filter((r) => isRondeFasilitasRecord(r) || r.rondeMhgData).length,
       inspeksi_tenant: records.filter(isInspeksiTenantRecord).length,
       kotak_p3k: kotakP3kUnits.length,
       data_inventaris_apd: apdInventory.length,
@@ -336,7 +342,7 @@ export function WorkSafetyWorkspace({
     const target = records.find((r) => r.id === initialInspectRecordId);
     if (target) {
       if (isWorkPermitRecord(target)) setActivePillar('work_permit');
-      else if (isRondeFasilitasRecord(target)) setActivePillar('ronde_fasilitas');
+      else if (isRondeFasilitasRecord(target) || target.rondeMhgData) { setActivePillar('ronde_fasilitas'); if (target.rondeMhgData) setRondeTab('mhg'); }
       else if (isInspeksiTenantRecord(target)) setActivePillar('inspeksi_tenant');
       else if (isRiskAreaRecord(target)) {
         // Daftar Area Berisiko kini tampil di Perpustakaan Dokumen.
@@ -352,7 +358,8 @@ export function WorkSafetyWorkspace({
       return;
     }
     if (activePillar === 'ronde_fasilitas') {
-      facilityRoundRef.current?.openExportReport();
+      if (rondeTab === 'mhg') facilityRoundMhgRef.current?.openExportReport();
+      else facilityRoundRef.current?.openExportReport();
       return;
     }
     if (activePillar === 'inspeksi_tenant') {
@@ -372,7 +379,7 @@ export function WorkSafetyWorkspace({
       case 'work_permit':
         return 'Input JSA & Izin Kerja';
       case 'ronde_fasilitas':
-        return 'Input Ronde Fasilitas';
+        return rondeTab === 'mhg' ? 'Input Ronde Fasilitas MHG' : 'Input Ronde Fasilitas MHKN';
       case 'inspeksi_tenant':
         return 'Input Inspeksi Tenant';
       case 'data_inventaris_apd':
@@ -382,7 +389,7 @@ export function WorkSafetyWorkspace({
       default:
         return 'Input Data';
     }
-  }, [activePillar]);
+  }, [activePillar, rondeTab]);
 
   const handlePrimaryAction = () => {
     if (activePillar === 'work_permit') {
@@ -390,7 +397,8 @@ export function WorkSafetyWorkspace({
       return;
     }
     if (activePillar === 'ronde_fasilitas') {
-      facilityRoundRef.current?.openCreateModal();
+      if (rondeTab === 'mhg') facilityRoundMhgRef.current?.openCreateModal();
+      else facilityRoundRef.current?.openCreateModal();
       return;
     }
     if (activePillar === 'inspeksi_tenant') {
@@ -568,6 +576,39 @@ export function WorkSafetyWorkspace({
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : activePillar === 'ronde_fasilitas' ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800 max-w-xl">
+            {(
+              [
+                ['mhkn', 'Ronde Fasilitas MHKN'],
+                ['mhg', 'Ronde Fasilitas MHG'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setRondeTab(id)}
+                className={`min-h-[42px] px-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                  rondeTab === id
+                    ? 'bg-[#0054A6] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0054A6] dark:hover:text-sky-300'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {rondeTab === 'mhg' ? (
+            <FacilityRoundMhgSection
+              ref={facilityRoundMhgRef}
+              user={user}
+              records={records}
+              onCreateRecord={onCreateRecord}
+              onUpdateRecord={onUpdateRecord}
+              onDeleteRecord={onDeleteRecord}
+              onOpenPrintReport={onOpenPrintReport}
+            />
+          ) : (
         <FacilityRoundSection
           ref={facilityRoundRef}
           user={user}
@@ -579,6 +620,8 @@ export function WorkSafetyWorkspace({
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
+          )}
+        </div>
       ) : activePillar === 'inspeksi_tenant' ? (
         <TenantAuditSection
           ref={tenantAuditRef}
