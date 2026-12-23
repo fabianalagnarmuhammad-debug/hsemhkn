@@ -45,6 +45,8 @@ import {
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import { DisasterDrillSection, type DisasterDrillHandle } from './DisasterDrillSection';
+import { PascaBencanaSection, type PascaBencanaHandle } from './PascaBencanaSection';
+import { isPascaBencanaRecord } from '../data/pascaBencanaForms';
 import {
   HospitalSafetyIndexSection,
   type HospitalSafetyIndexHandle,
@@ -105,7 +107,7 @@ interface EmergencyDisasterWorkspaceProps {
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
-type DisasterPillar = 'hva' | 'disaster_drill' | 'evacuation_inventory' | 'hsi';
+type DisasterPillar = 'hva' | 'disaster_drill' | 'evacuation_inventory' | 'hsi' | 'pasca_bencana';
 
 interface DraftFormState {
   category: EvacuationEquipmentCategory;
@@ -362,6 +364,7 @@ export function EmergencyDisasterWorkspace({
   const hvaRef = useRef<HvaAnalysisHandle | null>(null);
   const drillRef = useRef<DisasterDrillHandle | null>(null);
   const hsiRef = useRef<HospitalSafetyIndexHandle | null>(null);
+  const pascaRef = useRef<PascaBencanaHandle | null>(null);
 
   // Evacuation equipment sub-tab state (preserved inside Pillar 3)
   const [activeCategory, setActiveCategory] = useState<EvacuationEquipmentCategory>('TANDU');
@@ -417,6 +420,7 @@ export function EmergencyDisasterWorkspace({
       disaster_drill: records.filter(isDisasterDrillRecord).length,
       evacuation_inventory: overallSummary.totalUnits,
       hsi: hsiItemCount,
+      pasca_bencana: records.filter(isPascaBencanaRecord).length,
     }),
     [hvaEventCount, hsiItemCount, records, overallSummary.totalUnits]
   );
@@ -429,6 +433,7 @@ export function EmergencyDisasterWorkspace({
       if (isHvaRecord(target)) setActivePillar('hva');
       else if (isHsiRecord(target)) setActivePillar('hsi');
       else if (isDisasterDrillRecord(target)) setActivePillar('disaster_drill');
+      else if (isPascaBencanaRecord(target)) setActivePillar('pasca_bencana');
       onClearInitialInspect?.();
     }
   }, [initialInspectRecordId, records, onClearInitialInspect]);
@@ -594,6 +599,10 @@ export function EmergencyDisasterWorkspace({
       hsiRef.current?.openExportReport();
       return;
     }
+    if (activePillar === 'pasca_bencana') {
+      pascaRef.current?.openExportReport();
+      return;
+    }
     handleExportEvacuation();
   };
 
@@ -601,6 +610,7 @@ export function EmergencyDisasterWorkspace({
     if (activePillar === 'hva') return 'Input Analisis HVA';
     if (activePillar === 'disaster_drill') return 'Isi Laporan Drill Bencana';
     if (activePillar === 'hsi') return 'Isi Penilaian HSI';
+    if (activePillar === 'pasca_bencana') return 'Isi Dokumen Pasca Bencana';
     return `Tambah ${EVACUATION_CATEGORY_META[activeCategory].shortLabel}`;
   }, [activePillar, activeCategory]);
 
@@ -617,6 +627,10 @@ export function EmergencyDisasterWorkspace({
     }
     if (activePillar === 'hsi') {
       hsiRef.current?.openCreateModal();
+      return;
+    }
+    if (activePillar === 'pasca_bencana') {
+      pascaRef.current?.openCreateModal();
       return;
     }
     openCreateModal(activeCategory);
@@ -690,6 +704,13 @@ export function EmergencyDisasterWorkspace({
             count: pillarCounts.hsi,
             Icon: ShieldCheck,
           },
+          {
+            id: 'pasca_bencana' as const,
+            num: '5',
+            label: 'Dokumen Pasca Bencana',
+            count: pillarCounts.pasca_bencana,
+            Icon: ClipboardList,
+          },
         ].map(({ id, num, label, count, Icon }) => {
           const active = activePillar === id;
           return (
@@ -745,6 +766,19 @@ export function EmergencyDisasterWorkspace({
         /* PILLAR 2: SIMULASI WABAH & KEDARURATAN BENCANA */
         <DisasterDrillSection
           ref={drillRef}
+          user={user}
+          theme={theme}
+          records={displayedRecords}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      ) : activePillar === 'pasca_bencana' ? (
+        /* PILLAR 5: DOKUMEN PASCA BENCANA (036/037/038/039) */
+        <PascaBencanaSection
+          ref={pascaRef}
           user={user}
           theme={theme}
           records={displayedRecords}

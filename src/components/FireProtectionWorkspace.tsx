@@ -165,6 +165,10 @@ import {
   type TanggaDaruratSectionHandle,
 } from './TanggaDaruratSection';
 import {
+  EmergencyCallLiftSection,
+  type EmergencyCallLiftSectionHandle,
+} from './EmergencyCallLiftSection';
+import {
   MkkgAuditSection,
   type MkkgAuditSectionHandle,
 } from './MkkgAuditSection';
@@ -274,6 +278,9 @@ interface FireProtectionWorkspaceProps {
   /** Unit Tangga Darurat dari pindaian barcode/QR ('timur' | 'barat'). */
   initialTanggaDaruratUnitId?: string | null;
   onClearInitialTanggaDarurat?: () => void;
+  /** Unit Emergency Call Lift dari pindaian barcode/QR. */
+  initialEmergencyCallLiftUnitId?: string | null;
+  onClearInitialEmergencyCallLift?: () => void;
   onOpenBarcodeScanner?: () => void;
   onCreateApar: (payload: Partial<AparUnit>) => Promise<void>;
   onUpdateApar: (id: string, payload: Partial<AparUnit>) => Promise<void>;
@@ -696,6 +703,8 @@ export function FireProtectionWorkspace({
   onClearInitialCardKotakK3,
   initialTanggaDaruratUnitId,
   onClearInitialTanggaDarurat,
+  initialEmergencyCallLiftUnitId,
+  onClearInitialEmergencyCallLift,
   onOpenBarcodeScanner,
   onCreateApar,
   onUpdateApar,
@@ -1097,6 +1106,7 @@ export function FireProtectionWorkspace({
   const checklistRef = useRef<FireChecklistPanelHandle | null>(null);
   const mcfaRef = useRef<McfaBeritaAcaraSectionHandle | null>(null);
   const tanggaDaruratRef = useRef<TanggaDaruratSectionHandle | null>(null);
+  const emergencyCallLiftRef = useRef<EmergencyCallLiftSectionHandle | null>(null);
   const mkkgRef = useRef<MkkgAuditSectionHandle | null>(null);
   const fsraRef = useRef<FsraAssessmentHandle | null>(null);
   const [fsraItemCount, setFsraItemCount] = useState<number>(58);
@@ -1637,6 +1647,15 @@ export function FireProtectionWorkspace({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [initialTanggaDaruratUnitId]);
 
+  // Pindaian barcode/QR label Emergency Call Lift membuka sub-bagian
+  // Emergency Call Lift; form ceklis unitnya dibuka oleh section.
+  useEffect(() => {
+    if (!initialEmergencyCallLiftUnitId) return;
+    setPillar('uji_pemeliharaan');
+    setUjiTab('emergency_call_lift');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [initialEmergencyCallLiftUnitId]);
+
   useEffect(() => {
     if (!initialCardKotakK3Id) return;
     setPillar('kotak_emergency');
@@ -1945,7 +1964,7 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'uji_pemeliharaan') {
       if (ujiTab === 'mcfa') return 'Input Berita Acara MCFA';
-      if (ujiTab === 'emergency_call_lift') return 'Input Emergency Call Lift';
+      if (ujiTab === 'emergency_call_lift') return 'Isi Ceklis Emergency Call Lift';
       if (ujiTab === 'hydrant_test') return 'Input Pengujian Hydrant';
       return 'Input Pemantauan Tangga Darurat';
     }
@@ -2001,6 +2020,10 @@ export function FireProtectionWorkspace({
     }
     if (pillar === 'uji_pemeliharaan' && ujiTab === 'mcfa') {
       mcfaRef.current?.openCreateModal();
+      return;
+    }
+    if (pillar === 'uji_pemeliharaan' && ujiTab === 'emergency_call_lift') {
+      emergencyCallLiftRef.current?.openCreateModal();
       return;
     }
     if (pillar === 'mkkg') {
@@ -4561,14 +4584,16 @@ export function FireProtectionWorkspace({
           onOpenPrintReport={onOpenPrintReport}
         />
       ) : pillar === 'uji_pemeliharaan' && ujiTab === 'emergency_call_lift' ? (
-        <FireChecklistPanel
+        <EmergencyCallLiftSection
           key="uji-emergency-call-lift"
-          ref={checklistRef}
-          categoryKey="emergency_call_lift"
+          ref={emergencyCallLiftRef}
           user={user}
           theme={theme}
           records={visibleRecords}
+          initialUnitId={initialEmergencyCallLiftUnitId}
+          onClearInitialUnit={onClearInitialEmergencyCallLift}
           onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
           onDeleteRecord={onDeleteRecord}
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}

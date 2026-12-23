@@ -1826,8 +1826,24 @@ async function handleLocalApiRequestInner(
     const year = new Date().getFullYear();
     const subCat = String(body.subCategory || '');
     const permitKind = (body.workPermitFormData as { kind?: string } | undefined)?.kind;
+    const pascaKind = (body.pascaBencanaFormData as { kind?: string } | undefined)?.kind;
+    const pascaPrefix =
+      pascaKind === 'gempa-dampak'
+        ? `GEMPA-DAMPAK-${year}-`
+        : pascaKind === 'gempa-rekap'
+          ? `GEMPA-REKAP-${year}-`
+          : pascaKind === 'rha'
+            ? `RHA-${year}-`
+            : pascaKind === 'heoc'
+              ? `HEOC-${year}-`
+              : pascaKind === 'triase'
+                ? `TRIASE-${year}-`
+                : null;
     const prefix =
-      permitKind === 'hot'
+      pascaPrefix ??
+      (body.emergencyCallLiftData
+        ? `ECL-${year}-`
+        : permitKind === 'hot'
         ? `IK-HOT-${year}-`
         : permitKind === 'umum'
           ? `IK-UMUM-${year}-`
@@ -1837,7 +1853,7 @@ async function handleLocalApiRequestInner(
         ? `PINJAM-APD-${year}-`
         : subCat === 'Peminjaman TOA'
           ? `PINJAM-TOA-${year}-`
-          : `${moduleId.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${year}-`;
+          : `${moduleId.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${year}-`);
     const code =
       typeof body.code === 'string' && body.code.trim()
         ? body.code.trim()
@@ -1942,6 +1958,8 @@ async function handleLocalApiRequestInner(
       'hydrantBeritaAcaraData',
       'peminjamanApdData',
       'workPermitFormData',
+      'pascaBencanaFormData',
+      'emergencyCallLiftData',
       'tanggaDaruratData',
       'mkkgAuditData',
       'numericValue',

@@ -25,6 +25,7 @@ export const MONTHLY_CORRECTION_FORM_IDS: MonthlyCorrectionFormId[] = [
   'hydrant',
   'kotak-p3k',
   'kotak-k3',
+  'emergency-call-lift',
 ];
 
 export const MONTHLY_CORRECTION_FORM_LABELS: Record<MonthlyCorrectionFormId, string> = {
@@ -32,6 +33,7 @@ export const MONTHLY_CORRECTION_FORM_LABELS: Record<MonthlyCorrectionFormId, str
   hydrant: 'Checklist Bulanan Hydrant',
   'kotak-p3k': 'Ceklis Kotak P3K',
   'kotak-k3': 'Kartu Kotak K3 (Emergency)',
+  'emergency-call-lift': 'Ceklist Emergency Call Lift',
 };
 
 export const MONTHLY_CORRECTION_MARKER_LABEL = 'Terisi via Koreksi Admin';
@@ -60,7 +62,8 @@ export function isMonthlyCorrectionFormId(
     value === 'apar' ||
     value === 'hydrant' ||
     value === 'kotak-p3k' ||
-    value === 'kotak-k3'
+    value === 'kotak-k3' ||
+    value === 'emergency-call-lift'
   );
 }
 

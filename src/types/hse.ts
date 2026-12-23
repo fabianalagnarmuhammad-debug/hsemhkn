@@ -1071,6 +1071,48 @@ export interface WorkPermitFormPayload {
   selected: Record<string, string[]>;
 }
 
+/** Lima dokumen pasca bencana unggahan pengguna (2026-12-23), pilar 5 Kedaruratan dan Bencana. */
+export type PascaBencanaFormKind =
+  | 'gempa-dampak'
+  | 'gempa-rekap'
+  | 'rha'
+  | 'heoc'
+  | 'triase';
+
+export interface PascaBencanaFormPayload {
+  kind: PascaBencanaFormKind;
+  /** Isian teks/tanggal + sel tabel (`<tabel>:<baris>:<kolom>`) + nama penandatangan. */
+  values: Record<string, string>;
+  checks: Record<string, string>;
+  selected: Record<string, string[]>;
+}
+
+/** Ceklis Pemeriksaan Emergency Call Lift bulanan berbarcode (unggahan pengguna 2026-12-23). */
+export interface EmergencyCallLiftItemAnswer {
+  id: string;
+  label: string;
+  kriteria: string;
+  penilaian: 'Sesuai' | 'Tidak' | '';
+  keterangan: string;
+}
+
+export interface EmergencyCallLiftPayload {
+  unitId: string;
+  kodeUnit: string;
+  gedungLokasi: string;
+  jenisLift: string;
+  /** Tanggal/Waktu pemeriksaan (YYYY-MM-DD). */
+  tanggalWaktu: string;
+  /** Periode bulanan ceklis (YYYY-MM). */
+  periode: string;
+  petugasPemeriksa: string;
+  petugasFcc: string;
+  catatanTemuan: string;
+  items: EmergencyCallLiftItemAnswer[];
+  /** Jejak koreksi Admin HSE bila diisi di luar tanggal 1. */
+  correctionReason?: string;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
@@ -1118,6 +1160,8 @@ export interface HseRecord {
   hydrantBeritaAcaraData?: HydrantBeritaAcaraPayload;
   peminjamanApdData?: PeminjamanApdPayload;
   workPermitFormData?: WorkPermitFormPayload;
+  pascaBencanaFormData?: PascaBencanaFormPayload;
+  emergencyCallLiftData?: EmergencyCallLiftPayload;
   notes?: string;
   attachment?: ReportAttachment;
   createdAt: string;
@@ -2027,7 +2071,12 @@ export interface BootstrapPayload {
 }
 
 /** Formulir ceklis bulanan yang memiliki jalur koreksi Admin HSE. */
-export type MonthlyCorrectionFormId = 'apar' | 'hydrant' | 'kotak-p3k' | 'kotak-k3';
+export type MonthlyCorrectionFormId =
+  | 'apar'
+  | 'hydrant'
+  | 'kotak-p3k'
+  | 'kotak-k3'
+  | 'emergency-call-lift';
 
 /** Satu entri jejak koreksi Admin HSE pada periode ceklis bulanan terkunci. */
 export interface ChecklistSignStageEntry {

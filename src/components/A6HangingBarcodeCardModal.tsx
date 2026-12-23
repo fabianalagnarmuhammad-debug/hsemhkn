@@ -12,7 +12,8 @@ export type BarcodeEquipmentThemeKey =
   | 'kotak_p3k'
   | 'eye_wash'
   | 'spill_kit'
-  | 'tangga_darurat';
+  | 'tangga_darurat'
+  | 'emergency_call_lift';
 
 export interface BarcodeEquipmentTheme {
   key: BarcodeEquipmentThemeKey;
@@ -85,6 +86,16 @@ export const BARCODE_EQUIPMENT_THEMES: Record<BarcodeEquipmentThemeKey, BarcodeE
     qrDarkHex: '#0F172A',
     headerGradientClass: 'from-[#065F46] via-[#00A651] to-[#0054A6]',
     primaryButtonClass: 'bg-[#00A651] hover:bg-[#008742]',
+  },
+  emergency_call_lift: {
+    key: 'emergency_call_lift',
+    colorName: 'Biru Lift – Cyan',
+    gradientStops: ['#0B3A5C', '#005EB8', '#06B6D4'],
+    borderHex: '#005EB8',
+    accentHex: '#0369A1',
+    qrDarkHex: '#0F172A',
+    headerGradientClass: 'from-[#0B3A5C] via-[#005EB8] to-cyan-500',
+    primaryButtonClass: 'bg-[#0054A6] hover:bg-[#003B73]',
   },
   spill_kit: {
     key: 'spill_kit',

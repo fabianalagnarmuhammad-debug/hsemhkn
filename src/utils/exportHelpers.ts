@@ -155,6 +155,8 @@ import type {
   DisasterDrillReportPayload,
   TanggaDaruratPayload,
   WorkPermitFormPayload,
+  PascaBencanaFormPayload,
+  EmergencyCallLiftPayload,
   MkkgAuditPayload,
   SpillKitWeeklyCardData,
   SumatoUnit,
@@ -163,6 +165,18 @@ import { EMBEDDED_K3_LOGO, EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets
 import { buildMcfaFormSections } from './mcfaBeritaAcaraForm';
 import { flattenWorkPermitForm, getWorkPermitFormDef } from '../data/workPermitForms';
 import { buildWorkPermitFormMarkup } from './workPermitFormExport';
+import {
+  flattenPascaBencanaForm,
+  getPascaBencanaFormDef,
+} from '../data/pascaBencanaForms';
+import {
+  computeEmergencyCallLiftCompliance,
+  getEmergencyCallLiftUnit,
+} from '../data/emergencyCallLiftConfig';
+import {
+  buildEmergencyCallLiftMarkup,
+  buildPascaBencanaFormMarkup,
+} from './pascaBencanaFormExport';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
   DISASTER_DRILL_EVALUATION_AREAS,
@@ -338,6 +352,10 @@ export interface PrintableReportData {
    * mengikuti formulir unggahan pengguna, bukan kop/tabel generik.
    */
   workPermitForm?: WorkPermitFormPayload;
+  /** Data lima dokumen pasca bencana: export mengikuti formulir unggahan. */
+  pascaBencanaForm?: PascaBencanaFormPayload;
+  /** Data ceklis Emergency Call Lift bulanan: export mengikuti ceklis unggahan. */
+  emergencyCallLift?: EmergencyCallLiftPayload;
   /** Nomor dokumen otomatis record (ditampilkan pada formulir izin kerja). */
   documentNumber?: string;
 }
@@ -2130,6 +2148,67 @@ export function buildOfficialDocumentMarkup(
       customLogoUrl,
       { exporter: report.exporterSignature, verifier: report.verifierSignature },
       forWord
+    );
+  }
+  if (report.pascaBencanaForm) {
+    return buildPascaBencanaFormMarkup(
+      report.pascaBencanaForm,
+      report.documentNumber ?? '',
+      customLogoUrl,
+      { exporter: report.exporterSignature, verifier: report.verifierSignature },
+      forWord
+    );
+  }
+  if (report.emergencyCallLift) {
+    const [py, pm] = report.emergencyCallLift.periode.split('-').map(Number);
+    let verification: {
+      verifiedBy?: string;
+      verifiedAt?: string;
+      unitHead?: { name: string; title: string; signedAt: string; signatureDataUrl?: string };
+      kadept?: { name: string; title: string; signedAt: string; signatureDataUrl?: string };
+    } | null = null;
+    try {
+      const raw =
+        typeof window !== 'undefined'
+          ? window.localStorage.getItem('mhkn_hse_portal_store_v1')
+          : null;
+      const parsed = raw ? (JSON.parse(raw) as { checklistVerifications?: Record<string, unknown> }) : null;
+      const entry = parsed?.checklistVerifications?.[
+        `emergency-call-lift:${py}-${pm}`
+      ] as typeof verification;
+      verification = entry ?? null;
+    } catch {
+      verification = null;
+    }
+    const staged = verification
+      ? {
+          unitHead: verification.unitHead
+            ? {
+                ...verification.unitHead,
+                signedAt: new Date(verification.unitHead.signedAt).toLocaleString('id-ID'),
+              }
+            : verification.verifiedBy
+              ? {
+                  name: verification.verifiedBy,
+                  title: 'Unit Head HSE',
+                  signedAt: verification.verifiedAt ? new Date(verification.verifiedAt).toLocaleString('id-ID') : '',
+                }
+              : null,
+          kadept: verification.kadept
+            ? {
+                ...verification.kadept,
+                signedAt: new Date(verification.kadept.signedAt).toLocaleString('id-ID'),
+              }
+            : null,
+        }
+      : undefined;
+    return buildEmergencyCallLiftMarkup(
+      report.emergencyCallLift,
+      report.documentNumber ?? '',
+      customLogoUrl,
+      { exporter: report.exporterSignature, verifier: report.verifierSignature },
+      forWord,
+      staged
     );
   }
   const finalTitle = customTitle?.trim() || report.title;
@@ -5228,6 +5307,167 @@ export function buildSingleWorkPermitReport(
     signatories: [
       { heading: 'Pengawas / Pemohon,', name: record.pic, role: 'Tim HSE / FMSGA' },
       { heading: 'Menyetujui,', name: 'Suwari', role: 'Kadep FMSGA' },
+    ],
+  };
+}
+
+
+export function buildSinglePascaBencanaReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const data = record.pascaBencanaFormData;
+  const def = data ? getPascaBencanaFormDef(data.kind) : null;
+  return {
+    title: def ? `${def.title} — ${record.code}` : `${record.title} — ${record.code}`,
+    subtitle: '',
+    metaLines: [
+      ...(def ? [`Kode Formulir : ${def.formCode}`] : []),
+      `Nomor Dokumen : ${record.code}`,
+      `Tanggal : ${record.date} · Status : ${record.status}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
+    preparedBy,
+    filenameBase: `pasca-bencana-${record.code.toLowerCase()}-${record.date}`,
+    summaryMetrics: [],
+    headers: ['URAIAN', 'ISIAN'],
+    rows: data ? flattenPascaBencanaForm(data).map((r) => [r.label, r.value]) : [[record.title, record.notes ?? '']],
+    signatories: def
+      ? def.signers.map((sg) => ({
+          heading: sg.heading,
+          name: data?.values[sg.key] ?? '',
+          role: sg.role,
+        }))
+      : [],
+    hidePengesahan: true,
+    pascaBencanaForm: data,
+    documentNumber: record.code,
+  };
+}
+
+export function buildPascaBencanaRekapReport(
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows = sorted.map((rec, idx) => {
+    const def = rec.pascaBencanaFormData
+      ? getPascaBencanaFormDef(rec.pascaBencanaFormData.kind)
+      : null;
+    return [
+      String(idx + 1),
+      rec.code,
+      rec.date,
+      def?.displayTitle ?? rec.title,
+      def?.formCode ?? rec.documentRef ?? '-',
+      rec.location,
+      rec.pic,
+      rec.status,
+    ];
+  });
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', 'Belum ada dokumen pasca bencana tercatat.', '-', '-', '-', '-']);
+  }
+  return {
+    title: 'REKAPITULASI DOKUMEN PASCA BENCANA — MAYAPADA HOSPITAL KUNINGAN',
+    subtitle: '',
+    metaLines: [
+      'Unit : Health Safety Environment (HSE) · Kedaruratan dan Bencana',
+      `Total Dokumen Pasca Bencana : ${sorted.length} Dokumen`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
+    preparedBy,
+    filenameBase: `rekap-pasca-bencana-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: ['NO', 'NOMOR DOKUMEN', 'TANGGAL', 'DOKUMEN', 'KODE FORMULIR', 'LOKASI', 'PIC', 'STATUS'],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+      { heading: 'Diketahui Oleh,', name: 'Suwari', role: 'Kadep FMSGA' },
+    ],
+  };
+}
+
+export function buildSingleEmergencyCallLiftReport(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const data = record.emergencyCallLiftData;
+  const unit = data ? getEmergencyCallLiftUnit(data.unitId) : null;
+  return {
+    title: `CEKLIST PEMERIKSAAN EMERGENCY CALL LIFT — ${record.code}`,
+    subtitle: '',
+    metaLines: [
+      `Nomor Dokumen : ${record.code}`,
+      ...(data ? [`Periode : ${data.periode} · Unit : ${unit?.nama ?? data.kodeUnit}`] : []),
+      `Tanggal : ${record.date} · Status : ${record.status}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
+    preparedBy,
+    filenameBase: `emergency-call-lift-${record.code.toLowerCase()}-${record.date}`,
+    summaryMetrics: [],
+    headers: ['NO', 'ITEM PEMERIKSAAN & KRITERIA', 'SESUAI', 'TIDAK', 'KETERANGAN / TINDAK LANJUT'],
+    rows: data
+      ? data.items.map((item, idx) => [
+          String(idx + 1),
+          item.kriteria ? `${item.label} — ${item.kriteria}` : item.label,
+          item.penilaian === 'Sesuai' ? '☑' : '☐',
+          item.penilaian === 'Tidak' ? '☑' : '☐',
+          item.keterangan,
+        ])
+      : [[record.title, record.notes ?? '', '', '', '']],
+    signatories: data
+      ? [
+          { heading: 'Diperiksa Oleh (Teknisi / K3),', name: data.petugasPemeriksa, role: 'Teknisi / K3' },
+          { heading: 'Dikonfirmasi Oleh (Petugas FCC),', name: data.petugasFcc, role: 'Petugas FCC' },
+          { heading: 'Mengetahui (Kepala Bagian / K3RS),', name: '', role: 'Kepala Bagian / K3RS' },
+        ]
+      : [],
+    hidePengesahan: true,
+    emergencyCallLift: data,
+    documentNumber: record.code,
+  };
+}
+
+export function buildEmergencyCallLiftRekapReport(
+  records: HseRecord[],
+  periode: string,
+  preparedBy: string
+): PrintableReportData {
+  const sorted = [...records].sort((a, b) => a.code.localeCompare(b.code));
+  const rows = sorted.map((rec, idx) => {
+    const data = rec.emergencyCallLiftData;
+    const compliance = data ? computeEmergencyCallLiftCompliance(data) : null;
+    return [
+      String(idx + 1),
+      rec.code,
+      data?.periode ?? periode,
+      data ? getEmergencyCallLiftUnit(data.unitId).nama : rec.title,
+      rec.documentRef ?? '-',
+      compliance ? `${compliance.sesuai}/${compliance.total} (${compliance.pct}%)` : '-',
+      rec.pic,
+      rec.status,
+    ];
+  });
+  if (rows.length === 0) {
+    rows.push(['-', '-', periode, 'Belum ada ceklis Emergency Call Lift pada periode ini.', '-', '-', '-', '-']);
+  }
+  return {
+    title: `REKAPITULASI CEKLIST EMERGENCY CALL LIFT PERIODE ${periode} — MAYAPADA HOSPITAL KUNINGAN`,
+    subtitle: '',
+    metaLines: [
+      'Unit : Health Safety Environment (HSE) · Proteksi Kebakaran',
+      `Periode : ${periode} · Total Ceklis : ${sorted.length}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
+    preparedBy,
+    filenameBase: `rekap-emergency-call-lift-${periode}`,
+    summaryMetrics: [],
+    headers: ['NO', 'NOMOR DOKUMEN', 'PERIODE', 'UNIT LIFT', 'KODE UNIT', 'HASIL SESUAI', 'PETUGAS PEMERIKSA', 'STATUS'],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+      { heading: 'Diketahui Oleh,', name: 'Suwari', role: 'Kadep FMSGA' },
     ],
   };
 }
