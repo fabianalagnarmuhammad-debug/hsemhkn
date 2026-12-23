@@ -988,6 +988,8 @@ export interface HydrantBeritaAcaraPayload {
   waktuUji: string;
   bagianPelaksana: string;
   areaLokasi: string;
+  /** Id unit hydrant inventaris yang diuji (dipilih dari dropdown). */
+  hydrantUnitId?: string;
   kondisiValve: string;
   kondisiNozzle: string;
   kondisiSelang: string;

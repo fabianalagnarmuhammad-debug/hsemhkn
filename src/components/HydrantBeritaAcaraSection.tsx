@@ -31,9 +31,11 @@ import {
 import type {
   HseRecord,
   HydrantBeritaAcaraPayload,
+  HydrantUnit,
   RecordStatus,
   SessionUser,
 } from '../types/hse';
+import { hydrantPointLabel } from '../data/hydrantTestConfig';
 import {
   buildHydrantBeritaAcaraRekapReport,
   buildHydrantBeritaAcaraReport,
@@ -45,6 +47,7 @@ interface HydrantBeritaAcaraSectionProps {
   user: SessionUser;
   theme: ThemeMode;
   records: HseRecord[];
+  hydrantUnits: HydrantUnit[];
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
   onUpdateRecord: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onDeleteRecord: (recordId: string) => Promise<void>;
@@ -79,6 +82,7 @@ export function HydrantBeritaAcaraSection({
   user,
   theme,
   records,
+  hydrantUnits,
   onCreateRecord,
   onUpdateRecord,
   onDeleteRecord,
@@ -226,6 +230,7 @@ export function HydrantBeritaAcaraSection({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.tanggalUji) return setFormError('Tanggal uji fungsi wajib diisi.');
+    if (!form.hydrantUnitId) return setFormError('Pilih unit hydrant dari Data Inventaris terlebih dahulu.');
     if (!form.areaLokasi.trim()) return setFormError('Area lokasi uji wajib diisi.');
     if (buildHydrantHasilUji(form).length === 0) {
       return setFormError('Isi minimal satu hasil uji (valve, nozzle, selang, atau tekanan air).');
@@ -625,7 +630,33 @@ export function HydrantBeritaAcaraSection({
                 {textField('Tanggal Uji Fungsi', 'tanggalUji', { type: 'date', required: true })}
                 {textField('Waktu Uji Fungsi (WIB)', 'waktuUji', { type: 'time' })}
                 {textField('Bagian Pelaksana', 'bagianPelaksana')}
-                {textField('Area Lokasi Uji', 'areaLokasi', {
+                <div>
+                  <label className={labelCls}>Unit Hydrant (dari Data Inventaris) *</label>
+                  <select
+                    value={form.hydrantUnitId ?? ''}
+                    onChange={(e) => {
+                      const unit = hydrantUnits.find((u) => u.id === e.target.value);
+                      setForm((prev) => ({
+                        ...prev,
+                        hydrantUnitId: unit?.id,
+                        areaLokasi:
+                          unit && !prev.areaLokasi.trim()
+                            ? hydrantPointLabel(unit)
+                            : prev.areaLokasi,
+                      }));
+                    }}
+                    required
+                    className={inputCls}
+                  >
+                    <option value="">Pilih unit hydrant dari inventaris...</option>
+                    {hydrantUnits.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {hydrantPointLabel(unit)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {textField('Area Lokasi Uji (keterangan tambahan)', 'areaLokasi', {
                   required: true,
                   placeholder: 'Contoh: lantai 10 Rooftop',
                 })}

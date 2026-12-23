@@ -172,10 +172,11 @@ function mentionsUnitNumber(text: string, nomor: string): boolean {
 
 /**
  * Pengujian terakhir unit hydrant dari record Pengujian Hydrant dan
- * Berita Acara Uji Fungsi Hydrant. Pencocokan: id unit pada muatan
- * pengujian; cadangan label titik "Nomor — Lokasi (Lantai)" atau nomor
- * unit disebut utuh; berita acara dicocokkan dari nomor unit / lokasi
- * persis pada area lokasi uji.
+ * Berita Acara Uji Fungsi Hydrant. Pencocokan utama lewat id unit
+ * inventaris; cadangan label titik "Nomor — Lokasi (Lantai)" atau nomor
+ * unit disebut utuh. Berita acara lama tanpa id hanya menempel bila
+ * nomor unit disebut jelas di area lokasi uji — lokasi bersama seperti
+ * "KORIDOR TIMUR" tidak menempel ke banyak unit.
  */
 export function latestHydrantTestForUnit(
   unit: HydrantUnit,
@@ -214,8 +215,8 @@ export function latestHydrantTestForUnit(
       const d = rec.hydrantBeritaAcaraData;
       const area = d.areaLokasi || rec.location || '';
       const matched =
-        mentionsUnitNumber(area, unit.nomor) ||
-        normalizePointText(area) === normalizePointText(unit.lokasi);
+        d.hydrantUnitId === unit.id ||
+        (!d.hydrantUnitId && mentionsUnitNumber(area, unit.nomor));
       if (!matched) continue;
       const date = d.tanggalUji || rec.date;
       const parts = ['Berita acara uji fungsi'];

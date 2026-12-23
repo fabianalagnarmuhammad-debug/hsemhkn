@@ -338,9 +338,13 @@ export const HydrantTestSection = forwardRef<HydrantTestSectionHandle, HydrantTe
       });
     };
 
-    const handlePointChange = (value: string) => {
-      const matched = hydrantUnits.find((u) => hydrantPointLabel(u) === value);
-      updateForm({ hydrantPoint: value, hydrantUnitId: matched?.id });
+    const handlePointChange = (unitId: string) => {
+      if (unitId === '__legacy__') return;
+      const matched = hydrantUnits.find((u) => u.id === unitId);
+      updateForm({
+        hydrantPoint: matched ? hydrantPointLabel(matched) : '',
+        hydrantUnitId: matched?.id,
+      });
     };
 
     const handleFileSelect = (file: File | null) => {
@@ -960,21 +964,28 @@ export const HydrantTestSection = forwardRef<HydrantTestSectionHandle, HydrantTe
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1.5 block text-xs font-semibold">Titik / Lokasi Hydrant</label>
-                      <input
-                        type="text"
-                        list="hydrant-test-points"
-                        value={form.hydrantPoint}
+                      <label className="mb-1.5 block text-xs font-semibold">Titik / Lokasi Hydrant (dari Data Inventaris)</label>
+                      <select
+                        value={
+                          form.hydrantUnitId ??
+                          (form.hydrantPoint.trim() ? '__legacy__' : '')
+                        }
                         onChange={(e) => handlePointChange(e.target.value)}
-                        placeholder="Pilih dari inventaris hydrant atau ketik titik hydrant..."
                         required
                         className={`w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputSurface}`}
-                      />
-                      <datalist id="hydrant-test-points">
+                      >
+                        <option value="">Pilih unit hydrant dari inventaris...</option>
+                        {form.hydrantPoint.trim() && !form.hydrantUnitId && (
+                          <option value="__legacy__">
+                            {form.hydrantPoint} (isian lama)
+                          </option>
+                        )}
                         {hydrantUnits.map((unit) => (
-                          <option key={unit.id} value={hydrantPointLabel(unit)} />
+                          <option key={unit.id} value={unit.id}>
+                            {hydrantPointLabel(unit)}
+                          </option>
                         ))}
-                      </datalist>
+                      </select>
                     </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-semibold">Tekanan Air (bar)</label>
@@ -1412,6 +1423,7 @@ export const HydrantTestSection = forwardRef<HydrantTestSectionHandle, HydrantTe
           user={user}
           theme={theme}
           records={records}
+          hydrantUnits={hydrantUnits}
           onCreateRecord={onCreateRecord}
           onUpdateRecord={onUpdateRecord}
           onDeleteRecord={onDeleteRecord}
