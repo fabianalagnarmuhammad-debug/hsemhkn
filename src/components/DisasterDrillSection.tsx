@@ -485,7 +485,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
         </div>
 
         {/* Filter Bar */}
-        <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 ${cardSurface}`}>
+        <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-3 ${cardSurface}`}>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | DisasterDrillCategory)}
@@ -513,7 +513,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
             countNoun="laporan"
           />
 
-          <div className="relative flex-1 lg:max-w-sm lg:ml-auto">
+          <div className="relative flex-1 min-w-[200px] lg:max-w-sm lg:ml-auto">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"

@@ -437,7 +437,7 @@ export const PascaBencanaSection = forwardRef<PascaBencanaHandle, PascaBencanaSe
           </div>
         </div>
 
-        <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 ${cardSurface}`}>
+        <div className={`rounded-xl border p-3.5 flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-3 ${cardSurface}`}>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -461,7 +461,7 @@ export const PascaBencanaSection = forwardRef<PascaBencanaHandle, PascaBencanaSe
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 lg:ml-auto">
             <YearMonthFilter
               idPrefix="pasca-bencana"
               year={ym.year}
@@ -474,7 +474,7 @@ export const PascaBencanaSection = forwardRef<PascaBencanaHandle, PascaBencanaSe
               shownCount={filtered.length}
               countNoun="dokumen"
             />
-            <div className="relative flex-1 sm:w-64">
+            <div className="relative flex-1 min-w-[200px] sm:w-64">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
