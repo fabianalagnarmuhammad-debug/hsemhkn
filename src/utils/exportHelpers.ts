@@ -156,8 +156,9 @@ import type {
   TanggaDaruratPayload,
   WorkPermitFormPayload,
   PascaBencanaFormPayload,
+  PcraFrm021Kind,
+  PcraFrm021Payload,
   EmergencyCallLiftPayload,
-  RondeMhgPayload,
   MkkgAuditPayload,
   SpillKitWeeklyCardData,
   SumatoUnit,
@@ -178,7 +179,11 @@ import {
   buildEmergencyCallLiftMarkup,
   buildPascaBencanaFormMarkup,
 } from './pascaBencanaFormExport';
-import { buildRondeMhgMarkup } from './rondeMhgExport';
+import {
+  flattenPcraFrm021Form,
+  getPcraFrm021FormDef,
+} from '../data/pcraFrm021Forms';
+import { buildPcraFrm021FormMarkup } from './pcraFrm021Export';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
   DISASTER_DRILL_EVALUATION_AREAS,
@@ -356,10 +361,10 @@ export interface PrintableReportData {
   workPermitForm?: WorkPermitFormPayload;
   /** Data lima dokumen pasca bencana: export mengikuti formulir unggahan. */
   pascaBencanaForm?: PascaBencanaFormPayload;
+  /** Data formulir FRM/MHG/K3/021-00 PCRA: export mengikuti dokumen unggahan. */
+  pcraFrm021Form?: PcraFrm021Payload;
   /** Data ceklis Emergency Call Lift bulanan: export mengikuti ceklis unggahan. */
   emergencyCallLift?: EmergencyCallLiftPayload;
-  /** Data Ronde Fasilitas MHG: export mengikuti sheet Excel unggahan. */
-  rondeMhg?: RondeMhgPayload;
   /** Nomor dokumen otomatis record (ditampilkan pada formulir izin kerja). */
   documentNumber?: string;
 }
@@ -2177,9 +2182,9 @@ export function buildOfficialDocumentMarkup(
       forWord
     );
   }
-  if (report.rondeMhg) {
-    return buildRondeMhgMarkup(
-      report.rondeMhg,
+  if (report.pcraFrm021Form) {
+    return buildPcraFrm021FormMarkup(
+      report.pcraFrm021Form,
       report.documentNumber ?? '',
       customLogoUrl,
       { exporter: report.exporterSignature, verifier: report.verifierSignature },
@@ -5381,6 +5386,82 @@ export function buildSinglePascaBencanaReport(
     hidePengesahan: true,
     pascaBencanaForm: data,
     documentNumber: record.code,
+  };
+}
+
+
+export function buildSinglePcraFrm021Report(
+  record: HseRecord,
+  preparedBy: string
+): PrintableReportData {
+  const data = record.pcraData?.frm021;
+  const def = data ? getPcraFrm021FormDef(data.kind) : null;
+  return {
+    title: def ? `${def.title} — ${record.code}` : `${record.title} — ${record.code}`,
+    subtitle: '',
+    metaLines: [
+      'Kode Formulir : FRM/MHG/K3/021-00',
+      `Nomor Dokumen : ${record.code}`,
+      `Tanggal : ${record.date} · Status : ${record.status}`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
+    preparedBy,
+    filenameBase: `pcra-frm021-${record.code.toLowerCase()}-${record.date}`,
+    summaryMetrics: [],
+    headers: ['URAIAN', 'ISIAN'],
+    rows: data
+      ? flattenPcraFrm021Form(data.kind, data.values).map((r) => [r.label, r.value])
+      : [[record.title, record.notes ?? '']],
+    signatories: def
+      ? def.signers.map((sg) => ({
+          heading: sg.heading,
+          name: data?.values[`signer_${sg.key}_nama`] ?? '',
+          role: '',
+        }))
+      : [],
+    hidePengesahan: true,
+    pcraFrm021Form: data,
+    documentNumber: record.code,
+  };
+}
+
+export function buildPcraFrm021ArchiveReport(
+  kind: PcraFrm021Kind,
+  records: HseRecord[],
+  preparedBy: string
+): PrintableReportData {
+  const def = getPcraFrm021FormDef(kind);
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const rows = sorted.map((rec, idx) => [
+    String(idx + 1),
+    rec.code,
+    rec.date,
+    rec.pcraData?.projectName ?? rec.title,
+    rec.location,
+    rec.pic,
+    rec.status,
+  ]);
+  if (rows.length === 0) {
+    rows.push(['-', '-', '-', `Belum ada data ${def.displayTitle} tercatat.`, '-', '-', '-']);
+  }
+  return {
+    title: `REKAPITULASI ${def.title} — MAYAPADA HOSPITAL KUNINGAN`,
+    subtitle: '',
+    metaLines: [
+      'Unit : Health Safety Environment (HSE) · Konstruksi dan Renovasi',
+      'Kode Formulir : FRM/MHG/K3/021-00',
+      `Total ${def.displayTitle} : ${sorted.length} Dokumen`,
+    ],
+    generatedAt: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
+    preparedBy,
+    filenameBase: `rekap-${def.docPrefix.toLowerCase()}-mhkn-${new Date().toISOString().slice(0, 10)}`,
+    summaryMetrics: [],
+    headers: ['NO', 'NOMOR DOKUMEN', 'TANGGAL', 'NAMA KEGIATAN', 'LOKASI', 'PIC', 'STATUS'],
+    rows,
+    signatories: [
+      { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
+      { heading: 'Diketahui Oleh,', name: 'Suwari', role: 'Kadep FMSGA' },
+    ],
   };
 }
 

@@ -1870,10 +1870,20 @@ async function handleLocalApiRequestInner(
               : pascaKind === 'triase'
                 ? `TRIASE-${year}-`
                 : null;
+    const pcraKind = (body.pcraData as { kind?: string } | undefined)?.kind;
+    const pcraPrefix =
+      pcraKind === 'pcra_daily_checklist'
+        ? `PCRA-CHECKLIST-${year}-`
+        : pcraKind === 'pcra_monitoring'
+          ? `PCRA-MONITORING-${year}-`
+          : pcraKind === 'pcra_hasil_monitoring'
+            ? `PCRA-HASIL-${year}-`
+            : null;
     const prefix =
       body.rondeMhgData
         ? `RONDE-MHG-${year}-`
-        : pascaPrefix ??
+        : pcraPrefix ??
+      pascaPrefix ??
       (body.emergencyCallLiftData
         ? `ECL-${year}-`
         : permitKind === 'hot'
@@ -1992,6 +2002,7 @@ async function handleLocalApiRequestInner(
       'peminjamanApdData',
       'workPermitFormData',
       'pascaBencanaFormData',
+      'pcraData',
       'emergencyCallLiftData',
       'rondeMhgData',
       'tanggaDaruratData',
