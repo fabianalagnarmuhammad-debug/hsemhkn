@@ -171,7 +171,7 @@ export const WORK_PERMIT_TYPES: Array<{
         criterion: 'Kedok/kacamata las, sarung tangan kulit, apron dipakai & patroli pasca kerja 30 mnt',
       },
     ],
-  },,
+  },
   {
     type: 'Izin Kerja Umum',
     indonesianLabel: 'Izin Kerja Umum',
