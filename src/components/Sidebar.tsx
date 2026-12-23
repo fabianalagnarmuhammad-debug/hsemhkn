@@ -288,7 +288,7 @@ function SidebarRail({
       setClickedKey(key);
       clickTimerRef.current = window.setTimeout(() => {
         setClickedKey(null);
-      }, 1400);
+      }, 2500);
     });
   }, []);
 
@@ -299,7 +299,7 @@ function SidebarRail({
     onNavigate(view);
     // Beri jeda singkat sebelum sidebar HP tertutup supaya animasi
     // ikon yang diklik sempat terlihat (sebelumnya langsung tertutup).
-    window.setTimeout(() => onCloseMobile(), 520);
+    window.setTimeout(() => onCloseMobile(), 1450);
   };
 
   const isModuleActive = (moduleId: ModuleId) =>
@@ -530,7 +530,7 @@ function SidebarRail({
                 }`}
               >
                 <LayoutDashboard
-                  className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                  className={`w-[19px] h-[19px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                     clickedKey === 'dashboard' ? PRIMARY_ICON_ANIMATIONS.dashboard : ''
                   } ${
                     activeView.kind === 'dashboard'
@@ -557,7 +557,7 @@ function SidebarRail({
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <BookOpen
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                    className={`w-[19px] h-[19px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                       clickedKey === 'documents' ? PRIMARY_ICON_ANIMATIONS.documents : ''
                     } ${
                       activeView.kind === 'documents'
@@ -597,7 +597,7 @@ function SidebarRail({
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <ShieldCheck
-                      className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                      className={`w-[19px] h-[19px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                         clickedKey === 'verifikator' ? PRIMARY_ICON_ANIMATIONS.verifikator : ''
                       } ${
                         activeView.kind === 'verifikator'
@@ -639,7 +639,7 @@ function SidebarRail({
                   }`}
                 >
                   <Users
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                    className={`w-[19px] h-[19px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                       clickedKey === 'admin_users' ? PRIMARY_ICON_ANIMATIONS.admin_users : ''
                     } ${
                       activeView.kind === 'admin_users'
@@ -736,7 +736,7 @@ function SidebarRail({
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
                               <ModIcon
-                                className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                                className={`w-[19px] h-[19px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                                   isClicked ? MODULE_ICON_ANIMATIONS[mod.id] : ''
                                 } ${active ? 'text-white' : NAV_COLOR_STYLES[modTone].icon}`}
                               />
