@@ -21,6 +21,7 @@ import {
 } from '../utils/pascaBencanaFormExport';
 import { buildTanggaDaruratMarkup } from '../utils/exportHelpers';
 import { getPascaBencanaFormDef } from '../data/pascaBencanaForms';
+import { buildPcraFrm021FormMarkup } from '../utils/pcraFrm021Export';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
   DISASTER_DRILL_EVALUATION_AREAS,
@@ -293,7 +294,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
       // Darurat unggahan pengguna: A4 potret.
       const formPageOptions = pascaDef
         ? { orientation: pascaDef.orientation, format: pascaDef.pageFormat }
-        : finalReport.emergencyCallLift || finalReport.tanggaDarurat
+        : finalReport.pcraFrm021Form
+          ? { orientation: 'portrait' as const, format: 'letter' as const }
+          : finalReport.emergencyCallLift || finalReport.tanggaDarurat
           ? { orientation: 'portrait' as const, format: 'a4' as const }
           : undefined;
       await downloadPdfFromPreviewElement(
@@ -439,7 +442,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             ref={sheetRef}
             className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 min-w-0 print:border-0 print:shadow-none print:rounded-none print:p-0"
           >
-            {finalReport.pascaBencanaForm ? (
+            {finalReport.pcraFrm021Form ? (
+              <PcraFrm021FormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
+            ) : finalReport.pascaBencanaForm ? (
               <PascaBencanaFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
             ) : finalReport.emergencyCallLift ? (
               <EmergencyCallLiftFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
@@ -1518,6 +1523,31 @@ function WorkPermitFormSheet({
     true
   );
   return <div data-pdf-block="work-permit-form" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+
+/**
+ * Lembar pratinjau formulir FRM/MHG/K3/021-00 PCRA mengikuti dokumen
+ * unggahan pengguna (Letter potret). PDF diunduh dari lembar ini;
+ * markup yang sama dipakai export HTML/Word.
+ */
+function PcraFrm021FormSheet({
+  report,
+  logoUrl,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+}) {
+  if (!report.pcraFrm021Form) return null;
+  const html = buildPcraFrm021FormMarkup(
+    report.pcraFrm021Form,
+    report.documentNumber ?? '',
+    logoUrl,
+    { exporter: report.exporterSignature, verifier: report.verifierSignature },
+    false,
+    true
+  );
+  return <div data-pdf-block="pcra-frm021-form" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /**

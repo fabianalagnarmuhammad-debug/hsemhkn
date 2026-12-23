@@ -342,7 +342,8 @@ export interface PcraRecordPayload {
     | 'contractor_audit'
     | 'construction_drill'
     | 'pcra_daily_checklist'
-    | 'pcra_monitoring';
+    | 'pcra_monitoring'
+    | 'pcra_hasil_monitoring';
   projectName?: string;
   contractorName?: string;
   contractorPic?: string;
@@ -386,6 +387,16 @@ export interface PcraRecordPayload {
   monitoringConclusion?: PcraMonitoringConclusion;
   /** Monitoring PCRA: tindak lanjut bila melebihi ambang. */
   monitoringFollowUp?: string;
+  /** Formulir FRM/MHG/K3/021-00 (checklist/monitoring/hasil monitoring). */
+  frm021?: PcraFrm021Payload;
+}
+
+/** Tiga bagian dokumen FRM/MHG/K3/021-00. */
+export type PcraFrm021Kind = 'pcra-checklist' | 'pcra-monitoring' | 'pcra-hasil-monitoring';
+
+export interface PcraFrm021Payload {
+  kind: PcraFrm021Kind;
+  values: Record<string, string>;
 }
 
 export type InventoryCategoryKind = 'B3' | 'SPILL_KIT';
