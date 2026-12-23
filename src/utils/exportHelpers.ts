@@ -3900,10 +3900,22 @@ export function buildApdInventoryReport(
   items: ApdInventoryItem[],
   usages: ApdUsageRecord[],
   preparedBy: string,
-  options?: { title?: string; filenameBase?: string }
+  options?: {
+    title?: string;
+    filenameBase?: string;
+    /** Status peminjaman per jenis APD (huruf kecil) untuk kolom Status Peminjaman. */
+    statusPeminjamanByJenis?: Map<string, string>;
+  }
 ): PrintableReportData {
   const summary = summarizeApdInventory(items, usages);
   const includeUsageColumn = usages.length > 0;
+  const statusByJenis = options?.statusPeminjamanByJenis;
+  const includeStatusColumn = Boolean(statusByJenis);
+  const statusOf = (item: ApdInventoryItem) =>
+    statusByJenis?.get(item.jenis.trim().toLowerCase()) ?? 'Tersedia';
+  const borrowedCount = includeStatusColumn
+    ? items.filter((item) => statusOf(item) !== 'Tersedia').length
+    : 0;
   const rows: string[][] = items.map((item) => {
     if (!includeUsageColumn) {
       return [
@@ -3911,6 +3923,7 @@ export function buildApdInventoryReport(
         item.posisi,
         item.jenis,
         formatApdJumlah(item),
+        ...(includeStatusColumn ? [statusOf(item)] : []),
         formatApdKeterangan(item),
       ];
     }
@@ -3922,6 +3935,7 @@ export function buildApdInventoryReport(
       item.jenis,
       formatApdJumlah(item),
       inUse > 0 ? `${avail} ${item.satuan} (${inUse} dipakai)` : `${avail} ${item.satuan}`,
+      ...(includeStatusColumn ? [statusOf(item)] : []),
       formatApdKeterangan(item),
     ];
   });
@@ -3934,6 +3948,7 @@ export function buildApdInventoryReport(
           `${summary.itemTypes} Jenis APD`,
           `${summary.totalPcs} PCS · ${summary.totalPck} PCK`,
           `${summary.activeBorrowedQty} Sedang Dipakai`,
+          ...(includeStatusColumn ? [`${borrowedCount} Sedang Dipinjam`] : []),
           `${summary.layakItems}/${summary.itemTypes} Layak Pakai`,
         ]
       : [
@@ -3941,6 +3956,7 @@ export function buildApdInventoryReport(
           `${summary.positionCount} Lokasi`,
           `${summary.itemTypes} Jenis Item`,
           `${summary.totalPcs} PCS · ${summary.totalPck} PCK`,
+          ...(includeStatusColumn ? [`${borrowedCount} Sedang Dipinjam`] : []),
           `${summary.layakItems}/${summary.itemTypes} Layak Pakai`,
         ]
   );
@@ -3966,8 +3982,23 @@ export function buildApdInventoryReport(
       { label: 'Kondisi Layak Pakai', value: `${summary.layakItems}/${summary.itemTypes} Item` },
     ],
     headers: includeUsageColumn
-      ? ['NO', 'POSISI', 'JENIS', 'JUMLAH', 'KETERSEDIAAN', 'KETERANGAN']
-      : ['NO', 'POSISI', 'JENIS', 'JUMLAH', 'KETERANGAN'],
+      ? [
+          'NO',
+          'POSISI',
+          'JENIS',
+          'JUMLAH',
+          'KETERSEDIAAN',
+          ...(includeStatusColumn ? ['STATUS PEMINJAMAN'] : []),
+          'KETERANGAN',
+        ]
+      : [
+          'NO',
+          'POSISI',
+          'JENIS',
+          'JUMLAH',
+          ...(includeStatusColumn ? ['STATUS PEMINJAMAN'] : []),
+          'KETERANGAN',
+        ],
     rows,
     signatories: [
       { heading: 'Dibuat Oleh,', name: 'Dedi Handoko', role: 'Unit Head HSE' },
