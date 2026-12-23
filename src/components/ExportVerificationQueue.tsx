@@ -4,12 +4,14 @@ import {
   Clock3,
   Download,
   FileSignature,
+  Inbox,
   Mail,
   Trash2,
   UserCheck,
   XCircle,
 } from 'lucide-react';
 import { SignaturePad } from './SignaturePad';
+import { FlowStageCards } from './FlowStageCards';
 import { SignatureModalShell } from './SignatureModalShell';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
@@ -207,6 +209,8 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
   };
 
   const pendingCount = entries.filter((e) => e.status === 'menunggu').length;
+  const signedCount = entries.filter((e) => e.status === 'ditandatangani').length;
+  const rejectedCount = entries.filter((e) => e.status === 'ditolak').length;
   const pendingByRecipient = (() => {
     const groups = new Map<
       string,
@@ -245,6 +249,41 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
           </p>
         </div>
       </div>
+
+      {/* Alur antrean verifikator — style dan warna mengikuti alur pelaporan insiden */}
+      <FlowStageCards
+        title="Alur Antrean Verifikator"
+        subtitle="Dokumen export masuk antrean, menunggu tanda tangan penerima, lalu terverifikasi atau ditolak"
+        ariaLabel="Alur Antrean Verifikator"
+        steps={[
+          {
+            label: 'Dokumen Masuk',
+            desc: 'Dokumen export dikirim pengekspor ke antrean verifikator',
+            icon: Inbox,
+            badge: `${entries.length} Dok.`,
+          },
+          {
+            label: 'Menunggu Verifikasi',
+            desc: 'Menunggu tanda tangan penerima tujuan',
+            icon: Clock3,
+            badge: `${pendingCount} Dok.`,
+            state: pendingCount > 0 ? 'active' : undefined,
+          },
+          {
+            label: 'Terverifikasi',
+            desc: 'Sudah ditandatangani penerima tujuan',
+            icon: CheckCircle2,
+            badge: `${signedCount} Dok.`,
+          },
+          {
+            label: 'Ditolak',
+            desc: 'Ditolak penerima, perlu diperbaiki pengekspor',
+            icon: XCircle,
+            badge: `${rejectedCount} Dok.`,
+            danger: true,
+          },
+        ]}
+      />
 
       <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-3">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
