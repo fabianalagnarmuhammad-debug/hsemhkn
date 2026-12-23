@@ -1075,6 +1075,63 @@ export interface WorkPermitFormPayload {
   checks: Record<string, string>;
   /** Pilihan kotak centang per grup. */
   selected: Record<string, string[]>;
+  /**
+   * Alur izin kerja (2026-12-23): kontraktor mengajukan → Unit HSE
+   * menyetujui → pekerjaan berlangsung maks 3 hari → selesai, atau
+   * perpanjangan bila belum selesai. Data lama tanpa field ini
+   * dipetakan dari `status` record saat dibaca.
+   */
+  flow?: WorkPermitFlow;
+}
+
+/** Tahap alur izin kerja; "berlangsung" diturunkan dari tanggal masa berlaku. */
+export type WorkPermitStage = 'diajukan' | 'disetujui' | 'selesai' | 'ditolak';
+
+export interface WorkPermitExtension {
+  mulaiTanggal: string;
+  mulaiJam: string;
+  selesaiTanggal: string;
+  selesaiJam: string;
+  diajukanOleh?: string;
+  diajukanPada?: string;
+  disetujuiOleh?: string;
+  disetujuiPada?: string;
+}
+
+export interface WorkPermitFlow {
+  stage: WorkPermitStage;
+  /** Nama kontraktor/vendor pelaksana (kolom export DATA IJIN KERJA). */
+  namaKontraktorVendor?: string;
+  /** Masa berlaku izin yang disetujui (maks 3 hari per izin/perpanjangan). */
+  mulaiTanggal?: string;
+  mulaiJam?: string;
+  selesaiTanggal?: string;
+  selesaiJam?: string;
+  /** Kelengkapan dokumen ADA/TIDAK (kolom export DATA IJIN KERJA). */
+  kelengkapan?: {
+    suratTugas?: string;
+    jsa?: string;
+    suratIzinKerja?: string;
+    formInOutBarang?: string;
+    msdsB3?: string;
+  };
+  keterangan?: string;
+  diajukanOleh?: string;
+  diajukanPada?: string;
+  disetujuiOleh?: string;
+  disetujuiPada?: string;
+  ditolakOleh?: string;
+  ditolakPada?: string;
+  catatanPenolakan?: string;
+  selesaiOleh?: string;
+  selesaiPada?: string;
+  /** Perpanjangan yang menunggu persetujuan Unit HSE. */
+  perpanjanganMenunggu?: WorkPermitExtension;
+  /** Riwayat perpanjangan yang sudah disetujui. */
+  riwayatPerpanjangan?: WorkPermitExtension[];
+  /** Penanda email notifikasi terakhir per kejadian (ISO + status). */
+  emailNotifiedAt?: string;
+  emailStatus?: string;
 }
 
 /** Lima dokumen pasca bencana unggahan pengguna (2026-12-23), pilar 5 Kedaruratan dan Bencana. */

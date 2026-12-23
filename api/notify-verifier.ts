@@ -112,6 +112,8 @@ export default async function handler(req: NotifyRequestLike, res: NotifyRespons
   const title = cleanText(body.title, 200) || 'Dokumen export HSE';
   const exporterName = cleanText(body.exporterName, 120) || 'Tim HSE';
   const exportedAt = cleanText(body.exportedAt, 64);
+  const kind = cleanText(body.kind, 60);
+  const message = cleanText(body.message, 1200);
 
   if (!EMAIL_PATTERN.test(to)) {
     sendJson(res, 400, { status: 'gagal', message: 'Alamat email penerima tidak valid.' });
@@ -128,6 +130,55 @@ export default async function handler(req: NotifyRequestLike, res: NotifyRespons
   }
 
   const dateLabel = exportedAt ? `${formatDateTimeId(exportedAt)} WIB` : '-';
+  // Notifikasi alur kerja (peminjaman terlambat, izin kerja) membawa
+  // judul + pesan sendiri; tanpa kind/message, format antrean
+  // verifikator seperti semula.
+  if (kind && message) {
+    const subject = `Peringatan HSE: ${title}`;
+    const text = [
+      `Yth. ${recipientName},`,
+      '',
+      message,
+      '',
+      `Silakan buka ${APP_URL} untuk menindaklanjutinya.`,
+      '',
+      'Terima kasih.',
+      'Unit HSE Mayapada Hospital Kuningan (MHKN)',
+    ].join('\n');
+    const html = [
+      `<p>Yth. ${escapeHtml(recipientName)},</p>`,
+      `<p>${escapeHtml(message)}</p>`,
+      `<p>Silakan buka <a href="${APP_URL}">${APP_URL}</a> untuk menindaklanjutinya.</p>`,
+      '<p>Terima kasih.<br/>Unit HSE Mayapada Hospital Kuningan (MHKN)</p>',
+    ].join('\n');
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: process.env.NOTIFY_FROM_EMAIL,
+          to: [to],
+          subject,
+          text,
+          html,
+        }),
+      });
+      if (!response.ok) {
+        sendJson(res, 502, {
+          status: 'gagal',
+          message: 'Layanan email menolak pengiriman. Periksa kunci API dan alamat pengirim terverifikasi.',
+        });
+        return;
+      }
+      sendJson(res, 200, { status: 'terkirim', configured: true });
+    } catch {
+      sendJson(res, 502, { status: 'gagal', message: 'Tidak dapat menghubungi layanan email.' });
+    }
+    return;
+  }
   const subject = `Dokumen menunggu tanda tangan Anda: ${title}`;
   const text = [
     `Yth. ${recipientName},`,

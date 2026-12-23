@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -16,6 +16,13 @@ import {
   Search,
   ShieldCheck,
   Upload,
+  BadgeCheck,
+  CalendarClock,
+  ClipboardList,
+  HardHat,
+  Hourglass,
+  RefreshCw,
+  XCircle,
   X,
   Trash2,
 } from 'lucide-react';
@@ -52,10 +59,24 @@ import type {
 } from '../types/hse';
 import {
   buildSingleWorkPermitReport,
-  buildWorkPermitRekapReport,
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { FlowStageCards } from './FlowStageCards';
+import { loadExportRecipients } from '../utils/exportSignature';
+import {
+  KELENGKAPAN_DOKUMEN,
+  buildWorkPermitDataReport,
+  periodFromFormValues,
+  recordStatusForStage,
+  syncPeriodToFormValues,
+  validateWorkPermitPeriod,
+  workPermitContractor,
+  workPermitDisplayState,
+  workPermitStage,
+  workPermitStageLabel,
+} from '../utils/workPermitFlow';
+import type { WorkPermitFlow } from '../types/hse';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface WorkPermitJsaHandle {
@@ -126,6 +147,13 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
     const [initialFingerprint, setInitialFingerprint] = useState('');
 
     const [verifyNote, setVerifyNote] = useState('');
+    const [emailNote, setEmailNote] = useState('');
+    const [flowBusyId, setFlowBusyId] = useState<string | null>(null);
+    const [extensionTarget, setExtensionTarget] = useState<HseRecord | null>(null);
+    const [extensionForm, setExtensionForm] = useState({
+      mulaiTanggal: '', mulaiJam: '', selesaiTanggal: '', selesaiJam: '',
+    });
+    const [extensionError, setExtensionError] = useState('');
     const [verifying, setVerifying] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -160,6 +188,225 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       }
       return counts;
     }, [jsaRecords]);
+
+
+    // Alur izin kerja: diajukan kontraktor → disetujui Unit HSE →
+    // berlangsung maks 3 hari → selesai / perpanjangan.
+    const pendingApproval = jsaRecords.filter((r) => workPermitStage(r) === 'diajukan');
+    const pendingExtension = jsaRecords.filter(
+      (r) => r.workPermitFormData?.flow?.perpanjanganMenunggu
+    );
+    const runningCount = jsaRecords.filter((r) =>
+      ['berlangsung', 'mendekati-habis', 'disetujui-belum-mulai'].includes(
+        workPermitDisplayState(r)
+      )
+    ).length;
+    const finishedCount = jsaRecords.filter((r) => workPermitStage(r) === 'selesai').length;
+    const expiringSoon = jsaRecords.filter(
+      (r) => workPermitDisplayState(r) === 'mendekati-habis'
+    );
+    const overduePermits = jsaRecords.filter(
+      (r) => workPermitDisplayState(r) === 'lewat-3-hari'
+    );
+    const recipientsWithEmail = loadExportRecipients().filter((r) => r.email?.trim());
+
+    useEffect(() => {
+      if (
+        (pendingApproval.length > 0 || pendingExtension.length > 0 || overduePermits.length > 0) &&
+        recipientsWithEmail.length === 0
+      ) {
+        setEmailNote(
+          'Notifikasi email ke Unit HSE belum terkirim: daftar penerima verifikator belum ada yang memiliki alamat email. Isi email penerima di Kontrol Pengguna agar Unit HSE ternotifikasi lewat email; antrean di web ini tetap tampil.'
+        );
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pendingApproval.length, pendingExtension.length, overduePermits.length]);
+
+    /** Email ke penerima verifikator beremail; status jujur bila belum ada alamat. */
+    const notifyHseByEmail = async (kind: string, title: string, message: string) => {
+      if (recipientsWithEmail.length === 0) {
+        setEmailNote(
+          'Notifikasi email ke Unit HSE belum terkirim: daftar penerima verifikator belum ada yang memiliki alamat email. Isi email penerima di Kontrol Pengguna agar Unit HSE ternotifikasi lewat email; antrean di web ini tetap tampil.'
+        );
+        return 'belum-ada-email';
+      }
+      let status = 'gagal';
+      for (const recipient of recipientsWithEmail) {
+        try {
+          const res = await fetch('/api/notify-verifier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              kind,
+              to: recipient.email,
+              recipientName: recipient.name,
+              title,
+              message,
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as { status?: string };
+          if (data.status === 'terkirim') status = 'terkirim';
+          else if (data.status === 'belum-terkonfigurasi') status = 'belum-terkonfigurasi';
+        } catch {
+          /* status tetap gagal, dicatat apa adanya */
+        }
+      }
+      setEmailNote(
+        status === 'terkirim'
+          ? 'Notifikasi email terkirim ke penerima verifikator yang memiliki email.'
+          : 'Notifikasi email belum terkirim (layanan email belum aktif/gagal); antrean di web ini tetap tampil.'
+      );
+      return status;
+    };
+
+    const updateFlow = async (
+      rec: HseRecord,
+      flowPatch: Partial<WorkPermitFlow>,
+      extra: Record<string, unknown> = {}
+    ) => {
+      if (!rec.workPermitFormData) return;
+      const flow: WorkPermitFlow = {
+        ...(rec.workPermitFormData.flow ?? { stage: workPermitStage(rec) }),
+        ...flowPatch,
+      };
+      setFlowBusyId(rec.id);
+      try {
+        await onUpdateRecord(rec.id, {
+          status: recordStatusForStage(flow.stage),
+          workPermitFormData: { ...rec.workPermitFormData, flow },
+          ...extra,
+        });
+        setInspectRecord((prev) =>
+          prev && prev.id === rec.id
+            ? {
+                ...prev,
+                status: recordStatusForStage(flow.stage),
+                workPermitFormData: { ...rec.workPermitFormData, flow },
+              }
+            : prev
+        );
+      } finally {
+        setFlowBusyId(null);
+      }
+    };
+
+    const approvePermit = async (rec: HseRecord) => {
+      await updateFlow(rec, {
+        stage: 'disetujui',
+        disetujuiOleh: user.name,
+        disetujuiPada: new Date().toISOString(),
+      });
+    };
+
+    const rejectPermit = async (rec: HseRecord) => {
+      await updateFlow(rec, {
+        stage: 'ditolak',
+        ditolakOleh: user.name,
+        ditolakPada: new Date().toISOString(),
+        catatanPenolakan: verifyNote.trim() || undefined,
+      });
+    };
+
+    const finishPermit = async (rec: HseRecord) => {
+      await updateFlow(rec, {
+        stage: 'selesai',
+        selesaiOleh: user.name,
+        selesaiPada: new Date().toISOString(),
+        perpanjanganMenunggu: undefined,
+      });
+      void notifyHseByEmail(
+        'izin-kerja-selesai',
+        `Izin kerja selesai — ${rec.code}`,
+        `Pekerjaan ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} sudah ditandai selesai dalam masa berlaku izin. Silakan periksa di menu Keselamatan Kerja > Izin Kerja.`
+      );
+    };
+
+    const openExtension = (rec: HseRecord) => {
+      const period = periodFromFormValues(rec.workPermitFormData);
+      setExtensionTarget(rec);
+      setExtensionForm({
+        mulaiTanggal: period.selesaiTanggal,
+        mulaiJam: period.selesaiJam,
+        selesaiTanggal: '',
+        selesaiJam: '',
+      });
+      setExtensionError('');
+    };
+
+    const submitExtension = async () => {
+      if (!extensionTarget) return;
+      const error = validateWorkPermitPeriod(
+        extensionForm.mulaiTanggal,
+        extensionForm.mulaiJam,
+        extensionForm.selesaiTanggal,
+        extensionForm.selesaiJam
+      );
+      if (error) {
+        setExtensionError(error);
+        return;
+      }
+      const rec = extensionTarget;
+      await updateFlow(rec, {
+        perpanjanganMenunggu: {
+          ...extensionForm,
+          diajukanOleh: user.name,
+          diajukanPada: new Date().toISOString(),
+        },
+      });
+      setExtensionTarget(null);
+      void notifyHseByEmail(
+        'izin-kerja-perpanjangan',
+        `Perpanjangan izin kerja diajukan — ${rec.code}`,
+        `Kontraktor ${workPermitContractor(rec)} mengajukan perpanjangan izin kerja ${rec.title} (${rec.code}) sampai ${extensionForm.selesaiTanggal} pukul ${extensionForm.selesaiJam} WIB. Unit HSE perlu menyetujui perpanjangan ini di menu Keselamatan Kerja > Izin Kerja.`
+      );
+    };
+
+    const approveExtension = async (rec: HseRecord) => {
+      const pending = rec.workPermitFormData?.flow?.perpanjanganMenunggu;
+      if (!pending || !rec.workPermitFormData) return;
+      const approved = {
+        ...pending,
+        disetujuiOleh: user.name,
+        disetujuiPada: new Date().toISOString(),
+      };
+      const flow: WorkPermitFlow = {
+        ...(rec.workPermitFormData.flow ?? { stage: 'disetujui' as const }),
+        stage: 'disetujui',
+        mulaiTanggal: pending.mulaiTanggal,
+        mulaiJam: pending.mulaiJam,
+        selesaiTanggal: pending.selesaiTanggal,
+        selesaiJam: pending.selesaiJam,
+        perpanjanganMenunggu: undefined,
+        riwayatPerpanjangan: [
+          ...(rec.workPermitFormData.flow?.riwayatPerpanjangan ?? []),
+          approved,
+        ],
+      };
+      setFlowBusyId(rec.id);
+      try {
+        await onUpdateRecord(rec.id, {
+          status: recordStatusForStage('disetujui'),
+          date: pending.mulaiTanggal,
+          dueDate: pending.selesaiTanggal,
+          workPermitFormData: {
+            ...rec.workPermitFormData,
+            values: syncPeriodToFormValues(rec.workPermitFormData, pending),
+            flow,
+          },
+        });
+        setInspectRecord((prev) =>
+          prev && prev.id === rec.id
+            ? { ...prev, status: recordStatusForStage('disetujui'), workPermitFormData: { ...rec.workPermitFormData, flow } }
+            : prev
+        );
+      } finally {
+        setFlowBusyId(null);
+      }
+    };
+
+    const rejectExtension = async (rec: HseRecord) => {
+      await updateFlow(rec, { perpanjanganMenunggu: undefined });
+    };
 
     const filteredRecords = useMemo(() => {
       const q = searchQuery.trim().toLowerCase();
@@ -210,7 +457,10 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
     const openCreateModal = (defaultType?: WorkPermitSubType) => {
       const chosenType =
         defaultType ?? (permitFilter !== 'ALL' ? permitFilter : 'Hot Work Permit');
-      const next = emptyWorkPermitForm(kindForType(chosenType));
+      const next: WorkPermitFormPayload = {
+        ...emptyWorkPermitForm(kindForType(chosenType)),
+        flow: { stage: 'diajukan', kelengkapan: {} },
+      };
       setEditing(null);
       setFormPayload(next);
       setAttachment(undefined);
@@ -238,6 +488,9 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
         values: { ...rec.workPermitFormData.values },
         checks: { ...rec.workPermitFormData.checks },
         selected: { ...rec.workPermitFormData.selected },
+        flow: rec.workPermitFormData.flow
+          ? { ...rec.workPermitFormData.flow, kelengkapan: { ...rec.workPermitFormData.flow.kelengkapan } }
+          : { stage: workPermitStage(rec), ...periodFromFormValues(rec.workPermitFormData), kelengkapan: {} },
       });
       setAttachment(rec.attachment);
       setFormError('');
@@ -270,7 +523,9 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       setFormPayload((prev) => ({ ...prev, checks: { ...prev.checks, [key]: value } }));
 
     const openExportReport = () => {
-      onOpenPrintReport(buildWorkPermitRekapReport(filteredRecords, user.name));
+      onOpenPrintReport(
+        buildWorkPermitDataReport(filteredRecords, user.name, { year: ym.year, month: ym.month })
+      );
     };
 
     useImperativeHandle(ref, () => ({
@@ -309,7 +564,35 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           return;
         }
       }
-      const v = formPayload.values;
+      const flowIn: WorkPermitFlow = formPayload.flow ?? { stage: 'diajukan' };
+      const period = {
+        mulaiTanggal: flowIn.mulaiTanggal ?? '',
+        mulaiJam: flowIn.mulaiJam ?? '',
+        selesaiTanggal: flowIn.selesaiTanggal ?? '',
+        selesaiJam: flowIn.selesaiJam ?? '',
+      };
+      const periodError = validateWorkPermitPeriod(
+        period.mulaiTanggal, period.mulaiJam, period.selesaiTanggal, period.selesaiJam
+      );
+      if (periodError) {
+        setFormError(periodError);
+        return;
+      }
+      if (!flowIn.namaKontraktorVendor?.trim()) {
+        setFormError('Nama kontraktor/vendor wajib diisi.');
+        return;
+      }
+      const syncedPayload: WorkPermitFormPayload = {
+        ...formPayload,
+        values: syncPeriodToFormValues(formPayload, period),
+        flow: {
+          ...flowIn,
+          stage: editing ? flowIn.stage : 'diajukan',
+          diajukanOleh: flowIn.diajukanOleh ?? user.name,
+          diajukanPada: flowIn.diajukanPada ?? new Date().toISOString(),
+        },
+      };
+      const v = syncedPayload.values;
       const title =
         formPayload.kind === 'hot'
           ? v.namaPekerjaan?.trim()
@@ -320,10 +603,8 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
         formPayload.kind === 'umum'
           ? v.pemohon?.trim()
           : v.lokasi?.trim();
-      const date =
-        v.tanggal || v.mulaiTanggal || v.berlakuDariTanggal || new Date().toISOString().slice(0, 10);
-      const dueDate =
-        v.berlakuSampaiTanggal || v.selesaiTanggal || date;
+      const date = period.mulaiTanggal;
+      const dueDate = period.selesaiTanggal;
       const pic =
         v.pemohon?.trim() ||
         v.ttdHso?.trim() ||
@@ -332,7 +613,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       const yaTidak = def.checkGroups
         .filter((g) => g.mode === 'ya-tidak')
         .flatMap((g) => g.items.map((_, idx) => formPayload.checks[`${g.id}-${idx}`] ?? ''));
-      const hasTidak = yaTidak.includes('Tidak');
+      void yaTidak;
       const payload: Record<string, unknown> = {
         moduleId: 'k3_keselamatan_kerja',
         subCategory: WORK_PERMIT_SUBCATEGORY,
@@ -344,9 +625,10 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
         dueDate,
         pic,
         riskLevel: 'Tinggi',
-        status: hasTidak ? 'Perlu Tindak Lanjut' : 'Menunggu Verifikasi',
+        status: recordStatusForStage(syncedPayload.flow?.stage ?? 'diajukan'),
         documentRef: def.subType,
         rcaSummary:
+          flowIn.namaKontraktorVendor?.trim() ||
           v.namaKontraktor?.trim() || v.melakukanPekerjaan?.trim() || v.pemohon?.trim() || '',
         checklist: def.checkGroups.flatMap((g) =>
           g.items.map((item, idx) => ({
@@ -358,9 +640,11 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                 : (formPayload.selected[g.id] ?? []).includes(item),
           }))
         ),
-        notes: `${def.title} (${def.formCode})${editing ? ` · Nomor Dokumen ${editing.code}` : ''}`,
+        notes: flowIn.keterangan?.trim()
+          ? `${def.title} (${def.formCode}) · ${flowIn.keterangan.trim()}`
+          : `${def.title} (${def.formCode})${editing ? ` · Nomor Dokumen ${editing.code}` : ''}`,
         attachment,
-        workPermitFormData: formPayload,
+        workPermitFormData: syncedPayload,
       };
       setSubmitting(true);
       setFormError('');
@@ -369,6 +653,11 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           await onUpdateRecord(editing.id, payload);
         } else {
           await onCreateRecord(payload);
+          void notifyHseByEmail(
+            'izin-kerja-diajukan',
+            `Izin kerja baru diajukan — ${title || def.title}`,
+            `Kontraktor ${flowIn.namaKontraktorVendor} mengajukan ${def.displayTitle} untuk pekerjaan ${title || def.title} pada ${period.mulaiTanggal} pukul ${period.mulaiJam} WIB sampai ${period.selesaiTanggal} pukul ${period.selesaiJam} WIB. Unit HSE perlu menyetujui izin ini sebelum pekerjaan dimulai, di menu Keselamatan Kerja > Izin Kerja.`
+          );
           clearFormDraft(DRAFT_KEY);
           setSavedDraft(null);
           setDraftBannerVisible(false);
@@ -411,7 +700,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       ? 'bg-slate-900/90 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-[#00A651]'
       : 'bg-white border-[#CBDCEB] text-slate-900 placeholder:text-slate-400 focus:border-[#0054A6]';
 
-    const verifiedCount = jsaRecords.filter((r) => r.status === 'Sesuai' || r.status === 'Selesai').length;
+    const verifiedCount = jsaRecords.filter((r) => ['disetujui','selesai'].includes(workPermitStage(r))).length;
     const withArchiveCount = jsaRecords.filter((r) => Boolean(r.attachment)).length;
 
     return (
@@ -441,7 +730,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                 }`}
               >
                 <FileDown className="w-3.5 h-3.5" />
-                <span>Export Rekap JSA</span>
+                <span>Export Data Izin Kerja</span>
               </button>
               <button
                 type="button"
@@ -526,6 +815,175 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           </div>
         </div>
 
+
+        {/* Alur izin kerja berwarna gaya alur pelaporan insiden */}
+        <FlowStageCards
+          title="Alur Izin Kerja"
+          subtitle="Kontraktor mengajukan → Unit HSE menyetujui → pekerjaan berlangsung maks 3 hari → selesai atau perpanjangan"
+          ariaLabel="Alur izin kerja"
+          steps={[
+            {
+              label: 'Diajukan Kontraktor',
+              desc: 'Kontraktor mengisi formulir izin kerja; Unit HSE ternotifikasi',
+              icon: HardHat,
+              badge: `${pendingApproval.length} Dok.`,
+              state: pendingApproval.length > 0 ? 'active' : 'pending',
+            },
+            {
+              label: 'Disetujui Unit HSE',
+              desc: 'Unit HSE wajib menyetujui; sesudah disetujui kontraktor baru boleh bekerja',
+              icon: BadgeCheck,
+              badge: `${runningCount} Dok.`,
+              state: runningCount > 0 ? 'active' : 'pending',
+            },
+            {
+              label: 'Pekerjaan Berlangsung (Maks 3 Hari)',
+              desc: 'Masa berlaku hanya 3 hari; belum selesai wajib perpanjangan',
+              icon: CalendarClock,
+              badge: `${overduePermits.length} lewat`,
+              state: overduePermits.length > 0 ? 'active' : 'pending',
+            },
+            {
+              label: 'Selesai',
+              desc: 'Pekerjaan selesai dalam masa berlaku; Unit HSE ternotifikasi',
+              icon: CheckCircle2,
+              badge: `${finishedCount} Dok.`,
+              branch: true,
+              stageLabel: '4A',
+              state: finishedCount > 0 ? 'done' : 'pending',
+            },
+            {
+              label: 'Perpanjangan',
+              desc: 'Belum selesai dalam 3 hari: ajukan perpanjangan maks 3 hari',
+              icon: RefreshCw,
+              badge: `${pendingExtension.length} menunggu`,
+              branch: true,
+              stageLabel: '4B',
+              state: pendingExtension.length > 0 ? 'active' : 'pending',
+            },
+          ]}
+        />
+
+        {(overduePermits.length > 0 || expiringSoon.length > 0 || emailNote) && (
+          <div className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-3 space-y-1.5">
+            {overduePermits.map((rec) => (
+              <p key={rec.id} className="text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-1.5">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  Izin kerja {rec.code} ({rec.title} — {workPermitContractor(rec)}) sudah lewat masa
+                  berlaku 3 hari dan belum ditandai selesai. Kontraktor wajib mengajukan perpanjangan
+                  izin kerja.
+                </span>
+              </p>
+            ))}
+            {expiringSoon.map((rec) => (
+              <p key={rec.id} className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-start gap-1.5">
+                <Hourglass className="w-4 h-4 shrink-0" />
+                <span>
+                  Izin kerja {rec.code} ({rec.title}) mendekati habis masa berlakunya. Bila pekerjaan
+                  belum selesai, segera ajukan perpanjangan.
+                </span>
+              </p>
+            ))}
+            {emailNote && <p className="text-[11px] text-red-600/80 dark:text-red-400/80">{emailNote}</p>}
+          </div>
+        )}
+
+        {(pendingApproval.length > 0 || pendingExtension.length > 0) && (
+          <div className={`rounded-xl border p-4 space-y-3 ${cardSurface}`}>
+            <p className="text-xs font-bold flex items-center gap-1.5">
+              <ClipboardList className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
+              <span>
+                Antrean Unit HSE — {pendingApproval.length} izin menunggu persetujuan
+                {pendingExtension.length > 0
+                  ? ` · ${pendingExtension.length} perpanjangan menunggu persetujuan`
+                  : ''}
+              </span>
+            </p>
+            <div className="space-y-2">
+              {pendingApproval.map((rec) => {
+                const period = periodFromFormValues(rec.workPermitFormData);
+                return (
+                  <div
+                    key={rec.id}
+                    className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center gap-2 ${
+                      isDark ? 'border-slate-800 bg-slate-900/60' : 'border-[#DCE7F3] bg-[#F8FBFE]'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold truncate">
+                        {rec.code} · {rec.title}
+                      </p>
+                      <p className={`text-[11px] ${subtleText}`}>
+                        {workPermitContractor(rec)} · {period.mulaiTanggal} {period.mulaiJam} s/d{' '}
+                        {period.selesaiTanggal} {period.selesaiJam} WIB
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={flowBusyId === rec.id}
+                        onClick={() => void approvePermit(rec)}
+                        className="min-h-[34px] px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        Setujui
+                      </button>
+                      <button
+                        type="button"
+                        disabled={flowBusyId === rec.id}
+                        onClick={() => void rejectPermit(rec)}
+                        className="min-h-[34px] px-3 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-300 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        Tolak
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              {pendingExtension.map((rec) => {
+                const pending = rec.workPermitFormData?.flow?.perpanjanganMenunggu;
+                if (!pending) return null;
+                return (
+                  <div
+                    key={`ext-${rec.id}`}
+                    className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center gap-2 ${
+                      isDark ? 'border-amber-800/60 bg-amber-950/30' : 'border-amber-200 bg-amber-50'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold truncate">
+                        Perpanjangan {rec.code} · {rec.title}
+                      </p>
+                      <p className={`text-[11px] ${subtleText}`}>
+                        {workPermitContractor(rec)} · {pending.mulaiTanggal} {pending.mulaiJam} s/d{' '}
+                        {pending.selesaiTanggal} {pending.selesaiJam} WIB
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={flowBusyId === rec.id}
+                        onClick={() => void approveExtension(rec)}
+                        className="min-h-[34px] px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        Setujui Perpanjangan
+                      </button>
+                      <button
+                        type="button"
+                        disabled={flowBusyId === rec.id}
+                        onClick={() => void rejectExtension(rec)}
+                        className="min-h-[34px] px-3 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-300 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        Tolak
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* 3 KPI Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div className={`rounded-xl border p-4 ${cardSurface}`}>
@@ -539,12 +997,12 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           </div>
 
           <div className={`rounded-xl border p-4 ${cardSurface}`}>
-            <p className={`text-xs font-medium ${subtleText}`}>Disetujui / Terverifikasi</p>
+            <p className={`text-xs font-medium ${subtleText}`}>Disetujui Unit HSE / Selesai</p>
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
                 {verifiedCount}/{jsaRecords.length}
               </span>
-              <span className={`text-xs ${subtleText}`}>Izin kerja dinyatakan aman</span>
+              <span className={`text-xs ${subtleText}`}>Kontraktor boleh bekerja sesudah disetujui</span>
             </div>
           </div>
 
@@ -733,15 +1191,23 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         <td className="py-3 px-3 whitespace-nowrap font-semibold">
                           <span
                             className={
-                              rec.status === 'Sesuai' || rec.status === 'Selesai'
+                              workPermitDisplayState(rec) === 'selesai'
                                 ? 'text-[#00A651] dark:text-emerald-400'
-                                : rec.status === 'Perlu Tindak Lanjut'
-                                  ? 'text-amber-600 dark:text-amber-300'
-                                  : 'text-[#0054A6] dark:text-sky-300'
+                                : workPermitDisplayState(rec) === 'lewat-3-hari' ||
+                                    workPermitDisplayState(rec) === 'ditolak'
+                                  ? 'text-red-600 dark:text-red-300'
+                                  : workPermitDisplayState(rec) === 'mendekati-habis'
+                                    ? 'text-amber-600 dark:text-amber-300'
+                                    : 'text-[#0054A6] dark:text-sky-300'
                             }
                           >
-                            {rec.status}
+                            {workPermitStageLabel(rec)}
                           </span>
+                          {rec.workPermitFormData?.flow?.perpanjanganMenunggu && (
+                            <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                              Perpanjangan menunggu persetujuan Unit HSE
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
@@ -760,6 +1226,47 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                               <Eye className="w-3.5 h-3.5" />
                               <span>Detail</span>
                             </button>
+                            {rec.workPermitFormData && workPermitStage(rec) === 'diajukan' && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === rec.id}
+                                  onClick={() => void approvePermit(rec)}
+                                  className="h-8 px-2.5 rounded-md bg-[#00A651] hover:bg-[#008C44] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                                >
+                                  Setujui
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === rec.id}
+                                  onClick={() => void rejectPermit(rec)}
+                                  className="h-8 px-2.5 rounded-md border border-red-300 dark:border-red-700 text-red-600 dark:text-red-300 text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                                >
+                                  Tolak
+                                </button>
+                              </>
+                            )}
+                            {rec.workPermitFormData && workPermitStage(rec) === 'disetujui' && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === rec.id}
+                                  onClick={() => void finishPermit(rec)}
+                                  className="h-8 px-2.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                                >
+                                  Tandai Selesai
+                                </button>
+                                {!rec.workPermitFormData.flow?.perpanjanganMenunggu && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openExtension(rec)}
+                                    className="h-8 px-2.5 rounded-md border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[11px] font-semibold cursor-pointer"
+                                  >
+                                    Ajukan Perpanjangan
+                                  </button>
+                                )}
+                              </>
+                            )}
                             {rec.workPermitFormData && (
                               <button
                                 type="button"
@@ -882,7 +1389,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                           <button
                             key={item.kind}
                             type="button"
-                            onClick={() => setFormPayload(emptyWorkPermitForm(item.kind))}
+                            onClick={() => setFormPayload((prev) => ({ ...emptyWorkPermitForm(item.kind), flow: prev.flow ?? { stage: 'diajukan', kelengkapan: {} } }))}
                             className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                               active
                                 ? 'bg-[#0054A6] text-white border-[#0054A6]'
@@ -901,6 +1408,160 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     </div>
                   </div>
                 )}
+
+
+                {/* Alur & masa berlaku izin kerja (maks 3 hari) + kelengkapan dokumen */}
+                <div
+                  className={`rounded-xl border p-3.5 space-y-3 ${
+                    isDark ? 'border-sky-800/60 bg-sky-950/30' : 'border-[#B8D4EE] bg-[#EFF6FC]'
+                  }`}
+                >
+                  <p className="text-xs font-bold text-[#0054A6] dark:text-sky-300">
+                    Alur &amp; Masa Berlaku Izin Kerja (Maks 3 Hari)
+                  </p>
+                  <p className={`text-[11px] leading-relaxed ${subtleText}`}>
+                    Sesudah formulir diajukan, Unit HSE ternotifikasi dan wajib menyetujui; kontraktor
+                    baru boleh bekerja sesudah disetujui. Masa berlaku hanya 3 hari — pekerjaan yang
+                    belum selesai dalam 3 hari wajib mengajukan perpanjangan izin kerja.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold mb-1">Nama Kontraktor/Vendor *</label>
+                      <input
+                        type="text"
+                        value={formPayload.flow?.namaKontraktorVendor ?? ''}
+                        onChange={(e) =>
+                          setFormPayload((prev) => ({
+                            ...prev,
+                            flow: { ...(prev.flow ?? { stage: 'diajukan' as const }), namaKontraktorVendor: e.target.value },
+                          }))
+                        }
+                        placeholder="Nama perusahaan kontraktor/vendor pelaksana"
+                        className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Tanggal Mulai *</label>
+                      <input
+                        type="date"
+                        value={formPayload.flow?.mulaiTanggal ?? ''}
+                        onChange={(e) =>
+                          setFormPayload((prev) => ({
+                            ...prev,
+                            flow: { ...(prev.flow ?? { stage: 'diajukan' as const }), mulaiTanggal: e.target.value },
+                          }))
+                        }
+                        className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Jam Mulai (WIB) *</label>
+                      <input
+                        type="time"
+                        value={formPayload.flow?.mulaiJam ?? ''}
+                        onChange={(e) =>
+                          setFormPayload((prev) => ({
+                            ...prev,
+                            flow: { ...(prev.flow ?? { stage: 'diajukan' as const }), mulaiJam: e.target.value },
+                          }))
+                        }
+                        className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Tanggal Selesai *</label>
+                      <input
+                        type="date"
+                        value={formPayload.flow?.selesaiTanggal ?? ''}
+                        onChange={(e) =>
+                          setFormPayload((prev) => ({
+                            ...prev,
+                            flow: { ...(prev.flow ?? { stage: 'diajukan' as const }), selesaiTanggal: e.target.value },
+                          }))
+                        }
+                        className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Jam Selesai (WIB) *</label>
+                      <input
+                        type="time"
+                        value={formPayload.flow?.selesaiJam ?? ''}
+                        onChange={(e) =>
+                          setFormPayload((prev) => ({
+                            ...prev,
+                            flow: { ...(prev.flow ?? { stage: 'diajukan' as const }), selesaiJam: e.target.value },
+                          }))
+                        }
+                        className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">
+                      Kelengkapan Dokumen (Ada/Tidak)
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {KELENGKAPAN_DOKUMEN.map((doc) => {
+                        const current = formPayload.flow?.kelengkapan?.[doc.key] ?? '';
+                        return (
+                          <div
+                            key={doc.key}
+                            className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 ${
+                              isDark ? 'border-slate-700 bg-slate-900/70' : 'border-[#CBDCEB] bg-white'
+                            }`}
+                          >
+                            <span className="text-xs font-medium">{doc.label}</span>
+                            <span className="inline-flex items-center gap-1 shrink-0">
+                              {['Ada', 'Tidak'].map((ans) => (
+                                <button
+                                  key={ans}
+                                  type="button"
+                                  onClick={() =>
+                                    setFormPayload((prev) => ({
+                                      ...prev,
+                                      flow: {
+                                        ...(prev.flow ?? { stage: 'diajukan' as const }),
+                                        kelengkapan: {
+                                          ...(prev.flow?.kelengkapan ?? {}),
+                                          [doc.key]: current === ans ? '' : ans,
+                                        },
+                                      },
+                                    }))
+                                  }
+                                  className={`h-7 px-2.5 rounded-md text-[11px] font-semibold cursor-pointer ${
+                                    current === ans
+                                      ? ans === 'Ada'
+                                        ? 'bg-[#00A651] text-white'
+                                        : 'bg-[#003B73] text-white'
+                                      : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                                  }`}
+                                >
+                                  {ans}
+                                </button>
+                              ))}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Keterangan</label>
+                    <textarea
+                      rows={2}
+                      value={formPayload.flow?.keterangan ?? ''}
+                      onChange={(e) =>
+                        setFormPayload((prev) => ({
+                          ...prev,
+                          flow: { ...(prev.flow ?? { stage: 'diajukan' as const }), keterangan: e.target.value },
+                        }))
+                      }
+                      placeholder="Keterangan tambahan untuk tabel DATA IJIN KERJA"
+                      className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                    />
+                  </div>
+                </div>
 
                 {activeFormDef.intro && (
                   <p className={`text-[11px] leading-relaxed ${subtleText}`}>{activeFormDef.intro}</p>
@@ -1128,7 +1789,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     disabled={submitting}
                     className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Izin Kerja'}
+                    {submitting ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Ajukan Izin Kerja ke Unit HSE'}
                   </button>
                 </div>
               </form>
@@ -1201,7 +1862,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   <div>
                     <p className={subtleText}>Status</p>
                     <p className="font-semibold text-[#00A651] dark:text-emerald-400 mt-0.5">
-                      {inspectRecord.status}
+                      {workPermitStageLabel(inspectRecord)}
                     </p>
                   </div>
                 </div>
@@ -1210,6 +1871,43 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   <div className={`rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-[#DCE7F3] bg-[#F8FBFE]'}`}>
                     <p className={`text-[11px] font-semibold ${subtleText}`}>Pelaksana / Kontraktor</p>
                     <p className="mt-0.5 font-medium">{inspectRecord.rcaSummary}</p>
+                  </div>
+                )}
+
+
+                {inspectRecord.workPermitFormData?.flow && (
+                  <div className={`rounded-xl border p-3 space-y-1 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-[#DCE7F3] bg-[#F8FBFE]'}`}>
+                    <p className="font-semibold text-[#0054A6] dark:text-sky-300">Riwayat Alur Izin Kerja</p>
+                    {(() => {
+                      const flow = inspectRecord.workPermitFormData.flow;
+                      const period = periodFromFormValues(inspectRecord.workPermitFormData);
+                      const lines: string[] = [
+                        `Kontraktor/Vendor: ${workPermitContractor(inspectRecord)}`,
+                        `Masa berlaku: ${period.mulaiTanggal} ${period.mulaiJam} s/d ${period.selesaiTanggal} ${period.selesaiJam} WIB (maks 3 hari)`,
+                      ];
+                      if (flow.diajukanOleh) lines.push(`Diajukan oleh ${flow.diajukanOleh}`);
+                      if (flow.disetujuiOleh) lines.push(`Disetujui Unit HSE oleh ${flow.disetujuiOleh}`);
+                      if (flow.ditolakOleh)
+                        lines.push(`Ditolak Unit HSE oleh ${flow.ditolakOleh}${flow.catatanPenolakan ? ` — ${flow.catatanPenolakan}` : ''}`);
+                      (flow.riwayatPerpanjangan ?? []).forEach((ext, i) =>
+                        lines.push(
+                          `Perpanjangan ${i + 1}: ${ext.mulaiTanggal} ${ext.mulaiJam} s/d ${ext.selesaiTanggal} ${ext.selesaiJam} WIB${ext.disetujuiOleh ? ` (disetujui ${ext.disetujuiOleh})` : ''}`
+                        )
+                      );
+                      if (flow.perpanjanganMenunggu)
+                        lines.push(
+                          `Perpanjangan menunggu persetujuan Unit HSE: s/d ${flow.perpanjanganMenunggu.selesaiTanggal} ${flow.perpanjanganMenunggu.selesaiJam} WIB`
+                        );
+                      if (flow.selesaiOleh) lines.push(`Ditandai selesai oleh ${flow.selesaiOleh}`);
+                      const kelengkapan = KELENGKAPAN_DOKUMEN.map(
+                        (doc) => `${doc.label}: ${flow.kelengkapan?.[doc.key] || '-'}`
+                      ).join(' · ');
+                      lines.push(`Kelengkapan dokumen: ${kelengkapan}`);
+                      if (flow.keterangan) lines.push(`Keterangan: ${flow.keterangan}`);
+                      return lines.map((line) => (
+                        <p key={line} className="text-[11px] leading-relaxed">{line}</p>
+                      ));
+                    })()}
                   </div>
                 )}
 
@@ -1308,24 +2006,96 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         <span>Export Lembar JSA</span>
                       </button>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={verifying}
-                          onClick={() => handleVerify('Perlu Tindak Lanjut')}
-                          className="min-h-[36px] px-3.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs font-semibold cursor-pointer disabled:opacity-60"
-                        >
-                          Perlu Tindak Lanjut
-                        </button>
-                        <button
-                          type="button"
-                          disabled={verifying}
-                          onClick={() => handleVerify('Sesuai')}
-                          className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Setujui &amp; Verifikasi</span>
-                        </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {inspectRecord.workPermitFormData ? (
+                          <>
+                            {workPermitStage(inspectRecord) === 'diajukan' && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === inspectRecord.id}
+                                  onClick={() => void rejectPermit(inspectRecord)}
+                                  className="min-h-[36px] px-3.5 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  <span>Tolak</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === inspectRecord.id}
+                                  onClick={() => void approvePermit(inspectRecord)}
+                                  className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Setujui (Unit HSE)</span>
+                                </button>
+                              </>
+                            )}
+                            {workPermitStage(inspectRecord) === 'disetujui' && (
+                              <>
+                                {!inspectRecord.workPermitFormData.flow?.perpanjanganMenunggu && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openExtension(inspectRecord)}
+                                    className="min-h-[36px] px-3.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <RefreshCw className="w-3.5 h-3.5" />
+                                    <span>Ajukan Perpanjangan</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === inspectRecord.id}
+                                  onClick={() => void finishPermit(inspectRecord)}
+                                  className="min-h-[36px] px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Tandai Selesai</span>
+                                </button>
+                              </>
+                            )}
+                            {inspectRecord.workPermitFormData.flow?.perpanjanganMenunggu && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === inspectRecord.id}
+                                  onClick={() => void rejectExtension(inspectRecord)}
+                                  className="min-h-[36px] px-3.5 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-300 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                                >
+                                  Tolak Perpanjangan
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={flowBusyId === inspectRecord.id}
+                                  onClick={() => void approveExtension(inspectRecord)}
+                                  className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                                >
+                                  Setujui Perpanjangan
+                                </button>
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={verifying}
+                              onClick={() => handleVerify('Perlu Tindak Lanjut')}
+                              className="min-h-[36px] px-3.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                            >
+                              Perlu Tindak Lanjut
+                            </button>
+                            <button
+                              type="button"
+                              disabled={verifying}
+                              onClick={() => handleVerify('Sesuai')}
+                              className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Setujui &amp; Verifikasi</span>
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1353,6 +2123,107 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           <p className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300">
             {deleteError}
           </p>
+        )}
+
+
+        {/* AJUKAN PERPANJANGAN IZIN KERJA (maks 3 hari, disetujui Unit HSE) */}
+        {extensionTarget && (
+          <div
+            className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ajukan Perpanjangan Izin Kerja"
+          >
+            <div className={`rounded-2xl border w-full max-w-md shadow-2xl my-auto overflow-hidden ${cardSurface}`}>
+              <div
+                className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${
+                  isDark ? 'border-slate-800 bg-[#0B1728]' : 'border-[#DCE7F3] bg-[#F4F9FD]'
+                }`}
+              >
+                <div>
+                  <p className="text-xs font-semibold text-[#0054A6] dark:text-sky-400">
+                    {extensionTarget.code} · {workPermitContractor(extensionTarget)}
+                  </p>
+                  <h3 className="font-display font-bold text-base">Ajukan Perpanjangan Izin Kerja</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExtensionTarget(null)}
+                  aria-label="Tutup perpanjangan"
+                  className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 space-y-3">
+                <p className={`text-[11px] leading-relaxed ${subtleText}`}>
+                  Perpanjangan berlaku maks 3 hari dan wajib disetujui Unit HSE sebelum pekerjaan
+                  dilanjutkan melewati masa berlaku sebelumnya.
+                </p>
+                {extensionError && (
+                  <div className="text-xs font-medium text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3.5 py-2.5 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{extensionError}</span>
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Tanggal Mulai *</label>
+                    <input
+                      type="date"
+                      value={extensionForm.mulaiTanggal}
+                      onChange={(e) => setExtensionForm((prev) => ({ ...prev, mulaiTanggal: e.target.value }))}
+                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Jam Mulai (WIB) *</label>
+                    <input
+                      type="time"
+                      value={extensionForm.mulaiJam}
+                      onChange={(e) => setExtensionForm((prev) => ({ ...prev, mulaiJam: e.target.value }))}
+                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Tanggal Selesai *</label>
+                    <input
+                      type="date"
+                      value={extensionForm.selesaiTanggal}
+                      onChange={(e) => setExtensionForm((prev) => ({ ...prev, selesaiTanggal: e.target.value }))}
+                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Jam Selesai (WIB) *</label>
+                    <input
+                      type="time"
+                      value={extensionForm.selesaiJam}
+                      onChange={(e) => setExtensionForm((prev) => ({ ...prev, selesaiJam: e.target.value }))}
+                      className={`w-full h-9 px-3 rounded-lg border text-xs outline-none ${inputSurface}`}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setExtensionTarget(null)}
+                    className="min-h-[38px] px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={flowBusyId === extensionTarget.id}
+                    onClick={() => void submitExtension()}
+                    className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    Ajukan ke Unit HSE
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
         <ConfirmDeleteModal
