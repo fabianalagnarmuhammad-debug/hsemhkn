@@ -16,7 +16,8 @@ import {
 export type WorkPermitSubType =
   | 'High Work Permit'
   | 'Confined Space Permit'
-  | 'Hot Work Permit';
+  | 'Hot Work Permit'
+  | 'Izin Kerja Umum';
 
 export type RiskAreaCategory =
   | 'Keselamatan'
@@ -170,6 +171,14 @@ export const WORK_PERMIT_TYPES: Array<{
         criterion: 'Kedok/kacamata las, sarung tangan kulit, apron dipakai & patroli pasca kerja 30 mnt',
       },
     ],
+  },,
+  {
+    type: 'Izin Kerja Umum',
+    indonesianLabel: 'Izin Kerja Umum',
+    shortLabel: 'Umum',
+    description:
+      'Formulir Izin Kerja umum MHKN/FMS-GA/015/2024/00 untuk pekerjaan ketinggian, ruang terbatas, elektrik, panas, dan lainnya.',
+    defaultChecklist: [],
   },
 ];
 
@@ -441,7 +450,15 @@ export function isWorkPermitRecord(record: HseRecord): boolean {
 }
 
 export function resolveWorkPermitSubType(record: HseRecord): WorkPermitSubType {
+  if (record.workPermitFormData) {
+    return record.workPermitFormData.kind === 'hot'
+      ? 'Hot Work Permit'
+      : record.workPermitFormData.kind === 'umum'
+        ? 'Izin Kerja Umum'
+        : 'High Work Permit';
+  }
   const hay = `${record.documentRef || ''} ${record.title || ''} ${record.reportTitle || ''}`.toLowerCase();
+  if (hay.includes('izin kerja umum')) return 'Izin Kerja Umum';
   if (hay.includes('confined') || hay.includes('ruang terbatas') || hay.includes('tangki') || hay.includes('gwt')) {
     return 'Confined Space Permit';
   }
