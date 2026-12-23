@@ -55,6 +55,8 @@ import {
   computeTenantAuditCompliance,
   createDefaultTenantAuditData,
   resolveTenantAuditData,
+  tenantAuditNextWeek,
+  tenantAuditWeekProgress,
 } from '../data/tenantAuditConfig';
 import {
   INSPEKSI_TENANT_SUBCATEGORY,
@@ -450,7 +452,13 @@ export const TenantAuditSection = forwardRef<
   const tenantAuditStatsMap = useMemo(() => {
     const map = new Map<
       string,
-      { count: number; latestRecord: HseRecord | null; latestPct: number | null; latestTs: number }
+      {
+        count: number;
+        latestRecord: HseRecord | null;
+        latestPct: number | null;
+        latestTs: number;
+        currentMonthRecord: HseRecord | null;
+      }
     >();
     for (const t of tenants) {
       const key = t.name.trim().toLowerCase();
@@ -462,6 +470,21 @@ export const TenantAuditSection = forwardRef<
         );
       });
       const latest = matching[0] ?? null;
+      // Satu dokumen per tenant per bulan: dokumen bulan berjalan adalah
+      // yang dilanjutkan minggu berikutnya, bukan dokumen baru.
+      const now = new Date();
+      const periodeLabel = now
+        .toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+        .toLowerCase();
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const currentMonthRecord =
+        matching.find((rec) => {
+          const ta = resolveTenantAuditData(rec);
+          return (
+            ta.periodeAudit.trim().toLowerCase() === periodeLabel ||
+            (rec.date ?? '').startsWith(monthKey)
+          );
+        }) ?? null;
       if (latest) {
         const comp = computeTenantAuditCompliance(resolveTenantAuditData(latest).items);
         map.set(t.id, {
@@ -469,9 +492,16 @@ export const TenantAuditSection = forwardRef<
           latestRecord: latest,
           latestPct: comp.pct,
           latestTs: comp.itemsWithTs,
+          currentMonthRecord,
         });
       } else {
-        map.set(t.id, { count: 0, latestRecord: null, latestPct: null, latestTs: 0 });
+        map.set(t.id, {
+          count: 0,
+          latestRecord: null,
+          latestPct: null,
+          latestTs: 0,
+          currentMonthRecord: null,
+        });
       }
     }
     return map;
@@ -584,7 +614,7 @@ export const TenantAuditSection = forwardRef<
     setAttachment(draft.attachment);
     setFormTab(draft.formTab);
     setSectionFilter(draft.sectionFilter);
-    if (draft.visibleWeeks) applyVisibleWeeks(draft.visibleWeeks);
+    focusNextWeek(draft.formData);
     setCustomTenantMode(draft.customTenantMode);
     setInitialFingerprint(
       JSON.stringify({ formData: draft.formData, attachment: draft.attachment })
@@ -704,7 +734,25 @@ export const TenantAuditSection = forwardRef<
     }
   };
 
+  // Fokus minggu formulir: minggu pertama yang belum selesai, supaya
+  // pengisian minggu berikutnya tidak salah minggu. Pemilih minggu HP
+  // dan tabel desktop diselaraskan ke minggu yang sama.
+  const focusNextWeek = (data: TenantAuditFormData) => {
+    const next = tenantAuditNextWeek(data) ?? 'w4';
+    setMobileWeek(next);
+    applyVisibleWeeks([next]);
+  };
+
   const openCreateModal = (presetTenant?: TenantProfile) => {
+    // Sudah ada dokumen tenant ini untuk bulan berjalan: lanjutkan
+    // dokumen yang sama ke minggu yang belum terisi.
+    if (presetTenant) {
+      const existing = tenantAuditStatsMap.get(presetTenant.id)?.currentMonthRecord;
+      if (existing) {
+        openEditModal(existing);
+        return;
+      }
+    }
     const now = new Date();
     const periodeLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
     const defaultTarget = presetTenant ?? tenants.find((t) => t.status === 'Aktif') ?? tenants[0];
@@ -718,6 +766,8 @@ export const TenantAuditSection = forwardRef<
     setEditingRecordId(null);
     setEditingRecordCode('');
     setFormData(base);
+    setMobileWeek('w1');
+    applyVisibleWeeks(['w1']);
     setCustomTenantMode(!defaultTarget);
     setFormTab('checklist');
     setSectionFilter('ALL');
@@ -740,6 +790,7 @@ export const TenantAuditSection = forwardRef<
     setEditingRecordId(rec.id);
     setEditingRecordCode(rec.code);
     setFormData(formCopy);
+    focusNextWeek(formCopy);
     setAttachment(loadedAttachment);
     setCustomTenantMode(
       !tenants.some(
@@ -902,6 +953,18 @@ export const TenantAuditSection = forwardRef<
     try {
       const comp = computeTenantAuditCompliance(formData.items);
       const hasTs = comp.totalTsMarks > 0;
+      // Catat tanggal selesai tiap minggu yang seluruh itemnya terisi
+      // pada penyimpanan ini; minggu yang dibuka lagi (tidak penuh)
+      // penanda selesainya dicabut.
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const weekCompletedAt: Partial<Record<TenantAuditWeekKey, string>> = {};
+      for (const wk of TENANT_AUDIT_WEEKS) {
+        if (comp.weekStats[wk.key].filled >= comp.totalItems && comp.totalItems > 0) {
+          weekCompletedAt[wk.key] = formData.weekCompletedAt?.[wk.key] || todayIso;
+        }
+      }
+      const savedFormData: TenantAuditFormData = { ...formData, weekCompletedAt };
+      const allWeeksComplete = TENANT_AUDIT_WEEKS.every((wk) => weekCompletedAt[wk.key]);
       const primaryDate =
         formData.weekDates.w4 ||
         formData.weekDates.w3 ||
@@ -926,11 +989,17 @@ export const TenantAuditSection = forwardRef<
         date: primaryDate,
         pic: formData.pelaksanaK3l.trim() || user.name,
         riskLevel: comp.itemsWithTs >= 5 ? 'Tinggi' : hasTs ? 'Sedang' : 'Rendah',
-        status: hasTs ? 'Perlu Tindak Lanjut' : 'Sesuai',
+        // W4 tuntas: dokumen masuk antrean verifikasi (status menunggu
+        // verifikasi Unit Head HSE) seperti alur verifikasi yang ada.
+        status: allWeeksComplete
+          ? 'Menunggu Verifikasi'
+          : hasTs
+            ? 'Perlu Tindak Lanjut'
+            : 'Sesuai',
         documentRef: formData.periodeAudit.trim() || 'Audit Tenant Bulanan',
         rcaSummary: rcaParts.join(' · '),
         checklist: checklistProjection,
-        tenantAuditData: formData,
+        tenantAuditData: savedFormData,
         notes:
           formData.catatanTambahan.trim() ||
           (hasTs
@@ -939,11 +1008,26 @@ export const TenantAuditSection = forwardRef<
         attachment,
       };
 
+      // Satu dokumen per tenant per bulan: bila dokumen tenant+periode
+      // ini sudah ada, simpan memperbaruinya, bukan membuat dobel.
+      const existingSameMonth = editingRecordId
+        ? null
+        : scopedRecords.find((rec) => {
+            const ta = resolveTenantAuditData(rec);
+            return (
+              ta.namaTenant.trim().toLowerCase() === tenantName.toLowerCase() &&
+              ta.periodeAudit.trim().toLowerCase() ===
+                formData.periodeAudit.trim().toLowerCase()
+            );
+          });
       if (editingRecordId) {
         // Simpan memperbarui hasil inspeksi yang sama; identitas (id/kode)
         // tetap, ringkasan kepatuhan dan status dihitung ulang dari isian.
         await onUpdateRecord(editingRecordId, recordPayload);
         clearFormDraft(tenantAuditEditDraftKey(editingRecordId));
+      } else if (existingSameMonth) {
+        await onUpdateRecord(existingSameMonth.id, recordPayload);
+        clearFormDraft(TENANT_AUDIT_DRAFT_KEY);
       } else {
         await onCreateRecord(recordPayload);
         clearFormDraft(TENANT_AUDIT_DRAFT_KEY);
@@ -1227,6 +1311,39 @@ export const TenantAuditSection = forwardRef<
                     <MapPin className="w-3 h-3 shrink-0" />
                     <span className="truncate">{tenant.location}</span>
                   </div>
+                  {(() => {
+                    const doc = st?.currentMonthRecord ?? st?.latestRecord;
+                    const progress = doc
+                      ? tenantAuditWeekProgress(resolveTenantAuditData(doc))
+                      : null;
+                    return (
+                      <div
+                        className="text-[11px] font-mono tabular-nums flex items-center gap-2"
+                        aria-label="Kemajuan minggu inspeksi tenant bulan ini"
+                      >
+                        {TENANT_AUDIT_WEEKS.map((wk) => {
+                          const done = progress?.[wk.key].complete;
+                          return (
+                            <span
+                              key={wk.key}
+                              className={
+                                done
+                                  ? 'text-[#00A651] dark:text-emerald-400 font-bold'
+                                  : subtleText
+                              }
+                            >
+                              {wk.shortLabel} {done ? '✓' : '—'}
+                            </span>
+                          );
+                        })}
+                        {st?.currentMonthRecord && (
+                          <span className={`font-sans text-[10px] ${subtleText}`}>
+                            bulan ini
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div className="text-[11px] flex items-center justify-between gap-2">
                     <span className={`truncate ${subtleText}`}>PIC: {tenant.picName || '-'}</span>
                     {st && st.latestRecord ? (
@@ -1289,7 +1406,16 @@ export const TenantAuditSection = forwardRef<
                     className="h-7 px-2.5 rounded-md text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:brightness-110"
                   >
                     <ClipboardCheck className="w-3 h-3" />
-                    <span>Audit Tenant</span>
+                    <span>
+                      {(() => {
+                        const doc = st?.currentMonthRecord;
+                        if (!doc) return 'Audit Tenant';
+                        const next = tenantAuditNextWeek(resolveTenantAuditData(doc));
+                        return next
+                          ? `Lanjut ${next.toUpperCase()}`
+                          : 'Lihat W1–W4';
+                      })()}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -1848,6 +1974,16 @@ export const TenantAuditSection = forwardRef<
                             <div className="flex items-center justify-between gap-1">
                               <span className="text-[11px] font-bold text-[#0054A6] dark:text-sky-300">
                                 {wk.label}
+                                {tenantAuditWeekProgress(formData)[wk.key].complete && (
+                                  <span className="ml-1 text-[#00A651] dark:text-emerald-400">
+                                    ✓ Selesai
+                                    {formData.weekCompletedAt?.[wk.key]
+                                      ? ` · ${formatDateId(formData.weekCompletedAt[wk.key])}`
+                                      : formData.weekDates[wk.key]
+                                        ? ` · ${formatDateId(formData.weekDates[wk.key])}`
+                                        : ''}
+                                  </span>
+                                )}
                               </span>
                               <div className="inline-flex items-center gap-1">
                                 <button
@@ -1892,8 +2028,9 @@ export const TenantAuditSection = forwardRef<
                       </p>
                     </div>
 
-                    {/* Pilihan minggu yang ditampilkan */}
-                    {renderWeekVisibilitySelector()}
+                    {/* Pilihan minggu tabel desktop; di HP pemilih minggunya
+                        satu saja pada kartu audit di bawah. */}
+                    <div className="hidden md:block">{renderWeekVisibilitySelector()}</div>
 
                     {/* Section Jump Filter */}
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1951,7 +2088,10 @@ export const TenantAuditSection = forwardRef<
                               key={wk.key}
                               type="button"
                               aria-pressed={active}
-                              onClick={() => setMobileWeek(wk.key)}
+                              onClick={() => {
+                                setMobileWeek(wk.key);
+                                applyVisibleWeeks([wk.key]);
+                              }}
                               className={`h-9 px-3.5 rounded-md text-xs font-bold border cursor-pointer ${
                                 active
                                   ? 'bg-[#0054A6] text-white border-[#0054A6]'
@@ -1961,6 +2101,9 @@ export const TenantAuditSection = forwardRef<
                               }`}
                             >
                               {wk.shortLabel}
+                              {tenantAuditWeekProgress(formData)[wk.key].complete
+                                ? ' ✓'
+                                : ''}
                             </button>
                           );
                         })}
