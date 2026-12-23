@@ -15,6 +15,8 @@ import {
 import { OFFICIAL_MAYAPADA_LOGO_URL } from './MayapadaLogo';
 import { buildMcfaFormSections } from '../utils/mcfaBeritaAcaraForm';
 import { buildWorkPermitFormMarkup } from '../utils/workPermitFormExport';
+import { buildPascaBencanaFormMarkup } from '../utils/pascaBencanaFormExport';
+import { getPascaBencanaFormDef } from '../data/pascaBencanaForms';
 import {
   DISASTER_DRILL_CONCLUSION_AREAS,
   DISASTER_DRILL_EVALUATION_AREAS,
@@ -280,10 +282,16 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
         window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()))
       );
       const { downloadPdfFromPreviewElement } = await import('../utils/exportHelpers');
+      const pascaDef = finalReport.pascaBencanaForm
+        ? getPascaBencanaFormDef(finalReport.pascaBencanaForm.kind)
+        : null;
       await downloadPdfFromPreviewElement(
         sheetRef.current,
         finalReport.filenameBase,
-        finalReport.headers.length
+        finalReport.headers.length,
+        pascaDef
+          ? { orientation: pascaDef.orientation, format: pascaDef.pageFormat }
+          : undefined
       );
     } catch (err) {
       setExportError(
@@ -422,7 +430,9 @@ export function ReportExportModal({ report, customLogoUrl, onClose }: ReportExpo
             ref={sheetRef}
             className="bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3 min-w-0 print:border-0 print:shadow-none print:rounded-none print:p-0"
           >
-            {finalReport.workPermitForm ? (
+            {finalReport.pascaBencanaForm ? (
+              <PascaBencanaFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
+            ) : finalReport.workPermitForm ? (
               <WorkPermitFormSheet report={finalReport} logoUrl={resolvedLogoUrl} />
             ) : finalReport.disasterDrillReport ? (
               <DisasterDrillReportSheet report={finalReport} logoUrl={resolvedLogoUrl} />
@@ -1495,4 +1505,29 @@ function WorkPermitFormSheet({
     true
   );
   return <div data-pdf-block="work-permit-form" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/**
+ * Lembar pratinjau lima Dokumen Pasca Bencana mengikuti formulir
+ * unggahan pengguna. PDF diunduh dari lembar ini (markup yang sama
+ * dengan export HTML/Word), orientasi dan ukuran kertas mengikuti
+ * formulirnya (036 landscape Letter, 037 A4, 038/039 Letter).
+ */
+function PascaBencanaFormSheet({
+  report,
+  logoUrl,
+}: {
+  report: PrintableReportData;
+  logoUrl: string;
+}) {
+  if (!report.pascaBencanaForm) return null;
+  const html = buildPascaBencanaFormMarkup(
+    report.pascaBencanaForm,
+    report.documentNumber ?? '',
+    logoUrl,
+    { exporter: report.exporterSignature, verifier: report.verifierSignature },
+    false,
+    true
+  );
+  return <div data-pdf-block="pasca-bencana-form" dangerouslySetInnerHTML={{ __html: html }} />;
 }
