@@ -21,6 +21,7 @@ export const CONTRACTOR_AUDIT_SUBCATEGORY = 'Audit Kepatuhan Kontraktor';
 export const CONSTRUCTION_DRILL_SUBCATEGORY = 'Simulasi Wabah & Kedaruratan Konstruksi';
 export const PCRA_DAILY_CHECKLIST_SUBCATEGORY = 'Checklist Harian PCRA';
 export const PCRA_MONITORING_SUBCATEGORY = 'Monitoring PCRA';
+export const PCRA_HASIL_MONITORING_SUBCATEGORY = 'Hasil Monitoring PCRA';
 
 export interface PcraParameterMeta {
   key: PcraParameterKey;
@@ -1326,9 +1327,18 @@ export function isPcraDailyChecklistRecord(record: HseRecord): boolean {
 
 export function isPcraMonitoringRecord(record: HseRecord): boolean {
   if (record.moduleId !== 'k3_konstruksi_renovasi') return false;
+  if (record.pcraData?.kind === 'pcra_hasil_monitoring') return false;
   if (record.pcraData?.kind === 'pcra_monitoring') return true;
   const sub = record.subCategory.toLowerCase();
+  if (sub.includes('hasil monitoring')) return false;
   return sub === PCRA_MONITORING_SUBCATEGORY.toLowerCase() || sub.includes('monitoring');
+}
+
+export function isPcraHasilMonitoringRecord(record: HseRecord): boolean {
+  if (record.moduleId !== 'k3_konstruksi_renovasi') return false;
+  if (record.pcraData?.kind === 'pcra_hasil_monitoring') return true;
+  const sub = record.subCategory.toLowerCase();
+  return sub === PCRA_HASIL_MONITORING_SUBCATEGORY.toLowerCase() || sub.includes('hasil monitoring');
 }
 
 // === SEED RECORDS FOR ALL 5 PILLARS OF KONSTRUKSI & RENOVASI (MHKN) ===

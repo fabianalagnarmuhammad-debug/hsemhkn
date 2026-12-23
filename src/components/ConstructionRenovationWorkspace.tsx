@@ -30,6 +30,7 @@ import {
   isPcraChecklistEvaluationRecord,
   isPcraDailyChecklistRecord,
   isPcraFollowUpRecord,
+  isPcraHasilMonitoringRecord,
   isPcraMonitoringRecord,
 } from '../data/constructionRenovationConfig';
 import { openRiskRegisterPcra } from '../utils/riskRegisterSso';
@@ -49,10 +50,11 @@ import {
   type PcraFollowUpHandle,
 } from './PcraFollowUpSection';
 import {
-  PcraDailyChecklistSection,
-  PcraMonitoringSection,
-  type PcraDailyMonitoringHandle,
-} from './PcraDailyMonitoringSections';
+  PcraDailyChecklistFrm021Section,
+  PcraHasilMonitoringSection,
+  PcraMonitoringFrm021Section,
+  type PcraFrm021Handle,
+} from './PcraFrm021Sections';
 
 interface ConstructionRenovationWorkspaceProps {
   user: SessionUser;
@@ -73,7 +75,8 @@ type ConstructionPillar =
   | 'pcra_followup'
   | 'contractor_audit'
   | 'pcra_daily_checklist'
-  | 'pcra_monitoring';
+  | 'pcra_monitoring'
+  | 'pcra_hasil_monitoring';
 
 export function ConstructionRenovationWorkspace({
   user,
@@ -120,6 +123,7 @@ export function ConstructionRenovationWorkspace({
           ['Audit Kontraktor', isContractorAuditRecord],
           ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
           ['Monitoring PCRA', isPcraMonitoringRecord],
+          ['Hasil Monitoring PCRA', isPcraHasilMonitoringRecord],
         ] as const)
           .filter(([, pred]) => yearScopedModuleRecords.some(pred))
           .map(([label, pred]) => ({
@@ -136,6 +140,7 @@ export function ConstructionRenovationWorkspace({
       contractor_audit: ['Audit Kontraktor', isContractorAuditRecord],
       pcra_daily_checklist: ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
       pcra_monitoring: ['Monitoring PCRA', isPcraMonitoringRecord],
+      pcra_hasil_monitoring: ['Hasil Monitoring PCRA', isPcraHasilMonitoringRecord],
     } as const;
     if (activePillar === 'risk_register') return;
     const [label, pred] = pillarMap[activePillar];
@@ -169,8 +174,9 @@ export function ConstructionRenovationWorkspace({
   const evalRef = useRef<PcraEvaluationHandle | null>(null);
   const followUpRef = useRef<PcraFollowUpHandle | null>(null);
   const auditRef = useRef<ContractorAuditHandle | null>(null);
-  const dailyRef = useRef<PcraDailyMonitoringHandle | null>(null);
-  const monitoringRef = useRef<PcraDailyMonitoringHandle | null>(null);
+  const dailyRef = useRef<PcraFrm021Handle | null>(null);
+  const monitoringRef = useRef<PcraFrm021Handle | null>(null);
+  const hasilMonitoringRef = useRef<PcraFrm021Handle | null>(null);
 
   const counts = useMemo(
     () => ({
@@ -179,6 +185,7 @@ export function ConstructionRenovationWorkspace({
       contractor_audit: records.filter(isContractorAuditRecord).length,
       pcra_daily_checklist: records.filter(isPcraDailyChecklistRecord).length,
       pcra_monitoring: records.filter(isPcraMonitoringRecord).length,
+      pcra_hasil_monitoring: records.filter(isPcraHasilMonitoringRecord).length,
     }),
     [records]
   );
@@ -192,6 +199,7 @@ export function ConstructionRenovationWorkspace({
       else if (isPcraFollowUpRecord(target)) setActivePillar('pcra_followup');
       else if (isContractorAuditRecord(target)) setActivePillar('contractor_audit');
       else if (isPcraDailyChecklistRecord(target)) setActivePillar('pcra_daily_checklist');
+      else if (isPcraHasilMonitoringRecord(target)) setActivePillar('pcra_hasil_monitoring');
       else if (isPcraMonitoringRecord(target)) setActivePillar('pcra_monitoring');
       else setActivePillar('pcra_evaluation');
     }
@@ -247,6 +255,13 @@ export function ConstructionRenovationWorkspace({
       icon: Activity,
       count: counts.pcra_monitoring,
     },
+    {
+      id: 'pcra_hasil_monitoring',
+      num: '7',
+      label: 'Hasil Monitoring',
+      icon: ClipboardCheck,
+      count: counts.pcra_hasil_monitoring,
+    },
   ];
 
   const handleQuickCreate = () => {
@@ -255,6 +270,7 @@ export function ConstructionRenovationWorkspace({
     else if (activePillar === 'contractor_audit') auditRef.current?.openCreateModal();
     else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openCreateModal();
     else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openCreateModal();
+    else if (activePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openCreateModal();
   };
 
   const handleQuickExport = () => {
@@ -263,6 +279,7 @@ export function ConstructionRenovationWorkspace({
     else if (activePillar === 'contractor_audit') auditRef.current?.openExportReport();
     else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openExportReport();
     else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openExportReport();
+    else if (activePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openExportReport();
   };
 
   const showQuickCreate = activePillar !== 'risk_register';
@@ -308,7 +325,9 @@ export function ConstructionRenovationWorkspace({
                           ? 'Audit Kontraktor'
                           : activePillar === 'pcra_daily_checklist'
                             ? 'Isi Checklist Harian'
-                            : 'Catat Monitoring'}
+                            : activePillar === 'pcra_hasil_monitoring'
+                              ? 'Isi Hasil Monitoring'
+                              : 'Catat Monitoring'}
                 </span>
               </button>
             )}
@@ -426,7 +445,7 @@ export function ConstructionRenovationWorkspace({
       )}
 
       {activePillar === 'pcra_daily_checklist' && (
-        <PcraDailyChecklistSection
+        <PcraDailyChecklistFrm021Section
           ref={dailyRef}
           user={user}
           theme={theme}
@@ -440,8 +459,22 @@ export function ConstructionRenovationWorkspace({
       )}
 
       {activePillar === 'pcra_monitoring' && (
-        <PcraMonitoringSection
+        <PcraMonitoringFrm021Section
           ref={monitoringRef}
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord ?? (async () => undefined)}
+          onVerifyRecord={onVerifyRecord}
+          onOpenPrintReport={onOpenPrintReport}
+        />
+      )}
+
+      {activePillar === 'pcra_hasil_monitoring' && (
+        <PcraHasilMonitoringSection
+          ref={hasilMonitoringRef}
           user={user}
           theme={theme}
           records={records}
