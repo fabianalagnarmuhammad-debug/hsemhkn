@@ -39,7 +39,6 @@ export interface WorkPermitFormDef {
   formCode: string;
   pages: number;
   intro?: string;
-  instructions?: string[];
   fields: WorkPermitFieldDef[];
   multi: WorkPermitMultiDef[];
   checkGroups: WorkPermitCheckGroupDef[];
@@ -57,15 +56,6 @@ export const WORK_PERMIT_FORMS: WorkPermitFormDef[] = [
     indonesianLabel: 'Izin Kerja Panas',
     formCode: 'MHKN/K3/029/2024/00',
     pages: 2,
-    intro:
-      'Semua Pekerjaan Temporer (sementara) yang menggunakan api atau bahan yang memicu terjadinya api yang dapat/akan menghasilkan panas dan/atau pemicu api HARUS menggunakan form PERMIT TO HOT WORKS ini. Termasuk dalam hal ini juga pekerjaan-pekerjaan Pengelasan Braze, Pemotongan Logam menggunakan gas (nyala api), Menggerinda, Pelunakan Baja dengan Apia tau Pengelasan titik, All Temporary Operations involving open flames or producing heat and/or Sparks require a HOT WORK PERMIT. This includes, but is not limited too Brazing, Cutting, Grinding, Soldering, Thawing and Spot Welding (Welding).',
-    instructions: [
-      'INSTRUKSI UNTUK PENGAWAS PEKERJAAN',
-      '1. Lakukan Pengecekkan (menggunakan Checksheet disamping) atau JANGAN Melakukan pekerjaan sama sekali.',
-      '2. Lengkapilah Sheet ini dengan benar. ASLI harus ada dilokasi. (dimana Pekerjaan HOT WORK dilaksanakan)',
-      '3. Gantungkan Lembar Asli ini di tempat pelaksanaan Pekerjaan sebagai Peringatan untuk semua orang/aktivitas',
-      'Perhatikan dengan benar Anda harus memeriksa hal-hal yang dimaksud TANYA lah kepada Hospital Safety Officer atau Facility Maintenance yang bersangkutan. Jika anda tidak mengerti dengan yangdimaksud dalam Checksheet ini!',
-    ],
     fields: [
       { key: 'tanggal', label: 'TANGGAL', type: 'date', required: true },
       { key: 'woPoNo', label: 'W/O. PO No' },

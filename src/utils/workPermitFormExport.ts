@@ -102,9 +102,8 @@ export function buildWorkPermitFormMarkup(
   if (payload.kind === 'hot') {
     body = `
   ${head}
-  <table class="wp-box"><tr><td colspan="2"><p class="wp-title">${def.title}</p><p class="wp-p">${esc(def.intro ?? '')}</p>${docNo}</td></tr>
+  <table class="wp-box"><tr><td colspan="2"><p class="wp-title">${def.title}</p>${docNo}</td></tr>
   <tr><td class="wp-col">
-    ${(def.instructions ?? []).slice(0, 4).map((t) => `<p class="wp-p">${esc(t)}</p>`).join('')}
     <p class="wp-p">TANGGAL: ${v('tanggal')}&nbsp;&nbsp;&nbsp;W/O. PO No: ${v('woPoNo')}</p>
     <p class="wp-p">LOKASI/TEMPAT:<br/>PELAKSANAAN PEKERJAAN:<br/>${v('lokasi')}<br/>Lampirkan Gambar, Jika Ada</p>
     ${multiHtml('jenisPekerjaan')}
@@ -113,7 +112,6 @@ export function buildWorkPermitFormMarkup(
     ${['ttdSiteManager', 'ttdFacilityMaintenance', 'ttdHso', 'ttdSecurity', 'ttdKadeptFms'].map(signerLine).join('')}
     <p class="wp-p">PEKERJAAN DIMULAI<br/>TGL ${v('mulaiTanggal')} WAKTU ${v('mulaiWaktu')} AM/PM<br/>TGL ${v('selesaiTanggal')} WAKTU ${v('selesaiWaktu')} AM/PM</p>
   </td><td class="wp-col">
-    <p class="wp-p">${esc((def.instructions ?? [])[4] ?? '')}</p>
     ${checkGroupHtml('hot-checklist')}
     ${checkGroupHtml('hot-area-12m')}
     ${checkGroupHtml('hot-dinding')}
