@@ -1,3 +1,4 @@
+import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
 import { DataVerificationControl } from './DataVerificationControl';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
@@ -272,6 +273,7 @@ function createDefaultHydrantMonthForm(
       signatureDataUrl: existing.signatureDataUrl,
       evidencePhotoUrl: existing.evidencePhotoUrl,
       evidencePhotoName: existing.evidencePhotoName,
+      documentationPhotos: existing.documentationPhotos ?? [],
       catatan: existing.catatan ?? '',
     };
   }
@@ -291,6 +293,7 @@ function createDefaultHydrantMonthForm(
     signatureDataUrl: undefined,
     evidencePhotoUrl: undefined,
     evidencePhotoName: undefined,
+    documentationPhotos: [],
     catatan: '',
   };
 }
@@ -318,6 +321,7 @@ function slimHydrantDraft(data: HydrantDraftData): HydrantDraftData {
       ...data.monthForm,
       evidencePhotoUrl: undefined,
       evidencePhotoName: undefined,
+      documentationPhotos: [],
       signatureDataUrl: undefined,
     },
   };
@@ -2621,6 +2625,13 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                           </p>
                         </div>
 
+                        <ChecklistDocumentationPhotos
+                          photos={monthForm.documentationPhotos ?? []}
+                          disabled={monthlyLocked}
+                          onChange={(documentationPhotos) =>
+                            setMonthForm({ ...monthForm, documentationPhotos })
+                          }
+                        />
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
                             Keterangan (sesuai kolom Keterangan pada ceklis)

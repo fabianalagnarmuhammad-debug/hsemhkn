@@ -1890,7 +1890,9 @@ async function handleLocalApiRequestInner(
           ? `IK-UMUM-${year}-`
           : permitKind === 'height'
             ? `IK-HEIGHT-${year}-`
-            : subCat === 'Peminjaman APD'
+            : subCat === 'Pengujian Siamese'
+              ? `SIAMESE-${year}-`
+              : subCat === 'Peminjaman APD'
         ? `PINJAM-APD-${year}-`
         : subCat === 'Peminjaman TOA'
           ? `PINJAM-TOA-${year}-`
@@ -2010,6 +2012,7 @@ async function handleLocalApiRequestInner(
       'secondaryValue',
       'secondaryLabel',
       'attachment',
+      'documentationPhotos',
       'notes',
     ] as const;
     const patch: Record<string, unknown> = {};

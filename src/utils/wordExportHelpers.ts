@@ -1585,6 +1585,62 @@ export async function buildGeneralReportDocxDocument(
     }
   }
 
+  // Halaman DOKUMENTASI foto checklist sesudah lembar checklist.
+  const docPhotos = (report.documentationPhotos ?? []).filter((ph) => ph.dataUrl);
+  if (docPhotos.length > 0) {
+    children.push(
+      new Paragraph({
+        pageBreakBefore: true,
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 60 },
+        children: [
+          new TextRun({ text: 'DOKUMENTASI', bold: true, size: 25, color: COLOR_TEXT, font: FONT_SANS }),
+        ],
+      })
+    );
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 160 },
+        children: [
+          new TextRun({
+            text: `Foto dokumentasi pengisian checklist — ${finalTitle}`,
+            size: 18,
+            color: COLOR_SUBTLE,
+            font: FONT_SANS,
+          }),
+        ],
+      })
+    );
+    for (let idx = 0; idx < docPhotos.length; idx++) {
+      const ph = docPhotos[idx];
+      const asset = await resolveAnyImageAsset(ph.dataUrl, 300, 560);
+      if (asset) {
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 80, after: 40 },
+            children: [makeImageRun(asset)],
+          })
+        );
+      }
+      children.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 160 },
+          children: [
+            new TextRun({
+              text: `${idx + 1}. ${ph.caption || ph.fileName || 'Foto dokumentasi'}`,
+              size: 17,
+              color: COLOR_SUBTLE,
+              font: FONT_SANS,
+            }),
+          ],
+        })
+      );
+    }
+  }
+
   const doc = new Document({
     creator: 'Portal HSE Mayapada Hospital Kuningan (MHKN)',
     title: finalTitle,

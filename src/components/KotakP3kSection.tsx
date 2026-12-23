@@ -1,4 +1,5 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
+import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { DataVerificationControl } from './DataVerificationControl';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 import type {
   AparMonthKey,
+  ChecklistDocumentationPhoto,
   KotakP3kCheckMark,
   KotakP3kUnit,
   SessionUser,
@@ -89,6 +91,7 @@ export interface KotakP3kInspectionSavePayload {
   pemeriksaName: string;
   pemeriksaTitle?: string;
   signatureDataUrl?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   catatan?: string;
 }
 
@@ -187,6 +190,7 @@ interface KotakP3kDraftData {
   pemeriksaName: string;
   pemeriksaTitle: string;
   signatureDataUrl: string;
+  documentationPhotos: ChecklistDocumentationPhoto[];
   catatan: string;
   wizardStep: ChecklistWizardStep;
 }
@@ -204,12 +208,13 @@ function kotakP3kDraftFingerprint(data: KotakP3kDraftData): string {
     pemeriksaName: data.pemeriksaName,
     pemeriksaTitle: data.pemeriksaTitle,
     signatureDataUrl: data.signatureDataUrl,
+    documentationPhotos: (data.documentationPhotos ?? []).map((ph) => ph.id),
     catatan: data.catatan,
   });
 }
 
 function slimKotakP3kDraft(data: KotakP3kDraftData): KotakP3kDraftData {
-  return { ...data, signatureDataUrl: '' };
+  return { ...data, signatureDataUrl: '', documentationPhotos: [] };
 }
 
 export function KotakP3kInspectionCardModal({
@@ -240,6 +245,7 @@ export function KotakP3kInspectionCardModal({
   const [pemeriksaTitle, setPemeriksaTitle] = useState('');
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [catatan, setCatatan] = useState('');
+  const [documentationPhotos, setDocumentationPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -258,6 +264,7 @@ export function KotakP3kInspectionCardModal({
     pemeriksaName,
     pemeriksaTitle,
     signatureDataUrl,
+    documentationPhotos,
     catatan,
     wizardStep,
   });
@@ -314,6 +321,7 @@ export function KotakP3kInspectionCardModal({
     setPemeriksaName(draft.pemeriksaName);
     setPemeriksaTitle(draft.pemeriksaTitle);
     setSignatureDataUrl(draft.signatureDataUrl);
+    setDocumentationPhotos(draft.documentationPhotos ?? []);
     setCatatan(draft.catatan);
     setWizardStep(draft.wizardStep);
     setInitialFingerprint(kotakP3kDraftFingerprint(draft));
@@ -347,6 +355,7 @@ export function KotakP3kInspectionCardModal({
       pemeriksaName: existing?.pemeriksaName || user.name,
       pemeriksaTitle: signerTitleOrDefault(existing?.pemeriksaTitle, `PIC ${unit.unitRuangan}`),
       signatureDataUrl: existing?.signatureDataUrl || '',
+      documentationPhotos: existing?.documentationPhotos ?? [],
       catatan: existing?.catatan || '',
       wizardStep: 1,
     };
@@ -357,6 +366,7 @@ export function KotakP3kInspectionCardModal({
     setPemeriksaName(nextData.pemeriksaName);
     setPemeriksaTitle(nextData.pemeriksaTitle);
     setSignatureDataUrl(nextData.signatureDataUrl);
+    setDocumentationPhotos(nextData.documentationPhotos);
     setCatatan(nextData.catatan);
     setNotice(null);
     setError(null);
@@ -471,6 +481,7 @@ export function KotakP3kInspectionCardModal({
         pemeriksaName: pemeriksaName.trim() || user.name,
         pemeriksaTitle: signerTitleOrDefault(pemeriksaTitle, `PIC ${unit.unitRuangan}`),
         signatureDataUrl: signatureDataUrl || undefined,
+        documentationPhotos,
         catatan: catatan.trim() || undefined,
       });
       // Draf dibersihkan segera setelah data tersimpan, sebelum jejak
@@ -825,6 +836,14 @@ export function KotakP3kInspectionCardModal({
                 </div>
               </div>
             </div>
+          )}
+
+          {wizardStep === 2 && (
+            <ChecklistDocumentationPhotos
+              photos={documentationPhotos}
+              disabled={monthlyLocked}
+              onChange={setDocumentationPhotos}
+            />
           )}
 
           {wizardStep === 3 && (

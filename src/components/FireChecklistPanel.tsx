@@ -1,3 +1,5 @@
+import { ChecklistDocumentationPhotos, ChecklistDocumentationGallery } from './ChecklistDocumentationPhotos';
+import type { ChecklistDocumentationPhoto } from '../types/hse';
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DataVerificationControl } from './DataVerificationControl';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
@@ -102,6 +104,7 @@ interface FireDraftData {
   checklist: ChecklistItem[];
   notes: string;
   attachment?: ReportAttachment;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
 }
 
 function fireDraftKey(categoryKey: FireChecklistCategoryKey): string {
@@ -113,7 +116,7 @@ function fireDraftFingerprint(data: FireDraftData): string {
 }
 
 function slimFireDraft(data: FireDraftData): FireDraftData {
-  return { ...data, attachment: undefined };
+  return { ...data, attachment: undefined, documentationPhotos: [] };
 }
 
 function formatDateId(isoDate: string): string {
@@ -213,6 +216,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
     );
     const [notes, setNotes] = useState('');
     const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
+    const [documentationPhotos, setDocumentationPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState('');
     // Draf otomatis ceklis kebakaran berjalan (per jenis pemeriksaan)
@@ -336,6 +340,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
       setChecklist(draft.checklist);
       setNotes(draft.notes);
       setAttachment(draft.attachment);
+      setDocumentationPhotos(draft.documentationPhotos ?? []);
       setInitialFingerprint(fireDraftFingerprint(draft));
       resetDraftTouched();
       setDraftSavedAt(savedDraft.savedAt);
@@ -365,6 +370,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
         checklist: createDefaultFireChecklist(categoryKey),
         notes: '',
         attachment: undefined,
+        documentationPhotos: [],
       };
       setFormCategoryKey(categoryKey);
       setDate(nextData.date);
@@ -374,6 +380,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
       setChecklist(nextData.checklist);
       setNotes(nextData.notes);
       setAttachment(nextData.attachment);
+      setDocumentationPhotos(nextData.documentationPhotos ?? []);
       setFormError('');
       const fp = fireDraftFingerprint(nextData);
       setInitialFingerprint(fp);
@@ -503,6 +510,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
               ? `Ditemukan ${formCompliance.findings.length} indikator belum sesuai pada ${cleanLocation}.`
               : `Seluruh ${formCompliance.total} indikator ${formConfig.shortTitle} terpenuhi 100%.`),
           attachment,
+          documentationPhotos,
         });
         clearFormDraft(fireDraftKey(formCategoryKey));
         setSavedDraft(null);
@@ -1166,6 +1174,10 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                     </div>
                   </div>
 
+                  <ChecklistDocumentationPhotos
+                    photos={documentationPhotos}
+                    onChange={setDocumentationPhotos}
+                  />
                   {/* Optional Attachment Upload */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
@@ -1425,6 +1437,7 @@ export const FireChecklistPanel = forwardRef<FireChecklistPanelHandle, FireCheck
                   </div>
                 )}
 
+                <ChecklistDocumentationGallery photos={inspectRecord.documentationPhotos ?? []} />
                 {inspectRecord.attachment?.dataUrl && (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-[#B8D4EE] dark:border-sky-800 bg-[#EFF6FC] dark:bg-sky-950/30 px-4 py-2.5">
                     <div className="flex items-center gap-2 min-w-0">

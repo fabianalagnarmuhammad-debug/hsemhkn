@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
+import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import { EmergencyCallLiftBarcodeLabelModal } from './EmergencyCallLiftBarcodeLabelModal';
@@ -188,7 +189,9 @@ export const EmergencyCallLiftSection = forwardRef<
       fingerprint,
       initialFingerprint,
       buildDraft: () => form,
-      onSaved: (savedAt) => setSavedDraft({ savedAt, data: form }),
+      slim: (data) => ({ ...data, documentationPhotos: [] }),
+      onSaved: (savedAt, photosDropped) =>
+        setSavedDraft({ savedAt, photosDropped, data: form }),
     });
 
   const openFormForUnit = (unit: EmergencyCallLiftUnit) => {
@@ -605,6 +608,7 @@ export const EmergencyCallLiftSection = forwardRef<
                 <DraftResumeBanner
                   title="Draf Ceklis Emergency Call Lift Belum Selesai"
                   savedAt={savedDraft.savedAt}
+                  photosDropped={savedDraft.photosDropped}
                   detail={getEmergencyCallLiftUnit(savedDraft.data.unitId).nama}
                   onResume={() => { setForm(savedDraft.data); setDraftBannerVisible(false); }}
                   onDiscard={() => setDraftDiscardOpen(true)}
@@ -722,6 +726,13 @@ export const EmergencyCallLiftSection = forwardRef<
                   onChange={(e) => setForm((p) => ({ ...p, catatanTemuan: e.target.value }))}
                   className={`w-full p-3 rounded-lg border text-xs outline-none ${inputSurface}`} />
               </div>
+              <ChecklistDocumentationPhotos
+                photos={form.documentationPhotos ?? []}
+                disabled={!canFill}
+                onChange={(documentationPhotos) =>
+                  setForm((p) => ({ ...p, documentationPhotos }))
+                }
+              />
               <p className={`text-[11px] leading-relaxed ${subtleText}`}>{EMERGENCY_CALL_LIFT_FREQUENCY_NOTE}</p>
               <p className={`text-[11px] ${subtleText}`}>
                 Penandatangan formulir: Diperiksa Oleh (Teknisi / K3), Dikonfirmasi Oleh (Petugas

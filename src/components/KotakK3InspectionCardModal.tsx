@@ -1,4 +1,5 @@
 import { ChecklistVerificationPanel } from './ChecklistVerificationPanel';
+import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import {
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import type {
   AparMonthKey,
+  ChecklistDocumentationPhoto,
   KotakK3CheckMark,
   KotakK3Unit,
   SessionUser,
@@ -75,6 +77,7 @@ export interface KotakK3InspectionSavePayload {
   inspectorName: string;
   inspectorTitle?: string;
   signatureDataUrl?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   catatan?: string;
 }
 
@@ -195,6 +198,7 @@ interface KotakK3DraftData {
   paraf: string;
   inspectorTitle: string;
   signatureDataUrl: string;
+  documentationPhotos: ChecklistDocumentationPhoto[];
   catatan: string;
   wizardStep: ChecklistWizardStep;
 }
@@ -210,12 +214,13 @@ function kotakK3DraftFingerprint(data: KotakK3DraftData): string {
     paraf: data.paraf,
     inspectorTitle: data.inspectorTitle,
     signatureDataUrl: data.signatureDataUrl,
+    documentationPhotos: (data.documentationPhotos ?? []).map((ph) => ph.id),
     catatan: data.catatan,
   });
 }
 
 function slimKotakK3Draft(data: KotakK3DraftData): KotakK3DraftData {
-  return { ...data, signatureDataUrl: '' };
+  return { ...data, signatureDataUrl: '', documentationPhotos: [] };
 }
 
 export function KotakK3InspectionCardModal({
@@ -237,6 +242,7 @@ export function KotakK3InspectionCardModal({
   const [inspectorTitle, setInspectorTitle] = useState(DEFAULT_KOTAK_K3_INSPECTOR_TITLE);
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [catatan, setCatatan] = useState('');
+  const [documentationPhotos, setDocumentationPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -254,6 +260,7 @@ export function KotakK3InspectionCardModal({
     paraf,
     inspectorTitle,
     signatureDataUrl,
+    documentationPhotos,
     catatan,
     wizardStep,
   });
@@ -308,6 +315,7 @@ export function KotakK3InspectionCardModal({
     setParaf(draft.paraf);
     setInspectorTitle(draft.inspectorTitle);
     setSignatureDataUrl(draft.signatureDataUrl);
+    setDocumentationPhotos(draft.documentationPhotos ?? []);
     setCatatan(draft.catatan);
     setWizardStep(draft.wizardStep);
     setActiveTab('card');
@@ -343,6 +351,7 @@ export function KotakK3InspectionCardModal({
         DEFAULT_KOTAK_K3_INSPECTOR_TITLE
       ),
       signatureDataUrl: existing?.signatureDataUrl || '',
+      documentationPhotos: existing?.documentationPhotos ?? [],
       catatan: existing?.catatan || '',
       wizardStep: 1,
     };
@@ -351,6 +360,7 @@ export function KotakK3InspectionCardModal({
     setParaf(nextData.paraf);
     setInspectorTitle(nextData.inspectorTitle);
     setSignatureDataUrl(nextData.signatureDataUrl);
+    setDocumentationPhotos(nextData.documentationPhotos);
     setCatatan(nextData.catatan);
     setNotice(null);
     setError(null);
@@ -477,6 +487,7 @@ export function KotakK3InspectionCardModal({
           DEFAULT_KOTAK_K3_INSPECTOR_TITLE
         ),
         signatureDataUrl: signatureDataUrl || undefined,
+        documentationPhotos,
         catatan: catatan.trim() || undefined,
       });
       // Draf dibersihkan segera setelah data tersimpan, sebelum jejak
@@ -1084,6 +1095,14 @@ export function KotakK3InspectionCardModal({
                       </p>
                     </div>
                   </div>
+                )}
+
+                {wizardStep === 2 && (
+                  <ChecklistDocumentationPhotos
+                    photos={documentationPhotos}
+                    disabled={monthlyLocked}
+                    onChange={setDocumentationPhotos}
+                  />
                 )}
 
                 {wizardStep === 3 && (

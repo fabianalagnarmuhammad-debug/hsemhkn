@@ -26,6 +26,14 @@ export interface ReportAttachment {
   dataUrl?: string;
 }
 
+/** Foto dokumentasi pengisian checklist (terkompresi, bisa lebih dari satu). */
+export interface ChecklistDocumentationPhoto {
+  id: string;
+  fileName: string;
+  dataUrl: string;
+  uploadedAt?: string;
+}
+
 export type FlowchartBranchId = 'TATA_KELOLA' | 'K3' | 'LINGKUNGAN';
 
 export type ModuleId =
@@ -454,6 +462,7 @@ export interface SpillKitWeeklyCardData {
   /** Jabatan pemeriksa per minggu; kosong = jabatan bawaan. */
   weekInspectorTitles?: { week1: string; week2: string; week3: string; week4: string };
   recommendation: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
 }
 
 export interface InventoryRecordPayload {
@@ -970,6 +979,7 @@ export interface TanggaDaruratPayload {
   /** Nama Pelaksana Inspeksi (penandatangan formulir). */
   pelaksanaInspeksi: string;
   items: TanggaDaruratItemAnswer[];
+  documentationPhotos?: ChecklistDocumentationPhoto[];
 }
 
 /**
@@ -1185,6 +1195,7 @@ export interface EmergencyCallLiftPayload {
   items: EmergencyCallLiftItemAnswer[];
   /** Jejak koreksi Admin HSE bila diisi di luar tanggal 1. */
   correctionReason?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
 }
 
 export interface HseRecord {
@@ -1238,6 +1249,7 @@ export interface HseRecord {
   emergencyCallLiftData?: EmergencyCallLiftPayload;
   notes?: string;
   attachment?: ReportAttachment;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   createdAt: string;
   createdBy: string;
 }
@@ -1620,6 +1632,7 @@ export interface AparMonthlyInspection {
   signatureDataUrl?: string;
   evidencePhotoUrl?: string;
   evidencePhotoName?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   catatan?: string;
   updatedAt?: string;
 }
@@ -1686,6 +1699,7 @@ export interface HydrantMonthlyInspection {
   signatureDataUrl?: string;
   evidencePhotoUrl?: string;
   evidencePhotoName?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   catatan?: string;
   updatedAt?: string;
 }
@@ -1844,6 +1858,7 @@ export interface KotakK3MonthlyInspection {
   /** Jabatan petugas pemeriksa/penandatangan; kosong = jabatan bawaan. */
   inspectorTitle?: string;
   signatureDataUrl?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   catatan?: string;
   updatedAt?: string;
 }
@@ -1874,6 +1889,7 @@ export interface KotakP3kMonthlyInspection {
   /** Jabatan pemeriksa/penandatangan; kosong = jabatan bawaan. */
   pemeriksaTitle?: string;
   signatureDataUrl?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   catatan?: string;
   updatedAt?: string;
 }
@@ -1915,6 +1931,7 @@ export interface EyeWashMonthlyInspection {
   /** Jabatan penandatangan Unit Head HSE; kosong = jabatan bawaan. */
   unitHeadHseTitle?: string;
   unitHeadHseSignatureDataUrl?: string;
+  documentationPhotos?: ChecklistDocumentationPhoto[];
   updatedAt?: string;
 }
 
