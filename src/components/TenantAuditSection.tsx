@@ -107,6 +107,38 @@ type DetailTab = 'checklist' | 'signoff';
 // perubahan agar jawaban W1-W4, temuan, foto dokumentasi, rencana
 // tindak lanjut, paraf supervisi, dan catatan dapat dilanjutkan persis
 // seperti terakhir bila pengguna keluar dari web app di tengah pengisian.
+// Warna aksen kartu mengikuti warna merek tiap tenant (referensi logo/identitas
+// visual merek; BBX Mart hijau sesuai keterangan pengguna). Tenant lain memakai
+// warna kategorinya.
+interface TenantBrandColor { from: string; to: string; soft: string }
+const TENANT_BRAND_COLORS: Record<string, TenantBrandColor> = {
+  // Imperial Cakery: apron denim biru + pita merah seragamnya
+  'imperial cakery': { from: '#1D4E89', to: '#C0392B', soft: 'rgba(29,78,137,0.16)' },
+  // Tahta Coffee: cokelat kopi + emas (tahta)
+  'tahta coffee': { from: '#5C3A21', to: '#B8860B', soft: 'rgba(146,100,44,0.18)' },
+  // MM Juice: oranye buah + hijau segar jus
+  'mm juice': { from: '#EA580C', to: '#65A30D', soft: 'rgba(234,88,12,0.15)' },
+  // BBX Mart: hijau minimarket
+  'bbx mart': { from: '#16A34A', to: '#15803D', soft: 'rgba(22,163,74,0.16)' },
+  // Re.juve: fuchsia/ungu logo cold-pressed juice-nya
+  're.juve': { from: '#C026D3', to: '#7E22CE', soft: 'rgba(192,38,211,0.15)' },
+  // Aerofood ACS: hijau dominan logo + biru Garuda Group
+  'aerofood acs': { from: '#009444', to: '#005EB8', soft: 'rgba(0,148,68,0.15)' },
+};
+const TENANT_CATEGORY_COLORS: Record<string, TenantBrandColor> = {
+  'F&B / Bakery': { from: '#B45309', to: '#D97706', soft: 'rgba(180,83,9,0.15)' },
+  'Coffee Shop': { from: '#5C3A21', to: '#92642C', soft: 'rgba(92,58,33,0.18)' },
+  'F&B / Juice & Food': { from: '#EA580C', to: '#65A30D', soft: 'rgba(234,88,12,0.15)' },
+  'Minimarket & Retail': { from: '#16A34A', to: '#0F766E', soft: 'rgba(22,163,74,0.16)' },
+  'Katering & Gizi': { from: '#0F766E', to: '#005EB8', soft: 'rgba(15,118,110,0.16)' },
+};
+function tenantBrandColor(tenant: TenantProfile): TenantBrandColor {
+  return (
+    TENANT_BRAND_COLORS[tenant.name.trim().toLowerCase()] ||
+    TENANT_CATEGORY_COLORS[tenant.category] || { from: '#0054A6', to: '#00A651', soft: 'rgba(0,84,166,0.14)' }
+  );
+}
+
 const TENANT_AUDIT_DRAFT_KEY = 'mhkn_hse_tenant_audit_draft_v1';
 // Draf edit hasil inspeksi tersimpan memakai kunci per hasil agar tidak
 // tertukar dengan draf audit baru maupun draf edit hasil lain.
@@ -1120,11 +1152,16 @@ export const TenantAuditSection = forwardRef<
         <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {tenants.map((tenant, idx) => {
             const st = tenantAuditStatsMap.get(tenant.id);
+            const brand = tenantBrandColor(tenant);
             const isSelected = selectedTenantFilter.toLowerCase() === tenant.name.trim().toLowerCase();
             return (
               <div
                 key={tenant.id}
-                className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
+                style={{
+                  backgroundImage: `linear-gradient(160deg, ${brand.soft}, transparent 58%)`,
+                  borderColor: isSelected ? brand.from : undefined,
+                }}
+                className={`relative overflow-hidden rounded-xl border p-3.5 pt-5 flex flex-col justify-between gap-3 transition-colors ${
                   isSelected
                     ? isDark
                       ? 'border-sky-500 bg-sky-950/30'
@@ -1134,12 +1171,20 @@ export const TenantAuditSection = forwardRef<
                       : 'border-[#DCE7F3] bg-white hover:border-[#B8D4EE]'
                 }`}
               >
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 left-0 right-0 h-1.5"
+                  style={{ backgroundImage: `linear-gradient(90deg, ${brand.from}, ${brand.to})` }}
+                />
                 <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-bold text-[#0054A6] dark:text-sky-400">
-                          {idx + 1}.
+                        <span
+                          className="font-mono text-[10px] font-bold text-white rounded px-1 py-px shrink-0"
+                          style={{ backgroundImage: `linear-gradient(135deg, ${brand.from}, ${brand.to})` }}
+                        >
+                          {idx + 1}
                         </span>
                         <h4 className="font-display font-bold text-sm truncate">{tenant.name}</h4>
                       </div>
@@ -1240,7 +1285,8 @@ export const TenantAuditSection = forwardRef<
                   <button
                     type="button"
                     onClick={() => openCreateModal(tenant)}
-                    className="h-7 px-2.5 rounded-md bg-[#00A651] hover:bg-[#008C44] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    style={{ backgroundImage: `linear-gradient(135deg, ${brand.from}, ${brand.to})` }}
+                    className="h-7 px-2.5 rounded-md text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:brightness-110"
                   >
                     <ClipboardCheck className="w-3 h-3" />
                     <span>Audit Tenant</span>
