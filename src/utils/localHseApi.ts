@@ -179,6 +179,21 @@ import {
   pushKomiteK3Entries,
   type KomiteK3Snapshot,
 } from './komiteK3Sheets';
+import {
+  MODUL_LAIN_GROUPS,
+  MODUL_LAIN_GROUP_LABELS,
+  deleteModulLainEntries,
+  diffModulLainEntries,
+  entriesFromModulLainSnapshot,
+  extractModulLainSnapshot,
+  isModulLainRecord,
+  mergeModulLainDataVerifications,
+  mergeModulLainRecords,
+  pullModulLain,
+  pushModulLainEntries,
+  type ModulLainGroup,
+  type ModulLainSnapshot,
+} from './modulLainSheets';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -3565,8 +3580,10 @@ async function handleLocalApiRequestInner(
 /**
  * Pembungkus sinkronisasi modul ke Google Sheets + Drive —
  * program migrasi database bertahap per modul (logbook,
- * insiden, ceklis, tenant, ronde, penilaian HSI/HVA/FSRA, dan
- * komiteK3, antrean, dan pengaturan (terakhir) selesai).
+ * insiden, ceklis, tenant, ronde, penilaian HSI/HVA/FSRA,
+ * komiteK3, antrean, pengaturan, dan modul lain (peminjaman,
+ * izinKerja, proteksiLain, kedaruratan, arsip, recordLain)
+ * selesai).
  * Workbook penilaian dan antrean verifikator tidak lewat jalur
  * API ini: tarikannya berjalan saat bootstrap ke localStorage
  * masing-masing dan dorongannya dari fungsi save workbook
@@ -3591,7 +3608,10 @@ async function handleLocalApiRequestInner(
  *   hapus laporan, tahap alur Disnaker/Unggah/HC Verifikasi, dan
  *   verifikasi untuk Komite K3; jumlah pekerja, inventaris
  *   APD/evakuasi/pemakaian APD/spill kit, dan folder arsip
- *   untuk pengaturan) dijalankan
+ *   untuk pengaturan; record peminjaman/izin kerja/proteksi
+ *   kebakaran lain/kedaruratan/catatan lain, laporan Fire Drill
+ *   (proteksiLain), dan berkas dokumen arsip (arsip) untuk modul
+ *   lain) dijalankan
  *   logika lokal yang sama, lalu
  *   selisih entrinya didorong ke Sheets lewat pintu server.
  *   Bila dorongan gagal, cache dikembalikan ke keadaan
@@ -3792,6 +3812,103 @@ function isKomiteK3Path(
   return false;
 }
 
+
+/**
+ * Jalur mutasi/baca satu kelompok modul lain: record HSE yang
+ * terklasifikasi ke kelompok itu (muatan POST maupun record lama
+ * yang diubah/dihapus/diverifikasi, termasuk record yang berpindah
+ * kelompok karena muatannya berubah), stempel verifikasi Unit Head
+ * HSE milik record kelompok itu, laporan Fire Drill untuk
+ * proteksiLain, dan berkas dokumen arsip untuk arsip. Unduhan
+ * berkas biner (dokumen Fire Drill / berkas arsip) tidak menarik
+ * Sheets: berkasnya dibaca dari penyimpanan perangkat ini.
+ * Record dan stempel modul lain tidak disentuh pembungkus ini.
+ */
+function isModulLainPath(
+  group: ModulLainGroup,
+  pathname: string,
+  method: string,
+  body: Record<string, unknown>,
+  store: PersistedHseStore
+): boolean {
+  if (group === 'proteksiLain') {
+    if (
+      (pathname === '/api/fire-drill' ||
+        pathname.startsWith('/api/fire-drill/')) &&
+      !/^\/api\/fire-drill\/[^/]+\/document$/.test(pathname)
+    ) {
+      return true;
+    }
+  }
+  if (group === 'arsip') {
+    if (
+      (pathname === '/api/archive/documents' ||
+        pathname.startsWith('/api/archive/documents/')) &&
+      !/^\/api\/archive\/documents\/[^/]+\/file$/.test(pathname)
+    ) {
+      return true;
+    }
+    // Menghapus folder ikut memindahkan folderId dokumen di
+    // dalamnya; perubahan dokumen itu harus ikut terdorong.
+    if (
+      method === 'DELETE' &&
+      /^\/api\/archive\/folders\/[^/]+$/.test(pathname)
+    ) {
+      return true;
+    }
+  }
+  if (pathname === '/api/data-verifications') {
+    if (method === 'GET') return true;
+    const dataKind = typeof body.dataKind === 'string' ? body.dataKind : '';
+    const dataId = typeof body.dataId === 'string' ? body.dataId : '';
+    if (dataKind === 'record') {
+      return (store.records ?? []).some(
+        (rec) => rec.id === dataId && isModulLainRecord(rec, group)
+      );
+    }
+    if (
+      group === 'proteksiLain' &&
+      (dataKind === 'fire-drill' || dataKind === 'fire-drill-report')
+    ) {
+      return (store.fireDrillReports ?? []).some(
+        (report) => report.id === dataId
+      );
+    }
+    if (
+      group === 'arsip' &&
+      (dataKind === 'archive-document' || dataKind === 'arsip-dokumen')
+    ) {
+      return (store.archiveDocuments ?? []).some((doc) => doc.id === dataId);
+    }
+    return false;
+  }
+  if (pathname === '/api/records' && method === 'POST') {
+    return isModulLainRecord(body as unknown as HseRecord, group);
+  }
+  const recordMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
+  if (recordMatch) {
+    const recordId = decodeURIComponent(recordMatch[1]);
+    const existing = (store.records ?? []).find((rec) => rec.id === recordId);
+    if (existing) {
+      if (isModulLainRecord(existing, group)) return true;
+      // Record modul lain yang muatannya berubah menjadi kelompok
+      // ini ikut berpindah ke tab kelompok ini.
+      const merged = {
+        ...existing,
+        ...(body as Partial<HseRecord>),
+      } as HseRecord;
+      return isModulLainRecord(merged, group);
+    }
+    // Tanpa record lama, hanya muatan yang cukup lengkap yang
+    // diklasifikasi; muatan parsial (mis. status saja) tidak
+    // boleh menyeret kelompok yang salah.
+    if (body.moduleId != null || body.subCategory != null) {
+      return isModulLainRecord(body as unknown as HseRecord, group);
+    }
+    return false;
+  }
+  return false;
+}
 
 /**
  * Jalur mutasi/baca modul pengaturan: jumlah pekerja statistik,
@@ -4045,6 +4162,74 @@ async function pullKomiteK3IntoStore(
   persistStore(store);
 }
 
+/**
+ * Pasang potret satu kelompok modul lain ke store tanpa menyentuh
+ * modul lain: record kelompok itu digabung, laporan Fire Drill
+ * hanya diganti potret proteksiLain, berkas dokumen arsip hanya
+ * diganti potret arsip, dan stempel verifikasi digabung.
+ */
+function applyModulLainSnapshot(
+  store: PersistedHseStore,
+  group: ModulLainGroup,
+  snapshot: ModulLainSnapshot
+): void {
+  const localIds = new Set<string>([
+    ...(store.records ?? [])
+      .filter((rec) => isModulLainRecord(rec, group))
+      .map((rec) => rec.id),
+    ...(group === 'proteksiLain'
+      ? (store.fireDrillReports ?? []).map((report) => report.id)
+      : []),
+    ...(group === 'arsip'
+      ? (store.archiveDocuments ?? []).map((doc) => doc.id)
+      : []),
+  ]);
+  store.records = mergeModulLainRecords(
+    store.records ?? [],
+    snapshot.records,
+    group
+  );
+  if (group === 'proteksiLain') {
+    store.fireDrillReports = snapshot.fireDrillReports;
+  }
+  if (group === 'arsip') {
+    store.archiveDocuments = snapshot.archiveDocuments;
+  }
+  store.dataVerifications = mergeModulLainDataVerifications(
+    store.dataVerifications ?? {},
+    snapshot.dataVerifications,
+    localIds,
+    new Set([
+      ...snapshot.records.map((rec) => rec.id),
+      ...snapshot.fireDrillReports.map((report) => report.id),
+      ...snapshot.archiveDocuments.map((doc) => doc.id),
+    ])
+  );
+}
+
+async function pullModulLainIntoStore(
+  store: PersistedHseStore,
+  group: ModulLainGroup,
+  actorName: string
+): Promise<void> {
+  let snapshot: ModulLainSnapshot;
+  try {
+    snapshot = await pullModulLain(
+      group,
+      extractModulLainSnapshot(store, group),
+      actorName
+    );
+  } catch (err) {
+    throw new Error(
+      err instanceof Error
+        ? `Gagal membaca data ${MODUL_LAIN_GROUP_LABELS[group]} dari Google Sheets: ${err.message}`
+        : `Gagal membaca data ${MODUL_LAIN_GROUP_LABELS[group]} dari Google Sheets.`
+    );
+  }
+  applyModulLainSnapshot(store, group, snapshot);
+  persistStore(store);
+}
+
 export async function handleLocalApiRequest(
   inputUrl: string,
   init?: RequestInit
@@ -4088,8 +4273,17 @@ export async function handleLocalApiRequest(
     pengaturanSheets &&
     (isBootstrap ||
       isPengaturanPath(pathname, method, parseBody(init), loadStore()));
+  const modulLainBody = parseBody(init);
+  const modulLainStore = loadStore();
+  const modulLainRelevantGroups = MODUL_LAIN_GROUPS.filter(
+    (group) =>
+      isSheetsSource(group) &&
+      (isBootstrap ||
+        isModulLainPath(group, pathname, method, modulLainBody, modulLainStore))
+  );
+  const modulLainRelevant = modulLainRelevantGroups.length > 0;
 
-  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant && !komiteK3Relevant && !antreanRelevant && !pengaturanRelevant) {
+  if (!logbookRelevant && !incidentRelevant && !ceklisRelevant && !tenantRelevant && !rondeRelevant && !penilaianRelevant && !komiteK3Relevant && !antreanRelevant && !pengaturanRelevant && !modulLainRelevant) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -4128,6 +4322,9 @@ export async function handleLocalApiRequest(
       }
       if (pengaturanRelevant) {
         await pullPengaturanIntoStore(store, actorName);
+      }
+      for (const group of modulLainRelevantGroups) {
+        await pullModulLainIntoStore(store, group, actorName);
       }
     } catch (err) {
       if (isBootstrap) {
@@ -4204,8 +4401,21 @@ export async function handleLocalApiRequest(
   const beforePengaturanNotifications = beforePengaturan
     ? [...(store.notifications ?? [])]
     : null;
+  const beforeModulLain: Array<{
+    group: ModulLainGroup;
+    snapshot: ModulLainSnapshot;
+  }> = isBootstrap
+    ? []
+    : modulLainRelevantGroups.map((group) => ({
+        group,
+        snapshot: JSON.parse(
+          JSON.stringify(extractModulLainSnapshot(store, group))
+        ) as ModulLainSnapshot,
+      }));
+  const beforeModulLainNotifications =
+    beforeModulLain.length > 0 ? [...(store.notifications ?? [])] : null;
 
-  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant && !beforeRonde && !beforeKomiteK3 && !beforePengaturan) {
+  if (!beforeLogbook && !beforeIncidents && !beforeCeklis && !beforeTenant && !beforeRonde && !beforeKomiteK3 && !beforePengaturan && beforeModulLain.length === 0) {
     return handleLocalApiRequestInner(inputUrl, init);
   }
 
@@ -4213,6 +4423,7 @@ export async function handleLocalApiRequest(
   if (!response.ok) return response;
 
   const afterStore = loadStore();
+  let failedModulLainGroup: ModulLainGroup | null = null;
   try {
     if (beforeLogbook && kind) {
       const beforeById = new Map(beforeLogbook.map((entry) => [entry.id, entry]));
@@ -4323,6 +4534,23 @@ export async function handleLocalApiRequest(
         entriesFromPengaturanSnapshot(afterPengaturan)
       );
     }
+    for (const { group, snapshot: beforeSnapshot } of beforeModulLain) {
+      failedModulLainGroup = group;
+      const { changed, deleted } = diffModulLainEntries(
+        entriesFromModulLainSnapshot(beforeSnapshot, group),
+        entriesFromModulLainSnapshot(
+          extractModulLainSnapshot(afterStore, group),
+          group
+        )
+      );
+      if (changed.length > 0) {
+        await pushModulLainEntries(group, changed, actorName);
+      }
+      if (deleted.length > 0) {
+        await deleteModulLainEntries(group, deleted);
+      }
+    }
+    failedModulLainGroup = null;
     return response;
   } catch (err) {
     if (beforeLogbook && kind) {
@@ -4362,8 +4590,16 @@ export async function handleLocalApiRequest(
         afterStore.notifications = beforePengaturanNotifications;
       }
     }
+    for (const { group, snapshot: beforeSnapshot } of beforeModulLain) {
+      applyModulLainSnapshot(afterStore, group, beforeSnapshot);
+    }
+    if (beforeModulLainNotifications) {
+      afterStore.notifications = beforeModulLainNotifications;
+    }
     persistStore(afterStore);
-    const moduleLabel = beforePengaturan
+    const moduleLabel = failedModulLainGroup
+      ? MODUL_LAIN_GROUP_LABELS[failedModulLainGroup]
+      : beforePengaturan
       ? 'pengaturan'
       : beforeKomiteK3
       ? 'Komite K3'

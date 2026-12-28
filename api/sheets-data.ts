@@ -16,8 +16,9 @@
  *   entri di daftar ini.
  * - Di Apps Script (docs/apps-script/Code.gs): aksi generik
  *   tab_list/tab_upsert/tab_delete/tab_upload/tab_download hanya
- *   melayani 21 tab dan 8 subfolder rencana Tahap 0, sehingga
- *   Apps Script tidak perlu di-Deploy ulang per modul.
+ *   melayani 33 tab dan 14 subfolder daftar putihnya, sehingga
+ *   Apps Script tidak perlu di-Deploy ulang per modul selama
+ *   tab/folder modul itu sudah ada di daftar putih tersebut.
  *
  * Aksi:
  * - GET  ?action=list&module=<modul>&tab=<tab>
@@ -77,7 +78,9 @@ const LOGBOOK_COLUMNS = [
  * Modul yang sudah berpindah ke Sheets. Urutan program migrasi:
  * logbook (selesai) → insiden (selesai) → ceklis (selesai) →
  * tenant (selesai) → ronde (selesai) → penilaian (HSI/HVA/FSRA, selesai) → komiteK3 (selesai) →
- * antrean (selesai) → pengaturan (tahap ini, terakhir). Tambahkan entri modul berikutnya di
+ * antrean (selesai) → pengaturan (selesai) → modul lain yang
+ * masih lokal (peminjaman, izinKerja, proteksiLain, kedaruratan,
+ * arsip, recordLain; tahap ini). Tambahkan entri modul berikutnya di
  * sini sesudah modul itu teruji; saklarnya di Kontrol Pengguna
  * diganti sesudahnya.
  */
@@ -260,7 +263,62 @@ const INVENTARIS_COLUMNS = [
   'lampiran_drive_json','data_json',
 ] as const;
 
+/**
+ * Kolom ringkas terbaca bersama 12 tab modul lain (peminjaman,
+ * izin kerja, proteksi lain, kedaruratan, arsip, record
+ * lainnya); data lengkapnya di data_json, lampiran data URL /
+ * berkas biner di Drive lewat lampiran_drive_json. Sama persis
+ * dengan pemetaan baris di src/utils/modulLainSheets.ts.
+ */
+const MODUL_LAIN_COLUMNS = [
+  'id','dibuat_pada','diubah_pada','dibuat_oleh','status','jenis','kode',
+  'judul','sub_kategori','tanggal','lokasi','pic',
+  'lampiran_drive_json','data_json',
+] as const;
+
 const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
+  peminjaman: {
+    driveFolder: 'peminjaman',
+    tabs: {
+      peminjaman_apd: MODUL_LAIN_COLUMNS,
+    },
+  },
+  izinKerja: {
+    driveFolder: 'izin-kerja',
+    tabs: {
+      izin_kerja: MODUL_LAIN_COLUMNS,
+    },
+  },
+  proteksiLain: {
+    driveFolder: 'proteksi-lain',
+    tabs: {
+      tangga_darurat: MODUL_LAIN_COLUMNS,
+      emergency_call_lift: MODUL_LAIN_COLUMNS,
+      mcfa: MODUL_LAIN_COLUMNS,
+      berita_acara_hydrant: MODUL_LAIN_COLUMNS,
+      pengujian_siamese: MODUL_LAIN_COLUMNS,
+      simulasi_kebakaran: MODUL_LAIN_COLUMNS,
+    },
+  },
+  kedaruratan: {
+    driveFolder: 'kedaruratan',
+    tabs: {
+      pasca_bencana: MODUL_LAIN_COLUMNS,
+      disaster_drill: MODUL_LAIN_COLUMNS,
+    },
+  },
+  arsip: {
+    driveFolder: 'arsip',
+    tabs: {
+      arsip_dokumen: MODUL_LAIN_COLUMNS,
+    },
+  },
+  recordLain: {
+    driveFolder: 'record-lainnya',
+    tabs: {
+      record_lainnya: MODUL_LAIN_COLUMNS,
+    },
+  },
   pengaturan: {
     // Folder pengaturan tidak ada di daftar putih Apps Script
     // Versi 4; lampiran pengaturan memakai folder dokumen-final.

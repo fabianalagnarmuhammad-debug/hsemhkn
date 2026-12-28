@@ -83,6 +83,12 @@ import {
   type PengaturanMigrationResult,
 } from '../utils/pengaturanSheets';
 import { loadExportSignatoryOptions } from '../utils/exportSignatories';
+import {
+  MODUL_LAIN_KIND_LABELS,
+  extractModulLainSnapshot,
+  migrateLocalModulLainToSheets,
+  type ModulLainGroup,
+} from '../utils/modulLainSheets';
 import { loadHsiWorkbooks } from '../data/hsiOfficial2026Data';
 import {
   loadHvaCustomFms,
@@ -93,6 +99,118 @@ import type { SessionUser } from '../types/hse';
 
 interface DataSourceSettingsProps {
   user: SessionUser;
+}
+
+/**
+ * Kelompok saklar baru yang data lamanya dipindahkan lewat
+ * modulLainSheets. Label saklar yang tampil mengikuti
+ * DATA_MODULE_GROUPS (dataSource.ts); label di sini hanya
+ * cadangan bila kelompoknya belum terdaftar di sana, dan `isi`
+ * menjelaskan cakupan kelompoknya pada teks tombol pemindahan.
+ */
+interface ModulLainMigrationSection {
+  id: ModulLainGroup;
+  label: string;
+  isi: string;
+  backupSlug: string;
+}
+
+const MODUL_LAIN_MIGRATION_SECTIONS: ModulLainMigrationSection[] = [
+  {
+    id: 'peminjaman',
+    label: 'Peminjaman APD/TOA',
+    isi: 'pengajuan peminjaman APD/TOA beserta alur Diajukan, Disetujui Unit HSE, Diambil, dan Dikembalikan',
+    backupSlug: 'peminjaman',
+  },
+  {
+    id: 'izinKerja',
+    label: 'Izin Kerja',
+    isi: 'izin kerja panas, izin kerja umum, serta izin kerja di ketinggian dan ruang terbatas beserta persetujuan Unit HSE',
+    backupSlug: 'izin-kerja',
+  },
+  {
+    id: 'proteksiLain',
+    label: 'Proteksi Kebakaran Lainnya',
+    isi: 'Tangga Darurat, Emergency Call Lift, MCFA, Hydrant, Siamese, dan Simulasi Kebakaran',
+    backupSlug: 'proteksi-lain',
+  },
+  {
+    id: 'kedaruratan',
+    label: 'Kedaruratan & Bencana',
+    isi: 'Dokumen Pasca Bencana dan Disaster Drill',
+    backupSlug: 'kedaruratan',
+  },
+  {
+    id: 'arsip',
+    label: 'Arsip Dokumen',
+    isi: 'dokumen arsip beserta folder dan penugasannya',
+    backupSlug: 'arsip',
+  },
+  {
+    id: 'recordLain',
+    label: 'Modul Record Lainnya',
+    isi: 'record modul lain yang belum tercakup kelompok saklar sebelumnya',
+    backupSlug: 'record-lain',
+  },
+];
+
+/** Hasil pemindahan per tab, dinormalkan untuk ditampilkan. */
+interface ModulLainMigrationResultView {
+  tab: string;
+  label: string;
+  local: number;
+  masuk: number;
+  dilewati: number;
+  total: number;
+}
+
+function angkaHasilPemindahan(value: unknown): number {
+  const angka = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(angka) ? angka : 0;
+}
+
+/**
+ * Baca hasil migrateLocalModulLainToSheets secara defensif:
+ * bentuk utamanya daftar {tab, label, local, masuk, dilewati,
+ * total} per tab, tetapi nama kolom modul migrasi sebelumnya
+ * (localCount, uploadedCount, skippedCount, sheetCountAfter)
+ * juga diterima agar pencocokan jumlah tidak salah baca.
+ */
+function normalizeModulLainMigrationResults(
+  raw: unknown
+): ModulLainMigrationResultView[] {
+  if (!Array.isArray(raw)) return [];
+  const labelPerJenis = MODUL_LAIN_KIND_LABELS as unknown as Record<
+    string,
+    unknown
+  >;
+  return raw.map((item, index) => {
+    const r =
+      item && typeof item === 'object'
+        ? (item as Record<string, unknown>)
+        : {};
+    const tab =
+      typeof r.tab === 'string' && r.tab
+        ? r.tab
+        : typeof r.kind === 'string' && r.kind
+          ? r.kind
+          : `tab-${index + 1}`;
+    const labelDariPeta = labelPerJenis[tab];
+    const label =
+      typeof r.label === 'string' && r.label
+        ? r.label
+        : typeof labelDariPeta === 'string' && labelDariPeta
+          ? labelDariPeta
+          : tab;
+    return {
+      tab,
+      label,
+      local: angkaHasilPemindahan(r.local ?? r.localCount),
+      masuk: angkaHasilPemindahan(r.masuk ?? r.uploadedCount),
+      dilewati: angkaHasilPemindahan(r.dilewati ?? r.skippedCount),
+      total: angkaHasilPemindahan(r.total ?? r.sheetCountAfter),
+    };
+  });
 }
 
 /**
@@ -145,6 +263,12 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
   const [migratingPengaturan, setMigratingPengaturan] = useState(false);
   const [pengaturanMigrationResults, setPengaturanMigrationResults] =
     useState<PengaturanMigrationResult[] | null>(null);
+  const [migratingModulLain, setMigratingModulLain] = useState<
+    Partial<Record<ModulLainGroup, boolean>>
+  >({});
+  const [modulLainMigrationResults, setModulLainMigrationResults] = useState<
+    Partial<Record<ModulLainGroup, ModulLainMigrationResultView[]>>
+  >({});
 
   useEffect(() => {
     const settings = loadSheetsSettings();
@@ -233,6 +357,18 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
           ? 'Saklar Pelaporan Insiden dialihkan ke Sheets: laporan insiden membaca/menulis tab insiden lewat pintu server (lampiran dan tanda tangan ke Drive folder insiden). Pada peralihan pertama, insiden lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; insiden lokal yang tidak ada di Sheets dicadangkan di perangkat ini. Jumlah pekerja statistik mengikuti saklar Pengaturan & Data Induk.'
           : group === 'logbook'
             ? 'Saklar Logbook/TPS dialihkan ke Sheets: Log Book Limbah B3 dan Sampah Domestik membaca/menulis tab logbook_b3 dan sampah_domestik lewat pintu server (paraf ke Drive folder logbook), dan kiriman formulir publik TPS masuk ke tab kiriman_tps untuk ditinjau Admin. Pada peralihan pertama, data logbook lokal perangkat ini diunggah sebagai migrasi awal bila tab Sheets masih kosong; entri lokal yang tidak ada di Sheets dicadangkan di perangkat ini.'
+          : group === 'peminjaman'
+            ? 'Saklar Peminjaman APD/TOA dialihkan ke Sheets: pengajuan peminjaman beserta alur Diajukan, Disetujui Unit HSE, Diambil, dan Dikembalikan membaca/menulis lewat pintu server. Data lokal perangkat ini tidak dihapus; gunakan tombol Pindahkan Data Lama Peminjaman APD/TOA di bawah untuk mengunggah data lama yang belum ada di spreadsheet dan mencocokkan jumlahnya.'
+          : group === 'izinKerja'
+            ? 'Saklar Izin Kerja dialihkan ke Sheets: izin kerja panas, izin kerja umum, serta izin kerja di ketinggian dan ruang terbatas beserta persetujuan Unit HSE membaca/menulis lewat pintu server. Data lokal perangkat ini tidak dihapus; gunakan tombol Pindahkan Data Lama Izin Kerja di bawah untuk mengunggah data lama yang belum ada di spreadsheet dan mencocokkan jumlahnya.'
+          : group === 'proteksiLain'
+            ? 'Saklar Proteksi Kebakaran Lainnya dialihkan ke Sheets: Tangga Darurat, Emergency Call Lift, MCFA, Hydrant, Siamese, dan Simulasi Kebakaran membaca/menulis lewat pintu server. Data lokal perangkat ini tidak dihapus; gunakan tombol Pindahkan Data Lama kelompok ini di bawah untuk mengunggah data lama yang belum ada di spreadsheet dan mencocokkan jumlahnya.'
+          : group === 'kedaruratan'
+            ? 'Saklar Kedaruratan & Bencana dialihkan ke Sheets: Dokumen Pasca Bencana dan Disaster Drill membaca/menulis lewat pintu server. Data lokal perangkat ini tidak dihapus; gunakan tombol Pindahkan Data Lama kelompok ini di bawah untuk mengunggah data lama yang belum ada di spreadsheet dan mencocokkan jumlahnya.'
+          : group === 'arsip'
+            ? 'Saklar Arsip Dokumen dialihkan ke Sheets: dokumen arsip beserta folder dan penugasannya membaca/menulis lewat pintu server. Data lokal perangkat ini tidak dihapus; gunakan tombol Pindahkan Data Lama Arsip Dokumen di bawah untuk mengunggah data lama yang belum ada di spreadsheet dan mencocokkan jumlahnya.'
+          : group === 'recordLain'
+            ? 'Saklar Modul Record Lainnya dialihkan ke Sheets: record modul lain yang belum tercakup kelompok saklar sebelumnya membaca/menulis lewat pintu server. Data lokal perangkat ini tidak dihapus; gunakan tombol Pindahkan Data Lama Modul Record Lainnya di bawah untuk mengunggah data lama yang belum ada di spreadsheet dan mencocokkan jumlahnya.'
           : 'Saklar modul dialihkan ke Sheets. Modul baru benar-benar berpindah sesudah tahap pengalihan modul itu dikerjakan dan teruji.'
         : 'Saklar modul kembali ke Lokal. Data Sheets yang sudah ada tidak dihapus; modul berhenti memakai Sheets.'
     );
@@ -825,6 +961,87 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
     }
   };
 
+  /**
+   * Satu ketukan pemindahan data lama kelompok modul lain
+   * (peminjaman, izinKerja, proteksiLain, kedaruratan, arsip,
+   * recordLain), pola persis modul sebelumnya: snapshot diambil
+   * dari store lokal yang sama (getLocalStoreSnapshot), cadangan
+   * berkas diunduh + salinan localStorage disimpan, data lokal
+   * yang belum ada di spreadsheet diunggah lewat pintu server,
+   * jumlah dicocokkan per tab, lalu saklar kelompoknya diganti
+   * ke Sheets. Data lokal tidak dihapus.
+   */
+  const migrateModulLain = async (section: ModulLainMigrationSection) => {
+    const group = section.id;
+    const labelSaklar =
+      DATA_MODULE_GROUPS.find((g) => g.id === group)?.label ?? section.label;
+    setMigratingModulLain((prev) => ({ ...prev, [group]: true }));
+    setError(null);
+    setFeedback(null);
+    setModulLainMigrationResults((prev) => {
+      const next = { ...prev };
+      delete next[group];
+      return next;
+    });
+    try {
+      const snapshot = extractModulLainSnapshot(getLocalStoreSnapshot(), group);
+      const backup = {
+        dibuatPada: new Date().toISOString(),
+        keterangan: `Cadangan data ${section.label} lokal sebelum dipindahkan ke Google Sheets. Data lokal di perangkat tidak dihapus sesudah pemindahan.`,
+        kelompok: group,
+        label: labelSaklar,
+        snapshot,
+      };
+      try {
+        window.localStorage.setItem(
+          `mhkn_hse_modul_lain_${group}_backup_sebelum_sheets_v1`,
+          JSON.stringify(backup)
+        );
+      } catch {
+        // Cadangan berkas unduhan di bawah tetap dibuat.
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cadangan-${section.backupSlug}-lokal-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      const results = normalizeModulLainMigrationResults(
+        await migrateLocalModulLainToSheets(group, snapshot, user.name)
+      );
+      setModulLainMigrationResults((prev) => ({ ...prev, [group]: results }));
+
+      const cocok = results.every((r) => r.masuk + r.dilewati === r.local);
+      if (cocok) {
+        const next = {
+          ...sources,
+          [group]: 'sheets' as DataSourceKind,
+        } as DataSourceMap;
+        saveDataSources(next);
+        setSources(next);
+        setFeedback(
+          `Data lama ${section.label} selesai dipindahkan dan jumlahnya cocok. Saklar ${labelSaklar} kini Sheets; data lokal di perangkat ini tetap tersimpan sebagai cadangan.`
+        );
+      } else {
+        setError(
+          `Jumlah hasil pemindahan belum cocok, saklar ${labelSaklar} belum diganti ke Sheets. Data lokal tidak dihapus; coba lagi atau laporkan hasil pencocokannya.`
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Pemindahan data lama ${section.label} belum berhasil: ${err.message} Data lokal tidak dihapus dan saklar belum diganti.`
+          : `Pemindahan data lama ${section.label} belum berhasil. Data lokal tidak dihapus dan saklar belum diganti.`
+      );
+    } finally {
+      setMigratingModulLain((prev) => ({ ...prev, [group]: false }));
+    }
+  };
+
   return (
     <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div>
@@ -924,7 +1141,7 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
                 </span>
               </span>
               <select
-                value={sources[group.id]}
+                value={sources[group.id] ?? 'lokal'}
                 onChange={(e) => changeSource(group.id, e.target.value as DataSourceKind)}
                 aria-label={`Sumber data ${group.label}`}
                 className="shrink-0 min-h-[34px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 text-xs"
@@ -1268,6 +1485,52 @@ export function DataSourceSettings({ user }: DataSourceSettingsProps) {
           </ul>
         )}
       </div>
+
+      {MODUL_LAIN_MIGRATION_SECTIONS.map((section) => {
+        const labelSaklar =
+          DATA_MODULE_GROUPS.find((group) => group.id === section.id)?.label ??
+          section.label;
+        const hasil = modulLainMigrationResults[section.id];
+        const sedangMemindahkan = Boolean(migratingModulLain[section.id]);
+        return (
+          <div
+            key={section.id}
+            className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2.5 space-y-2"
+          >
+            <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+              Pindahkan Data Lama {labelSaklar} ke Sheets
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Satu ketukan: cadangan data {section.label} lokal perangkat ini
+              diunduh dulu, {section.isi} yang belum ada di spreadsheet
+              diunggah lewat pintu server, jumlahnya dicocokkan per tab, lalu
+              saklar {labelSaklar} diganti ke Sheets. Data lokal tidak
+              dihapus.
+            </p>
+            <button
+              type="button"
+              onClick={() => void migrateModulLain(section)}
+              disabled={sedangMemindahkan}
+              className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {sedangMemindahkan
+                ? 'Memindahkan data lama...'
+                : `Pindahkan Data Lama ${labelSaklar}`}
+            </button>
+            {hasil && (
+              <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                {hasil.map((r) => (
+                  <li key={r.tab}>
+                    {r.label}: lokal {r.local} data, masuk spreadsheet{' '}
+                    {r.masuk}, dilewati karena sudah ada {r.dilewati}, total
+                    di spreadsheet sekarang {r.total} data.
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
 
       <p className="text-[11px] text-slate-500 dark:text-slate-400">
         Kompresi foto sebelum unggah ke Drive: {SHEETS_COMPRESSION.foto.label};{' '}

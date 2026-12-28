@@ -33,10 +33,11 @@
  *   { key, action: "tab_download", fileId }
  *     (aksi generik migrasi modul per modul lewat pintu server
  *     aplikasi; tab dan folder dibatasi daftar putih TAB_WHITELIST
- *     dan FOLDER_WHITELIST di bawah — 21 tab dan 8 subfolder
- *     rencana Tahap 0 — sehingga modul berikutnya cukup menambah
+ *     dan FOLDER_WHITELIST di bawah — 33 tab dan 14 subfolder —
+ *     sehingga modul berikutnya cukup menambah
  *     daftar putih kolom di endpoint server aplikasi, tanpa
- *     Deploy Apps Script lagi. tab_download hanya melayani berkas
+ *     Deploy Apps Script lagi selama tab/foldernya sudah ada di
+ *     daftar putih ini. tab_download hanya melayani berkas
  *     di dalam folder utama DRIVE_ROOT_FOLDER.)
  *
  * Balasan selalu JSON: { ok: true, data: ... } atau
@@ -296,9 +297,12 @@ function updateTpsStatus_(payload) {
 
 /**
  * Daftar putih tab dan folder untuk aksi generik tab_*.
- * Isinya persis 21 tab dan 8 subfolder rencana Tahap 0, supaya
- * seluruh modul program migrasi tercakup sejak sekarang dan
- * Apps Script tidak perlu di-Deploy ulang per modul. Daftar
+ * Isinya 33 tab dan 14 subfolder (21 tab + 8 subfolder rencana
+ * Tahap 0, ditambah 12 tab + 6 subfolder modul lain: peminjaman,
+ * izin kerja, proteksi lain, kedaruratan, arsip, record
+ * lainnya), supaya seluruh modul program migrasi tercakup dan
+ * Apps Script tidak perlu di-Deploy ulang per modul selama
+ * tab/foldernya sudah ada di sini. Daftar
  * putih kolom per modul ditegakkan di endpoint server aplikasi
  * (api/sheets-data.ts), satu-satunya pemanggil aksi ini selain
  * pemegang kunci.
@@ -325,6 +329,18 @@ var TAB_WHITELIST = [
   'antrean_verifikator',
   'pengaturan',
   'inventaris',
+  'peminjaman_apd',
+  'izin_kerja',
+  'tangga_darurat',
+  'emergency_call_lift',
+  'mcfa',
+  'berita_acara_hydrant',
+  'pengujian_siamese',
+  'simulasi_kebakaran',
+  'pasca_bencana',
+  'disaster_drill',
+  'arsip_dokumen',
+  'record_lainnya',
 ];
 
 var FOLDER_WHITELIST = [
@@ -336,6 +352,12 @@ var FOLDER_WHITELIST = [
   'komite-k3',
   'tanda-tangan',
   'dokumen-final',
+  'peminjaman',
+  'izin-kerja',
+  'proteksi-lain',
+  'kedaruratan',
+  'arsip',
+  'record-lainnya',
 ];
 
 function requireWhitelistedTab_(tab) {
