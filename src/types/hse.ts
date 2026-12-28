@@ -400,7 +400,11 @@ export interface PcraRecordPayload {
 }
 
 /** Tiga bagian dokumen FRM/MHG/K3/021-00. */
-export type PcraFrm021Kind = 'pcra-checklist' | 'pcra-monitoring' | 'pcra-hasil-monitoring';
+export type PcraFrm021Kind =
+  | 'pcra-penilaian'
+  | 'pcra-checklist'
+  | 'pcra-monitoring'
+  | 'pcra-hasil-monitoring';
 
 export interface PcraFrm021Payload {
   kind: PcraFrm021Kind;
