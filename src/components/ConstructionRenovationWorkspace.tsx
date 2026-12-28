@@ -15,7 +15,6 @@ import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
 import {
   Activity,
-  CalendarCheck,
   ClipboardCheck,
   ClipboardList,
   ExternalLink,
@@ -38,15 +37,7 @@ import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import {
-  PcraEvaluationSection,
-  type PcraEvaluationHandle,
-} from './PcraEvaluationSection';
-import {
-  PcraFollowUpSection,
-  type PcraFollowUpHandle,
-} from './PcraFollowUpSection';
-import {
-  PcraDailyChecklistFrm021Section,
+  PcraPenilaianFrm021Section,
   PcraHasilMonitoringSection,
   PcraMonitoringFrm021Section,
   type PcraFrm021Handle,
@@ -67,9 +58,7 @@ interface ConstructionRenovationWorkspaceProps {
 
 type ConstructionPillar =
   | 'risk_register'
-  | 'pcra_followup'
-  | 'contractor_audit'
-  | 'pcra_daily_checklist';
+  | 'contractor_audit';
 
 type ContractorAuditSubPillar =
   | 'pcra_evaluation'
@@ -116,12 +105,12 @@ export function ConstructionRenovationWorkspace({
       sheets: [
         ...buildRecordSheets(yearScopedModuleRecords),
         ...([
-          ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
+          ['Penilaian Harian PCRA', isPcraChecklistEvaluationRecord],
           ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
           ['Audit Kontraktor', isContractorAuditRecord],
           ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
           ['Monitoring PCRA', isPcraMonitoringRecord],
-          ['Hasil Monitoring PCRA', isPcraHasilMonitoringRecord],
+          ['Tindak Lanjut dan Hasil Monitoring PCRA', isPcraHasilMonitoringRecord],
         ] as const)
           .filter(([, pred]) => yearScopedModuleRecords.some(pred))
           .map(([label, pred]) => ({
@@ -133,11 +122,9 @@ export function ConstructionRenovationWorkspace({
   };
   const handleExportSubbagian = async (format: ExportFormat) => {
     const pillarMap = {
-      pcra_evaluation: ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
-      pcra_followup: ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
-      pcra_daily_checklist: ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
+      pcra_evaluation: ['Penilaian Harian PCRA', isPcraChecklistEvaluationRecord],
       pcra_monitoring: ['Monitoring PCRA', isPcraMonitoringRecord],
-      pcra_hasil_monitoring: ['Hasil Monitoring PCRA', isPcraHasilMonitoringRecord],
+      pcra_hasil_monitoring: ['Tindak Lanjut dan Hasil Monitoring PCRA', isPcraHasilMonitoringRecord],
     } as const;
     if (effectivePillar === 'risk_register') return;
     const [label, pred] = pillarMap[effectivePillar];
@@ -172,18 +159,14 @@ export function ConstructionRenovationWorkspace({
     }
   };
 
-  const evalRef = useRef<PcraEvaluationHandle | null>(null);
-  const followUpRef = useRef<PcraFollowUpHandle | null>(null);
-  const dailyRef = useRef<PcraFrm021Handle | null>(null);
+  const evalRef = useRef<PcraFrm021Handle | null>(null);
   const monitoringRef = useRef<PcraFrm021Handle | null>(null);
   const hasilMonitoringRef = useRef<PcraFrm021Handle | null>(null);
 
   const counts = useMemo(
     () => ({
       pcra_evaluation: records.filter(isPcraChecklistEvaluationRecord).length,
-      pcra_followup: records.filter(isPcraFollowUpRecord).length,
       contractor_audit: records.filter(isContractorAuditRecord).length,
-      pcra_daily_checklist: records.filter(isPcraDailyChecklistRecord).length,
       pcra_monitoring: records.filter(isPcraMonitoringRecord).length,
       pcra_hasil_monitoring: records.filter(isPcraHasilMonitoringRecord).length,
     }),
@@ -198,11 +181,21 @@ export function ConstructionRenovationWorkspace({
       if (isPcraChecklistEvaluationRecord(target)) {
         setActivePillar('contractor_audit');
         setActiveAuditSub('pcra_evaluation');
-      } else if (isPcraFollowUpRecord(target)) setActivePillar('pcra_followup');
+      } else if (isPcraFollowUpRecord(target)) {
+        // Bagian Tindak Lanjut PCRA dihapus 2026-12-28; data lamanya tetap
+        // ikut Export Semua Data, tautannya membuka Audit Kepatuhan Kontraktor.
+        setActivePillar('contractor_audit');
+        setActiveAuditSub('pcra_hasil_monitoring');
+      }
       else if (isContractorAuditRecord(target)) {
         setActivePillar('contractor_audit');
         setActiveAuditSub('pcra_evaluation');
-      } else if (isPcraDailyChecklistRecord(target)) setActivePillar('pcra_daily_checklist');
+      } else if (isPcraDailyChecklistRecord(target)) {
+        // Checklist Harian PCRA dihapus 2026-12-28 (isinya sama dengan
+        // Penilaian Harian PCRA); data lamanya tetap ikut Export Semua Data.
+        setActivePillar('contractor_audit');
+        setActiveAuditSub('pcra_evaluation');
+      }
       else if (isPcraHasilMonitoringRecord(target)) {
         setActivePillar('contractor_audit');
         setActiveAuditSub('pcra_hasil_monitoring');
@@ -232,26 +225,12 @@ export function ConstructionRenovationWorkspace({
       count: 0,
     },
     {
-      id: 'pcra_followup',
-      num: '2',
-      label: 'Tindak Lanjut PCRA',
-      icon: Wrench,
-      count: counts.pcra_followup,
-    },
-    {
       id: 'contractor_audit',
-      num: '3',
+      num: '2',
       label: 'Audit Kepatuhan Kontraktor',
       icon: ClipboardCheck,
       count:
         counts.pcra_evaluation + counts.pcra_monitoring + counts.pcra_hasil_monitoring,
-    },
-    {
-      id: 'pcra_daily_checklist',
-      num: '4',
-      label: 'Checklist Harian PCRA',
-      icon: CalendarCheck,
-      count: counts.pcra_daily_checklist,
     },
   ];
 
@@ -264,22 +243,22 @@ export function ConstructionRenovationWorkspace({
   }> = [
     {
       id: 'pcra_evaluation',
-      num: '3.1',
-      label: 'Penilaian PCRA',
+      num: '2.1',
+      label: 'Penilaian Harian PCRA',
       icon: ClipboardList,
       count: counts.pcra_evaluation,
     },
     {
       id: 'pcra_monitoring',
-      num: '3.2',
+      num: '2.2',
       label: 'Monitoring',
       icon: Activity,
       count: counts.pcra_monitoring,
     },
     {
       id: 'pcra_hasil_monitoring',
-      num: '3.3',
-      label: 'Hasil Monitoring',
+      num: '2.3',
+      label: 'Tindak Lanjut dan Hasil Monitoring',
       icon: ClipboardCheck,
       count: counts.pcra_hasil_monitoring,
     },
@@ -287,16 +266,12 @@ export function ConstructionRenovationWorkspace({
 
   const handleQuickCreate = () => {
     if (effectivePillar === 'pcra_evaluation') evalRef.current?.openCreateModal();
-    else if (effectivePillar === 'pcra_followup') followUpRef.current?.openCreateModal();
-    else if (effectivePillar === 'pcra_daily_checklist') dailyRef.current?.openCreateModal();
     else if (effectivePillar === 'pcra_monitoring') monitoringRef.current?.openCreateModal();
     else if (effectivePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openCreateModal();
   };
 
   const handleQuickExport = () => {
     if (effectivePillar === 'pcra_evaluation') evalRef.current?.openExportReport();
-    else if (effectivePillar === 'pcra_followup') followUpRef.current?.openExportReport();
-    else if (effectivePillar === 'pcra_daily_checklist') dailyRef.current?.openExportReport();
     else if (effectivePillar === 'pcra_monitoring') monitoringRef.current?.openExportReport();
     else if (effectivePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openExportReport();
   };
@@ -337,14 +312,10 @@ export function ConstructionRenovationWorkspace({
                 <Plus className="w-4 h-4" />
                 <span>
                   {effectivePillar === 'pcra_evaluation'
-                      ? 'Checklist Penilaian'
-                      : effectivePillar === 'pcra_followup'
-                        ? 'Catat Tindak Lanjut'
-                        : effectivePillar === 'pcra_daily_checklist'
-                          ? 'Isi Checklist Harian'
-                          : effectivePillar === 'pcra_hasil_monitoring'
-                            ? 'Isi Hasil Monitoring'
-                            : 'Catat Monitoring'}
+                      ? 'Isi Penilaian Harian PCRA'
+                      : effectivePillar === 'pcra_hasil_monitoring'
+                          ? 'Isi Tindak Lanjut dan Hasil Monitoring'
+                          : 'Catat Monitoring'}
                 </span>
               </button>
             )}
@@ -394,7 +365,7 @@ export function ConstructionRenovationWorkspace({
       </ModuleHeaderCard>
 
 
-      {/* Nomor 3: Audit Kepatuhan Kontraktor dengan tiga sub-bagian */}
+      {/* Nomor 2: Audit Kepatuhan Kontraktor dengan tiga sub-bagian */}
       {activePillar === 'contractor_audit' && (
         <div
           className={`rounded-xl border px-4 py-3 ${
@@ -406,7 +377,7 @@ export function ConstructionRenovationWorkspace({
               isDark ? 'text-slate-100' : 'text-[#003B73]'
             }`}
           >
-            3. Audit Kepatuhan Kontraktor
+            2. Audit Kepatuhan Kontraktor
           </h2>
           <div className="flex flex-wrap items-center gap-2 mt-2.5">
             {auditSubPillars.map(({ id, num, label, count, icon: Icon }) => {
@@ -479,35 +450,8 @@ export function ConstructionRenovationWorkspace({
 
       {/* Active Pillar Content */}
       {activePillar === 'contractor_audit' && activeAuditSub === 'pcra_evaluation' && (
-        <PcraEvaluationSection
+        <PcraPenilaianFrm021Section
           ref={evalRef}
-          user={user}
-          theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onDeleteRecord={onDeleteRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-        />
-      )}
-
-      {activePillar === 'pcra_followup' && (
-        <PcraFollowUpSection
-          ref={followUpRef}
-          user={user}
-          theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onDeleteRecord={onDeleteRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-        />
-      )}
-
-
-      {activePillar === 'pcra_daily_checklist' && (
-        <PcraDailyChecklistFrm021Section
-          ref={dailyRef}
           user={user}
           theme={theme}
           records={records}

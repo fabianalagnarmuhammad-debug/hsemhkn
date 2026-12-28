@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   CalendarCheck,
   ClipboardCheck,
+  ClipboardList,
   Eye,
   FileDown,
   Pencil,
@@ -31,6 +32,7 @@ import {
 } from '../utils/formDraft';
 import { getDynamicChecklistYears } from '../utils/checklistPeriod';
 import {
+  isPcraChecklistEvaluationRecord,
   isPcraDailyChecklistRecord,
   isPcraHasilMonitoringRecord,
   isPcraMonitoringRecord,
@@ -47,6 +49,7 @@ import type {
 } from '../types/hse';
 import {
   buildPcraFrm021ArchiveReport,
+  buildSinglePcraEvaluationReport,
   buildSinglePcraDailyChecklistReport,
   buildSinglePcraFrm021Report,
   buildSinglePcraMonitoringReport,
@@ -75,13 +78,20 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 const KIND_META: Record<
   PcraFrm021Kind,
   {
-    recordKind: 'pcra_daily_checklist' | 'pcra_monitoring' | 'pcra_hasil_monitoring';
+    recordKind: 'pcra_evaluation' | 'pcra_daily_checklist' | 'pcra_monitoring' | 'pcra_hasil_monitoring';
     draftKey: string;
     createLabel: string;
     icon: typeof CalendarCheck;
     isRecord: (rec: HseRecord) => boolean;
   }
 > = {
+  'pcra-penilaian': {
+    recordKind: 'pcra_evaluation',
+    draftKey: 'mhkn_hse_pcra_penilaian_draft_v1',
+    createLabel: 'Isi Penilaian Harian PCRA',
+    icon: ClipboardList,
+    isRecord: isPcraChecklistEvaluationRecord,
+  },
   'pcra-checklist': {
     recordKind: 'pcra_daily_checklist',
     draftKey: 'mhkn_hse_pcra_checklist_harian_draft_v2',
@@ -99,7 +109,7 @@ const KIND_META: Record<
   'pcra-hasil-monitoring': {
     recordKind: 'pcra_hasil_monitoring',
     draftKey: 'mhkn_hse_pcra_hasil_monitoring_draft_v1',
-    createLabel: 'Isi Hasil Monitoring',
+    createLabel: 'Isi Tindak Lanjut dan Hasil Monitoring',
     icon: ClipboardCheck,
     isRecord: isPcraHasilMonitoringRecord,
   },
@@ -125,7 +135,7 @@ function needsFollowUp(kind: PcraFrm021Kind, values: Record<string, string>): bo
   const def = getPcraFrm021FormDef(kind);
   for (const table of def.tables) {
     for (const row of table.rows) {
-      if (kind === 'pcra-checklist') {
+      if (kind === 'pcra-checklist' || kind === 'pcra-penilaian') {
         if (values[pcraFrm021CellKey(table.id, row.no, 'jawaban')] === 'Tidak') return true;
       } else if (kind === 'pcra-monitoring') {
         if (values[pcraFrm021CellKey(table.id, row.no, 'temuan')] === 'Ya') return true;
@@ -258,6 +268,10 @@ function createSection(kind: PcraFrm021Kind) {
     const exportRecord = (rec: HseRecord) => {
       if (rec.pcraData?.frm021?.kind === kind) {
         onOpenPrintReport(buildSinglePcraFrm021Report(rec, user.name));
+      } else if (kind === 'pcra-penilaian') {
+        // Data Penilaian PCRA lama (evaluasi checklist) tetap diekspor
+        // dengan format lamanya; data baru memakai formulir FRM 021.
+        onOpenPrintReport(buildSinglePcraEvaluationReport(rec, user.name));
       } else if (kind === 'pcra-checklist') {
         onOpenPrintReport(buildSinglePcraDailyChecklistReport(rec, user.name));
       } else if (kind === 'pcra-monitoring') {
@@ -763,6 +777,7 @@ function createSection(kind: PcraFrm021Kind) {
   });
 }
 
+export const PcraPenilaianFrm021Section = createSection('pcra-penilaian');
 export const PcraDailyChecklistFrm021Section = createSection('pcra-checklist');
 export const PcraMonitoringFrm021Section = createSection('pcra-monitoring');
 export const PcraHasilMonitoringSection = createSection('pcra-hasil-monitoring');

@@ -1,11 +1,15 @@
 import type { PcraFrm021Kind } from '../types/hse';
 
 /**
- * Definisi tiga bagian dokumen FRM/MHG/K3/021-00 unggahan pengguna
- * (2026-12-23):
- * 1. PRE CONSTRUCTION RISK ASSESMENT (PCRA) -> Checklist Harian PCRA
- * 2. MONITORING HARIAN KEGIATAN KONSTRUKSI DAN RENOVASI -> Monitoring
- * 3. HASIL MONITORING AKHIR KONSTRUKSI DAN RENOVASI -> Hasil Monitoring
+ * Definisi dokumen FRM/MHG/K3/021-00 unggahan pengguna
+ * (2026-12-23, ditegaskan lagi 2026-12-28):
+ * 1. PRE CONSTRUCTION RISK ASSESMENT (PCRA) -> Penilaian PCRA
+ *    (kepala formulir, deskripsi/tipe konstruksi, Persyaratan K3 1-22,
+ *    A. Lembar Keterangan Rencana Konstruksi 1-15, penandatangan)
+ * 2. Bagian A yang sama -> Checklist Harian PCRA (mulai pertanyaan HVAC)
+ * 3. MONITORING HARIAN KEGIATAN KONSTRUKSI DAN RENOVASI -> Monitoring
+ * 4. HASIL MONITORING AKHIR KONSTRUKSI DAN RENOVASI
+ *    -> Tindak Lanjut dan Hasil Monitoring
  * Isi, urutan, pilihan, dan penandatangan mengikuti dokumennya;
  * isian contoh dikosongkan.
  */
@@ -107,7 +111,74 @@ const LEMBAR_KETERANGAN: { no: string; label: string }[] = [
   { no: '15', label: 'Catatan tambahan, apabila ada' },
 ];
 
+
+const PERSYARATAN_K3: { no: string; label: string }[] = [
+  { no: '1', label: 'Terdapat pagar/pembatas proyek dengan area pelayanan di Rumah Sakit, dipasang menutupi area kerja.' },
+  { no: '2', label: 'Terpasang rambu-rambu dan sign berupa: 2.1. Papan nama proyek. 2.2. Simbol dan lambang K3. 2.3. Tanda larangan merokok. 2.4. Tanda area/daerah dengan akses terbatas. 2.5. Site Plan yang diberi tanda jalur evakuasi.' },
+  { no: '3', label: 'Lokasi proyek, minimal mempunyai 2 akses utama keluar yang mudah teridentifikasi sebagai jalur evakuasi dan pintu keluar masuk area proyek (disesuaikan dengan kondisi proyek).' },
+  { no: '4', label: 'Terdapat akses pasien sementara yang memadai selama proses kontruksi berlangsung.' },
+  { no: '5', label: 'Area proyek harus menerapkan 5R (Ringkas, Rapi, Resik, Rawat dan Rajin).' },
+  { no: '6', label: 'Terdapat ruang pertemuan di lokasi proyek (jika proyek besar).' },
+  { no: '7', label: 'Terdapat kamar mandi sementara untuk pekerja proyek (jika proyek besar).' },
+  { no: '8', label: 'Pekerja kontruksi wajib menggunakan (ID card/seragam) dan menggunakan alat pelindung diri (APD) yang sesuai dan disediakan oleh kontraktor pelaksana (disesuaikan dengan kondisi proyek): 8.1. Pekerjaan ketinggian: full body harnest, sepatu, sarung tangan dan helm. 8.2. Pekerjaan pengelasan atau yang menimbulkan percikan api: kacamata las, masker, sepatu, sarung tangan dan helm. 8.3. Pekerjaan sipil: masker, sepatu, sarung tangan dan helm. 8.4. Pekerjaan mechanical electrical: sepatu, sarung tangan khusus untuk pekerjaan kelistrikan dan helm.' },
+  { no: '9', label: 'Kontaktor menyediakan kotak P3K yang memadai sesuai dengan Permenakertrans No. 15 Tahun 2008 tentang P3K (Lampiran 2).' },
+  { no: '10', label: 'Kontraktor menyediakan alat pemadam api ringan (APAR) yang siap digunakan di lokasi proyek.' },
+  { no: '11', label: 'Proyek memiliki kegiatan rapat rutin dan safety talk/briefing untuk pekerja.' },
+  { no: '12', label: 'Area Rumah Sakit bebas dari asap rokok dan api.' },
+  { no: '13', label: 'Kontraktor memastikan keamanan sumber listrik yang digunakan dalam proses kontruksi.' },
+  { no: '14', label: 'Pada proyek yang menggunakan B3 (bahan berbahaya dan beracun) harus melakukan pengelolaan B3 sesuai dengan standar prosedur operasional sebagai berikut: 14.1. Tempat penyimpanan B3 harus terpisah dari bahan lain dan dirancang sesuai karakteristik B3. 14.2. Tempat penyimpanan B3 wajib dilengkapi sistem tanggap darurat. 14.3. B3 yang disimpan harus memiliki MSDS (Material Safety Data Sheet) yang mudah dibaca. 14.4. B3 yang disimpan dapat diidentifikasi jenis dan karakteristiknya. 14.5. Apabila kegiatan proyek memiliki limbah B3, maka tempat pembuangan harus terpisah dari limbah lain yang menggunakan plastik coklat dan berkoordinasi dengan bagian sanitasi/kesehatan lingkungan Rumah Sakit. 14.6. Apabila proyek menggunakan B3 atau menghasilkan limbah B3 wajib melapor ke Tim K3.' },
+  { no: '15', label: 'Kontraktor pelaksana melakukan safety briefing/induction dan sosialisasi pada seluruh pekerja proyek sebelum melakukan pekerjaan mengenai: 15.1. Prosedur evakuasi pada saat terjadi bencana. 15.2. Lokasi APAR dan cara penggunaan APAR. 15.3. Lokasi titik kumpul. 15.4. Prosedur penanggulangan kebakaran. 15.5. Kode-kode darurat yang diterapkan RS: 15.5.1. Kode Biru/Code Blue: Kedaruratan Medik. 15.5.2. Kode Merah/Code Red: Kebakaran. 15.5.3. Kode Kuning/Code Yellow: Kedaruratan Massal. 15.5.4. Kode Abu-abu/Code Grey: Kedaruratan Keamanan. 15.5.5. Kode Hitam/Code Black: Ancaman Bom. 15.5.6. Kode Ungu/Code Purple: Evakuasi. 15.5.7. Kode Hijau/Code Green: Gempa Bumi/Bencana Alam. 15.5.8. Kode Merah Muda/Code Pink: Penculikan Bayi.' },
+  { no: '16', label: 'Merekomendasikan bangunan yang direnovasi sesuai standar K3 antara lain: 16.1. Setiap bangunan mempunyai minimal 2 akses keluar sebagai jalur evakuasi. 16.2. Setiap pintu harus mengarah/mengayun keluar. 16.3. Kamar mandi sesuai dengan ketentuan, pintu harus mengarah/mengayun keluar, menggunakan kunci K3, terdapat handrail dan dilengkapi dengan nurse call. 16.4. Setiap stop kontak dilengkapi dengan proteksi (child protection) minimal di area anak-anak. 16.5. Bangunan dilengkapi dengan sistem proteksi kebakaran seperti instalasi fire alarm, smoke detector, hydrant, sprinkler, harus terdapat sistem penguncian. 16.6. Instalasi gas medis mudah teridentifikasi, terdapat penandaan pada valve dan box panel.' },
+  { no: '17', label: 'Kontraktor wajib melaporkan kejadian kecelakaan kerja dan penyakit akibat kerja ke Tim K3 Rumah Sakit.' },
+  { no: '18', label: 'Pekerja Kontraktor dilarang memasuki area lain diluar area kerja yang telah ditentukan.' },
+  { no: '19', label: 'Pekerja Kontraktor akan ditentukan akses keluar masuk area kerja sesuai dengan kesepakatan dan wajib menjaga 5R.' },
+  { no: '20', label: 'Kontraktor wajib memberikan HIRADC konstruksi kepada petugas K3 Rumah Sakit.' },
+  { no: '21', label: 'Kontraktor mematuhi tata tertib kerja di area Rumah Sakit.' },
+  { no: '22', label: 'BPJSTK / Penanggung biaya pengobatan kecelakaan kerja ditanggung dan diurus oleh pihak kontraktor.' },
+];
+
 export const PCRA_FRM021_FORMS: PcraFrm021FormDef[] = [
+  {
+    kind: 'pcra-penilaian',
+    title: 'PRE CONSTRUCTION RISK ASSESMENT (PCRA)',
+    displayTitle: 'Penilaian Harian PCRA',
+    displaySubtitle: 'Pre Construction Risk Assesment (PCRA) — FRM/MHG/K3/021-00',
+    subCategory: 'Penilaian PCRA',
+    docPrefix: 'PCRA-PENILAIAN',
+    fields: [
+      ...HEADER_FIELDS,
+      { key: 'deskripsiKegiatan', label: 'Deskripsi kegiatan / proyek', type: 'textarea' },
+      {
+        key: 'tipeKonstruksi',
+        label: 'Tipe Konstruksi',
+        type: 'select',
+        options: ['Pembangunan awal', 'Renovasi', 'Pembongkaran'],
+      },
+    ],
+    tables: [
+      {
+        id: 'persyaratanK3',
+        title: 'Persyaratan K3 pada saat proses pembongkaran, renovasi dan konstruksi / pembangunan gedung',
+        rowLabelHeader: 'Persyaratan K3',
+        columns: [
+          { key: 'jawaban', label: 'Terpenuhi (Ya / Tidak)', type: 'select', options: YA_TIDAK, width: '12%' },
+          { key: 'keterangan', label: 'Keterangan', width: '28%' },
+        ],
+        rows: PERSYARATAN_K3,
+      },
+      {
+        id: 'lembarKeterangan',
+        title: 'A. Lembar Keterangan Rencana Konstruksi (diisi saat meeting PCRA)',
+        rowLabelHeader: 'Lembar Keterangan Rencana Konstruksi',
+        columns: [
+          { key: 'jawaban', label: 'Ya / Tidak', type: 'select', options: YA_TIDAK, width: '12%' },
+          { key: 'keterangan', label: 'Keterangan / Rencana Penanganan', width: '28%' },
+        ],
+        rows: LEMBAR_KETERANGAN,
+      },
+    ],
+    signers: SIGNERS,
+  },
   {
     kind: 'pcra-checklist',
     title: 'PRE CONSTRUCTION RISK ASSESMENT (PCRA)',
@@ -173,8 +244,8 @@ export const PCRA_FRM021_FORMS: PcraFrm021FormDef[] = [
   {
     kind: 'pcra-hasil-monitoring',
     title: 'HASIL MONITORING AKHIR KONSTRUKSI DAN RENOVASI',
-    displayTitle: 'Hasil Monitoring',
-    displaySubtitle: 'Hasil Monitoring Akhir Konstruksi dan Renovasi — FRM/MHG/K3/021-00',
+    displayTitle: 'Tindak Lanjut dan Hasil Monitoring',
+    displaySubtitle: 'Tindak Lanjut dan Hasil Monitoring Akhir Konstruksi dan Renovasi — FRM/MHG/K3/021-00',
     subCategory: PCRA_HASIL_MONITORING_SUBCATEGORY,
     docPrefix: 'PCRA-HASIL',
     intro: '(diisi di akhir saat konstruksi dan renovasi selesai)',
