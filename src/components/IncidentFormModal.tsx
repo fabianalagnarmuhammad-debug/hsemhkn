@@ -141,7 +141,11 @@ export function IncidentFormModal({
   onClose,
   onSubmit,
 }: IncidentFormModalProps) {
-  const [incidentType, setIncidentType] = useState<IncidentReportType>(defaultIncidentType);
+  // Ruang lingkup QR/PPI: hanya Insiden Tertusuk Jarum.
+  const tertusukOnly = user.accessRole === 'qr' || user.accessRole === 'ppi';
+  const [incidentType, setIncidentType] = useState<IncidentReportType>(
+    tertusukOnly ? 'tertusuk_jarum' : defaultIncidentType
+  );
   const [form, setForm] = useState<WorkAccidentFormData>(() => createEmptyWorkAccidentForm(user));
   const [b3Form, setB3Form] = useState<B3SpillFormData>(() => createEmptyB3SpillForm(user));
   const [bloodCheck, setBloodCheck] = useState<NeedlestickBloodCheckData>(() =>
@@ -212,7 +216,7 @@ export function IncidentFormModal({
   const resumeDraft = () => {
     if (!savedDraft) return;
     const draft = savedDraft.data;
-    setIncidentType(draft.incidentType);
+    setIncidentType(tertusukOnly ? 'tertusuk_jarum' : draft.incidentType);
     setForm(draft.form);
     setB3Form(draft.b3Form);
     setBloodCheck(draft.bloodCheck);
@@ -689,7 +693,10 @@ export function IncidentFormModal({
 
           {/* 3 Official Incident Type Tabs */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {INCIDENT_TYPES_ORDER.map((typeId, idx) => {
+            {(tertusukOnly
+              ? INCIDENT_TYPES_ORDER.filter((t) => t === 'tertusuk_jarum')
+              : INCIDENT_TYPES_ORDER
+            ).map((typeId, idx) => {
               const meta = INCIDENT_TYPE_CATALOG[typeId];
               const isSelected = incidentType === typeId;
               return (

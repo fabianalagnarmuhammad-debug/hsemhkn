@@ -36,6 +36,7 @@ export function IncidentReportingFlowchart() {
 
   return (
     <section
+      data-keep-for-role="true"
       aria-label="Alur Pelaporan Kecelakaan Kerja dan Penyakit Akibat Kerja"
       className="bg-white dark:bg-[#111C2E] border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_12px_32px_-16px_rgba(0,84,166,0.22)]"
     >

@@ -304,6 +304,33 @@ export function WorkSafetyWorkspace({
   };
 
   const [activePillar, setActivePillar] = useState<WorkSafetyPillar>('work_permit');
+  // Ruang lingkup akun (2026-12-28): tamu hanya bagian yang
+  // diajukan (masuk lewat Ajukan Izin Kerja tidak menampilkan
+  // Peminjaman APD, dan sebaliknya); Security hanya checklist
+  // (Ronde, Inspeksi Tenant, Kotak P3K).
+  const allowedPillars: WorkSafetyPillar[] =
+    user.accessRole === 'tamu'
+      ? user.guestTarget === 'peminjaman'
+        ? ['peminjaman_apd']
+        : user.guestTarget === 'izin_kerja'
+          ? ['work_permit']
+          : ['kotak_p3k']
+      : user.accessRole === 'security'
+        ? ['ronde_fasilitas', 'inspeksi_tenant', 'kotak_p3k']
+        : [
+            'work_permit',
+            'ronde_fasilitas',
+            'inspeksi_tenant',
+            'kotak_p3k',
+            'data_inventaris_apd',
+            'peminjaman_apd',
+          ];
+  useEffect(() => {
+    if (!allowedPillars.includes(activePillar)) {
+      setActivePillar(allowedPillars[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.accessRole, user.guestTarget, activePillar]);
   const [p3kScanPriority, setP3kScanPriority] = useState(false);
   const workPermitRef = useRef<WorkPermitJsaHandle | null>(null);
   const facilityRoundRef = useRef<FacilityRoundSectionHandle | null>(null);
@@ -522,7 +549,9 @@ export function WorkSafetyWorkspace({
             count: pillarCounts.peminjaman_apd,
             Icon: ClipboardCheck,
           },
-        ].map(({ id, num, label, count, Icon }) => {
+        ]
+          .filter((pillar) => allowedPillars.includes(pillar.id))
+          .map(({ id, num, label, count, Icon }) => {
           const active = activePillar === id;
           return (
             <button

@@ -161,9 +161,29 @@ const CHECKLIST_MODULES: ModuleId[] = [
   'ling_kdm',
 ];
 
+/**
+ * Normalisasi username: huruf besar/kecil, spasi, tanda hubung,
+ * garis bawah, dan titik diabaikan, sehingga varian wajar seperti
+ * "Pest Control", "pest-control", atau "PESTCONTROL" semuanya
+ * masuk ke akun pestcontrol yang sama (akar sebab laporan
+ * 2026-12-28: akun Pest Control tidak bisa login).
+ */
+export function normalizeUsername(username: string): string {
+  return username.trim().toLowerCase().replace(/[\s._-]+/g, '');
+}
+
+const USERNAME_ALIASES: Record<string, string> = {
+  pest: 'pestcontrol',
+  humancapital: 'hc',
+  kadept: 'fmsga',
+  unit_hse: 'hse',
+  unithse: 'hse',
+};
+
 export function accountByUsername(username: string): AccountDef | null {
-  const key = username.trim().toLowerCase();
-  return ACCOUNTS.find((a) => a.username === key) ?? null;
+  const key = normalizeUsername(username);
+  const canonical = USERNAME_ALIASES[key] ?? key;
+  return ACCOUNTS.find((a) => a.username === canonical) ?? null;
 }
 
 export function isFullAccess(role: AccessRole | null | undefined): boolean {
@@ -284,7 +304,8 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 export function hashPassword(username: string, password: string): Promise<string> {
-  return sha256Hex(`mhkn-hse::${username.trim().toLowerCase()}::${password}`);
+  const account = accountByUsername(username);
+  return sha256Hex(`mhkn-hse::${account?.username ?? normalizeUsername(username)}::${password}`);
 }
 
 /** Hash kata sandi awal semua akun (keputusan pengguna, sama di awal). */
@@ -296,13 +317,20 @@ export function loadStoredPasswordHashes(): StoredPasswordHash[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is StoredPasswordHash =>
-        Boolean(item) &&
-        typeof item === 'object' &&
-        typeof (item as StoredPasswordHash).username === 'string' &&
-        typeof (item as StoredPasswordHash).hash === 'string'
-    );
+    return parsed
+      .filter(
+        (item): item is StoredPasswordHash =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as StoredPasswordHash).username === 'string' &&
+          typeof (item as StoredPasswordHash).hash === 'string'
+      )
+      .map((item) => ({
+        ...item,
+        // Username tersimpan varian lama ("Pest Control") dipetakan
+        // ke username resmi akunnya agar hash-nya tetap terbaca.
+        username: accountByUsername(item.username)?.username ?? item.username,
+      }));
   } catch {
     return [];
   }
@@ -321,8 +349,10 @@ export function mergeStoredPasswordHashes(
   incoming: StoredPasswordHash[]
 ): StoredPasswordHash[] {
   const byUsername = new Map<string, StoredPasswordHash>();
-  for (const item of [...loadStoredPasswordHashes(), ...incoming]) {
-    if (!accountByUsername(item.username)) continue;
+  for (const rawItem of [...loadStoredPasswordHashes(), ...incoming]) {
+    const account = accountByUsername(rawItem.username);
+    if (!account) continue;
+    const item = { ...rawItem, username: account.username };
     const prev = byUsername.get(item.username);
     if (!prev || String(item.updatedAt || '') >= String(prev.updatedAt || '')) {
       byUsername.set(item.username, item);
@@ -344,12 +374,29 @@ export async function verifyAccountPassword(
   password: string
 ): Promise<AccountDef | null> {
   const account = accountByUsername(username);
-  if (!account || !password) return null;
-  const [candidate, expected] = await Promise.all([
-    hashPassword(account.username, password),
-    expectedHashFor(account.username),
-  ]);
-  return candidate === expected ? account : null;
+  // Spasi tak sengaja di awal/akhir (keyboard HP) tidak menggagalkan login.
+  const cleanPassword = password.trim();
+  if (!account || !cleanPassword) return null;
+  const expected = await expectedHashFor(account.username);
+  // Hash lama mungkin dihitung dari varian username yang diketik
+  // ("Pest Control"); terima hash dari semua varian wajar akun ini.
+  const variants = Array.from(
+    new Set([
+      account.username,
+      account.name,
+      account.name.toLowerCase(),
+      username.trim(),
+      username.trim().toLowerCase(),
+    ])
+  );
+  for (const variant of variants) {
+    const candidate = await sha256Hex(
+      `mhkn-hse::${variant.trim().toLowerCase()}::${cleanPassword}`
+    );
+    if (candidate === expected) return account;
+  }
+  const canonical = await hashPassword(account.username, cleanPassword);
+  return canonical === expected ? account : null;
 }
 
 /**
@@ -393,7 +440,8 @@ export async function resetAccountPassword(
 }
 
 export function passwordWasChanged(username: string): boolean {
-  return loadStoredPasswordHashes().some((h) => h.username === username);
+  const account = accountByUsername(username);
+  return loadStoredPasswordHashes().some((h) => h.username === (account?.username ?? username));
 }
 
 /* ------------------------------------------------------------------ */
@@ -639,103 +687,284 @@ export function filterBootstrapForRole(
 }
 
 /* ------------------------------------------------------------------ */
-/* Penyaring tombol per peran (lapisan tampilan)                        */
+/* Penyaring tombol & isian per peran (lapisan tampilan)                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Koreksi 2026-12-28 malam: penyaring lama memakai kata "lihat /
+ * detail / buka" sebagai izin mutlak, sehingga tombol seperti
+ * "Lihat & Edit" lolos untuk HC/QR, dan kartu tahap alur insiden
+ * (yang berupa <button> berisi kata "verifikasi/investigasi")
+ * ikut disembunyikan sehingga alurnya terpotong. Sekarang:
+ * - kartu alur ditandai data-keep-for-role dan tidak pernah disaring;
+ * - kata kerja ubah data selalu menyembunyikan tombol, kecuali
+ *   pengecualian ruang lingkup peran yang tegas di bawah;
+ * - konteks baris/kartu/dialog tombol ikut dinilai (mis. tombol Edit
+ *   pada baris Tertusuk Jarum boleh untuk QR/PPI, pada baris insiden
+ *   umum tidak);
+ * - isian formulir (input/select/textarea) peran lihat-saja
+ *   dinonaktifkan, kecuali pencarian/filter/ekspor dan catatan
+ *   yang memang haknya.
+ * Penegakan datanya tetap di jalur API (localHseApi.authorizeMutation).
+ */
+
+const MUTATION_WORDS =
+  /(^|\b)(tambah|input|buat baru|lapor|edit|ubah|hapus|unggah|upload|import|impor|koreksi|verifikasi|setujui|tolak|paraf|tanda tangan|tanda tangani|tandatangani|menandatangani|simpan|menyimpan|mengedit|menghapus|menambah|mengirim|mengajukan|memverifikasi|menyetujui|menolak|mengunggah|mengubah|mengisi|melaporkan|kirim|ajukan|catat|rekam|mulai|perpanjang|persetujuan|approve|reject|delete|save|submit|create|isi formulir|isi checklist|isi ceklis|tambah data|input data)(\b|$)/;
+const DONE_WORDS = /(^|\b)(selesai|diambil|dikembalikan)(\b|$)/;
+const EXPORT_WORDS = /(export|ekspor|unduh|download|cetak|print|pratinjau|preview)/;
+
+function isMutationText(text: string): boolean {
+  return MUTATION_WORDS.test(text) || DONE_WORDS.test(text);
+}
+
+export interface RoleUiContext {
+  role: AccessRole;
+  view: WorkspaceView;
+  guestTarget?: GuestTarget;
+}
+
+function moduleIdOf(view: WorkspaceView): ModuleId | null {
+  return view.kind === 'module' ? view.moduleId : null;
+}
+
+const HC_NOTE_MODULES: ModuleId[] = [
+  'k3_laporan_p2k3',
+  'pelatihan',
+  'k3_kedaruratan_bencana',
+  'k3_proteksi_kebakaran',
+];
+
+/**
+ * Apakah tombol ini disembunyikan untuk peran ini?
+ * `text` = teks + aria-label + title tombol (huruf kecil).
+ * `contextText` = teks baris/kartu/dialog terdekat (huruf kecil).
+ */
+export function shouldHideButtonForRole(
+  ctx: RoleUiContext,
+  text: string,
+  contextText: string
+): boolean {
+  const { role, view, guestTarget } = ctx;
+  if (isFullAccess(role)) return false;
+  const moduleId = moduleIdOf(view);
+  // Kartu navigasi berdeskripsi panjang bukan tombol aksi, walau
+  // deskripsinya menyebut kata kerja ubah data.
+  const mutation =
+    isMutationText(text) &&
+    (text.length <= 90 ||
+      /^(tambah|input|edit|hapus|unggah|simpan|verifikasi|setujui|tolak|lapor|ajukan|buat)/.test(text));
+  const tertusukContext =
+    /tertusuk jarum|cek darah|monitoring darah|pemeriksaan darah/.test(text) ||
+    /tertusuk jarum/.test(contextText);
+
+  if (role === 'fmsga') {
+    // Kadept: lihat semua, tanpa input/edit/verifikasi sama sekali.
+    return mutation;
+  }
+
+  if (role === 'hc') {
+    if (/verifikasi (unit head|unit hse)/.test(text)) return true;
+    if (!mutation) return false;
+    // Ekspor selalu boleh.
+    if (EXPORT_WORDS.test(text) && !/(edit|hapus|tambah|input|simpan|verifikasi|setujui)/.test(text)) {
+      return false;
+    }
+    // Catatan Komite K3 / pelatihan / simulasi bencana.
+    if (
+      moduleId &&
+      HC_NOTE_MODULES.includes(moduleId) &&
+      /catatan/.test(text) &&
+      !/(hapus|edit data|tambah data|input data)/.test(text)
+    ) {
+      return false;
+    }
+    // Verifikasi Komite K3 tahap HC (modul Komite K3 / antrean
+    // verifikator berkonteks Komite K3) + verifikasi insiden tahap HC.
+    if (
+      /(verifikasi|setujui|tolak|paraf|catatan|tanda tangani)/.test(text) &&
+      (moduleId === 'k3_laporan_p2k3' ||
+        (view.kind === 'verifikator' && /komite k3|p2k3|laporan komite/.test(contextText)) ||
+        (moduleId === 'k3_pelaporan_insiden' && /human capital|\bhc\b/.test(text)))
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  if (role === 'qr' || role === 'ppi') {
+    if (/verifikasi (unit head|unit hse|human capital)/.test(text)) return true;
+    if (!mutation) return false;
+    if (EXPORT_WORDS.test(text) && !/(edit|hapus|tambah|input|simpan|verifikasi|setujui)/.test(text)) {
+      return false;
+    }
+    // Hanya Insiden Tertusuk Jarum (termasuk monitoring cek darah
+    // dan catatannya) di modul Pelaporan Insiden.
+    if (
+      moduleId === 'k3_pelaporan_insiden' &&
+      tertusukContext &&
+      !/(hapus|setujui|persetujuan)/.test(text)
+    ) {
+      return false;
+    }
+    if (view.kind === 'verifikator' && tertusukContext && /tanda tangani|verifikasi|catatan/.test(text)) {
+      return false;
+    }
+    // Tombol membuka formulir insiden: formulirnya dikunci ke
+    // Tertusuk Jarum untuk QR/PPI (IncidentFormModal).
+    if (
+      /(lapor|tambah|input|buat).*insiden/.test(text) &&
+      !/(hapus|edit|verifikasi|setujui)/.test(text)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  if (role === 'security') {
+    // Hanya checklist: bagian bukan checklist tidak ditampilkan.
+    if (
+      /izin kerja|peminjaman|inventaris apd|data inventaris|inventaris b3|bahan b3|tambah inventaris|tambah bahan|fsra|buku kerja|catat bagian|pelatihan|simulasi|mkkg|risk register|pengujian|berita acara|audit kepatuhan|pcra|konstruksi|komite k3|pelaporan insiden|export semua|ekspor semua|hapus/.test(
+        text
+      )
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  if (role === 'pestcontrol') {
+    return /export semua|ekspor semua|hapus/.test(text);
+  }
+
+  if (role === 'cleaning') {
+    if (
+      /kiriman tps|daftar kiriman|export|ekspor|unduh|download|cetak|print|hapus|import|impor|pickup|pengangkutan|manifest|paraf|verifikasi|setujui|tolak/.test(
+        text
+      )
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  if (role === 'tamu') {
+    if (guestTarget === 'barcode') {
+      // Barcode luar: hanya melihat checklist unit itu.
+      return (
+        mutation ||
+        EXPORT_WORDS.test(text) ||
+        /isi |ambil foto|pilih foto|label barcode|fsra|pelatihan penanggulangan|simulasi kebakaran|proteksi kebakaran aktif|proteksi kebakaran pasif|pemeriksaan uji|mkkg|kotak emergency|^ya$|^tidak$/.test(
+          text
+        )
+      );
+    }
+    if (guestTarget === 'insiden') {
+      // Hanya Lapor Insiden: tab statistik/korban dan semua aksi
+      // ubah selain mengajukan laporan disembunyikan.
+      if (/statistik|daftar korban|korban & kronologis/.test(text)) return true;
+      if (EXPORT_WORDS.test(text)) return true;
+      if (!mutation) return false;
+      if (/(lapor|tambah.*insiden|input.*insiden|simpan|kirim|ajukan)/.test(text) &&
+          !/(hapus|verifikasi|setujui|tolak|investigasi|tanda tangan|edit)/.test(text)) {
+        return false;
+      }
+      return true;
+    }
+    if (guestTarget === 'peminjaman' || guestTarget === 'izin_kerja') {
+      const ownPillar =
+        guestTarget === 'peminjaman' ? /peminjaman apd/ : /izin kerja/;
+      const otherPillars =
+        /ronde fasilitas|inspeksi tenant|kotak p3k|inventaris apd|data inventaris/;
+      // Tab bagian lain (termasuk Peminjaman APD saat masuk lewat
+      // Ajukan Izin Kerja, dan sebaliknya) tidak ditampilkan.
+      if (otherPillars.test(text)) return true;
+      if (guestTarget === 'izin_kerja' && /peminjaman/.test(text)) return true;
+      if (guestTarget === 'peminjaman' && /izin kerja/.test(text)) return true;
+      if (EXPORT_WORDS.test(text)) return true;
+      if (!mutation) return false;
+      if (/(setujui|tolak|persetujuan|hapus|verifikasi|diambil|dikembalikan|selesai|perpanjang|edit|paraf|tanda tangan)/.test(text)) {
+        return true;
+      }
+      if (EXPORT_WORDS.test(text)) return true;
+      // Mengajukan bagian sendiri boleh.
+      if (/(ajukan|tambah|input|simpan|kirim)/.test(text)) return false;
+      return !ownPillar.test(text);
+    }
+    return mutation;
+  }
+
+  return false;
+}
+
+/**
+ * Apakah isian formulir ini dinonaktifkan untuk peran ini?
+ * `labelText` = placeholder + aria-label + label terdekat (huruf kecil).
+ * `contextText` = teks dialog/kartu terdekat (huruf kecil).
+ * Pencarian, filter, periode, dan pilihan ekspor selalu boleh agar
+ * peran lihat-saja tetap bisa melihat & mengekspor.
+ */
+export function shouldDisableControlForRole(
+  ctx: RoleUiContext,
+  labelText: string,
+  contextText: string
+): boolean {
+  const { role, view, guestTarget } = ctx;
+  if (isFullAccess(role)) return false;
+  const inFormContext = /\[dialog\]|\[sel-tabel\]/.test(contextText);
+  // Pencarian, filter, periode, dan pilihan ekspor selalu boleh.
+  if (
+    /(cari|search|filter|periode|tahun|bulan|minggu|format ekspor|penandatangan|penerima ekspor)/.test(
+      labelText
+    ) &&
+    !/(jumlah|nama|tanggal|hasil|nilai|keterangan|deskripsi)/.test(labelText) &&
+    !inFormContext
+  ) {
+    return false;
+  }
+  if (
+    !inFormContext &&
+    /(status|jenis|kategori|tampilkan|urutan)/.test(labelText) &&
+    !/(nama|tanggal|keterangan|deskripsi|hasil|nilai|jumlah|catatan)/.test(labelText)
+  ) {
+    return false;
+  }
+  const moduleId = moduleIdOf(view);
+  const isNote = /catatan|evaluasi|rekomendasi|ringkasan/.test(labelText);
+
+  if (role === 'fmsga') return true;
+  if (role === 'hc') {
+    if (isNote && moduleId && HC_NOTE_MODULES.includes(moduleId)) return false;
+    if (isNote && moduleId === 'k3_laporan_p2k3') return false;
+    if (isNote && moduleId === 'k3_pelaporan_insiden' && /human capital|\bhc\b/.test(contextText)) {
+      return false;
+    }
+    if (view.kind === 'verifikator' && isNote && /komite k3|p2k3/.test(contextText)) return false;
+    return true;
+  }
+  if (role === 'qr' || role === 'ppi') {
+    if (
+      moduleId === 'k3_pelaporan_insiden' &&
+      /tertusuk jarum|cek darah|monitoring darah/.test(contextText)
+    ) {
+      return false;
+    }
+    return true;
+  }
+  if (role === 'tamu' && guestTarget === 'barcode') return true;
+  return false;
+}
+
+/** Kompatibilitas: filter lama tidak lagi dipakai App. */
 export interface ButtonFilter {
-  /** Pola teks tombol yang disembunyikan (huruf kecil). */
   hide: RegExp[];
-  /** Pola yang selalu ditampilkan walau cocok pola hide. */
   allow: RegExp[];
 }
 
-const MUTATION_BUTTON =
-  /^(tambah|input|buat|edit|ubah|hapus|unggah|upload|import|impor|koreksi|verifikasi|setujui|tolak|paraf|tanda tangan|tandatangani|simpan|kirim|ajukan|tambah data|catat|rekam|mulai|lanjut|perpanjang|selesai|diambil|dikembalikan|persetujuan|approve|reject|delete|save|submit|create|add|new)\b/;
-const MUTATION_CONTAINS =
-  /(tambah|input data|buat baru|edit data|hapus|unggah|import|impor|koreksi|verifikasi|setujui|tolak|paraf|tanda tangan|simpan|ajukan|persetujuan)/;
-const ALWAYS_ALLOW =
-  /(export|ekspor|unduh|download|cetak|print|pratinjau|preview|lihat|detail|kembali|tutup|batal|filter|cari|search|periode|tahun|bulan|minggu|semua|scan|barcode|qr|pilih|buka|tampilkan|sembunyikan|ringkasan|grafik|dashboard)/;
-
-/**
- * Tombol yang disembunyikan untuk peran ini pada tampilan ini.
- * Lapisan tampilan saja; penegakan data ada di jalur API
- * (localHseApi) sehingga tombol yang lolos pun ditolak saat menyimpan.
- */
 export function buttonFilterForRole(
   role: AccessRole,
-  view: WorkspaceView,
-  guestTarget?: GuestTarget
+  _view: WorkspaceView,
+  _guestTarget?: GuestTarget
 ): ButtonFilter | null {
   if (isFullAccess(role)) return null;
-  const moduleId = view.kind === 'module' ? view.moduleId : null;
-
-  if (role === 'fmsga') {
-    return { hide: [MUTATION_BUTTON, MUTATION_CONTAINS], allow: [ALWAYS_ALLOW] };
-  }
-  if (role === 'hc') {
-    // Catatan + verifikasi Komite K3 tetap tampil pada area HC.
-    const hcArea =
-      moduleId === 'k3_laporan_p2k3' ||
-      moduleId === 'pelatihan' ||
-      moduleId === 'k3_kedaruratan_bencana' ||
-      moduleId === 'k3_proteksi_kebakaran';
-    return {
-      hide: [MUTATION_BUTTON, MUTATION_CONTAINS],
-      allow: hcArea ? [ALWAYS_ALLOW, /catatan|verifikasi/] : [ALWAYS_ALLOW],
-    };
-  }
-  if (role === 'qr' || role === 'ppi') {
-    if (moduleId === 'k3_pelaporan_insiden') {
-      // Tertusuk jarum + catatan boleh; hapus/verifikasi umum tidak.
-      return {
-        hide: [/^(hapus|tolak|setujui|persetujuan)\b/, /(hapus|persetujuan)/],
-        allow: [ALWAYS_ALLOW, /tertusuk|jarum|catatan|darah|monitoring|simpan|tambah|input|edit|verifikasi/],
-      };
-    }
-    return {
-      hide: [MUTATION_BUTTON, MUTATION_CONTAINS],
-      allow: [ALWAYS_ALLOW, /catatan/],
-    };
-  }
-  if (role === 'security') {
-    // Bagian bukan checklist tidak terlihat; ekspor hasil checklist boleh.
-    return {
-      hide: [
-        /izin kerja|peminjaman|inventaris apd|fsra|pelatihan|simulasi|mkkg|risk register|pemeriksaan uji|pengujian|berita acara|inventaris b3|pemantauan terpusat|data inventaris|export semua|ekspor semua/,
-      ],
-      allow: [/checklist|ceklis|kotak|apar|hydrant|tangga|emergency|spill|eye|kdm|ronde|tenant|scan/],
-    };
-  }
-  if (role === 'pestcontrol') {
-    return { hide: [/export semua|ekspor semua/], allow: [] };
-  }
-  if (role === 'cleaning') {
-    return {
-      hide: [
-        /kiriman tps|daftar kiriman|export|ekspor|unduh|download|cetak|print|hapus|import|impor|pickup|pengangkutan|manifest|paraf hse|verifikasi/,
-      ],
-      allow: [/tambah|input|simpan|edit|ubah/],
-    };
-  }
-  if (role === 'tamu') {
-    if (guestTarget === 'barcode') {
-      return { hide: [MUTATION_BUTTON, MUTATION_CONTAINS, /export|ekspor|unduh|cetak/], allow: [/lihat|detail|kembali|tutup|batal/] };
-    }
-    if (guestTarget === 'insiden') {
-      return {
-        hide: [/hapus|verifikasi|setujui|tolak|export|ekspor|unduh|cetak|investigasi|tanda tangan/],
-        allow: [/tambah|input|lapor|simpan|kirim|ajukan/],
-      };
-    }
-    // Peminjaman APD / Izin Kerja: hanya mengajukan.
-    return {
-      hide: [
-        /izin kerja \(work permit\)|ronde fasilitas|inspeksi tenant|kotak p3k|inventaris apd|setujui|tolak|persetujuan|hapus|export|ekspor|unduh|cetak|verifikasi|diambil|dikembalikan|selesai|perpanjang/,
-      ],
-      allow: [
-        guestTarget === 'peminjaman' ? /peminjaman|ajukan|tambah|simpan|kirim/ : /izin kerja|ajukan|tambah|simpan|kirim/,
-      ],
-    };
-  }
-  return null;
+  return { hide: [], allow: [] };
 }

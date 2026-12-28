@@ -1011,7 +1011,13 @@ function authorizeMutation(
   }
 
   if (pathname === '/api/notifications/read') return null;
-  if (pathname === '/api/profile') return null; // profil sendiri
+  // Profil sendiri hanya akun pengisi; peran lihat-saja (FMSGA/HC/
+  // QR/PPI) tidak input/edit apa pun di luar pengecualiannya.
+  if (pathname === '/api/profile') {
+    return role === 'security' || role === 'pestcontrol' || role === 'cleaning'
+      ? null
+      : deny('mengedit profil/data (hanya lihat)');
+  }
 
   // FMSGA (Kadept): lihat semua, tidak input/edit sama sekali.
   if (role === 'fmsga') return deny('input/edit data (hanya lihat)');
@@ -1062,19 +1068,22 @@ function authorizeMutation(
     }
     if (incidentIdMatch && existingIncident) {
       const action = incidentIdMatch[2];
-      if (action === 'verify' && body.unit === unitName) return null; // catatan unit sendiri
       if (existingIncident.incidentType === 'tertusuk_jarum') {
+        if (action === 'verify' && body.unit === unitName) return null; // catatan unit sendiri
         if (action === 'blood-check') return null; // monitoring cek darah 3 bulanan maks 3x
-        if (!action && method !== 'DELETE') return null;
+        if (action === 'investigation-finding') return null; // temuan unit pada tertusuk jarum
+        if (!action && method !== 'DELETE') {
+          if (body.incidentType && body.incidentType !== 'tertusuk_jarum') {
+            return deny('mengubah jenis insiden menjadi selain Tertusuk Jarum');
+          }
+          return null;
+        }
       }
       return deny('mengedit insiden selain Tertusuk Jarum');
     }
-    // Catatan pada record (notes/verificationNote saja).
-    if (recordIdMatch && !recordIdMatch[2] && existingRecord) {
-      const keys = Object.keys(body).filter((k) => body[k] !== undefined);
-      if (keys.every((k) => k === 'notes' || k === 'verificationNote')) return null;
-    }
-    return deny('input/edit data selain Insiden Tertusuk Jarum & catatan');
+    // Catatan QR/PPI hanya pada Insiden Tertusuk Jarum di atas;
+    // record modul lain tidak boleh diubah sama sekali.
+    return deny('input/edit data selain Insiden Tertusuk Jarum & catatannya');
   }
 
   if (role === 'security') {

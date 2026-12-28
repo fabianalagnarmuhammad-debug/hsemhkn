@@ -77,8 +77,9 @@ import {
   parseChecklistUnitDeepLink,
 } from './utils/equipmentQrUrl';
 import {
-  buttonFilterForRole,
   canViewWorkspaceView,
+  shouldDisableControlForRole,
+  shouldHideButtonForRole,
   endSession,
   getCurrentSession,
   landingViewForRole,
@@ -293,31 +294,80 @@ export default function App() {
   }, [viewTransitioning, viewAnimCycle, user?.id]);
 
   // Lapisan tampilan ruang lingkup: sembunyikan tombol input/edit/
-  // bagian lain yang bukan hak akun ini pada tampilan aktif.
-  // Penegakan datanya ada di jalur API (localHseApi.authorizeMutation).
+  // bagian lain yang bukan hak akun ini dan nonaktifkan isian
+  // formulir peran lihat-saja pada tampilan aktif. Kartu tahap alur
+  // (data-keep-for-role) tidak pernah disaring agar alurnya tidak
+  // terpotong. Penegakan datanya ada di jalur API
+  // (localHseApi.authorizeMutation).
   useEffect(() => {
     const role = user?.accessRole as AccessRole | undefined;
     const root = mainRef.current;
-    if (!role || !root) return;
+    if (!role || !root || role === 'fabian' || role === 'hse') return;
     const session = getCurrentSession();
-    const filter = buttonFilterForRole(role, activeView, session?.guestTarget);
-    if (!filter) return;
+    const ctx = { role, view: activeView, guestTarget: session?.guestTarget };
+    const norm = (v: string | null | undefined) =>
+      (v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const contextOf = (el: HTMLElement) => {
+      const host =
+        el.closest('[role="dialog"]') ||
+        el.closest('tr') ||
+        el.closest('li') ||
+        el.closest('article') ||
+        el.closest('section');
+      const markers = `${el.closest('[role="dialog"]') ? '[dialog] ' : ''}${
+        el.closest('td') ? '[sel-tabel] ' : ''
+      }`;
+      return markers + norm(host?.textContent).slice(0, 1200);
+    };
     const apply = () => {
-      const els = root.querySelectorAll<HTMLElement>('button, [role="button"]');
-      els.forEach((el) => {
-        if (el.closest('[data-keep-for-role]')) return;
-        const text = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-        if (!text) return;
-        const allowed = filter.allow.some((re) => re.test(text));
-        const hidden = !allowed && filter.hide.some((re) => re.test(text));
-        if (hidden) {
-          el.style.display = 'none';
-          el.dataset.mhknRoleHidden = '1';
-        } else if (el.dataset.mhknRoleHidden === '1') {
-          el.style.display = '';
-          delete el.dataset.mhknRoleHidden;
-        }
-      });
+      root
+        .querySelectorAll<HTMLElement>('button, [role="button"]')
+        .forEach((el) => {
+          if (el.closest('[data-keep-for-role]')) return;
+          const text = norm(
+            `${el.textContent || ''} ${el.getAttribute('aria-label') || ''} ${
+              el.getAttribute('title') || ''
+            }`
+          );
+          if (!text) return;
+          const hidden = shouldHideButtonForRole(ctx, text, contextOf(el));
+          if (hidden) {
+            el.style.display = 'none';
+            el.dataset.mhknRoleHidden = '1';
+          } else if (el.dataset.mhknRoleHidden === '1') {
+            el.style.display = '';
+            delete el.dataset.mhknRoleHidden;
+          }
+        });
+      root
+        .querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+          'input, select, textarea'
+        )
+        .forEach((el) => {
+          if (el.closest('[data-keep-for-role]')) return;
+          const label =
+            (el.id &&
+              root.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) ||
+            el.closest('label')?.textContent ||
+            '';
+          const labelText = norm(
+            `${el.getAttribute('placeholder') || ''} ${
+              el.getAttribute('aria-label') || ''
+            } ${el.getAttribute('name') || ''} ${label}`
+          );
+          const disable = shouldDisableControlForRole(ctx, labelText, contextOf(el));
+          if (disable) {
+            if (!el.disabled) {
+              el.disabled = true;
+              el.dataset.mhknRoleDisabled = '1';
+              el.title = 'Akun Anda hanya dapat melihat bagian ini.';
+            }
+          } else if (el.dataset.mhknRoleDisabled === '1') {
+            el.disabled = false;
+            delete el.dataset.mhknRoleDisabled;
+            el.removeAttribute('title');
+          }
+        });
     };
     apply();
     const observer = new MutationObserver(() => apply());
@@ -331,6 +381,14 @@ export default function App() {
         .forEach((el) => {
           el.style.display = '';
           delete el.dataset.mhknRoleHidden;
+        });
+      root
+        .querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+          '[data-mhkn-role-disabled="1"]'
+        )
+        .forEach((el) => {
+          el.disabled = false;
+          delete el.dataset.mhknRoleDisabled;
         });
     };
   }, [user?.accessRole, activeView, viewTransitioning]);

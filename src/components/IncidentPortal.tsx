@@ -88,6 +88,7 @@ import type { ThemeMode } from '../utils/theme';
 import { DigitalSignatureField } from './DigitalSignaturePad';
 import { IncidentFormPreviewModal } from './IncidentFormPreviewModal';
 import { IncidentReportingFlowchart } from './IncidentReportingFlowchart';
+import { NeedlestickBloodFlow } from './NeedlestickBloodFlow';
 import { InvestigationReportPreviewModal } from './InvestigationReportPreviewModal';
 import { MayapadaLogo } from './MayapadaLogo';
 import { WorkAccidentStatsSection } from './WorkAccidentStatsSection';
@@ -1085,6 +1086,10 @@ export function IncidentPortal({
           {/* Alur Pelaporan Insiden ditempatkan paling atas agar langsung terlihat saat membuka modul */}
           <IncidentReportingFlowchart />
 
+          {/* Contoh alur khusus tertusuk jarum + pengecekan darah
+              (2026-12-28; mudah di-undo, lihat NeedlestickBloodFlow) */}
+          <NeedlestickBloodFlow />
+
           {/* 4-Column Traffic-Light KPI Strip */}
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
             <button
@@ -2070,6 +2075,10 @@ export function IncidentPortal({
                 })}
               </div>
             </div>
+
+            {currentType === 'tertusuk_jarum' && (
+              <NeedlestickBloodFlow bloodCheck={currentIncident.bloodCheck} compact />
+            )}
 
             {actionError && (
               <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs font-medium text-red-800 dark:text-red-200">
