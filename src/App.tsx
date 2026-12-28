@@ -72,7 +72,10 @@ import { resolveEmergencyCallLiftFromBarcode } from './utils/emergencyCallLiftBa
 import { resolveKotakK3FromBarcode } from './utils/kotakK3Barcode';
 import { resolveKotakP3kFromBarcode } from './utils/kotakP3kBarcode';
 import { resolveSpillKitFromBarcode } from './utils/spillKitBarcode';
-import { hasEquipmentDeepLinkParam } from './utils/equipmentQrUrl';
+import {
+  hasEquipmentDeepLinkParam,
+  parseChecklistUnitDeepLink,
+} from './utils/equipmentQrUrl';
 import { enterLocalSession } from './utils/localHseApi';
 import type { PrintableReportData } from './utils/exportHelpers';
 import { computeEnvReportAlertCount } from './data/envReportConfig';
@@ -556,47 +559,54 @@ export default function App() {
   }, [token, eyeWashUnits]);
 
   // Deep-link support: ?tanggadarurat=<KODE> (label barcode/QR unit
-  // Tangga Darurat Timur/Barat)
+  // Tangga Darurat Timur/Barat) dan format label lama yang sudah
+  // beredar ?checklist=tangga-darurat&unit=<KODE> beserta varian
+  // wajarnya (lihat parseChecklistUnitDeepLink).
   useEffect(() => {
     if (!token || handledUrlTanggaDaruratRef.current) return;
-    const params = new URLSearchParams(window.location.search);
-    const param = params.get('tanggadarurat');
-    if (!param) return;
+    const deepLink = parseChecklistUnitDeepLink(window.location.search);
+    if (!deepLink || deepLink.kind !== 'tangga_darurat') return;
     handledUrlTanggaDaruratRef.current = true;
-    const matched = resolveTanggaDaruratFromBarcode(param);
+    const matched = deepLink.unitCode
+      ? resolveTanggaDaruratFromBarcode(deepLink.unitCode)
+      : null;
     if (matched) {
       setOpenTanggaDaruratUnitId(matched.id);
-      setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
-      params.delete('tanggadarurat');
-      const nextSearch = params.toString();
-      window.history.replaceState(
-        {},
-        '',
-        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
-      );
     }
+    setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+    const params = new URLSearchParams(window.location.search);
+    for (const paramName of deepLink.paramNames) params.delete(paramName);
+    const nextSearch = params.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+    );
   }, [token]);
 
   // Deep-link support: ?emergencycalllift=<KODE> (label barcode/QR unit
-  // Emergency Call Lift)
+  // Emergency Call Lift) dan format label lama
+  // ?checklist=emergency-call-lift&unit=<KODE> beserta varian wajarnya.
   useEffect(() => {
     if (!token || handledUrlEmergencyCallLiftRef.current) return;
-    const params = new URLSearchParams(window.location.search);
-    const param = params.get('emergencycalllift');
-    if (!param) return;
+    const deepLink = parseChecklistUnitDeepLink(window.location.search);
+    if (!deepLink || deepLink.kind !== 'emergency_call_lift') return;
     handledUrlEmergencyCallLiftRef.current = true;
-    const matched = resolveEmergencyCallLiftFromBarcode(param);
+    const matched = deepLink.unitCode
+      ? resolveEmergencyCallLiftFromBarcode(deepLink.unitCode)
+      : null;
     if (matched) {
       setOpenEmergencyCallLiftUnitId(matched.id);
-      setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
-      params.delete('emergencycalllift');
-      const nextSearch = params.toString();
-      window.history.replaceState(
-        {},
-        '',
-        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
-      );
     }
+    setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+    const params = new URLSearchParams(window.location.search);
+    for (const paramName of deepLink.paramNames) params.delete(paramName);
+    const nextSearch = params.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+    );
   }, [token]);
 
   // Unified QR resolver for MobileFieldOps "Scan QR" tab so scanning any equipment QR opens its exact checklist
@@ -604,6 +614,31 @@ export default function App() {
     (rawValue: string): boolean => {
       const cleaned = rawValue.trim();
       if (!cleaned) return false;
+
+      // Format label lama Tangga Darurat / Emergency Call Lift
+      // (?checklist=tangga-darurat&unit=<KODE> dan variannya) juga
+      // dikenali pemindai di dalam aplikasi, bukan hanya URL dibuka.
+      const queryStart = cleaned.indexOf('?');
+      if (queryStart >= 0) {
+        const deepLink = parseChecklistUnitDeepLink(cleaned.slice(queryStart));
+        if (deepLink?.unitCode) {
+          if (deepLink.kind === 'tangga_darurat') {
+            const matched = resolveTanggaDaruratFromBarcode(deepLink.unitCode);
+            if (matched) {
+              setOpenTanggaDaruratUnitId(matched.id);
+              setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+              return true;
+            }
+          } else {
+            const matched = resolveEmergencyCallLiftFromBarcode(deepLink.unitCode);
+            if (matched) {
+              setOpenEmergencyCallLiftUnitId(matched.id);
+              setActiveView({ kind: 'module', moduleId: 'k3_proteksi_kebakaran' });
+              return true;
+            }
+          }
+        }
+      }
 
       if (
         /^MHKN-(KK3|KOTAK-?K3|EB|EMERGENCY-?BOX)/i.test(cleaned) ||

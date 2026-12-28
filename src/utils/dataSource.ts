@@ -25,7 +25,13 @@ export type DataModuleGroup =
   | 'penilaian'
   | 'komiteK3'
   | 'antrean'
-  | 'pengaturan';
+  | 'pengaturan'
+  | 'peminjaman'
+  | 'izinKerja'
+  | 'proteksiLain'
+  | 'kedaruratan'
+  | 'arsip'
+  | 'recordLain';
 
 export interface DataModuleGroupInfo {
   id: DataModuleGroup;
@@ -59,6 +65,28 @@ export const DATA_MODULE_GROUPS: DataModuleGroupInfo[] = [
   { id: 'komiteK3', label: 'Laporan Komite K3', sheetsTabs: ['komite_k3'] },
   { id: 'antrean', label: 'Antrean Verifikator', sheetsTabs: ['antrean_verifikator'] },
   { id: 'pengaturan', label: 'Pengaturan & Data Induk', sheetsTabs: ['pengaturan', 'inventaris'] },
+  { id: 'peminjaman', label: 'Peminjaman APD/TOA', sheetsTabs: ['peminjaman_apd'] },
+  { id: 'izinKerja', label: 'Izin Kerja', sheetsTabs: ['izin_kerja'] },
+  {
+    id: 'proteksiLain',
+    label:
+      'Tangga Darurat, Emergency Call Lift, MCFA, Hydrant, Siamese & Simulasi Kebakaran',
+    sheetsTabs: [
+      'tangga_darurat',
+      'emergency_call_lift',
+      'mcfa',
+      'berita_acara_hydrant',
+      'pengujian_siamese',
+      'simulasi_kebakaran',
+    ],
+  },
+  {
+    id: 'kedaruratan',
+    label: 'Dokumen Pasca Bencana & Disaster Drill',
+    sheetsTabs: ['pasca_bencana', 'disaster_drill'],
+  },
+  { id: 'arsip', label: 'Arsip Dokumen', sheetsTabs: ['arsip_dokumen'] },
+  { id: 'recordLain', label: 'Modul Record Lainnya', sheetsTabs: ['record_lainnya'] },
 ];
 
 export const DATA_SOURCE_STORAGE_KEY = 'mhkn_hse_data_source_v1';
@@ -77,6 +105,12 @@ export function defaultDataSources(): DataSourceMap {
     komiteK3: 'lokal',
     antrean: 'lokal',
     pengaturan: 'lokal',
+    peminjaman: 'lokal',
+    izinKerja: 'lokal',
+    proteksiLain: 'lokal',
+    kedaruratan: 'lokal',
+    arsip: 'lokal',
+    recordLain: 'lokal',
   };
 }
 
