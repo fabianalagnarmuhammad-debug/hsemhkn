@@ -2,6 +2,7 @@
 // Based on WHO/PAHO Hospital Safety Index (2nd Edition) — Modules 2, 3, and 4 (Items 1–151)
 
 import { normalizeSignatoryTitles } from '../utils/signerTitles';
+import { getCurrentAccessRole, isFullAccess } from '../utils/authAccess';
 import { queuePenilaianSync } from '../utils/penilaianSheets';
 
 export type HsiModuleId = 'module2' | 'module3' | 'module4';
@@ -2651,6 +2652,7 @@ export function loadHsiWorkbooks(): Record<number, HsiYearWorkbook> {
 
 export function saveHsiWorkbooks(workbooks: Record<number, HsiYearWorkbook>): void {
   if (typeof window === 'undefined') return;
+  if (!isFullAccess(getCurrentAccessRole())) return;
   try {
     window.localStorage.setItem(HSI_WORKBOOKS_STORAGE_KEY, JSON.stringify(workbooks));
   } catch {

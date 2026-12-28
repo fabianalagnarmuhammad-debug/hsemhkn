@@ -166,6 +166,20 @@ import {
   type PengaturanSnapshot,
 } from './pengaturanSheets';
 import { loadExportSignatoryOptions } from './exportSignatories';
+import {
+  filterBootstrapForRole,
+  getCurrentSession,
+  isChecklistRecord,
+  isFullAccess,
+  isHcNoteRecord,
+  isPeminjamanRecord,
+  isWorkPermitRecord,
+  userForSession,
+  verifyAccountPassword,
+  changeAccountPassword,
+  mergeStoredPasswordHashes,
+  type AccessRole,
+} from './authAccess';
 import { loadExportRecipients } from './exportSignature';
 import {
   deleteKomiteK3Entries,
@@ -956,6 +970,162 @@ function syncIncidentOverallStatus(incident: IncidentReport): IncidentReport {
   return { ...incident, overallStatus };
 }
 
+
+/**
+ * Penegakan ruang lingkup akun pada jalur data (login 2026-12-28).
+ * Mengembalikan pesan penolakan bila peran sesi aktif tidak boleh
+ * melakukan mutasi ini, atau null bila boleh. GET tidak dibatasi di
+ * sini (data awal sudah disaring per peran pada bootstrap).
+ */
+function authorizeMutation(
+  pathname: string,
+  method: string,
+  body: Record<string, unknown>,
+  store: PersistedHseStore
+): string | null {
+  if (method === 'GET') return null;
+  const session = getCurrentSession();
+  const role: AccessRole | null = session?.accessRole ?? null;
+  if (isFullAccess(role)) return null;
+  const deny = (what: string) =>
+    `Akun ${session?.name || 'tamu'} tidak berhak ${what}. Hubungi Unit HSE bila perlu.`;
+
+  // Tamu tanpa login: hanya mengajukan tiga jalur resmi.
+  if (!role || role === 'tamu') {
+    const target = session?.guestTarget;
+    if (pathname === '/api/incidents' && method === 'POST' && target === 'insiden') {
+      const nama = String(body.reporterName || '').trim();
+      const unit = String(body.unitPelapor || '').trim();
+      if (!nama || nama.toLowerCase() === 'tamu' || !unit || unit === 'Tamu (tanpa login)') {
+        return 'Nama pelapor dan unit wajib diisi.';
+      }
+      return null;
+    }
+    if (pathname === '/api/records' && method === 'POST') {
+      const rec = body as Partial<HseRecord>;
+      if (target === 'peminjaman' && isPeminjamanRecord(rec)) return null;
+      if (target === 'izin_kerja' && isWorkPermitRecord(rec)) return null;
+    }
+    if (pathname === '/api/notifications/read') return null;
+    return deny('mengubah data. Masuk dengan akun untuk mengisi data');
+  }
+
+  if (pathname === '/api/notifications/read') return null;
+  if (pathname === '/api/profile') return null; // profil sendiri
+
+  // FMSGA (Kadept): lihat semua, tidak input/edit sama sekali.
+  if (role === 'fmsga') return deny('input/edit data (hanya lihat)');
+
+  const recordIdMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
+  const existingRecord = recordIdMatch
+    ? store.records.find((r) => r.id === decodeURIComponent(recordIdMatch[1]))
+    : undefined;
+  const incidentIdMatch = pathname.match(/^\/api\/incidents\/([^/]+)(?:\/([a-z-]+))?$/);
+  const existingIncident = incidentIdMatch
+    ? store.incidents.find((i) => i.id === decodeURIComponent(incidentIdMatch[1]))
+    : undefined;
+
+  if (role === 'hc') {
+    // Catatan pada Komite K3 / pelatihan / simulasi bencana.
+    if (pathname === '/api/records' && method === 'POST') {
+      return deny('menambah data (hanya catatan & verifikasi Komite K3)');
+    }
+    if (recordIdMatch && existingRecord && isHcNoteRecord(existingRecord)) {
+      if (recordIdMatch[2] === '/verify') {
+        // Verifikasi Komite K3 tahap HC (termasuk catatan perbaikan).
+        if (existingRecord.moduleId === 'k3_laporan_p2k3') return null;
+        return deny('memverifikasi data ini');
+      }
+      const keys = Object.keys(body).filter((k) => body[k] !== undefined);
+      const noteOnly = keys.every((k) => k === 'notes' || k === 'verificationNote');
+      if (noteOnly) return null;
+      return deny('mengedit isi data (hanya catatan)');
+    }
+    // Catatan laporan simulasi kebakaran (fire drill).
+    if (/^\/api\/fire-drill\/[^/]+$/.test(pathname) && method === 'PATCH') {
+      const keys = Object.keys(body).filter((k) => body[k] !== undefined);
+      if (keys.every((k) => ['evaluasi', 'rekomendasi', 'ringkasan'].includes(k))) return null;
+      return deny('mengedit laporan simulasi (hanya catatan evaluasi)');
+    }
+    // Catatan verifikasi insiden unit HC.
+    if (incidentIdMatch && incidentIdMatch[2] === 'verify' && body.unit === 'Human Capital') {
+      return null;
+    }
+    return deny('input/edit data (hanya lihat, ekspor, catatan & verifikasi Komite K3)');
+  }
+
+  if (role === 'qr' || role === 'ppi') {
+    const unitName = role === 'qr' ? 'QR' : 'PPI';
+    if (pathname === '/api/incidents' && method === 'POST') {
+      if (body.incidentType === 'tertusuk_jarum') return null;
+      return deny('menginput insiden selain Tertusuk Jarum');
+    }
+    if (incidentIdMatch && existingIncident) {
+      const action = incidentIdMatch[2];
+      if (action === 'verify' && body.unit === unitName) return null; // catatan unit sendiri
+      if (existingIncident.incidentType === 'tertusuk_jarum') {
+        if (action === 'blood-check') return null; // monitoring cek darah 3 bulanan maks 3x
+        if (!action && method !== 'DELETE') return null;
+      }
+      return deny('mengedit insiden selain Tertusuk Jarum');
+    }
+    // Catatan pada record (notes/verificationNote saja).
+    if (recordIdMatch && !recordIdMatch[2] && existingRecord) {
+      const keys = Object.keys(body).filter((k) => body[k] !== undefined);
+      if (keys.every((k) => k === 'notes' || k === 'verificationNote')) return null;
+    }
+    return deny('input/edit data selain Insiden Tertusuk Jarum & catatan');
+  }
+
+  if (role === 'security') {
+    const checklistUnitPath =
+      /^\/api\/(apar|apar-spare|hydrant|kotak-k3|kotak-p3k|eye-wash|sumato|evacuation-equipment)(\/|$)/.test(
+        pathname
+      );
+    if (checklistUnitPath && !pathname.endsWith('/import')) return null;
+    if (pathname === '/api/tenants' || pathname.startsWith('/api/tenants/')) return null;
+    if (pathname === '/api/records' && method === 'POST') {
+      if (isChecklistRecord(body as Partial<HseRecord> & Pick<HseRecord, 'moduleId' | 'subCategory'>)) return null;
+      return deny('menginput data selain checklist');
+    }
+    if (recordIdMatch && existingRecord) {
+      if (recordIdMatch[2] === '/verify') return deny('memverifikasi checklist (tugas Unit Head/Kadept)');
+      if (isChecklistRecord(existingRecord)) return null;
+      return deny('mengedit data selain checklist');
+    }
+    return deny('mengakses bagian selain checklist');
+  }
+
+  if (role === 'pestcontrol') {
+    if (pathname === '/api/records' && method === 'POST') {
+      if (body.moduleId === 'ling_pest_control') return null;
+      return deny('menginput data selain Pest Control');
+    }
+    if (recordIdMatch && existingRecord) {
+      if (recordIdMatch[2] === '/verify') return deny('memverifikasi data');
+      if (existingRecord.moduleId === 'ling_pest_control') return null;
+      return deny('mengedit data selain Pest Control');
+    }
+    return deny('mengakses bagian selain Pest Control');
+  }
+
+  if (role === 'cleaning') {
+    if (pathname === '/api/domestic-waste' && method === 'POST') return null;
+    if (pathname === '/api/b3-waste' && method === 'POST') return null;
+    const wasteMatch = pathname.match(/^\/api\/(domestic-waste|b3-waste)\/([^/]+)$/);
+    if (wasteMatch && method === 'PATCH') {
+      const list =
+        wasteMatch[1] === 'domestic-waste' ? store.domesticWaste ?? [] : store.b3WasteLogbook ?? [];
+      const entry = list.find((e) => e.id === decodeURIComponent(wasteMatch[2]));
+      if (entry && entry.createdByUsername === 'cleaning') return null;
+      return deny('mengedit input yang bukan input sendiri');
+    }
+    return deny('mengakses bagian selain input Limbah Domestik & B3');
+  }
+
+  return deny('mengubah data');
+}
+
 async function handleLocalApiRequestInner(
   inputUrl: string,
   init?: RequestInit
@@ -965,20 +1135,42 @@ async function handleLocalApiRequestInner(
   const method = (init?.method || 'GET').toUpperCase();
   const body = parseBody(init);
   const store = loadStore();
-  const actor = getPrimaryAdminUser();
+  const session = getCurrentSession();
+  const actor = session ? userForSession(session) : getPrimaryAdminUser();
   const now = new Date().toISOString();
 
-  // 1. BOOTSTRAP
-  if (pathname === '/api/bootstrap' && method === 'GET') {
-    return jsonResponse(getLocalStoreSnapshot());
+  // 0. RUANG LINGKUP AKUN: mutasi di luar hak peran ditolak di jalur
+  // data, bukan hanya disembunyikan tombolnya.
+  const denial = authorizeMutation(pathname, method, body, store);
+  if (denial) {
+    return jsonResponse({ error: denial }, 403);
   }
 
-  // 2. AUTH STATUS / ENTER (defensive fallback if anything ever invokes them)
+  // 1. BOOTSTRAP (data disaring sesuai ruang lingkup peran)
+  if (pathname === '/api/bootstrap' && method === 'GET') {
+    return jsonResponse(
+      filterBootstrapForRole(getLocalStoreSnapshot(), session?.accessRole ?? null, session?.guestTarget)
+    );
+  }
+
+  // 2. AUTH: masuk wajib username + kata sandi akun resmi.
   if (pathname === '/api/auth/enter' && method === 'POST') {
-    return jsonResponse(enterLocalSession());
+    const account = await verifyAccountPassword(
+      String(body.username || ''),
+      String(body.password || '')
+    );
+    if (!account) {
+      return jsonResponse({ error: 'Username atau kata sandi salah.' }, 401);
+    }
+    return jsonResponse({ user: userForSession({
+      username: account.username,
+      accessRole: account.accessRole,
+      name: account.name,
+      loginAt: now,
+    }) });
   }
   if (pathname === '/api/auth/status' && method === 'GET') {
-    return jsonResponse({ authenticated: true, user: actor });
+    return jsonResponse({ authenticated: Boolean(session), user: session ? actor : null });
   }
 
   // 3. PROFILE UPDATE
@@ -1357,8 +1549,28 @@ async function handleLocalApiRequestInner(
     return jsonResponse({ verification, dataVerifications: map }, 201);
   }
 
+  // 4e. GANTI KATA SANDI AKUN (hanya Fabian & Unit HSE; hash saja
+  // yang disimpan dan ikut tersinkron lewat kelompok Pengaturan).
+  if (pathname === '/api/admin/password' && method === 'POST') {
+    if (!isFullAccess(session?.accessRole)) {
+      return jsonResponse(
+        { error: 'Hanya Fabian & Unit HSE yang dapat mengganti kata sandi pengguna.' },
+        403
+      );
+    }
+    const result = await changeAccountPassword(
+      String(body.username || ''),
+      String(body.newPassword || '')
+    );
+    if (!result.ok) return jsonResponse({ error: result.error }, 400);
+    return jsonResponse({ ok: true });
+  }
+
   // 5. ADMIN USERS CRUD
   if (pathname === '/api/admin/users' && method === 'GET') {
+    if (!isFullAccess(session?.accessRole)) {
+      return jsonResponse({ error: 'Hanya Fabian & Unit HSE yang dapat mengelola akun.' }, 403);
+    }
     return jsonResponse({ users: loadUsers() });
   }
   if (pathname === '/api/admin/users' && method === 'POST') {
@@ -2946,7 +3158,13 @@ async function handleLocalApiRequestInner(
 
   // 21. DOMESTIC WASTE
   if (pathname === '/api/domestic-waste' && method === 'GET') {
-    return jsonResponse({ entries: store.domesticWaste ?? [] });
+    const entries = store.domesticWaste ?? [];
+    return jsonResponse({
+      entries:
+        session?.accessRole === 'cleaning'
+          ? entries.filter((e) => e.createdByUsername === 'cleaning')
+          : entries,
+    });
   }
   if (pathname === '/api/domestic-waste' && method === 'POST') {
     const list = store.domesticWaste ?? [];
@@ -2981,6 +3199,7 @@ async function handleLocalApiRequestInner(
       penanggungJawabTps:
         typeof body.penanggungJawabTps === 'string' ? body.penanggungJawabTps : undefined,
       ...normalizeHseParafFields({}, body, now),
+      createdByUsername: session?.username,
       updatedAt: now,
     };
     store.domesticWaste = [...list, entry];
@@ -3086,6 +3305,7 @@ async function handleLocalApiRequestInner(
         ...list[idx],
         ...(body as Partial<DomesticWasteEntry>),
         ...normalizeHseParafFields(list[idx], body, now),
+        createdByUsername: list[idx].createdByUsername,
         id,
         date: dateIso,
         dateLabel: String(body.dateLabel || formatIsoToExcelDate(dateIso)),
@@ -3106,7 +3326,13 @@ async function handleLocalApiRequestInner(
 
   // 21B. LIMBAH B3 LOGBOOK NERACA (PAPERLESS DAILY INPUT + TRANSPORTER PICKUP)
   if (pathname === '/api/b3-waste' && method === 'GET') {
-    return jsonResponse({ entries: store.b3WasteLogbook ?? [] });
+    const entries = store.b3WasteLogbook ?? [];
+    return jsonResponse({
+      entries:
+        session?.accessRole === 'cleaning'
+          ? entries.filter((e) => e.createdByUsername === 'cleaning')
+          : entries,
+    });
   }
   if (pathname === '/api/b3-waste' && method === 'POST') {
     const list = store.b3WasteLogbook ?? [];
@@ -3178,6 +3404,7 @@ async function handleLocalApiRequestInner(
           ? body.petugasParaf.trim()
           : undefined,
       ...normalizeHseParafFields({}, body, now),
+      createdByUsername: session?.username,
       updatedAt: now,
     };
     store.b3WasteLogbook = [...list, entry];
@@ -3392,6 +3619,7 @@ async function handleLocalApiRequestInner(
         ...prev,
         ...(body as Partial<B3WasteLogbookEntry>),
         ...normalizeHseParafFields(prev, body, now),
+        createdByUsername: prev.createdByUsername,
         id,
         jenisLimbah,
         tanggalMasuk,
@@ -3931,6 +4159,7 @@ function isPengaturanPath(
     '/api/evacuation-equipment',
     '/api/archive/folders',
     '/api/archive/assignments',
+    '/api/admin/password',
   ];
   for (const prefix of prefixes) {
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
@@ -3982,6 +4211,9 @@ function applyPengaturanSnapshot(
     store.records ?? [],
     snapshot.spillKitRecords
   );
+  if (snapshot.passwordHashes?.length) {
+    mergeStoredPasswordHashes(snapshot.passwordHashes);
+  }
 }
 
 async function pullPengaturanIntoStore(

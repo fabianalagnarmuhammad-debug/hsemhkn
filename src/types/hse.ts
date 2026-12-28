@@ -1,5 +1,18 @@
 export type UserRole = 'ADMIN' | 'USER' | 'VERIFIKATOR';
 
+/** Ruang lingkup akun login (lihat utils/authAccess). */
+export type AccessRole =
+  | 'fabian'
+  | 'hse'
+  | 'fmsga'
+  | 'hc'
+  | 'qr'
+  | 'ppi'
+  | 'security'
+  | 'pestcontrol'
+  | 'cleaning'
+  | 'tamu';
+
 export type VerifikatorUnit = 'Human Capital' | 'PPI' | 'QR' | 'FMSGA';
 
 export type IncidentRecipientUnit = 'Human Capital' | 'PPI' | 'QR' | 'Admin';
@@ -13,6 +26,9 @@ export interface SessionUser {
   department: string;
   employeeCode: string;
   avatarUrl?: string;
+  username?: string;
+  accessRole?: AccessRole;
+  guestTarget?: 'insiden' | 'peminjaman' | 'izin_kerja' | 'barcode';
   active: boolean;
   createdAt?: string;
   lastLoginAt?: string;
@@ -1799,6 +1815,8 @@ export interface DomesticWasteEntry extends LogbookHseParaf {
   olahMudahTeruraiKg: number | null; // (M)
   namaPerusahaan?: string;
   penanggungJawabTps?: string;
+  /** Akun penginput (mis. cleaning) untuk hak edit input sendiri. */
+  createdByUsername?: string;
   updatedAt?: string;
 }
 
@@ -1827,6 +1845,8 @@ export interface B3WasteLogbookEntry extends LogbookHseParaf {
   petugas: string;
   petugasParaf?: string;
   petugasParafDriveId?: string; // Id berkas paraf petugas di Google Drive (sumber data Sheets)
+  /** Akun penginput (mis. cleaning) untuk hak edit input sendiri. */
+  createdByUsername?: string;
   updatedAt?: string;
 }
 

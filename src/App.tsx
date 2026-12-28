@@ -76,7 +76,17 @@ import {
   hasEquipmentDeepLinkParam,
   parseChecklistUnitDeepLink,
 } from './utils/equipmentQrUrl';
-import { enterLocalSession } from './utils/localHseApi';
+import {
+  buttonFilterForRole,
+  canViewWorkspaceView,
+  endSession,
+  getCurrentSession,
+  landingViewForRole,
+  restoreSession,
+  startSession,
+  userForSession,
+  type AccessRole,
+} from './utils/authAccess';
 import type { PrintableReportData } from './utils/exportHelpers';
 import { computeEnvReportAlertCount } from './data/envReportConfig';
 import { computeExecutiveSummary } from './utils/hseAnalytics';
@@ -155,21 +165,45 @@ export default function App() {
     }
   });
 
-  // Auto-enter local session immediately when opened via an equipment QR deep-link on a phone
-  const initialDeepLinkSession = useMemo(() => {
+  // Sesi login: pulihkan sesi tab ini; tautan barcode dari luar
+  // aplikasi (belum login) masuk sebagai Tamu hanya-lihat formulir
+  // checklist unit itu. Mengisi checklist hanya sesudah login dan
+  // memindai barcode dari dalam aplikasi.
+  const initialSession = useMemo(() => {
     try {
+      const restored = restoreSession();
+      if (restored && restored.accessRole !== 'tamu') return restored;
       if (hasEquipmentDeepLinkParam(window.location.search)) {
-        return enterLocalSession();
+        const params = new URLSearchParams(window.location.search);
+        const guestModuleId =
+          params.has('kotakp3k') || params.has('p3k')
+            ? ('k3_keselamatan_kerja' as const)
+            : params.has('eyewash') || params.has('bw') || params.has('spillkit')
+              ? ('ling_inventaris' as const)
+              : ('k3_proteksi_kebakaran' as const);
+        const guest = {
+          username: 'tamu',
+          accessRole: 'tamu' as const,
+          name: 'Tamu',
+          guestTarget: 'barcode' as const,
+          guestModuleId,
+          loginAt: new Date().toISOString(),
+        };
+        startSession(guest);
+        return guest;
       }
+      return restored;
     } catch {
-      // ignore
+      return null;
     }
-    return null;
   }, []);
 
-  // Keep bearer token strictly in React memory (never localStorage)
-  const [token, setToken] = useState<string | null>(() => initialDeepLinkSession?.token ?? null);
-  const [user, setUser] = useState<SessionUser | null>(() => initialDeepLinkSession?.user ?? null);
+  const [token, setToken] = useState<string | null>(() =>
+    initialSession ? 'session' : null
+  );
+  const [user, setUser] = useState<SessionUser | null>(() =>
+    initialSession ? userForSession(initialSession) : null
+  );
   const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(null);
 
   const [records, setRecords] = useState<HseRecord[]>([]);
@@ -197,11 +231,16 @@ export default function App() {
   const [loadingData, setLoadingData] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [activeView, setActiveView] = useState<WorkspaceView>({ kind: 'dashboard' });
-  const [mobileOpsTab, setMobileOpsTab] = useState<MobileOpsTab>('incident');
+  const [activeView, setActiveView] = useState<WorkspaceView>(() =>
+    initialSession
+      ? landingViewForRole(initialSession.accessRole, initialSession.guestModuleId)
+      : { kind: 'dashboard' }
+  );
+  const [mobileOpsTab, setMobileOpsTab] = useState<MobileOpsTab>('checklist');
   const [viewTransitioning, setViewTransitioning] = useState(true);
   const [viewAnimCycle, setViewAnimCycle] = useState(0);
   const viewStageRef = useRef<HTMLDivElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
   const activeViewKey =
     activeView.kind === 'module'
       ? `module:${activeView.moduleId}`
@@ -252,6 +291,50 @@ export default function App() {
       cleanup();
     };
   }, [viewTransitioning, viewAnimCycle, user?.id]);
+
+  // Lapisan tampilan ruang lingkup: sembunyikan tombol input/edit/
+  // bagian lain yang bukan hak akun ini pada tampilan aktif.
+  // Penegakan datanya ada di jalur API (localHseApi.authorizeMutation).
+  useEffect(() => {
+    const role = user?.accessRole as AccessRole | undefined;
+    const root = mainRef.current;
+    if (!role || !root) return;
+    const session = getCurrentSession();
+    const filter = buttonFilterForRole(role, activeView, session?.guestTarget);
+    if (!filter) return;
+    const apply = () => {
+      const els = root.querySelectorAll<HTMLElement>('button, [role="button"]');
+      els.forEach((el) => {
+        if (el.closest('[data-keep-for-role]')) return;
+        const text = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (!text) return;
+        const allowed = filter.allow.some((re) => re.test(text));
+        const hidden = !allowed && filter.hide.some((re) => re.test(text));
+        if (hidden) {
+          el.style.display = 'none';
+          el.dataset.mhknRoleHidden = '1';
+        } else if (el.dataset.mhknRoleHidden === '1') {
+          el.style.display = '';
+          delete el.dataset.mhknRoleHidden;
+        }
+      });
+    };
+    apply();
+    const observer = new MutationObserver(() => apply());
+    observer.observe(root, { childList: true, subtree: true });
+    const timer = window.setTimeout(apply, 600);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      root
+        .querySelectorAll<HTMLElement>('[data-mhkn-role-hidden="1"]')
+        .forEach((el) => {
+          el.style.display = '';
+          delete el.dataset.mhknRoleHidden;
+        });
+    };
+  }, [user?.accessRole, activeView, viewTransitioning]);
+
   const [inspectRecordId, setInspectRecordId] = useState<string | null>(null);
   const [inspectRiskAreaId, setInspectRiskAreaId] = useState<string | null>(null);
   const [inspectIncidentId, setInspectIncidentId] = useState<string | null>(null);
@@ -336,30 +419,62 @@ export default function App() {
     });
   }, []);
 
-  const handleAuthenticated = useCallback((newToken: string, newUser: SessionUser) => {
-    setToken(newToken);
+  const handleAuthenticated = useCallback((newUser: SessionUser) => {
+    setToken('session');
     setUser(newUser);
+    const session = getCurrentSession();
+    const role = (newUser.accessRole ?? 'tamu') as AccessRole;
     pushAppToast({
       tone: 'success',
       title: `Selamat datang, ${newUser.name}`,
-      message: 'Sesi Portal HSE MHKN aktif dan data operasional tersinkronisasi.',
+      message:
+        role === 'tamu'
+          ? 'Mode Tamu: hanya mengajukan. Persetujuan dilakukan Unit HSE.'
+          : 'Sesi Portal HSE MHKN aktif sesuai ruang lingkup akun Anda.',
       durationMs: 3500,
     });
-    if (newUser.role === 'USER') {
-      setActiveView({ kind: 'mobile_ops' });
-    } else if (newUser.role === 'VERIFIKATOR') {
-      setActiveView({ kind: 'verifikator' });
-    } else {
-      setActiveView({ kind: 'dashboard' });
+    setActiveView(landingViewForRole(role, session?.guestModuleId));
+    setMobileOpsTab(role === 'security' ? 'checklist' : 'incident');
+    if (role === 'tamu' && session?.guestTarget === 'peminjaman') {
+      setInitialSafetyTarget({ pillar: 'peminjaman_apd' });
+    }
+    if (role === 'tamu' && session?.guestTarget === 'izin_kerja') {
+      setInitialSafetyTarget({ pillar: 'work_permit' });
+    }
+    if (role === 'tamu' && session?.guestTarget === 'insiden') {
+      setIncidentModalOpen(true);
     }
   }, []);
 
   const handleSignOut = useCallback(() => {
+    endSession();
     setToken(null);
     setUser(null);
     setProfileModalOpen(false);
+    setRecords([]);
+    setIncidents([]);
+    setNotifications([]);
     setActiveView({ kind: 'dashboard' });
   }, []);
+
+  // Penjaga navigasi: tampilan di luar ruang lingkup akun tidak dibuka.
+  const navigateView = useCallback(
+    (view: WorkspaceView) => {
+      const session = getCurrentSession();
+      const role = (user?.accessRole ?? session?.accessRole ?? 'tamu') as AccessRole;
+      if (!canViewWorkspaceView(role, view, session?.guestModuleId)) {
+        pushAppToast({
+          tone: 'warning',
+          title: 'Di luar ruang lingkup akun',
+          message: `Akun ${user?.name || 'Tamu'} tidak dapat membuka bagian itu.`,
+          durationMs: 3500,
+        });
+        return;
+      }
+      setActiveView(view);
+    },
+    [user]
+  );
 
   const toggleDesktopSidebar = useCallback(() => {
     // Below xl the sidebar is an overlay drawer, so toggling opens/closes
@@ -2578,7 +2693,7 @@ export default function App() {
         user={user}
         customLogoUrl={customLogoUrl}
         activeView={activeView}
-        onNavigate={setActiveView}
+        onNavigate={navigateView}
         onOpenProfile={() => setProfileModalOpen(true)}
         openIncidentCount={summary.openIncidents}
         pendingVerifyCount={summary.pendingVerifications}
@@ -2636,7 +2751,7 @@ export default function App() {
             ruang kosong kiri-kanan tidak menumpuk saat sidebar
             ditutup, dan saat sidebar dibuka konten menyusut rapi
             mengikuti sisa lebar (drawer melayang di bawah xl tetap). */}
-        <main className="@container relative flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-7 xl:p-8 w-full min-w-0">
+        <main ref={mainRef} className="@container relative flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-7 xl:p-8 w-full min-w-0">
           {viewTransitioning && !(loadingData && records.length === 0) && !loadError && (
             <div
               className="mhkn-view-spinner-overlay no-print"
@@ -2740,7 +2855,7 @@ export default function App() {
               kotakP3kUnits={kotakP3kUnits}
               eyeWashUnits={eyeWashUnits}
               domesticWaste={domesticWaste}
-              onNavigate={setActiveView}
+              onNavigate={navigateView}
               onOpenPrintReport={setPrintReport}
               onQuickReportIncident={() => setIncidentModalOpen(true)}
             />
@@ -3117,13 +3232,14 @@ export default function App() {
 
       {/* Mobile Bottom Ergonomic Navigation */}
       <MobileBottomNav
+        accessRole={user.accessRole}
         activeView={activeView}
         mobileOpsTab={mobileOpsTab}
         unreadCount={unreadCount}
-        onNavigate={setActiveView}
+        onNavigate={navigateView}
         onOpenMobileOpsTab={(tab) => {
           setMobileOpsTab(tab);
-          setActiveView({ kind: 'mobile_ops' });
+          navigateView({ kind: 'mobile_ops' });
         }}
         onOpenNotifications={() => setNotifDrawerOpen(true)}
       />

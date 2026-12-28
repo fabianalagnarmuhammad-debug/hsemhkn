@@ -1,8 +1,9 @@
 import { BarChart3, Bell, ClipboardCheck, QrCode } from 'lucide-react';
-import type { WorkspaceView } from '../types/hse';
+import type { AccessRole, WorkspaceView } from '../types/hse';
 import type { MobileOpsTab } from './MobileFieldOps';
 
 interface MobileBottomNavProps {
+  accessRole?: AccessRole;
   activeView: WorkspaceView;
   mobileOpsTab: MobileOpsTab;
   unreadCount: number;
@@ -12,6 +13,7 @@ interface MobileBottomNavProps {
 }
 
 export function MobileBottomNav({
+  accessRole,
   activeView,
   mobileOpsTab,
   unreadCount,
@@ -19,6 +21,14 @@ export function MobileBottomNav({
   onOpenMobileOpsTab,
   onOpenNotifications,
 }: MobileBottomNavProps) {
+  const full = accessRole === 'fabian' || accessRole === 'hse';
+  const viewAll =
+    full || accessRole === 'fmsga' || accessRole === 'hc' ||
+    accessRole === 'qr' || accessRole === 'ppi';
+  const showHome = viewAll;
+  const showField = full || accessRole === 'security';
+  const showScan = full || accessRole === 'security';
+  if (!showHome && !showField && !showScan) return null;
   const isHome = activeView.kind === 'dashboard';
   const isField = activeView.kind === 'mobile_ops' && mobileOpsTab !== 'qr_scan';
   const isQrScan = activeView.kind === 'mobile_ops' && mobileOpsTab === 'qr_scan';
@@ -43,6 +53,7 @@ export function MobileBottomNav({
           />
         )}
 
+        {showHome && (
         <button
           type="button"
           onClick={() => onNavigate({ kind: 'dashboard' })}
@@ -59,10 +70,12 @@ export function MobileBottomNav({
           />
           <span>Dashboard</span>
         </button>
+        )}
 
+        {showField && (
         <button
           type="button"
-          onClick={() => onOpenMobileOpsTab('incident')}
+          onClick={() => onOpenMobileOpsTab(accessRole === 'security' ? 'checklist' : 'incident')}
           className={`relative z-[1] flex flex-col items-center justify-center min-h-[44px] rounded-xl gap-0.5 text-[11px] font-medium ${
             isField
               ? 'text-[#0054A6] dark:text-sky-400 font-semibold'
@@ -76,7 +89,9 @@ export function MobileBottomNav({
           />
           <span>Lapangan</span>
         </button>
+        )}
 
+        {showScan && (
         <button
           type="button"
           data-specular="true"
@@ -94,6 +109,7 @@ export function MobileBottomNav({
           />
           <span>Scan QR</span>
         </button>
+        )}
 
         <button
           type="button"

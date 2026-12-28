@@ -399,6 +399,23 @@ export function IncidentFormModal({
     e.preventDefault();
     setError(null);
 
+    // Tamu tanpa login: nama pelapor + unit wajib diisi sendiri,
+    // tidak boleh terisi otomatis sebagai "Tamu".
+    if (user.accessRole === 'tamu') {
+      const nama =
+        incidentType === 'tumpahan_b3'
+          ? b3Form.namaPelapor.trim()
+          : form.pembuatLaporanNama.trim() || form.nama.trim();
+      const unit =
+        incidentType === 'tumpahan_b3'
+          ? b3Form.departemenUnit.trim()
+          : form.unitKerjaBagian.trim();
+      if (!nama || !unit) {
+        setError('Nama pelapor dan unit wajib diisi untuk laporan tanpa login.');
+        return;
+      }
+    }
+
     if (incidentType === 'tumpahan_b3') {
       if (!b3Form.namaPelapor.trim()) {
         setError('Nama pelapor pada bagian Data Pelapor wajib diisi.');

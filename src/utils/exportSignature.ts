@@ -29,6 +29,7 @@ import {
   queueAntreanSync,
 } from './antreanSheets';
 import { queuePengaturanSync } from './pengaturanSheets';
+import { getCurrentAccessRole, isFullAccess } from './authAccess';
 
 export type { ChosenExportSignatory, ExportSignatorySlot };
 
@@ -132,6 +133,7 @@ export function loadExportRecipients(): ExportRecipient[] {
 }
 
 export function saveExportRecipients(recipients: ExportRecipient[]): void {
+  if (!isFullAccess(getCurrentAccessRole())) return;
   writeJson(RECIPIENTS_KEY, recipients);
   // Saklar pengaturan = Sheets: dorong selisihnya ke Sheets
   // (dijadwalkan pengaturanSheets). Saklar Lokal: tidak
@@ -230,6 +232,10 @@ export async function notifyVerifierByEmail(
 }
 
 export function enqueueExport(entry: Omit<ExportQueueEntry, 'id' | 'status'> & { id?: string }): ExportQueueEntry {
+  const role = getCurrentAccessRole();
+  if (role === 'cleaning' || role === 'tamu' || !role) {
+    throw new Error('Akun ini tidak berhak mengirim dokumen ke antrean verifikator.');
+  }
   const full: ExportQueueEntry = {
     ...entry,
     id: entry.id ?? `expq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -247,6 +253,13 @@ export function updateExportQueueEntry(
   id: string,
   patch: Partial<ExportQueueEntry>
 ): ExportQueueEntry | null {
+  const role = getCurrentAccessRole();
+  const isDecision =
+    patch.status !== undefined ||
+    patch.verifierSignature !== undefined ||
+    patch.verifierNote !== undefined ||
+    patch.decidedAt !== undefined;
+  if (isDecision && !isFullAccess(role) && role !== 'hc') return null;
   const entries = loadExportQueue();
   const index = entries.findIndex((e) => e.id === id);
   if (index < 0) return null;
@@ -256,6 +269,7 @@ export function updateExportQueueEntry(
 }
 
 export function removeExportQueueEntry(id: string): void {
+  if (!isFullAccess(getCurrentAccessRole())) return;
   saveExportQueue(loadExportQueue().filter((e) => e.id !== id));
 }
 
