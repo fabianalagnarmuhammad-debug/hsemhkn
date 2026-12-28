@@ -38,10 +38,6 @@ import type { HseRecord, RecordStatus, SessionUser } from '../types/hse';
 import type { PrintableReportData } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
 import {
-  ContractorAuditSection,
-  type ContractorAuditHandle,
-} from './ContractorAuditSection';
-import {
   PcraEvaluationSection,
   type PcraEvaluationHandle,
 } from './PcraEvaluationSection';
@@ -71,10 +67,12 @@ interface ConstructionRenovationWorkspaceProps {
 
 type ConstructionPillar =
   | 'risk_register'
-  | 'pcra_evaluation'
   | 'pcra_followup'
   | 'contractor_audit'
-  | 'pcra_daily_checklist'
+  | 'pcra_daily_checklist';
+
+type ContractorAuditSubPillar =
+  | 'pcra_evaluation'
   | 'pcra_monitoring'
   | 'pcra_hasil_monitoring';
 
@@ -137,17 +135,16 @@ export function ConstructionRenovationWorkspace({
     const pillarMap = {
       pcra_evaluation: ['PCRA — Evaluasi Checklist', isPcraChecklistEvaluationRecord],
       pcra_followup: ['PCRA — Tindak Lanjut', isPcraFollowUpRecord],
-      contractor_audit: ['Audit Kontraktor', isContractorAuditRecord],
       pcra_daily_checklist: ['Checklist Harian PCRA', isPcraDailyChecklistRecord],
       pcra_monitoring: ['Monitoring PCRA', isPcraMonitoringRecord],
       pcra_hasil_monitoring: ['Hasil Monitoring PCRA', isPcraHasilMonitoringRecord],
     } as const;
-    if (activePillar === 'risk_register') return;
-    const [label, pred] = pillarMap[activePillar];
+    if (effectivePillar === 'risk_register') return;
+    const [label, pred] = pillarMap[effectivePillar];
     await downloadExportWorkbook({
       flows: catalogFlow('k3_konstruksi_renovasi'),
       title: `Export Subbagian — ${label}`,
-      slug: `konstruksi-renovasi-${activePillar}`,
+      slug: `konstruksi-renovasi-${effectivePillar}`,
       yearLabel: yearFilterLabel(yearFilter),
       preparedBy: user.name,
       sheets: buildRecordSheets(yearScopedModuleRecords.filter(pred)),
@@ -156,6 +153,10 @@ export function ConstructionRenovationWorkspace({
 
   const isDark = theme === 'dark';
   const [activePillar, setActivePillar] = useState<ConstructionPillar>('risk_register');
+  const [activeAuditSub, setActiveAuditSub] =
+    useState<ContractorAuditSubPillar>('pcra_evaluation');
+  const effectivePillar =
+    activePillar === 'contractor_audit' ? activeAuditSub : activePillar;
   const [ssoOpening, setSsoOpening] = useState(false);
 
   // Pintasan Risk Register ada di dalam bagian ini (bukan di sidebar):
@@ -173,7 +174,6 @@ export function ConstructionRenovationWorkspace({
 
   const evalRef = useRef<PcraEvaluationHandle | null>(null);
   const followUpRef = useRef<PcraFollowUpHandle | null>(null);
-  const auditRef = useRef<ContractorAuditHandle | null>(null);
   const dailyRef = useRef<PcraFrm021Handle | null>(null);
   const monitoringRef = useRef<PcraFrm021Handle | null>(null);
   const hasilMonitoringRef = useRef<PcraFrm021Handle | null>(null);
@@ -195,13 +195,24 @@ export function ConstructionRenovationWorkspace({
     if (!initialInspectRecordId) return;
     const target = records.find((r) => r.id === initialInspectRecordId);
     if (target) {
-      if (isPcraChecklistEvaluationRecord(target)) setActivePillar('pcra_evaluation');
-      else if (isPcraFollowUpRecord(target)) setActivePillar('pcra_followup');
-      else if (isContractorAuditRecord(target)) setActivePillar('contractor_audit');
-      else if (isPcraDailyChecklistRecord(target)) setActivePillar('pcra_daily_checklist');
-      else if (isPcraHasilMonitoringRecord(target)) setActivePillar('pcra_hasil_monitoring');
-      else if (isPcraMonitoringRecord(target)) setActivePillar('pcra_monitoring');
-      else setActivePillar('pcra_evaluation');
+      if (isPcraChecklistEvaluationRecord(target)) {
+        setActivePillar('contractor_audit');
+        setActiveAuditSub('pcra_evaluation');
+      } else if (isPcraFollowUpRecord(target)) setActivePillar('pcra_followup');
+      else if (isContractorAuditRecord(target)) {
+        setActivePillar('contractor_audit');
+        setActiveAuditSub('pcra_evaluation');
+      } else if (isPcraDailyChecklistRecord(target)) setActivePillar('pcra_daily_checklist');
+      else if (isPcraHasilMonitoringRecord(target)) {
+        setActivePillar('contractor_audit');
+        setActiveAuditSub('pcra_hasil_monitoring');
+      } else if (isPcraMonitoringRecord(target)) {
+        setActivePillar('contractor_audit');
+        setActiveAuditSub('pcra_monitoring');
+      } else {
+        setActivePillar('contractor_audit');
+        setActiveAuditSub('pcra_evaluation');
+      }
     }
     onClearInitialInspect?.();
   }, [initialInspectRecordId, onClearInitialInspect, records]);
@@ -221,43 +232,53 @@ export function ConstructionRenovationWorkspace({
       count: 0,
     },
     {
-      id: 'pcra_evaluation',
-      num: '2',
-      label: 'Penilaian PCRA',
-      icon: ClipboardList,
-      count: counts.pcra_evaluation,
-    },
-    {
       id: 'pcra_followup',
-      num: '3',
+      num: '2',
       label: 'Tindak Lanjut PCRA',
       icon: Wrench,
       count: counts.pcra_followup,
     },
     {
       id: 'contractor_audit',
-      num: '4',
+      num: '3',
       label: 'Audit Kepatuhan Kontraktor',
       icon: ClipboardCheck,
-      count: counts.contractor_audit,
+      count:
+        counts.pcra_evaluation + counts.pcra_monitoring + counts.pcra_hasil_monitoring,
     },
     {
       id: 'pcra_daily_checklist',
-      num: '5',
+      num: '4',
       label: 'Checklist Harian PCRA',
       icon: CalendarCheck,
       count: counts.pcra_daily_checklist,
     },
+  ];
+
+  const auditSubPillars: Array<{
+    id: ContractorAuditSubPillar;
+    num: string;
+    label: string;
+    icon: typeof HardHat;
+    count: number;
+  }> = [
+    {
+      id: 'pcra_evaluation',
+      num: '3.1',
+      label: 'Penilaian PCRA',
+      icon: ClipboardList,
+      count: counts.pcra_evaluation,
+    },
     {
       id: 'pcra_monitoring',
-      num: '6',
+      num: '3.2',
       label: 'Monitoring',
       icon: Activity,
       count: counts.pcra_monitoring,
     },
     {
       id: 'pcra_hasil_monitoring',
-      num: '7',
+      num: '3.3',
       label: 'Hasil Monitoring',
       icon: ClipboardCheck,
       count: counts.pcra_hasil_monitoring,
@@ -265,21 +286,19 @@ export function ConstructionRenovationWorkspace({
   ];
 
   const handleQuickCreate = () => {
-    if (activePillar === 'pcra_evaluation') evalRef.current?.openCreateModal();
-    else if (activePillar === 'pcra_followup') followUpRef.current?.openCreateModal();
-    else if (activePillar === 'contractor_audit') auditRef.current?.openCreateModal();
-    else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openCreateModal();
-    else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openCreateModal();
-    else if (activePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openCreateModal();
+    if (effectivePillar === 'pcra_evaluation') evalRef.current?.openCreateModal();
+    else if (effectivePillar === 'pcra_followup') followUpRef.current?.openCreateModal();
+    else if (effectivePillar === 'pcra_daily_checklist') dailyRef.current?.openCreateModal();
+    else if (effectivePillar === 'pcra_monitoring') monitoringRef.current?.openCreateModal();
+    else if (effectivePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openCreateModal();
   };
 
   const handleQuickExport = () => {
-    if (activePillar === 'pcra_evaluation') evalRef.current?.openExportReport();
-    else if (activePillar === 'pcra_followup') followUpRef.current?.openExportReport();
-    else if (activePillar === 'contractor_audit') auditRef.current?.openExportReport();
-    else if (activePillar === 'pcra_daily_checklist') dailyRef.current?.openExportReport();
-    else if (activePillar === 'pcra_monitoring') monitoringRef.current?.openExportReport();
-    else if (activePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openExportReport();
+    if (effectivePillar === 'pcra_evaluation') evalRef.current?.openExportReport();
+    else if (effectivePillar === 'pcra_followup') followUpRef.current?.openExportReport();
+    else if (effectivePillar === 'pcra_daily_checklist') dailyRef.current?.openExportReport();
+    else if (effectivePillar === 'pcra_monitoring') monitoringRef.current?.openExportReport();
+    else if (effectivePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openExportReport();
   };
 
   const showQuickCreate = activePillar !== 'risk_register';
@@ -317,17 +336,15 @@ export function ConstructionRenovationWorkspace({
               >
                 <Plus className="w-4 h-4" />
                 <span>
-                  {activePillar === 'pcra_evaluation'
+                  {effectivePillar === 'pcra_evaluation'
                       ? 'Checklist Penilaian'
-                      : activePillar === 'pcra_followup'
+                      : effectivePillar === 'pcra_followup'
                         ? 'Catat Tindak Lanjut'
-                        : activePillar === 'contractor_audit'
-                          ? 'Audit Kontraktor'
-                          : activePillar === 'pcra_daily_checklist'
-                            ? 'Isi Checklist Harian'
-                            : activePillar === 'pcra_hasil_monitoring'
-                              ? 'Isi Hasil Monitoring'
-                              : 'Catat Monitoring'}
+                        : effectivePillar === 'pcra_daily_checklist'
+                          ? 'Isi Checklist Harian'
+                          : effectivePillar === 'pcra_hasil_monitoring'
+                            ? 'Isi Hasil Monitoring'
+                            : 'Catat Monitoring'}
                 </span>
               </button>
             )}
@@ -376,6 +393,62 @@ export function ConstructionRenovationWorkspace({
 
       </ModuleHeaderCard>
 
+
+      {/* Nomor 3: Audit Kepatuhan Kontraktor dengan tiga sub-bagian */}
+      {activePillar === 'contractor_audit' && (
+        <div
+          className={`rounded-xl border px-4 py-3 ${
+            isDark ? 'bg-[#0F2440] border-sky-800/70' : 'bg-[#EFF6FC] border-[#B8D4EE]'
+          }`}
+        >
+          <h2
+            className={`font-display text-sm sm:text-base font-bold ${
+              isDark ? 'text-slate-100' : 'text-[#003B73]'
+            }`}
+          >
+            3. Audit Kepatuhan Kontraktor
+          </h2>
+          <div className="flex flex-wrap items-center gap-2 mt-2.5">
+            {auditSubPillars.map(({ id, num, label, count, icon: Icon }) => {
+              const active = activeAuditSub === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveAuditSub(id)}
+                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors text-left cursor-pointer ${
+                    active
+                      ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                      : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-sky-500/60 hover:text-sky-600 dark:hover:text-sky-300'
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-[10px] font-bold px-1.5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-sky-50 dark:bg-slate-800 text-sky-600 dark:text-sky-300'
+                    }`}
+                  >
+                    {num}
+                  </span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{label}</span>
+                  <span
+                    className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums shrink-0 ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Nomor 1: pintasan Risk Register FMSGA */}
       {activePillar === 'risk_register' && (
       <div
@@ -405,7 +478,7 @@ export function ConstructionRenovationWorkspace({
       )}
 
       {/* Active Pillar Content */}
-      {activePillar === 'pcra_evaluation' && (
+      {activePillar === 'contractor_audit' && activeAuditSub === 'pcra_evaluation' && (
         <PcraEvaluationSection
           ref={evalRef}
           user={user}
@@ -431,18 +504,6 @@ export function ConstructionRenovationWorkspace({
         />
       )}
 
-      {activePillar === 'contractor_audit' && (
-        <ContractorAuditSection
-          ref={auditRef}
-          user={user}
-          theme={theme}
-          records={records}
-          onCreateRecord={onCreateRecord}
-          onDeleteRecord={onDeleteRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-        />
-      )}
 
       {activePillar === 'pcra_daily_checklist' && (
         <PcraDailyChecklistFrm021Section
@@ -458,7 +519,7 @@ export function ConstructionRenovationWorkspace({
         />
       )}
 
-      {activePillar === 'pcra_monitoring' && (
+      {activePillar === 'contractor_audit' && activeAuditSub === 'pcra_monitoring' && (
         <PcraMonitoringFrm021Section
           ref={monitoringRef}
           user={user}
@@ -472,7 +533,7 @@ export function ConstructionRenovationWorkspace({
         />
       )}
 
-      {activePillar === 'pcra_hasil_monitoring' && (
+      {activePillar === 'contractor_audit' && activeAuditSub === 'pcra_hasil_monitoring' && (
         <PcraHasilMonitoringSection
           ref={hasilMonitoringRef}
           user={user}
