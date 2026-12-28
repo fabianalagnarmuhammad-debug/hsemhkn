@@ -389,7 +389,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
                     onClick={() => handleGuestEnter('izin_kerja')}
                     className="w-full h-11 rounded-[12px] border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 font-semibold text-sm cursor-pointer hover:bg-[#EFF6FC] dark:hover:bg-sky-950/40"
                   >
-                    Ajukan Izin Kerja (Kontraktor)
+                    Ajukan Izin Kerja
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">

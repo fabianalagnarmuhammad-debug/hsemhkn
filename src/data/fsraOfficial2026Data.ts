@@ -1,5 +1,6 @@
 import { normalizeSignatoryTitles } from '../utils/signerTitles';
 import { queuePenilaianSync } from '../utils/penilaianSheets';
+import { getCurrentAccessRole, isFullAccess } from '../utils/authAccess';
 
 export type FsraCategoryCode =
   | 'A'
@@ -949,6 +950,10 @@ export function loadFsraWorkbooks(): Record<number, FsraYearWorkbook> {
 }
 
 export function saveFsraWorkbooks(workbooks: Record<number, FsraYearWorkbook>): void {
+  // Ruang lingkup akun: hanya Fabian & Unit HSE yang mengubah
+  // penilaian FSRA (sejalan HSI/HVA); peran lihat-saja ditolak di
+  // jalur data, bukan hanya tombolnya disembunyikan.
+  if (!isFullAccess(getCurrentAccessRole())) return;
   try {
     window.localStorage.setItem(FSRA_STORAGE_KEY, JSON.stringify(workbooks));
   } catch {

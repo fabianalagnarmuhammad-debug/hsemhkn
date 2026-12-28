@@ -177,7 +177,7 @@ interface FlowStageCardsProps {
 export function FlowStageCards({ title, subtitle, steps, ariaLabel, compact }: FlowStageCardsProps) {
   if (compact) {
     return (
-      <div aria-label={ariaLabel ?? title} className="overflow-x-auto pb-1">
+      <div data-keep-for-role="true" aria-label={ariaLabel ?? title} className="overflow-x-auto pb-1">
         <div style={{ minWidth: `${steps.length * 152 + (steps.length - 1) * 28}px` }}>
           <StageCards steps={steps} compact />
         </div>
@@ -186,6 +186,7 @@ export function FlowStageCards({ title, subtitle, steps, ariaLabel, compact }: F
   }
   return (
     <section
+      data-keep-for-role="true"
       aria-label={ariaLabel ?? title}
       className="bg-white dark:bg-[#111C2E] border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_12px_32px_-16px_rgba(0,84,166,0.22)]"
     >
