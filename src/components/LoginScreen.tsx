@@ -13,7 +13,14 @@ import {
   buildDynamicPortalShowcase,
   type PortalShowcasePayload,
 } from '../utils/portalShowcase';
-import { enterLocalSession, getLocalStoreSnapshot } from '../utils/localHseApi';
+import { getLocalStoreSnapshot } from '../utils/localHseApi';
+import {
+  guestSessionUser,
+  sessionUserForAccount,
+  startSession,
+  verifyAccountPassword,
+  type GuestTarget,
+} from '../utils/authAccess';
 import { runViewEntranceAnimations } from '../utils/viewAnimations';
 import { LiveWeatherCard, useLiveWeather } from './LiveWeatherCard';
 import { MayapadaLogo } from './MayapadaLogo';
@@ -21,7 +28,7 @@ import { MayapadaLogo } from './MayapadaLogo';
 interface LoginScreenProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
-  onAuthenticated: (token: string, user: SessionUser) => void;
+  onAuthenticated: (user: SessionUser) => void;
 }
 
 function formatLiveIndonesianClock(now: Date): { dayDate: string; timeStr: string } {
@@ -55,6 +62,8 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [imgError, setImgError] = useState(false);
   const loginRootRef = useRef<HTMLDivElement | null>(null);
 
@@ -72,18 +81,47 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
 
   const { dayDate, timeStr } = formatLiveIndonesianClock(now);
 
-  const handleDirectEnter = () => {
+  const handleLogin = async () => {
     if (submitting) return;
     setError(null);
+    if (!username.trim() || !password) {
+      setError('Isi username dan kata sandi terlebih dahulu.');
+      return;
+    }
     setSubmitting(true);
     try {
-      const { token, user } = enterLocalSession();
-      onAuthenticated(token, user);
+      const account = await verifyAccountPassword(username, password);
+      if (!account) {
+        setError('Username atau kata sandi salah. Periksa kembali, atau hubungi Unit HSE.');
+        return;
+      }
+      startSession({
+        username: account.username,
+        accessRole: account.accessRole,
+        name: account.name,
+        loginAt: new Date().toISOString(),
+      });
+      onAuthenticated(sessionUserForAccount(account));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal membuka ruang kerja HSE.');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleGuestEnter = (target: GuestTarget) => {
+    if (submitting) return;
+    setError(null);
+    startSession({
+      username: 'tamu',
+      accessRole: 'tamu',
+      name: 'Tamu',
+      guestTarget: target,
+      guestModuleId:
+        target === 'insiden' ? 'k3_pelaporan_insiden' : 'k3_keselamatan_kerja',
+      loginAt: new Date().toISOString(),
+    });
+    onAuthenticated(guestSessionUser(target));
   };
 
   return (
@@ -269,7 +307,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
                   Selamat Datang
                 </h2>
                 <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Akses langsung dashboard analitik, pemantauan K3, dan pengelolaan lingkungan Mayapada Hospital Kuningan.
+                  Masuk dengan akun unit Anda untuk dashboard, pemantauan K3, dan pengelolaan lingkungan Mayapada Hospital Kuningan.
                 </p>
               </div>
 
@@ -279,22 +317,85 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
                 </p>
               )}
 
-              <button
-                type="button"
-                data-specular="true"
-                disabled={submitting}
-                onClick={handleDirectEnter}
-                className="w-full h-12 rounded-[12px] neu-btn-primary disabled:opacity-60 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleLogin();
+                }}
               >
-                <span>{submitting ? 'Membuka Dashboard...' : 'Masuk'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                <div className="space-y-1.5">
+                  <label htmlFor="mhkn-username" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Username
+                  </label>
+                  <input
+                    id="mhkn-username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Contoh: hse"
+                    className="w-full h-12 rounded-[12px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 text-sm text-slate-900 dark:text-white outline-none focus:border-[#0054A6] focus:ring-2 focus:ring-[#0054A6]/25"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="mhkn-password" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Kata Sandi
+                  </label>
+                  <input
+                    id="mhkn-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Kata sandi akun"
+                    className="w-full h-12 rounded-[12px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 text-sm text-slate-900 dark:text-white outline-none focus:border-[#0054A6] focus:ring-2 focus:ring-[#0054A6]/25"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  data-specular="true"
+                  disabled={submitting}
+                  className="w-full h-12 rounded-[12px] neu-btn-primary disabled:opacity-60 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>{submitting ? 'Memeriksa...' : 'Masuk'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
 
-              <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                <span>Mode Akses</span>
-                <span className="text-[#0054A6] dark:text-sky-400">
-                  Masuk Langsung (Admin HSE)
-                </span>
+              <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 space-y-2.5">
+                <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  Tanpa login (Tamu) — hanya mengajukan:
+                </p>
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleGuestEnter('insiden')}
+                    className="w-full h-11 rounded-[12px] border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 font-semibold text-sm cursor-pointer hover:bg-[#EFF6FC] dark:hover:bg-sky-950/40"
+                  >
+                    Lapor Insiden
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGuestEnter('peminjaman')}
+                    className="w-full h-11 rounded-[12px] border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 font-semibold text-sm cursor-pointer hover:bg-[#EFF6FC] dark:hover:bg-sky-950/40"
+                  >
+                    Ajukan Peminjaman APD
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGuestEnter('izin_kerja')}
+                    className="w-full h-11 rounded-[12px] border border-[#0054A6]/40 text-[#0054A6] dark:text-sky-300 font-semibold text-sm cursor-pointer hover:bg-[#EFF6FC] dark:hover:bg-sky-950/40"
+                  >
+                    Ajukan Izin Kerja (Kontraktor)
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Checklist dari barcode di luar aplikasi hanya bisa dilihat. Mengisi checklist
+                  dilakukan sesudah login, dengan memindai barcode dari dalam aplikasi.
+                </p>
               </div>
             </div>
           </div>

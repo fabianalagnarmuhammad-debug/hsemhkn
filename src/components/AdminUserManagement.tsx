@@ -26,6 +26,7 @@ import { DataSourceSettings } from './DataSourceSettings';
 import { removeLogoBackground } from '../utils/logoBackgroundRemoval';
 import { apiFetch } from '../utils/toastBus';
 import { exportLocalBackup, importLocalBackup } from '../utils/localBackup';
+import { ACCOUNTS, passwordWasChanged } from '../utils/authAccess';
 
 interface AdminUserManagementProps {
   token: string;
@@ -69,6 +70,42 @@ export function AdminUserManagement({
   // Logo upload busy state
   const [logoSaving, setLogoSaving] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [passwordDrafts, setPasswordDrafts] = useState<Record<string, string>>({});
+  const [passwordBusy, setPasswordBusy] = useState<string | null>(null);
+  const [passwordVersion, setPasswordVersion] = useState(0);
+
+  const handleChangeAccountPassword = async (username: string, reset: boolean) => {
+    const newPassword = reset ? '12345' : (passwordDrafts[username] || '').trim();
+    if (!reset && newPassword.length < 5) {
+      setError('Kata sandi baru minimal 5 karakter.');
+      return;
+    }
+    setPasswordBusy(username);
+    setError(null);
+    try {
+      const res = await apiFetch('/api/admin/password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ username, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal mengganti kata sandi.');
+      setPasswordDrafts((prev) => ({ ...prev, [username]: '' }));
+      setPasswordVersion((v) => v + 1);
+      setFeedback(
+        reset
+          ? `Kata sandi akun ${username} dikembalikan ke kata sandi awal.`
+          : `Kata sandi akun ${username} berhasil diganti dan langsung berlaku.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal mengganti kata sandi.');
+    } finally {
+      setPasswordBusy(null);
+    }
+  };
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -371,6 +408,84 @@ export function AdminUserManagement({
           {error}
         </div>
       )}
+
+
+      {/* Akun login resmi & kata sandi (hanya Fabian & Unit HSE) */}
+      <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+        <div>
+          <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            Akun Login &amp; Kata Sandi
+          </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+            Sembilan akun resmi di bawah ini yang dapat masuk. Kata sandi awal semua akun sama;
+            ganti kata sandi tiap akun di sini. Kata sandi tidak ditampilkan di aplikasi dan
+            perubahan langsung berlaku (ikut tersinkron ke spreadsheet bila saklar Pengaturan
+            pada posisi Sheets).
+          </p>
+        </div>
+        <div className="space-y-2" key={passwordVersion}>
+          {ACCOUNTS.map((account) => (
+            <div
+              key={account.username}
+              className="flex flex-col lg:flex-row lg:items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-3"
+            >
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  {account.name}{' '}
+                  <span className="font-mono font-semibold text-[#0054A6] dark:text-sky-400">
+                    @{account.username}
+                  </span>
+                  {passwordWasChanged(account.username) ? (
+                    <span className="ml-2 text-[10px] font-semibold text-[#008742] dark:text-emerald-400">
+                      kata sandi sudah diganti
+                    </span>
+                  ) : (
+                    <span className="ml-2 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                      masih kata sandi awal
+                    </span>
+                  )}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  {account.scopeLabel}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={passwordDrafts[account.username] || ''}
+                  onChange={(e) =>
+                    setPasswordDrafts((prev) => ({
+                      ...prev,
+                      [account.username]: e.target.value,
+                    }))
+                  }
+                  placeholder="Kata sandi baru"
+                  aria-label={`Kata sandi baru akun ${account.username}`}
+                  className="h-10 w-40 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-white outline-none focus:border-[#0054A6]"
+                />
+                <button
+                  type="button"
+                  disabled={passwordBusy === account.username}
+                  onClick={() => void handleChangeAccountPassword(account.username, false)}
+                  className="min-h-[40px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Ganti
+                </button>
+                <button
+                  type="button"
+                  disabled={passwordBusy === account.username}
+                  onClick={() => void handleChangeAccountPassword(account.username, true)}
+                  className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-600 disabled:opacity-60 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                >
+                  Reset ke Awal
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

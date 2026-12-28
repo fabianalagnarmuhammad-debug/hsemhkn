@@ -36,6 +36,12 @@ import {
 import { FLOWCHART_BRANCHES, MODULE_CATALOG } from '../data/flowchartCatalog';
 import type { FlowchartBranchId, ModuleId, SessionUser, WorkspaceView } from '../types/hse';
 import { MayapadaLogo } from './MayapadaLogo';
+import {
+  canViewModule,
+  canViewWorkspaceView,
+  getCurrentSession,
+  type AccessRole,
+} from '../utils/authAccess';
 import { UserAvatar } from './UserAvatar';
 
 interface SidebarProps {
@@ -307,9 +313,12 @@ function SidebarRail({
 
   const normalizedQuery = menuQuery.trim().toLowerCase();
 
+  const accessRole = (user.accessRole ?? 'tamu') as AccessRole;
+  const guestModuleId = getCurrentSession()?.guestModuleId;
   const branchesWithModules = useMemo(() => {
     return FLOWCHART_BRANCHES.map((branch) => {
       const modules = MODULE_CATALOG.filter((m) => m.branch === branch.id)
+        .filter((m) => canViewModule(accessRole, m.id, guestModuleId))
         .sort((a, b) => a.order - b.order)
         .filter((m) => {
           if (!normalizedQuery) return true;
@@ -318,8 +327,8 @@ function SidebarRail({
             .includes(normalizedQuery);
         });
       return { branch, modules };
-    }).filter((entry) => !normalizedQuery || entry.modules.length > 0);
-  }, [normalizedQuery]);
+    }).filter((entry) => entry.modules.length > 0);
+  }, [normalizedQuery, accessRole, guestModuleId]);
 
   const syncActivePill = useCallback(() => {
     const container = navInnerRef.current;
@@ -515,6 +524,7 @@ function SidebarRail({
                 Ruang Kerja Utama
               </p>
 
+              {canViewWorkspaceView(accessRole, { kind: 'dashboard' }) && (
               <button
                 type="button"
                 data-specular="true"
@@ -540,7 +550,9 @@ function SidebarRail({
                 />
                 <span className="truncate">Dashboard</span>
               </button>
+              )}
 
+              {canViewWorkspaceView(accessRole, { kind: 'documents' }) && (
               <button
                 type="button"
                 data-specular="true"
@@ -579,8 +591,9 @@ function SidebarRail({
                   </span>
                 )}
               </button>
+              )}
 
-              {(user.role === 'ADMIN' || user.role === 'VERIFIKATOR') && (
+              {canViewWorkspaceView(accessRole, { kind: 'verifikator' }) && (
                 <button
                   type="button"
                   data-specular="true"
@@ -623,7 +636,7 @@ function SidebarRail({
                 </button>
               )}
 
-              {user.role === 'ADMIN' && (
+              {canViewWorkspaceView(accessRole, { kind: 'admin_users' }) && (
                 <button
                   type="button"
                   data-specular="true"

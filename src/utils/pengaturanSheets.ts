@@ -57,6 +57,11 @@ import type {
 } from '../types/hse';
 import type { ExportSignatoryOption } from './exportSignatories';
 import type { ExportRecipient } from './exportSignature';
+import {
+  loadStoredPasswordHashes,
+  mergeStoredPasswordHashes,
+  type StoredPasswordHash,
+} from './authAccess';
 
 export const PENGATURAN_TAB = 'pengaturan';
 export const INVENTARIS_TAB = 'inventaris';
@@ -84,7 +89,8 @@ export type PengaturanKind =
   | 'inventaris-apd'
   | 'inventaris-evakuasi'
   | 'pemakaian-apd'
-  | 'inventaris-spill-kit';
+  | 'inventaris-spill-kit'
+  | 'akun-kata-sandi';
 
 export const PENGATURAN_KIND_LABELS: Record<PengaturanKind, string> = {
   pekerja: 'Jumlah Pekerja Statistik per Tahun',
@@ -97,6 +103,7 @@ export const PENGATURAN_KIND_LABELS: Record<PengaturanKind, string> = {
   'inventaris-evakuasi': 'Inventaris Peralatan Evakuasi',
   'pemakaian-apd': 'Pemakaian APD',
   'inventaris-spill-kit': 'Inventaris Spill Kit',
+  'akun-kata-sandi': 'Kata Sandi Akun (hash)',
 };
 
 const KNOWN_KINDS = Object.keys(PENGATURAN_KIND_LABELS) as PengaturanKind[];
@@ -142,6 +149,7 @@ export interface PengaturanSnapshot {
   evacuationEquipment: EvacuationEquipmentItem[];
   apdUsages: ApdUsageRecord[];
   spillKitRecords: HseRecord[];
+  passwordHashes: StoredPasswordHash[];
 }
 
 export interface PengaturanEntry {
@@ -185,6 +193,7 @@ export function extractPengaturanSnapshot(
     evacuationEquipment: source.evacuationEquipment ?? [],
     apdUsages: source.apdUsages ?? [],
     spillKitRecords: (source.records ?? []).filter(isSpillKitRecord),
+    passwordHashes: loadStoredPasswordHashes(),
   };
 }
 
@@ -224,6 +233,9 @@ export function entriesFromPengaturanSnapshot(
   for (const rec of snapshot.spillKitRecords) {
     push('inventaris-spill-kit', rec.id, rec);
   }
+  for (const item of snapshot.passwordHashes ?? []) {
+    if (item?.username) push('akun-kata-sandi', `akun:${item.username}`, item);
+  }
   return entries;
 }
 
@@ -241,6 +253,7 @@ export function snapshotFromPengaturanEntries(
     evacuationEquipment: [],
     apdUsages: [],
     spillKitRecords: [],
+    passwordHashes: [],
   };
   for (const entry of entries) {
     switch (entry.kind) {
@@ -285,6 +298,9 @@ export function snapshotFromPengaturanEntries(
         break;
       case 'inventaris-spill-kit':
         snapshot.spillKitRecords.push(entry.data as HseRecord);
+        break;
+      case 'akun-kata-sandi':
+        snapshot.passwordHashes.push(entry.data as StoredPasswordHash);
         break;
     }
   }
@@ -764,6 +780,9 @@ export function writeLocalPengaturanLists(
     );
   } catch {
     // Penyimpanan penuh: data Sheets tetap sumber kebenaran.
+  }
+  if (snapshot.passwordHashes?.length) {
+    mergeStoredPasswordHashes(snapshot.passwordHashes);
   }
   window.dispatchEvent(
     new CustomEvent('mhkn:export-signatory-options-changed')

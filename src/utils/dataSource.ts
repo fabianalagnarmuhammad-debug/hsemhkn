@@ -14,6 +14,8 @@
  * berikutnya sesudah Apps Script terpasang dan teruji.
  */
 
+import { getCurrentAccessRole, isFullAccess } from './authAccess';
+
 export type DataSourceKind = 'lokal' | 'sheets';
 
 export type DataModuleGroup =
@@ -132,6 +134,7 @@ export function loadDataSources(): DataSourceMap {
 }
 
 export function saveDataSources(sources: DataSourceMap): void {
+  if (!isFullAccess(getCurrentAccessRole())) return;
   try {
     window.localStorage.setItem(DATA_SOURCE_STORAGE_KEY, JSON.stringify(sources));
   } catch {

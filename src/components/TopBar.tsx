@@ -90,6 +90,16 @@ export function TopBar({
     mobileSectionLabel = 'Pengguna';
   }
 
+  const accessRole = user.accessRole ?? 'tamu';
+  const canSearch =
+    accessRole === 'fabian' || accessRole === 'hse' || accessRole === 'fmsga' ||
+    accessRole === 'hc' || accessRole === 'qr' || accessRole === 'ppi';
+  const canScanChecklist =
+    accessRole === 'fabian' || accessRole === 'hse' || accessRole === 'security';
+  const canQuickReport =
+    accessRole === 'fabian' || accessRole === 'hse' || accessRole === 'qr' ||
+    accessRole === 'ppi' || accessRole === 'tamu';
+
   return (
     <header className="sticky top-0 z-30 ios-glass-topbar no-print transition-colors">
       <div className="h-[4px] w-full bg-gradient-to-r from-[#003B73] via-[#0054A6] via-55% to-[#00A651]" />
@@ -148,7 +158,8 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Center: Global Search Bar */}
+      {/* Center: Global Search Bar (hanya akun lihat-semua) */}
+      {canSearch && (
       <GlobalSearchBar
         records={records}
         incidents={incidents}
@@ -156,6 +167,7 @@ export function TopBar({
         onSelectIncident={onSearchSelectIncident}
         onSelectRecord={onSearchSelectRecord}
       />
+      )}
 
       {/* Right: Soft UI Theme Switch + Notifications + Scan APAR + Lapor Insiden + User Profile + Logout */}
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -202,6 +214,7 @@ export function TopBar({
           </span>
         </button>
 
+        {canScanChecklist && (
         <button
           type="button"
           data-specular="true"
@@ -213,7 +226,9 @@ export function TopBar({
           <Barcode className="w-4 h-4 shrink-0" />
           <span className="hidden md:inline">Scan Checklist</span>
         </button>
+        )}
 
+        {canQuickReport && (
         <button
           type="button"
           data-specular="true"
@@ -225,6 +240,7 @@ export function TopBar({
           <span className="hidden min-[400px]:inline sm:hidden">Lapor</span>
           <span className="hidden sm:inline">Lapor Insiden</span>
         </button>
+        )}
 
         <button
           type="button"

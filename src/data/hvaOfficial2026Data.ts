@@ -2,6 +2,7 @@
 // Adopted from Kaiser Permanente HVA Tool aligned with JCI 7th Edition (FMS 5 – FMS 12)
 
 import { normalizeSignatoryTitles } from '../utils/signerTitles';
+import { getCurrentAccessRole, isFullAccess } from '../utils/authAccess';
 import { queuePenilaianSync } from '../utils/penilaianSheets';
 
 export type BuiltinHvaFmsId =
@@ -1016,6 +1017,7 @@ export function loadHvaWorkbooks(): Record<number, HvaYearWorkbook> {
 
 export function saveHvaWorkbooks(workbooks: Record<number, HvaYearWorkbook>): void {
   if (typeof window === 'undefined') return;
+  if (!isFullAccess(getCurrentAccessRole())) return;
   try {
     window.localStorage.setItem(HVA_WORKBOOKS_STORAGE_KEY, JSON.stringify(workbooks));
   } catch {
@@ -1061,6 +1063,7 @@ export function loadHvaCustomFms(): HvaFmsCategoryMeta[] {
 
 export function saveHvaCustomFms(list: HvaFmsCategoryMeta[]): void {
   if (typeof window === 'undefined') return;
+  if (!isFullAccess(getCurrentAccessRole())) return;
   try {
     window.localStorage.setItem(HVA_CUSTOM_FMS_STORAGE_KEY, JSON.stringify(list));
   } catch {

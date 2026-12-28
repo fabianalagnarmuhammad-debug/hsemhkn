@@ -16,6 +16,7 @@
  */
 
 import { queuePengaturanSync } from './pengaturanSheets';
+import { getCurrentAccessRole, isFullAccess } from './authAccess';
 
 export interface ExportSignatoryOption {
   id: string;
@@ -86,6 +87,7 @@ export function loadExportSignatoryOptions(): ExportSignatoryOption[] {
 export function saveExportSignatoryOptions(
   options: ExportSignatoryOption[]
 ): void {
+  if (!isFullAccess(getCurrentAccessRole())) return;
   try {
     window.localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
   } catch {
