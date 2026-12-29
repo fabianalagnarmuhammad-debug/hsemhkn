@@ -145,6 +145,18 @@ export function recordDocumentPattern(
   if (rec.tenantAuditData) return pattern('inspeksi-tenant', 'Inspeksi Tenant', 'TENANT-AUDIT', year);
   if (rec.emergencyCallLiftData) return pattern('emergency-call-lift', 'Ceklis Emergency Call Lift', 'ECL', year);
   if (rec.tanggaDaruratData) return pattern('tangga-darurat', 'Ceklis Tangga Darurat', 'TANGGA-DARURAT', year);
+  if (rec.mcfaPengujianData || subLower === 'pengujian mcfa') {
+    return pattern('pengujian-mcfa', 'Pengujian MCFA', 'UJI-MCFA', year);
+  }
+  if (rec.monitoringMcuData || subLower === 'monitoring mcu') {
+    return pattern('monitoring-mcu', 'Monitoring MCU', 'MCU-MHKN', year);
+  }
+  if (rec.pelatihanPesertaData) {
+    return pattern('peserta-pelatihan-kebakaran', 'Peserta Pelatihan Penanggulangan Kebakaran', 'LATIH-KEBAKARAN', year);
+  }
+  if (rec.employeeCoverageData) {
+    return pattern('pengaturan-jumlah-karyawan', 'Pengaturan Jumlah Karyawan', 'ATUR-KARYAWAN', year);
+  }
   if (rec.mcfaBeritaAcaraData) return pattern('berita-acara-mcfa', 'Berita Acara MCFA', 'BA-MCFA', year);
   if (rec.hydrantBeritaAcaraData) return pattern('berita-acara-hydrant', 'Berita Acara Uji Fungsi Hydrant', 'BA-HYDRANT', year);
   if (rec.hydrantTestData || subLower === 'pengujian hydrant') {

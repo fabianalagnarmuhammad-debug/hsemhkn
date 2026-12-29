@@ -836,6 +836,21 @@ export function shouldHideButtonForRole(
     ) {
       return false;
     }
+    // Pad tanda tangan persetujuan tahap FMS: tombol bidangnya
+    // hanya berteks "Tanda Tangani"/"Ubah Tanda Tangan" dan tombol
+    // modal pad-nya "Selesai" — keduanya kata mutasi sehingga
+    // sempat tersembunyi dan tahap FMS tidak bisa ditandatangani
+    // akun fmsga (temuan uji klik bundle live 2026-12-29).
+    // Konteks dialog/panel persetujuan FMS yang membedakannya dari
+    // tanda tangan formulir lain.
+    if (
+      moduleId === 'k3_keselamatan_kerja' &&
+      /^(tanda tangani|ubah tanda tangan|selesai)$/.test(text) &&
+      /\bfms\b/.test(contextText) &&
+      /persetujuan|tanda tangan/.test(contextText)
+    ) {
+      return false;
+    }
     return mutation;
   }
 

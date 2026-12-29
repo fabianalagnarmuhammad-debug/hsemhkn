@@ -2260,7 +2260,23 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     {inspectRecord.workPermitFormData &&
                       (workPermitApprovalStage(inspectRecord) ||
                         inspectRecord.workPermitFormData.flow?.perpanjanganMenunggu) && (
-                        <div className="space-y-2">
+                        // data-keep-for-role: tombol pad "Tanda Tangani"
+                        // tidak boleh disembunyikan filter peran untuk
+                        // penyetuju tahap ini (termasuk fmsga pada tahap
+                        // FMS; temuan uji klik bundle live 2026-12-29).
+                        <div
+                          className="space-y-2"
+                          {...(() => {
+                            const st =
+                              workPermitApprovalStage(inspectRecord) ??
+                              workPermitExtensionApprovalStage(
+                                inspectRecord.workPermitFormData.flow?.perpanjanganMenunggu
+                              );
+                            return st && canApproveWorkPermitStage(accessRole, st)
+                              ? { 'data-keep-for-role': 'izin-kerja-persetujuan' }
+                              : {};
+                          })()}
+                        >
                           <span className="block text-xs font-semibold">
                             Tanda Tangan Persetujuan{' '}
                             {(() => {
