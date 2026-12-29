@@ -71,7 +71,7 @@ export const ACCOUNTS: AccountDef[] = [
     employeeCode: 'MHKN-FMSGA-001',
     role: 'VERIFIKATOR',
     unit: 'FMSGA',
-    scopeLabel: 'Lihat semua, tidak input/edit',
+    scopeLabel: 'Lihat semua, tidak input/edit; tanda tangan verifikasi antrean boleh',
   },
   {
     username: 'hc',
@@ -709,7 +709,7 @@ export function filterBootstrapForRole(
  */
 
 const MUTATION_WORDS =
-  /(^|\b)(tambah|input|buat baru|lapor|edit|ubah|hapus|unggah|upload|import|impor|koreksi|verifikasi|setujui|tolak|paraf|tanda tangan|tanda tangani|tandatangani|menandatangani|simpan|menyimpan|mengedit|menghapus|menambah|mengirim|mengajukan|memverifikasi|menyetujui|menolak|mengunggah|mengubah|mengisi|melaporkan|kirim|ajukan|catat|rekam|mulai|perpanjang|persetujuan|approve|reject|delete|save|submit|create|isi formulir|isi checklist|isi ceklis|tambah data|input data)(\b|$)/;
+  /(^|\b)(tambah|input|buat baru|lapor|edit|ubah|hapus|unggah|upload|import|impor|koreksi|verifikasi|setujui|tolak|paraf|tanda tangan|tanda tangani|tandatangani|menandatangani|simpan|menyimpan|mengedit|menghapus|menambah|mengirim|mengajukan|memverifikasi|menyetujui|menolak|mengunggah|mengubah|mengisi|melaporkan|reset|atur ulang|kirim|ajukan|catat|rekam|mulai|perpanjang|persetujuan|approve|reject|delete|save|submit|create|isi formulir|isi checklist|isi ceklis|tambah data|input data)(\b|$)/;
 const DONE_WORDS = /(^|\b)(selesai|diambil|dikembalikan)(\b|$)/;
 const EXPORT_WORDS = /(export|ekspor|unduh|download|cetak|print|pratinjau|preview)/;
 
@@ -758,7 +758,25 @@ export function shouldHideButtonForRole(
     /tertusuk jarum/.test(contextText);
 
   if (role === 'fmsga') {
-    // Kadept: lihat semua, tanpa input/edit/verifikasi sama sekali.
+    // Kadept: lihat semua, tanpa input/edit. Pengecualian wajib
+    // (temuan uji interaksi 2026-12-29): tanda tangan verifikasi
+    // Antrean Verifikator — membuka isi dokumen, menandatangani,
+    // menyetujui/menolak dokumen yang ditujukan kepadanya (termasuk
+    // rantai checklist Security -> Unit Head -> Kadept). Komponen
+    // antrean membatasi tombol tanda tangan hanya pada dokumen
+    // tujuan Kadept; di sini tombolnya tidak boleh disembunyikan.
+    if (view.kind === 'verifikator') {
+      if (
+        /buka & tanda tangani|lihat isi dokumen|tandatangani dokumen|tolak dengan catatan/.test(
+          text
+        )
+      ) {
+        return false;
+      }
+      if (/^(setujui|tolak)\b/.test(text) && !/hapus/.test(text)) return false;
+      // Hapus antrean & kirim ulang notifikasi bukan hak Kadept.
+      if (/hapus|kirim ulang notifikasi/.test(text)) return true;
+    }
     return mutation;
   }
 
@@ -821,9 +839,12 @@ export function shouldHideButtonForRole(
   }
 
   if (role === 'security') {
-    // Hanya checklist: bagian bukan checklist tidak ditampilkan.
+    // Hanya checklist: lihat hasil + mengisi. Tombol kelola data
+    // induk/ekspor/impor/reset/koreksi admin bukan hak Security
+    // (temuan uji interaksi 2026-12-29: Tambah APAR, Import, Export,
+    // Reset, Koreksi Admin HSE masih terlihat).
     if (
-      /izin kerja|peminjaman|inventaris apd|data inventaris|inventaris b3|bahan b3|tambah inventaris|tambah bahan|fsra|buku kerja|catat bagian|pelatihan|simulasi|mkkg|risk register|pengujian|berita acara|audit kepatuhan|pcra|konstruksi|komite k3|pelaporan insiden|export semua|ekspor semua|hapus/.test(
+      /izin kerja|peminjaman|inventaris apd|data inventaris|inventaris b3|bahan b3|tambah (apar|hydrant|kotak|unit|inventaris|bahan|data|tenant|eye wash|sumato|spill)|edit (tenant|inventaris)|hapus tenant|import|impor|export|ekspor|unduh|download|cetak|print|reset|atur ulang|koreksi|fsra|buku kerja|catat bagian|pelatihan|simulasi|mkkg|risk register|pengujian|berita acara|audit kepatuhan|pcra|konstruksi|komite k3|pelaporan insiden|hapus|label barcode|pengaturan|kelola penerima|tanda tangan export/.test(
         text
       )
     ) {
@@ -833,12 +854,19 @@ export function shouldHideButtonForRole(
   }
 
   if (role === 'pestcontrol') {
-    return /export semua|ekspor semua|hapus/.test(text);
+    // Hanya input/edit Pest Control; ekspor/impor/reset/koreksi dan
+    // kelola data induk bukan haknya.
+    return /export|ekspor|unduh|download|cetak|print|import|impor|reset|atur ulang|koreksi|hapus|tambah (inventaris|bahan|tenant|unit)|label barcode|pengaturan/.test(
+      text
+    );
   }
 
   if (role === 'cleaning') {
+    // Hanya input Limbah Domestik & B3 + edit input sendiri; tanpa
+    // daftar kiriman TPS, ekspor/impor, pengangkutan/manifest,
+    // paraf/verifikasi, reset/koreksi, dan kelola data induk.
     if (
-      /kiriman tps|daftar kiriman|export|ekspor|unduh|download|cetak|print|hapus|import|impor|pickup|pengangkutan|manifest|paraf|verifikasi|setujui|tolak/.test(
+      /kiriman tps|daftar kiriman|export|ekspor|unduh|download|cetak|print|hapus|import|impor|pickup|tandai sudah diangkut|manifest|paraf|verifikasi|setujui|tolak|reset|atur ulang|koreksi|tambah (inventaris|bahan|tenant|unit)|edit (inventaris|tenant)|data inventaris|inventaris b3|bahan b3|label barcode|qr barcode|barcode tps|poster|pengaturan|qr scan|scan tps/.test(
         text
       )
     ) {
@@ -931,7 +959,17 @@ export function shouldDisableControlForRole(
   const moduleId = moduleIdOf(view);
   const isNote = /catatan|evaluasi|rekomendasi|ringkasan/.test(labelText);
 
-  if (role === 'fmsga') return true;
+  if (role === 'fmsga') {
+    // Pengecualian tanda tangan verifikasi antrean: nama
+    // penandatangan + catatan penolakan boleh diisi Kadept.
+    if (
+      view.kind === 'verifikator' &&
+      /penandatangan|catatan penolakan|tanda tangan/.test(labelText)
+    ) {
+      return false;
+    }
+    return true;
+  }
   if (role === 'hc') {
     if (isNote && moduleId && HC_NOTE_MODULES.includes(moduleId)) return false;
     if (isNote && moduleId === 'k3_laporan_p2k3') return false;

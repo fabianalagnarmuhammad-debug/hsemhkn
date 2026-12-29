@@ -315,9 +315,17 @@ export function normalizeBloodCheckRounds(
   const merged: NeedlestickBloodCheckRound[] = defaults.map((def) => {
     const found = incoming.find((r) => r.round === def.round);
     if (found) {
-      const done = Boolean(found.done);
       const note = found.resultNote || '';
-      const status = inferStatusFromNote(found.resultStatus, done, note);
+      const status = inferStatusFromNote(found.resultStatus, Boolean(found.done), note);
+      // Status hasil lab (Negatif/Positif/Reaktif) berarti cek
+      // darah ronde ini sudah dilakukan, walau kotak "selesai"
+      // belum tercentang — indikator Monitoring Cek Darah harus
+      // naik sesudah status disimpan (temuan uji 2026-12-29).
+      const done =
+        Boolean(found.done) ||
+        status === 'Negatif' ||
+        status === 'Positif' ||
+        status === 'Reaktif';
       return {
         ...def,
         dueDate: found.dueDate || def.dueDate,
@@ -571,8 +579,10 @@ export function createEmptyB3SpillForm(user?: SessionUser): B3SpillFormData {
   return {
     docCode: B3_SPILL_DOC_CODE,
     nomorInsidenUmum: '',
-    namaPelapor: user?.name || '',
-    departemenUnit: user?.department || '',
+    // Tamu: kosongkan bawaan nama/unit agar tidak menjebak
+    // (tampak terisi "Tamu" tetapi ditolak saat kirim).
+    namaPelapor: user?.accessRole === 'tamu' ? '' : user?.name || '',
+    departemenUnit: user?.accessRole === 'tamu' ? '' : user?.department || '',
     tanggal: todayIso,
     jam: currentTime,
     lokasi: '',
@@ -585,8 +595,8 @@ export function createEmptyB3SpillForm(user?: SessionUser): B3SpillFormData {
     kronologis: '',
     penangananKejadian: '',
     pembuatTanggal: todayIso,
-    pembuatNama: user?.name || '',
-    pembuatTtd: user?.name || '',
+    pembuatNama: user?.accessRole === 'tamu' ? '' : user?.name || '',
+    pembuatTtd: user?.accessRole === 'tamu' ? '' : user?.name || '',
     atasanTanggal: '',
     atasanNama: '',
     atasanTtd: '',

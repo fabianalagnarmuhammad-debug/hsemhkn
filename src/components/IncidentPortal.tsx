@@ -1086,9 +1086,17 @@ export function IncidentPortal({
           {/* Alur Pelaporan Insiden ditempatkan paling atas agar langsung terlihat saat membuka modul */}
           <IncidentReportingFlowchart />
 
-          {/* Contoh alur khusus tertusuk jarum + pengecekan darah
-              (2026-12-28; mudah di-undo, lihat NeedlestickBloodFlow) */}
-          <NeedlestickBloodFlow />
+          {/* Alur khusus tertusuk jarum + pengecekan darah, terikat
+              laporan Tertusuk Jarum terakhir agar indikator
+              Monitoring Cek Darah (x/3) mengikuti data tersimpan,
+              bukan contoh kosong yang selalu 0/3. */}
+          <NeedlestickBloodFlow
+            bloodCheck={
+              [...periodScopedIncidents, ...incidents].find(
+                (i) => resolveIncidentType(i) === 'tertusuk_jarum' && i.bloodCheck
+              )?.bloodCheck
+            }
+          />
 
           {/* 4-Column Traffic-Light KPI Strip */}
           <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 grid grid-cols-2 lg:grid-cols-4 gap-3">

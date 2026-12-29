@@ -75,7 +75,10 @@ export function createEmptyWorkAccidentForm(user?: SessionUser): WorkAccidentFor
     jenisKelamin: '',
     umur: '',
     lamaKerja: '',
-    unitKerjaBagian: user?.department || '',
+    // Tamu tanpa login wajib mengisi nama + unit sendiri; bawaan
+    // "Tamu"/"Tamu (tanpa login)" tampak terisi tetapi ditolak
+    // saat kirim (jebakan tampilan) — kosongkan untuk tamu.
+    unitKerjaBagian: user?.accessRole === 'tamu' ? '' : user?.department || '',
     statusKorbanGroup: 'karyawan_tetap',
     statusKorbanDetail: '',
     statusKorbanLainnya: '',
@@ -100,8 +103,8 @@ export function createEmptyWorkAccidentForm(user?: SessionUser): WorkAccidentFor
     hasilTindakan: '',
     seringTerjadiDiUnitLain: 'Tidak',
     nextFollowUp: '',
-    pembuatLaporanNama: user?.name || '',
-    pembuatLaporanTtd: user?.name || '',
+    pembuatLaporanNama: user?.accessRole === 'tamu' ? '' : user?.name || '',
+    pembuatLaporanTtd: user?.accessRole === 'tamu' ? '' : user?.name || '',
     pembuatLaporanTanggal: todayIso,
     penerimaLaporanNama: '',
     penerimaLaporanTtd: '',
