@@ -116,6 +116,8 @@ function slimIncidentDraft(data: IncidentDraftData): IncidentDraftData {
       pembuatTtd: '',
       atasanTtd: '',
       penerimaTtd: '',
+      kepalaUnitHseTtd: undefined,
+      kepalaUnitQrmTtd: undefined,
       ppiTtd: undefined,
       qrmTtd: undefined,
     },
@@ -599,7 +601,7 @@ export function IncidentFormModal({
             },
             {
               id: 'f-blood-2',
-              label: `Pengingat otomatis cek darah ke-2 (+3 bulan: ${formatIndonesianDateShort(finalBloodCheck.followUpDueDate)}) untuk K3, PPI & QRM`,
+              label: `Pengingat otomatis cek darah ke-2 (+3 bulan: ${formatIndonesianDateShort(finalBloodCheck.followUpDueDate)}) untuk HSE, PPI & QRM`,
               checked: true,
             },
           ]
@@ -614,7 +616,7 @@ export function IncidentFormModal({
         id: 'f4',
         label:
           incidentType === 'tertusuk_jarum'
-            ? 'Status Merah — Menunggu verifikasi K3 untuk investigasi bersama K3, PPI & QRM'
+            ? 'Status Merah — Menunggu verifikasi HSE untuk investigasi bersama Unit HSE, PPI & QRM'
             : 'Status Merah — Menunggu verifikasi & investigasi Unit HSE',
         checked: true,
       },
@@ -1198,43 +1200,43 @@ export function IncidentFormModal({
                     </div>
                   </div>
 
-                  {/* Pengesahan Lintas Unit: Unit PPI & Unit QRM */}
+                  {/* Mengetahui: Kepala Unit HSE & Kepala Unit QRM (bukan PPI) */}
                   <div className="px-4 pb-4 pt-3 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <p className="text-xs font-bold text-slate-900 dark:text-white">
-                        Diketahui / Mengetahui — Unit PPI
+                        Mengetahui — Kepala Unit HSE
                       </p>
                       <input
                         type="text"
-                        value={b3Form.ppiNama || ''}
-                        onChange={(e) => updateB3Field('ppiNama', e.target.value)}
-                        placeholder="Nama pejabat / petugas Unit PPI (opsional)"
+                        value={b3Form.kepalaUnitHseNama || ''}
+                        onChange={(e) => updateB3Field('kepalaUnitHseNama', e.target.value)}
+                        placeholder="Nama Kepala Unit HSE (opsional)"
                         className={inputLineClass}
                       />
                       <DigitalSignatureField
-                        label="Tanda Tangan Digital Unit PPI"
-                        signerName={b3Form.ppiNama || 'Unit PPI'}
-                        value={b3Form.ppiTtd || ''}
-                        onChange={(val) => updateB3Field('ppiTtd', val)}
+                        label="Tanda Tangan Digital Kepala Unit HSE"
+                        signerName={b3Form.kepalaUnitHseNama || 'Kepala Unit HSE'}
+                        value={b3Form.kepalaUnitHseTtd || ''}
+                        onChange={(val) => updateB3Field('kepalaUnitHseTtd', val)}
                         compact
                       />
                     </div>
                     <div className="space-y-2 md:border-l md:border-slate-200 dark:md:border-slate-700 md:pl-4">
                       <p className="text-xs font-bold text-slate-900 dark:text-white">
-                        Diketahui / Mengetahui — Unit QRM
+                        Mengetahui — Kepala Unit QRM
                       </p>
                       <input
                         type="text"
-                        value={b3Form.qrmNama || ''}
-                        onChange={(e) => updateB3Field('qrmNama', e.target.value)}
-                        placeholder="Nama pejabat / petugas Unit QRM (opsional)"
+                        value={b3Form.kepalaUnitQrmNama || b3Form.qrmNama || ''}
+                        onChange={(e) => updateB3Field('kepalaUnitQrmNama', e.target.value)}
+                        placeholder="Nama Kepala Unit QRM (opsional)"
                         className={inputLineClass}
                       />
                       <DigitalSignatureField
-                        label="Tanda Tangan Digital Unit QRM"
-                        signerName={b3Form.qrmNama || 'Unit QRM'}
-                        value={b3Form.qrmTtd || ''}
-                        onChange={(val) => updateB3Field('qrmTtd', val)}
+                        label="Tanda Tangan Digital Kepala Unit QRM"
+                        signerName={b3Form.kepalaUnitQrmNama || b3Form.qrmNama || 'Kepala Unit QRM'}
+                        value={b3Form.kepalaUnitQrmTtd || b3Form.qrmTtd || ''}
+                        onChange={(val) => updateB3Field('kepalaUnitQrmTtd', val)}
                         compact
                       />
                     </div>
@@ -1245,7 +1247,7 @@ export function IncidentFormModal({
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
                   <p>*Berikan tanda &quot;✓&quot; pada kotak yang tersedia</p>
                   <p>Lembar asli : disimpan oleh sub komite keselamatan pasien</p>
-                  <p>Lembar copy : disimpan oleh P2K3</p>
+                  <p>Lembar copy : disimpan oleh P2K3 (Komite K3)</p>
                   <p className="font-mono pt-1">{B3_SPILL_DOC_CODE}</p>
                 </div>
               </div>
@@ -2071,7 +2073,7 @@ export function IncidentFormModal({
                           onChange={(e) => updateField('nextFollowUp', e.target.value)}
                           placeholder={
                             incidentType === 'tertusuk_jarum'
-                              ? `Cek darah ulang 3 bulan (${formatIndonesianDateShort(bloodCheck.followUpDueDate)}), investigasi K3, PPI & QRM`
+                              ? `Cek darah ulang 3 bulan (${formatIndonesianDateShort(bloodCheck.followUpDueDate)}), investigasi HSE, PPI & QRM`
                               : 'Rencana tindak lanjut, kontrol medis berkala, RCA, atau edukasi unit...'
                           }
                           className={textareaClass}
@@ -2190,7 +2192,9 @@ export function IncidentFormModal({
                       <div className="pt-3 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                            Pengesahan Diketahui Oleh (Unit HSE · Unit PPI · Unit QRM)
+                            {incidentType === 'tertusuk_jarum'
+                              ? 'Pengesahan Diketahui Oleh (Unit HSE · Unit PPI · Unit QRM)'
+                              : 'Pengesahan Diketahui Oleh (Unit HSE)'}
                           </p>
                           <div className="flex items-center gap-2 text-xs">
                             <span className="text-slate-700 dark:text-slate-200 font-medium whitespace-nowrap">
@@ -2206,7 +2210,11 @@ export function IncidentFormModal({
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        <div
+                          className={`grid grid-cols-1 gap-3 text-xs ${
+                            incidentType === 'tertusuk_jarum' ? 'md:grid-cols-3' : 'md:max-w-sm'
+                          }`}
+                        >
                           <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 space-y-2">
                             <p className="text-slate-700 dark:text-slate-200 font-medium text-center">
                               Diketahui Oleh · Unit HSE
@@ -2231,53 +2239,58 @@ export function IncidentFormModal({
                             </p>
                           </div>
 
-                          <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 space-y-2">
-                            <p className="text-slate-700 dark:text-slate-200 font-medium text-center">
-                              Diketahui Oleh · Unit PPI
-                            </p>
-                            <DigitalSignatureField
-                              label="Tanda Tangan Digital Unit PPI"
-                              signerName={form.ppiNama || 'Unit PPI'}
-                              value={form.ppiTtd}
-                              onChange={(val) => updateField('ppiTtd', val)}
-                              compact
-                            />
-                            <input
-                              type="text"
-                              aria-label="Nama pejabat Unit PPI"
-                              value={form.ppiNama || ''}
-                              onChange={(e) => updateField('ppiNama', e.target.value)}
-                              placeholder="Nama penandatangan PPI (opsional)"
-                              className={`${inputLineClass} text-center`}
-                            />
-                            <p className="font-semibold text-slate-900 dark:text-white text-center">
-                              Unit PPI
-                            </p>
-                          </div>
+                          {/* PPI & QRM hanya untuk Pelaporan Insiden Tertusuk Jarum */}
+                          {incidentType === 'tertusuk_jarum' && (
+                            <>
+                            <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 space-y-2">
+                              <p className="text-slate-700 dark:text-slate-200 font-medium text-center">
+                                Diketahui Oleh · Unit PPI
+                              </p>
+                              <DigitalSignatureField
+                                label="Tanda Tangan Digital Unit PPI"
+                                signerName={form.ppiNama || 'Unit PPI'}
+                                value={form.ppiTtd}
+                                onChange={(val) => updateField('ppiTtd', val)}
+                                compact
+                              />
+                              <input
+                                type="text"
+                                aria-label="Nama pejabat Unit PPI"
+                                value={form.ppiNama || ''}
+                                onChange={(e) => updateField('ppiNama', e.target.value)}
+                                placeholder="Nama penandatangan PPI (opsional)"
+                                className={`${inputLineClass} text-center`}
+                              />
+                              <p className="font-semibold text-slate-900 dark:text-white text-center">
+                                Unit PPI
+                              </p>
+                            </div>
 
-                          <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 space-y-2">
-                            <p className="text-slate-700 dark:text-slate-200 font-medium text-center">
-                              Diketahui Oleh · Unit QRM
-                            </p>
-                            <DigitalSignatureField
-                              label="Tanda Tangan Digital Unit QRM"
-                              signerName={form.qrmNama || 'Unit QRM'}
-                              value={form.qrmTtd}
-                              onChange={(val) => updateField('qrmTtd', val)}
-                              compact
-                            />
-                            <input
-                              type="text"
-                              aria-label="Nama pejabat Unit QRM"
-                              value={form.qrmNama || ''}
-                              onChange={(e) => updateField('qrmNama', e.target.value)}
-                              placeholder="Nama penandatangan QRM (opsional)"
-                              className={`${inputLineClass} text-center`}
-                            />
-                            <p className="font-semibold text-slate-900 dark:text-white text-center">
-                              Unit QRM
-                            </p>
-                          </div>
+                            <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 space-y-2">
+                              <p className="text-slate-700 dark:text-slate-200 font-medium text-center">
+                                Diketahui Oleh · Unit QRM
+                              </p>
+                              <DigitalSignatureField
+                                label="Tanda Tangan Digital Unit QRM"
+                                signerName={form.qrmNama || 'Unit QRM'}
+                                value={form.qrmTtd}
+                                onChange={(val) => updateField('qrmTtd', val)}
+                                compact
+                              />
+                              <input
+                                type="text"
+                                aria-label="Nama pejabat Unit QRM"
+                                value={form.qrmNama || ''}
+                                onChange={(e) => updateField('qrmNama', e.target.value)}
+                                placeholder="Nama penandatangan QRM (opsional)"
+                                className={`${inputLineClass} text-center`}
+                              />
+                              <p className="font-semibold text-slate-900 dark:text-white text-center">
+                                Unit QRM
+                              </p>
+                            </div>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2378,7 +2391,7 @@ export function IncidentFormModal({
           {/* Sticky Modal Footer */}
           <div className="px-4 sm:px-6 py-3.5 bg-white dark:bg-[#111C2E] border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
             <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-              {activeTypeMeta.docCode} · Status Awal: Merah (Menunggu Verifikasi K3)
+              {activeTypeMeta.docCode} · Status Awal: Merah (Menunggu Verifikasi HSE)
             </span>
             <div className="flex items-center gap-2">
               <button

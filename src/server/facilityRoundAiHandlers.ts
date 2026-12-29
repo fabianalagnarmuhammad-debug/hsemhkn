@@ -163,7 +163,7 @@ export async function executeAnalyzeFacilityRoundPhoto(
     '3. Pilih 1 sampai 5 itemId yang PALING RELEVAN dari daftar 55 indikator di atas berdasarkan bukti pada foto dan/atau caption petugas.',
     '4. Untuk setiap itemId di checklistUpdates, tetapkan isCompliant=false apabila foto atau caption menunjukkan ketidaksesuaian/kerusakan/bahaya/kekurangan, atau isCompliant=true apabila jelas menunjukkan kondisi baik/sesuai standar.',
     '5. Susun notulenUpdates untuk baris Notulen MFK (1 sampai 5) yang relevan (minimal baris 1 untuk rekomendasi perbaikan ruangan/sarana/fasilitas atau baris 2 untuk pengawasan konsistensi program; tambahkan baris 3 jika terkait edukasi staf/APD/kode darurat, baris 4 jika terkait pengujian/kalibrasi/pemantauan alat proteksi, atau baris 5 jika terkait evaluasi risiko berkala).',
-    '6. Gunakan Bahasa Indonesia formal, ringkas, dan operasional khas K3RS / MFK rumah sakit.',
+    '6. Gunakan Bahasa Indonesia formal, ringkas, dan operasional khas HSE / MFK rumah sakit.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -190,7 +190,7 @@ export async function executeAnalyzeFacilityRoundPhoto(
       ],
       config: {
         systemInstruction:
-          'Anda adalah Auditor Senior K3RS & MFK (Manajemen Fasilitas dan Keselamatan) di Mayapada Hospital Kuningan. Analisis foto dokumentasi bersama caption petugas secara akurat — dan jadikan caption petugas sebagai rujukan utama apabila foto kurang jelas atau tidak terbaca secara visual — lalu petakan ke item Ceklis Inspeksi (MHKN/K3/032/2025-00) dan butir Formulir Notulen MFK (FRM/MHG/QRM/003-00) dalam format JSON valid.',
+          'Anda adalah Auditor Senior HSE & MFK (Manajemen Fasilitas dan Keselamatan) di Mayapada Hospital Kuningan. Analisis foto dokumentasi bersama caption petugas secara akurat — dan jadikan caption petugas sebagai rujukan utama apabila foto kurang jelas atau tidak terbaca secara visual — lalu petakan ke item Ceklis Inspeksi (MHKN/K3/032/2025-00) dan butir Formulir Notulen MFK (FRM/MHG/QRM/003-00) dalam format JSON valid.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -224,7 +224,7 @@ export async function executeAnalyzeFacilityRoundPhoto(
             suggestedPic: {
               type: Type.STRING,
               description:
-                'Unit/PIC penanggung jawab perbaikan (mis. FMSGA / Engineering, Housekeeping, HSE / K3, Unit Ruangan, Sanitarian).',
+                'Unit/PIC penanggung jawab perbaikan (mis. FMSGA / Engineering, Housekeeping, Unit HSE, Unit Ruangan, Sanitarian).',
             },
             checklistUpdates: {
               type: Type.ARRAY,
@@ -491,7 +491,7 @@ export async function executeAssistFacilityRound(
   const areaName = cleanText(body?.areaName, 160) || 'Area Rumah Sakit';
   const inspectionDate =
     cleanText(body?.inspectionDate, 30) || new Date().toISOString().slice(0, 10);
-  const inspectorName = cleanText(body?.inspectorName, 120) || 'Tim K3 / HSE';
+  const inspectorName = cleanText(body?.inspectorName, 120) || 'Tim HSE';
   const notesText = cleanText(body?.notesText, 3000);
   const customInstruction = cleanText(body?.customInstruction, 700);
   const complianceSummaryText = cleanText(body?.complianceSummary, 300);
@@ -683,7 +683,7 @@ export async function executeAssistFacilityRound(
         itemsBlock,
         '',
         'INSTRUKSI:',
-        '1. Kembalikan entri untuk SETIAP itemId di atas dengan keterangan Bahasa Indonesia yang baku, objektif, ringkas (1 kalimat jelas), sesuai standar audit K3RS / STARKES.',
+        '1. Kembalikan entri untuk SETIAP itemId di atas dengan keterangan Bahasa Indonesia yang baku, objektif, ringkas (1 kalimat jelas), sesuai standar audit HSE / STARKES.',
         '2. Pertahankan fakta asli dari catatan petugas atau foto tanpa mengarang data/angka/nama pegawai baru. Jika catatan masih singkat/kasar (misal "bocor", "kabel berantakan"), ubah menjadi uraian temuan yang rapi + saran tindak lanjut singkat.',
         '3. Jika lokasiArea sudah spesifik, pertahankan atau rapikan penulisannya.',
       ]
@@ -700,7 +700,7 @@ export async function executeAssistFacilityRound(
         contents,
         config: {
           systemInstruction:
-            'Anda adalah Auditor Senior K3RS Mayapada Hospital Kuningan. Tugas Anda menyempurnakan redaksi kolom Keterangan temuan ceklis inspeksi menjadi Bahasa Indonesia formal, jelas, dan siap audit akreditasi STARKES dalam format JSON valid.',
+            'Anda adalah Auditor Senior HSE Mayapada Hospital Kuningan. Tugas Anda menyempurnakan redaksi kolom Keterangan temuan ceklis inspeksi menjadi Bahasa Indonesia formal, jelas, dan siap audit akreditasi STARKES dalam format JSON valid.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -845,7 +845,7 @@ export async function executeAssistFacilityRound(
         contents,
         config: {
           systemInstruction:
-            'Anda adalah Auditor Senior K3RS & MFK Mayapada Hospital Kuningan. Susun dan sempurnakan daftar Hasil Temuan Ronde Fasilitas dalam Bahasa Indonesia baku standar akreditasi STARKES dalam format JSON valid.',
+            'Anda adalah Auditor Senior HSE & MFK Mayapada Hospital Kuningan. Susun dan sempurnakan daftar Hasil Temuan Ronde Fasilitas dalam Bahasa Indonesia baku standar akreditasi STARKES dalam format JSON valid.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -942,7 +942,7 @@ export async function executeAssistFacilityRound(
         '',
         'INSTRUKSI:',
         '1. Petakan setiap temuan/kondisi dari foto terlampir, catatan petugas, dan daftar temuan ke itemId yang tepat pada daftar 55 indikator di atas.',
-        '2. Sekaligus sempurnakan redaksi kolom keterangan pada item ceklis yang sudah ditandai petugas agar formal, objektif, dan siap audit K3RS/STARKES.',
+        '2. Sekaligus sempurnakan redaksi kolom keterangan pada item ceklis yang sudah ditandai petugas agar formal, objektif, dan siap audit HSE/STARKES.',
         '3. Hanya sertakan indikator yang memang memiliki bukti nyata pada foto, catatan, atau sudah ditandai petugas (maks. 20 indikator).',
         '4. Tetapkan isCompliant=false untuk kondisi tidak sesuai/rusak/berbahaya/kurang, dan isCompliant=true bila terbukti aman/sesuai standar.',
         '5. Isi keterangan singkat, baku, dan jelas untuk setiap item ceklis, serta ringkas temuan tambahan (suggestedFindings) jika ada.',
@@ -960,7 +960,7 @@ export async function executeAssistFacilityRound(
         contents,
         config: {
           systemInstruction:
-            'Anda adalah Auditor Senior K3RS & MFK Mayapada Hospital Kuningan. Analisis foto dan catatan lapangan secara objektif lalu petakan serta sempurnakan item Ceklis Inspeksi Keselamatan (MHKN/K3/032/2025-00) dalam format JSON valid Bahasa Indonesia.',
+            'Anda adalah Auditor Senior HSE & MFK Mayapada Hospital Kuningan. Analisis foto dan catatan lapangan secara objektif lalu petakan serta sempurnakan item Ceklis Inspeksi Keselamatan (MHKN/K3/032/2025-00) dalam format JSON valid Bahasa Indonesia.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -1107,7 +1107,7 @@ export async function executeAssistFacilityRound(
         .join('\n');
 
       const promptText = [
-        'Anda adalah Asisten AI Senior K3RS & MFK Mayapada Hospital Kuningan (MHKN). Tugas Anda membantu mengisi dan menyempurnakan seluruh formulir Ronde Fasilitas secara terpadu:',
+        'Anda adalah Asisten AI Senior HSE & MFK Mayapada Hospital Kuningan (MHKN). Tugas Anda membantu mengisi dan menyempurnakan seluruh formulir Ronde Fasilitas secara terpadu:',
         '(1) Ceklis Inspeksi Keselamatan (MHKN/K3/032/2025-00),',
         '(2) Daftar Hasil Temuan Lapangan, dan',
         '(3) 5 Butir Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00).',
@@ -1135,7 +1135,7 @@ export async function executeAssistFacilityRound(
         notulenTopicsText,
         '',
         'INSTRUKSI TERPADU:',
-        '1. checklistUpdates: Petakan temuan dari foto/catatan ke itemId yang relevan sekaligus sempurnakan redaksi keterangan item ceklis yang sudah ditandai petugas (maks. 20 indikator, gunakan Bahasa Indonesia formal K3RS/STARKES).',
+        '1. checklistUpdates: Petakan temuan dari foto/catatan ke itemId yang relevan sekaligus sempurnakan redaksi keterangan item ceklis yang sudah ditandai petugas (maks. 20 indikator, gunakan Bahasa Indonesia formal HSE/STARKES).',
         '2. refinedFindings: Susun daftar poin Hasil Temuan yang bersih, terstruktur, dan tidak duplikat berdasarkan seluruh bukti foto, catatan, dan temuan ceklis.',
         '3. notulenRows: Isi dan sempurnakan SEMUA 5 butir Notulen MFK (rowNo 1..5) dengan Action Plan operasional yang selaras dengan temuan ceklis & lapangan, PIC unit rumah sakit yang tepat, dan status singkat.',
         '4. Jangan mengarang fakta/nama pegawai di luar data yang diberikan.',
@@ -1153,7 +1153,7 @@ export async function executeAssistFacilityRound(
         contents,
         config: {
           systemInstruction:
-            'Anda adalah Asisten AI Senior K3RS & Komite MFK Mayapada Hospital Kuningan. Isi dan sempurnakan Ceklis Inspeksi, Hasil Temuan, dan 5 Butir Formulir Notulen MFK secara konsisten, objektif, dan formal sesuai standar akreditasi STARKES dalam format JSON valid Bahasa Indonesia.',
+            'Anda adalah Asisten AI Senior HSE & Komite MFK Mayapada Hospital Kuningan. Isi dan sempurnakan Ceklis Inspeksi, Hasil Temuan, dan 5 Butir Formulir Notulen MFK secara konsisten, objektif, dan formal sesuai standar akreditasi STARKES dalam format JSON valid Bahasa Indonesia.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -1320,8 +1320,8 @@ export async function executeAssistFacilityRound(
 
     const promptText = [
       targetTopicObj
-        ? `Susun dan sempurnakan khusus Baris ${targetTopicObj.no} ("${targetTopicObj.topikIssue}") pada Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) untuk Mayapada Hospital Kuningan (MHKN) dalam Bahasa Indonesia formal standar akreditasi STARKES / K3RS.`
-        : 'Susun dan sempurnakan lengkap 5 butir Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) untuk laporan Ronde Fasilitas di Mayapada Hospital Kuningan (MHKN) dalam Bahasa Indonesia formal standar akreditasi STARKES / K3RS.',
+        ? `Susun dan sempurnakan khusus Baris ${targetTopicObj.no} ("${targetTopicObj.topikIssue}") pada Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) untuk Mayapada Hospital Kuningan (MHKN) dalam Bahasa Indonesia formal standar akreditasi STARKES / HSE.`
+        : 'Susun dan sempurnakan lengkap 5 butir Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) untuk laporan Ronde Fasilitas di Mayapada Hospital Kuningan (MHKN) dalam Bahasa Indonesia formal standar akreditasi STARKES / HSE.',
       `Area / Ruangan: ${areaName}`,
       `Tanggal Inspeksi: ${inspectionDate} | Pelaksana: ${inspectorName}`,
       complianceSummaryText ? `Ringkasan Skor Ceklis A–D: ${complianceSummaryText}` : '',
@@ -1349,7 +1349,7 @@ export async function executeAssistFacilityRound(
       targetTopicObj
         ? `- Kembalikan 1 baris dengan rowNo=${targetTopicObj.no} yang memiliki Keterangan / Action Plan formal, konkret, terhubung dengan temuan & menyempurnakan draf petugas, beserta PIC unit dan status singkat.`
         : '- Isi dan sempurnakan SEMUA 5 baris (rowNo 1, 2, 3, 4, 5) dengan uraian Keterangan / Action Plan yang konkret, operasional, terhubung langsung dengan temuan foto/ceklis serta menyempurnakan draf yang sudah ditulis petugas, tanpa mengarang nama pegawai di luar data.',
-      '- Tentukan PIC unit rumah sakit yang relevan (misal FMSGA / Engineering, HSE / K3, Housekeeping, Sanitarian, Unit Ruangan, QRM / PPI) dan status singkat (misal On Progress Perbaikan, Perlu Perbaikan Segera, Dijadwalkan, atau Sesuai Standar).',
+      '- Tentukan PIC unit rumah sakit yang relevan (misal FMSGA / Engineering, Unit HSE, Housekeeping, Sanitarian, Unit Ruangan, QRM / PPI) dan status singkat (misal On Progress Perbaikan, Perlu Perbaikan Segera, Dijadwalkan, atau Sesuai Standar).',
     ]
       .filter(Boolean)
       .join('\n');
@@ -1364,7 +1364,7 @@ export async function executeAssistFacilityRound(
       contents,
       config: {
         systemInstruction:
-          'Anda adalah Sekretaris & Auditor Senior Komite MFK / K3RS Mayapada Hospital Kuningan yang berpengalaman menyusun dan menyempurnakan Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) sesuai standar K3RS dan STARKES. Jawab selalu dalam format JSON valid Bahasa Indonesia.',
+          'Anda adalah Sekretaris & Auditor Senior Komite MFK / HSE Mayapada Hospital Kuningan yang berpengalaman menyusun dan menyempurnakan Formulir Notulen Pengawasan Program MFK (FRM/MHG/QRM/003-00) sesuai standar HSE dan STARKES. Jawab selalu dalam format JSON valid Bahasa Indonesia.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,

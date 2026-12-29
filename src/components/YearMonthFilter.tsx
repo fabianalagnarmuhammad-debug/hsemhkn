@@ -1,5 +1,5 @@
 /**
- * Dropdown Tahun + Bulan bersama untuk daftar data K3 dan Lingkungan,
+ * Dropdown Tahun + Bulan bersama untuk daftar data HSE dan Lingkungan,
  * mengikuti pola dropdown Tahun/Bulan pada Hasil Inspeksi Tenant:
  * pilihan "Semua Tahun"/"Semua Bulan" tersedia dan jumlah data yang
  * tampil ditunjukkan. Saringan hanya menyaring tampilan daftar.

@@ -8,13 +8,27 @@ import type {
 import type { PrintableReportData } from './exportHelpers';
 
 /**
- * Alur izin kerja (permintaan pengguna 2026-12-23):
- * kontraktor mengisi formulir → Unit HSE ternotifikasi dan wajib
- * menyetujui → sesudah disetujui kontraktor baru boleh bekerja.
+ * Alur izin kerja berurutan (permintaan pengguna 2026-12-29,
+ * menggantikan alur satu persetujuan Unit HSE 2026-12-23):
+ * kontraktor tamu mengisi formulir → Security menyetujui (tanda
+ * tangan) → Unit HSE menyetujui → FMS menyetujui → sesudah ketiganya
+ * kontraktor baru boleh bekerja. Unit HSE dan FMS dua-duanya wajib.
+ * Akun FMS belum dibuat (ditunda pengguna): tahap FMS dapat
+ * disetujui akun fmsga (Kadept FMSGA) yang sudah ada, atau
+ * Fabian/Unit HSE sebagai pelaksana sementara yang tercatat apa
+ * adanya pada persetujuannya, agar alur tidak terkunci.
+ * Penandatanganan Hospital Director bila perlu ditentukan Unit HSE
+ * saat menyetujui (pilihan centang).
  * Masa berlaku hanya 3 hari; pekerjaan yang belum selesai dalam
  * 3 hari wajib perpanjangan izin kerja (maks 3 hari per
- * perpanjangan, disetujui Unit HSE). Izin yang selesai dalam masa
- * berlaku menotifikasi Unit HSE.
+ * perpanjangan, alur persetujuan yang sama lagi). Izin yang selesai
+ * dalam masa berlaku / lewat masa berlaku / diperpanjang
+ * menotifikasi Unit HSE, FMS, dan Security lewat email bila
+ * penerima punya alamat email.
+ * Izin lama: tahap 'diajukan' dibaca sebagai menunggu Unit HSE
+ * (tahap Security tidak tercatat pada izin lama) dan 'disetujui'
+ * lama tetap berlaku, sehingga izin yang sedang berjalan tidak
+ * rusak/mundur.
  */
 
 export const WORK_PERMIT_MAX_DAYS = 3;
@@ -114,13 +128,81 @@ export function syncPeriodToFormValues(
 export function workPermitStage(rec: Pick<HseRecord, 'status' | 'workPermitFormData'>): WorkPermitStage {
   const stage = rec.workPermitFormData?.flow?.stage;
   if (stage) return stage;
-  if (rec.status === 'Selesai' || rec.status === 'Sesuai') return 'disetujui';
+  if (rec.status === 'Selesai') return 'selesai';
+  if (rec.status === 'Sesuai') return 'disetujui';
   if (rec.status === 'Perlu Tindak Lanjut') return 'ditolak';
   return 'diajukan';
 }
 
+/** Tahap persetujuan yang sedang ditunggu, atau null bila tidak menunggu. */
+export type WorkPermitApprovalStage = 'security' | 'hse' | 'fms';
+
+export function workPermitApprovalStage(
+  rec: Pick<HseRecord, 'status' | 'workPermitFormData'>
+): WorkPermitApprovalStage | null {
+  switch (workPermitStage(rec)) {
+    case 'menunggu-security': return 'security';
+    // Izin lama 'diajukan' sudah menunggu Unit HSE pada alur lama.
+    case 'diajukan':
+    case 'menunggu-hse': return 'hse';
+    case 'menunggu-fms': return 'fms';
+    default: return null;
+  }
+}
+
+export function workPermitApprovalStageLabel(stage: WorkPermitApprovalStage): string {
+  switch (stage) {
+    case 'security': return 'Security';
+    case 'hse': return 'Unit HSE';
+    case 'fms': return 'FMS';
+  }
+}
+
+/** Tahap berikutnya sesudah satu persetujuan diberikan. */
+export function nextWorkPermitStage(stage: WorkPermitApprovalStage): WorkPermitStage {
+  switch (stage) {
+    case 'security': return 'menunggu-hse';
+    case 'hse': return 'menunggu-fms';
+    case 'fms': return 'disetujui';
+  }
+}
+
+/**
+ * Siapa yang boleh menyetujui tahap ini, berdasarkan accessRole akun.
+ * Tahap FMS: akun fmsga (Kadept FMSGA) yang sudah ada, atau
+ * Fabian/Unit HSE sebagai pelaksana sementara selama akun FMS
+ * belum dibuat.
+ */
+export function canApproveWorkPermitStage(
+  accessRole: string | null | undefined,
+  stage: WorkPermitApprovalStage
+): boolean {
+  switch (stage) {
+    case 'security': return accessRole === 'security' || accessRole === 'fabian' || accessRole === 'hse';
+    case 'hse': return accessRole === 'fabian' || accessRole === 'hse';
+    case 'fms': return accessRole === 'fmsga' || accessRole === 'fabian' || accessRole === 'hse';
+  }
+}
+
+/** Tahap persetujuan perpanjangan yang ditunggu (lama = menunggu HSE). */
+export function workPermitExtensionApprovalStage(
+  ext: { stage?: string } | undefined | null
+): WorkPermitApprovalStage | null {
+  if (!ext) return null;
+  switch (ext.stage) {
+    case 'menunggu-security': return 'security';
+    case 'menunggu-fms': return 'fms';
+    case 'disetujui':
+    case 'ditolak': return null;
+    default: return 'hse';
+  }
+}
+
 export type WorkPermitDisplayState =
   | 'diajukan'
+  | 'menunggu-security'
+  | 'menunggu-hse'
+  | 'menunggu-fms'
   | 'disetujui-belum-mulai'
   | 'berlangsung'
   | 'mendekati-habis'
@@ -133,7 +215,9 @@ export function workPermitDisplayState(
   now = new Date()
 ): WorkPermitDisplayState {
   const stage = workPermitStage(rec);
-  if (stage === 'diajukan') return 'diajukan';
+  if (stage === 'menunggu-security') return 'menunggu-security';
+  if (stage === 'diajukan' || stage === 'menunggu-hse') return 'menunggu-hse';
+  if (stage === 'menunggu-fms') return 'menunggu-fms';
   if (stage === 'ditolak') return 'ditolak';
   if (stage === 'selesai') return 'selesai';
   const period = periodFromFormValues(rec.workPermitFormData);
@@ -151,9 +235,14 @@ export function workPermitStageLabel(
 ): string {
   switch (workPermitDisplayState(rec, now)) {
     case 'diajukan':
+    case 'menunggu-hse':
       return 'Diajukan — Menunggu Persetujuan Unit HSE';
+    case 'menunggu-security':
+      return 'Diajukan — Menunggu Persetujuan Security';
+    case 'menunggu-fms':
+      return 'Disetujui Security & Unit HSE — Menunggu Persetujuan FMS';
     case 'disetujui-belum-mulai':
-      return 'Disetujui Unit HSE — Belum Mulai';
+      return 'Disetujui Security, Unit HSE & FMS — Belum Mulai';
     case 'berlangsung':
       return 'Pekerjaan Berlangsung';
     case 'mendekati-habis':
@@ -162,8 +251,10 @@ export function workPermitStageLabel(
       return 'Lewat Masa Berlaku — Wajib Perpanjangan';
     case 'selesai':
       return 'Selesai';
-    case 'ditolak':
-      return 'Ditolak Unit HSE';
+    case 'ditolak': {
+      const oleh = rec.workPermitFormData?.flow?.ditolakOleh;
+      return oleh ? `Ditolak — ${oleh}` : 'Ditolak';
+    }
   }
 }
 
@@ -171,6 +262,9 @@ export function workPermitStageLabel(
 export function recordStatusForStage(stage: WorkPermitStage): RecordStatus {
   switch (stage) {
     case 'diajukan':
+    case 'menunggu-security':
+    case 'menunggu-hse':
+    case 'menunggu-fms':
       return 'Menunggu Verifikasi';
     case 'disetujui':
       return 'Dalam Proses';
@@ -248,7 +342,17 @@ export function buildWorkPermitDataReport(
     const perpanjangan = flow?.riwayatPerpanjangan?.length
       ? `Perpanjangan ${flow.riwayatPerpanjangan.length}×`
       : '';
-    const keterangan = [flow?.keterangan?.trim() || '', perpanjangan]
+    const persetujuan = [
+      flow?.persetujuanSecurity ? `Security: ${flow.persetujuanSecurity.oleh}` : '',
+      flow?.persetujuanHse ? `Unit HSE: ${flow.persetujuanHse.oleh}` : '',
+      flow?.persetujuanFms
+        ? `FMS: ${flow.persetujuanFms.oleh}${flow.persetujuanFms.sebagaiPelaksanaSementara ? ' (pelaksana sementara)' : ''}`
+        : '',
+      flow?.hospitalDirectorDiperlukan
+        ? `Hospital Director: ${flow.hospitalDirectorOleh || 'menunggu tanda tangan'}`
+        : '',
+    ].filter(Boolean).join(' · ');
+    const keterangan = [flow?.keterangan?.trim() || '', perpanjangan, persetujuan]
       .filter(Boolean)
       .join(' · ');
     return [
@@ -280,8 +384,8 @@ export function buildWorkPermitDataReport(
     summaryMetrics: [
       { label: 'Total Izin Kerja', value: String(sorted.length) },
       {
-        label: 'Menunggu Persetujuan Unit HSE',
-        value: String(sorted.filter((r) => workPermitStage(r) === 'diajukan').length),
+        label: 'Menunggu Persetujuan (Security/Unit HSE/FMS)',
+        value: String(sorted.filter((r) => workPermitApprovalStage(r) !== null).length),
       },
       {
         label: 'Berlangsung',

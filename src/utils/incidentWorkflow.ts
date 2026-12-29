@@ -56,10 +56,10 @@ export const INCIDENT_TYPE_CATALOG: Record<IncidentReportType, IncidentTypeMeta>
     label: 'Laporan Insiden Tertusuk Jarum',
     shortLabel: 'Tertusuk Jarum',
     description:
-      'Insiden tertusuk jarum / benda tajam. Diinvestigasi bersama oleh K3, PPI, dan QRM dengan pemantauan cek darah 3 bulan sekali (maks. 3 kali: Bulan ke-3, ke-6, ke-9). Jika hasil lab negatif, pengecekan lanjutan dihentikan & diverifikasi/dievaluasi Unit HSE.',
+      'Insiden tertusuk jarum / benda tajam. Diinvestigasi bersama oleh Unit HSE, PPI, dan QRM dengan pemantauan cek darah 3 bulan sekali (maks. 3 kali: Bulan ke-3, ke-6, ke-9). Jika hasil lab negatif, pengecekan lanjutan dihentikan & diverifikasi/dievaluasi Unit HSE.',
     docCode: 'MHKN/K3/026/2024/01',
     investigators: ['K3', 'PPI', 'QRM'],
-    investigatorsLabel: 'K3 · PPI · QRM',
+    investigatorsLabel: 'HSE · PPI · QRM',
     hasBloodCheckFollowUp: true,
   },
   tumpahan_b3: {
@@ -149,8 +149,8 @@ export function getWorkflowTrafficLight(
       return {
         tone: 'red',
         stepNumber: 1,
-        label: 'Belum Diinvestigasi / Verifikasi K3',
-        shortLabel: 'Merah · Menunggu K3',
+        label: 'Belum Diinvestigasi / Verifikasi HSE',
+        shortLabel: 'Merah · Menunggu HSE',
         description: 'Laporan awal baru masuk. Menunggu verifikasi Unit HSE untuk memulai investigasi.',
         surfaceClass: 'bg-red-50 dark:bg-red-950/45',
         textClass: 'text-red-700 dark:text-red-300',
@@ -163,7 +163,7 @@ export function getWorkflowTrafficLight(
         stepNumber: 2,
         label: `Sedang Investigasi (${investigators})`,
         shortLabel: 'Kuning · Investigasi',
-        description: `Terverifikasi K3. Sedang dalam proses investigasi oleh ${investigators}.`,
+        description: `Terverifikasi HSE. Sedang dalam proses investigasi oleh ${investigators}.`,
         surfaceClass: 'bg-amber-50 dark:bg-amber-950/45',
         textClass: 'text-amber-800 dark:text-amber-300',
         dotClass: 'bg-amber-500 dark:bg-amber-400',
@@ -488,8 +488,8 @@ export function evaluateBloodFollowUpStatus(
       dueDateIso: negRound.dueDate,
       dueDateFormatted: negDate,
       label: verified
-        ? `Hasil Lab Negatif di Cek Ke-${negRound.round} (${negDate}) · Diverifikasi & Dievaluasi K3`
-        : `Hasil Lab Negatif di Cek Ke-${negRound.round} (${negDate}) · Cek lanjutan tidak diperlukan (Menunggu verifikasi K3)`,
+        ? `Hasil Lab Negatif di Cek Ke-${negRound.round} (${negDate}) · Diverifikasi & Dievaluasi HSE`
+        : `Hasil Lab Negatif di Cek Ke-${negRound.round} (${negDate}) · Cek lanjutan tidak diperlukan (Menunggu verifikasi HSE)`,
       shouldNotify: false,
       activeRound: negRound.round,
       stoppedEarly: negRound.round < 3,
@@ -618,9 +618,15 @@ export function buildB3SummaryTitle(form: B3SpillFormData): string {
 
 export function resolveB3SpillFormData(incident: IncidentReport): B3SpillFormData {
   if (incident.b3FormData) {
+    const b3 = incident.b3FormData;
     return {
-      ...incident.b3FormData,
-      docCode: incident.b3FormData.docCode || B3_SPILL_DOC_CODE,
+      ...b3,
+      docCode: b3.docCode || B3_SPILL_DOC_CODE,
+      // Mengetahui B3 kini Kepala Unit HSE & Kepala Unit QRM.
+      // Tanda tangan QRM lama tetap sah sebagai Kepala Unit QRM;
+      // tanda tangan PPI lama TIDAK dipindahkan menjadi HSE.
+      kepalaUnitQrmNama: b3.kepalaUnitQrmNama || b3.qrmNama,
+      kepalaUnitQrmTtd: b3.kepalaUnitQrmTtd || b3.qrmTtd,
     };
   }
   const occurred = new Date(incident.occurredAt);

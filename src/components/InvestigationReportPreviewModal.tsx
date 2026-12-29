@@ -26,6 +26,8 @@ import {
   resolveIncidentType,
   resolveInvestigationPdca,
 } from '../utils/incidentWorkflow';
+import { displayInvestigationUnit } from '../utils/unitLabels';
+
 import {
   formatIndonesianDateShort,
   formatVictimStatusLabel,
@@ -380,7 +382,7 @@ export function InvestigationReportPreviewModal({
               </table>
             </div>
 
-            {/* Section B (Needlestick only): Pemantauan Cek Darah 3 Bulan Sekali (3x) + Hasil Lab + Evaluasi K3 */}
+            {/* Section B (Needlestick only): Pemantauan Cek Darah 3 Bulan Sekali (3x) + Hasil Lab + Evaluasi HSE */}
             {bloodSectionLetter && incident.bloodCheck && (
               <div data-pdf-block="blood-check" className="space-y-2.5">
                 <h3 className="font-display font-bold text-xs tracking-wide text-slate-900 pb-1 border-b border-slate-300">
@@ -476,7 +478,7 @@ export function InvestigationReportPreviewModal({
                     )}
                     {incident.bloodCheck.k3EvaluationNote && (
                       <p className="text-slate-800 whitespace-pre-wrap">
-                        <strong>Evaluasi K3:</strong> {incident.bloodCheck.k3EvaluationNote}
+                        <strong>Evaluasi HSE:</strong> {incident.bloodCheck.k3EvaluationNote}
                       </p>
                     )}
                   </div>
@@ -540,7 +542,7 @@ export function InvestigationReportPreviewModal({
                       className="p-3 rounded-lg border border-slate-300 bg-slate-50/50 space-y-1 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#0054A6]">Unit {uf.unit}</span>
+                        <span className="font-bold text-[#0054A6]">Unit {displayInvestigationUnit(uf.unit)}</span>
                         <span className="text-[11px] text-slate-500 font-mono">
                           {uf.investigatorName} ·{' '}
                           {new Date(uf.submittedAt).toLocaleDateString('id-ID')}
@@ -637,10 +639,16 @@ export function InvestigationReportPreviewModal({
               </div>
             )}
 
-            {/* Signatures: Unit HSE, Unit PPI, Unit QRM & Human Capital (HC) */}
+            {/* Tanda tangan: Unit HSE & HC; PPI/QRM hanya tertusuk jarum, Kepala Unit QRM juga pada tumpahan B3 */}
             <div
               data-pdf-block="signatories"
-              className="pt-4 border-t border-slate-300 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center text-[11px]"
+              className={`pt-4 border-t border-slate-300 grid grid-cols-2 gap-4 text-center text-[11px] ${
+              incType === 'tertusuk_jarum'
+                ? 'sm:grid-cols-4'
+                : incType === 'tumpahan_b3'
+                  ? 'sm:grid-cols-3'
+                  : 'sm:grid-cols-2'
+            }`}
             >
               <div className="space-y-1">
                 <p className="text-slate-600">Disusun Oleh,</p>
@@ -676,73 +684,81 @@ export function InvestigationReportPreviewModal({
                 </p>
               </div>
 
-              <div className="space-y-1">
-                <p className="text-slate-600">Mengetahui / Tim,</p>
-                <p className="font-bold text-slate-900">Unit PPI</p>
-                <div className="min-h-[60px] flex flex-col items-center justify-center gap-1 py-1">
-                  {inv.ppiSignatureDataUrl ? (
-                    <SignatureImageOrText
-                      value={inv.ppiSignatureDataUrl}
-                      alt={`Tanda tangan ${inv.ppiSignedBy || 'Unit PPI'}`}
-                      className="max-h-14 w-auto max-w-[130px] object-contain mx-auto"
-                    />
-                  ) : (
-                    <span className="text-[10.5px] text-slate-400">(Belum TTD)</span>
-                  )}
-                  {canSignPpi && (
-                    <button
-                      type="button"
-                      onClick={() => setSignModalTarget('investigation_ppi')}
-                      className="no-print px-2 py-0.5 rounded border border-sky-600/30 bg-sky-600/10 hover:bg-sky-600/20 text-sky-700 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <PenTool className="w-2.5 h-2.5" />
-                      <span>{inv.ppiSignatureDataUrl ? 'Ubah TTD' : 'TTD PPI'}</span>
-                    </button>
-                  )}
+              {/* PPI hanya untuk Pelaporan Insiden Tertusuk Jarum */}
+              {incType === 'tertusuk_jarum' && (
+                <div className="space-y-1">
+                  <p className="text-slate-600">Mengetahui / Tim,</p>
+                  <p className="font-bold text-slate-900">Unit PPI</p>
+                  <div className="min-h-[60px] flex flex-col items-center justify-center gap-1 py-1">
+                    {inv.ppiSignatureDataUrl ? (
+                      <SignatureImageOrText
+                        value={inv.ppiSignatureDataUrl}
+                        alt={`Tanda tangan ${inv.ppiSignedBy || 'Unit PPI'}`}
+                        className="max-h-14 w-auto max-w-[130px] object-contain mx-auto"
+                      />
+                    ) : (
+                      <span className="text-[10.5px] text-slate-400">(Belum TTD)</span>
+                    )}
+                    {canSignPpi && (
+                      <button
+                        type="button"
+                        onClick={() => setSignModalTarget('investigation_ppi')}
+                        className="no-print px-2 py-0.5 rounded border border-sky-600/30 bg-sky-600/10 hover:bg-sky-600/20 text-sky-700 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <PenTool className="w-2.5 h-2.5" />
+                        <span>{inv.ppiSignatureDataUrl ? 'Ubah TTD' : 'TTD PPI'}</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="font-semibold text-slate-900 border-t border-slate-400 pt-1">
+                    {inv.ppiSignedBy || '........................'}
+                  </p>
+                  <p className="text-[10px] font-mono text-slate-500">
+                    {inv.ppiSignedAt
+                      ? new Date(inv.ppiSignedAt).toLocaleDateString('id-ID')
+                      : 'Unit PPI'}
+                  </p>
                 </div>
-                <p className="font-semibold text-slate-900 border-t border-slate-400 pt-1">
-                  {inv.ppiSignedBy || '........................'}
-                </p>
-                <p className="text-[10px] font-mono text-slate-500">
-                  {inv.ppiSignedAt
-                    ? new Date(inv.ppiSignedAt).toLocaleDateString('id-ID')
-                    : 'Unit PPI'}
-                </p>
-              </div>
+              )}
 
-              <div className="space-y-1">
-                <p className="text-slate-600">Mengetahui / Tim,</p>
-                <p className="font-bold text-slate-900">Unit QRM</p>
-                <div className="min-h-[60px] flex flex-col items-center justify-center gap-1 py-1">
-                  {inv.qrmSignatureDataUrl ? (
-                    <SignatureImageOrText
-                      value={inv.qrmSignatureDataUrl}
-                      alt={`Tanda tangan ${inv.qrmSignedBy || 'Unit QRM'}`}
-                      className="max-h-14 w-auto max-w-[130px] object-contain mx-auto"
-                    />
-                  ) : (
-                    <span className="text-[10.5px] text-slate-400">(Belum TTD)</span>
-                  )}
-                  {canSignQrm && (
-                    <button
-                      type="button"
-                      onClick={() => setSignModalTarget('investigation_qrm')}
-                      className="no-print px-2 py-0.5 rounded border border-indigo-600/30 bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-700 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <PenTool className="w-2.5 h-2.5" />
-                      <span>{inv.qrmSignatureDataUrl ? 'Ubah TTD' : 'TTD QRM'}</span>
-                    </button>
-                  )}
+              {/* QRM: tertusuk jarum (Unit QRM) & tumpahan B3 (Kepala Unit QRM) */}
+              {(incType === 'tertusuk_jarum' || incType === 'tumpahan_b3') && (
+                <div className="space-y-1">
+                  <p className="text-slate-600">Mengetahui / Tim,</p>
+                  <p className="font-bold text-slate-900">
+                    {incType === 'tumpahan_b3' ? 'Kepala Unit QRM' : 'Unit QRM'}
+                  </p>
+                  <div className="min-h-[60px] flex flex-col items-center justify-center gap-1 py-1">
+                    {inv.qrmSignatureDataUrl ? (
+                      <SignatureImageOrText
+                        value={inv.qrmSignatureDataUrl}
+                        alt={`Tanda tangan ${inv.qrmSignedBy || 'Unit QRM'}`}
+                        className="max-h-14 w-auto max-w-[130px] object-contain mx-auto"
+                      />
+                    ) : (
+                      <span className="text-[10.5px] text-slate-400">(Belum TTD)</span>
+                    )}
+                    {canSignQrm && (
+                      <button
+                        type="button"
+                        onClick={() => setSignModalTarget('investigation_qrm')}
+                        className="no-print px-2 py-0.5 rounded border border-indigo-600/30 bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-700 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <PenTool className="w-2.5 h-2.5" />
+                        <span>{inv.qrmSignatureDataUrl ? 'Ubah TTD' : 'TTD QRM'}</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="font-semibold text-slate-900 border-t border-slate-400 pt-1">
+                    {inv.qrmSignedBy || '........................'}
+                  </p>
+                  <p className="text-[10px] font-mono text-slate-500">
+                    {inv.qrmSignedAt
+                      ? new Date(inv.qrmSignedAt).toLocaleDateString('id-ID')
+                      : incType === 'tumpahan_b3' ? 'Kepala Unit QRM' : 'Unit QRM'}
+                  </p>
                 </div>
-                <p className="font-semibold text-slate-900 border-t border-slate-400 pt-1">
-                  {inv.qrmSignedBy || '........................'}
-                </p>
-                <p className="text-[10px] font-mono text-slate-500">
-                  {inv.qrmSignedAt
-                    ? new Date(inv.qrmSignedAt).toLocaleDateString('id-ID')
-                    : 'Unit QRM'}
-                </p>
-              </div>
+              )}
 
               <div className="space-y-1">
                 <p className="text-slate-600">Diverifikasi Oleh,</p>

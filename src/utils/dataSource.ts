@@ -88,7 +88,11 @@ export const DATA_MODULE_GROUPS: DataModuleGroupInfo[] = [
     sheetsTabs: ['pasca_bencana', 'disaster_drill'],
   },
   { id: 'arsip', label: 'Arsip Dokumen', sheetsTabs: ['arsip_dokumen'] },
-  { id: 'recordLain', label: 'Modul Record Lainnya', sheetsTabs: ['record_lainnya'] },
+  {
+    id: 'recordLain',
+    label: 'Modul Record Lainnya & Monitoring MCU',
+    sheetsTabs: ['record_lainnya', 'monitoring_mcu'],
+  },
 ];
 
 export const DATA_SOURCE_STORAGE_KEY = 'mhkn_hse_data_source_v1';

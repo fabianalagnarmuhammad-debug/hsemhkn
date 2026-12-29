@@ -71,7 +71,7 @@ export const ACCOUNTS: AccountDef[] = [
     employeeCode: 'MHKN-FMSGA-001',
     role: 'VERIFIKATOR',
     unit: 'FMSGA',
-    scopeLabel: 'Lihat semua, tidak input/edit; tanda tangan verifikasi antrean boleh',
+    scopeLabel: 'Lihat semua kecuali Monitoring MCU, tidak input/edit; tanda tangan verifikasi antrean + persetujuan tahap FMS izin kerja boleh',
   },
   {
     username: 'hc',
@@ -82,7 +82,7 @@ export const ACCOUNTS: AccountDef[] = [
     role: 'VERIFIKATOR',
     unit: 'Human Capital',
     scopeLabel:
-      'Lihat semua + ekspor; catatan Komite K3, pelatihan & simulasi bencana; verifikasi Komite K3 tahap HC',
+      'Lihat semua + ekspor termasuk Monitoring MCU (hanya lihat); catatan Komite K3, pelatihan & simulasi bencana; verifikasi Komite K3 tahap HC',
   },
   {
     username: 'qr',
@@ -92,7 +92,7 @@ export const ACCOUNTS: AccountDef[] = [
     employeeCode: 'MHKN-QR-001',
     role: 'VERIFIKATOR',
     unit: 'QR',
-    scopeLabel: 'Lihat semua; input/edit hanya Insiden Tertusuk Jarum + catatan',
+    scopeLabel: 'Lihat semua kecuali Monitoring MCU; input/edit hanya Insiden Tertusuk Jarum + catatan',
   },
   {
     username: 'ppi',
@@ -102,7 +102,7 @@ export const ACCOUNTS: AccountDef[] = [
     employeeCode: 'MHKN-PPI-001',
     role: 'VERIFIKATOR',
     unit: 'PPI',
-    scopeLabel: 'Lihat semua; input/edit hanya Insiden Tertusuk Jarum + catatan',
+    scopeLabel: 'Lihat semua kecuali Monitoring MCU; input/edit hanya Insiden Tertusuk Jarum + catatan',
   },
   {
     username: 'security',
@@ -111,7 +111,7 @@ export const ACCOUNTS: AccountDef[] = [
     department: 'Security Mayapada Hospital Kuningan',
     employeeCode: 'MHKN-SEC-001',
     role: 'USER',
-    scopeLabel: 'Hanya semua checklist: lihat hasil + mengisi',
+    scopeLabel: 'Semua checklist (lihat hasil + mengisi) + Izin Kerja (lihat pengajuan, input, menyetujui bertanda tangan); tanpa Monitoring MCU',
   },
   {
     username: 'pestcontrol',
@@ -192,6 +192,36 @@ export function isFullAccess(role: AccessRole | null | undefined): boolean {
 
 export function canManageAccounts(role: AccessRole | null | undefined): boolean {
   return isFullAccess(role);
+}
+
+/**
+ * Monitoring MCU (data kesehatan karyawan) hanya boleh dilihat
+ * HSE (Fabian & Unit HSE) dan HC. HC hanya melihat + ekspor;
+ * input/edit/hapus hanya Fabian/Unit HSE. Peran lain termasuk
+ * Kadept FMSGA, QR, PPI, Security, Pest Control, Cleaning, dan
+ * tamu tidak melihat menu, tombol, maupun datanya.
+ */
+export function canViewMonitoringMcu(
+  role: AccessRole | null | undefined
+): boolean {
+  return role === 'fabian' || role === 'hse' || role === 'hc';
+}
+
+export function isMonitoringMcuRecordData(
+  rec: Partial<HseRecord>
+): boolean {
+  return (
+    rec.monitoringMcuData != null || rec.subCategory === 'Monitoring MCU'
+  );
+}
+
+/** Data MCU lama (agregat staf) juga data kesehatan: sama-sama dibatasi. */
+export function isMcuHealthRecord(rec: Partial<HseRecord>): boolean {
+  return (
+    isMonitoringMcuRecordData(rec) ||
+    rec.subCategory === 'Monitoring Pemeriksaan Kesehatan Staff' ||
+    rec.subCategory === 'Monitoring Pemeriksaan Kesehatan Staf'
+  );
 }
 
 /** Modul yang boleh dibuka (dilihat) peran ini. */
@@ -550,6 +580,10 @@ export function userForSession(session: AuthSession): SessionUser {
 /* ------------------------------------------------------------------ */
 
 export function isChecklistRecord(rec: Pick<HseRecord, 'moduleId' | 'subCategory'> & Partial<HseRecord>): boolean {
+  // Pengujian MCFA bukan checklist (keputusan 2026-12-29): tidak
+  // masuk ruang lingkup checklist Security / barcode tamu.
+  if (rec.mcfaPengujianData != null || rec.subCategory === 'Pengujian MCFA') return false;
+  if (isMcuHealthRecord(rec)) return false;
   if (rec.tanggaDaruratData || rec.emergencyCallLiftData) return true;
   if (rec.moduleId === 'ling_kdm') return true;
   const sub = (rec.subCategory || '').toLowerCase();
@@ -595,9 +629,15 @@ export function filterBootstrapForRole(
   role: AccessRole | null,
   guestTarget?: GuestTarget
 ): BootstrapPayload {
+  // Monitoring MCU tidak dikirim ke perangkat peran selain
+  // Fabian/Unit HSE/HC, termasuk peran lihat-semua FMSGA/QR/PPI.
+  const scopedData = canViewMonitoringMcu(role)
+    ? data
+    : { ...data, records: data.records.filter((r) => !isMcuHealthRecord(r)) };
   if (!role || isFullAccess(role) || role === 'fmsga' || role === 'hc' || role === 'qr' || role === 'ppi') {
-    return data;
+    return scopedData;
   }
+  data = scopedData;
   const empty = {
     records: [] as BootstrapPayload['records'],
     incidents: [] as BootstrapPayload['incidents'],
@@ -624,7 +664,7 @@ export function filterBootstrapForRole(
     return {
       ...data,
       ...empty,
-      records: data.records.filter((r) => isChecklistRecord(r)),
+      records: data.records.filter((r) => isChecklistRecord(r) || isWorkPermitRecord(r)),
       aparUnits: data.aparUnits,
       aparSpareUnits: data.aparSpareUnits,
       hydrantUnits: data.hydrantUnits,
@@ -746,6 +786,14 @@ export function shouldHideButtonForRole(
 ): boolean {
   const { role, view, guestTarget } = ctx;
   if (isFullAccess(role)) return false;
+  // Monitoring MCU hanya HSE & HC: menu/tombolnya disembunyikan
+  // untuk semua peran lain, apa pun teks tombolnya.
+  if (
+    !canViewMonitoringMcu(role) &&
+    /monitoring mcu|monitoring pemeriksaan kesehatan/.test(text)
+  ) {
+    return true;
+  }
   const moduleId = moduleIdOf(view);
   // Kartu navigasi berdeskripsi panjang bukan tombol aksi, walau
   // deskripsinya menyebut kata kerja ubah data.
@@ -776,6 +824,17 @@ export function shouldHideButtonForRole(
       if (/^(setujui|tolak)\b/.test(text) && !/hapus/.test(text)) return false;
       // Hapus antrean & kirim ulang notifikasi bukan hak Kadept.
       if (/hapus|kirim ulang notifikasi/.test(text)) return true;
+    }
+    // Persetujuan tahap FMS izin kerja (2026-12-29): akun fmsga
+    // menyetujui/menolak bertanda tangan pada tahap FMS karena akun
+    // FMS belum dibuat. Komponen izin kerja hanya menampilkan tombol
+    // itu pada tahap FMS; input/edit isi izin tetap bukan haknya.
+    if (
+      moduleId === 'k3_keselamatan_kerja' &&
+      /setujui.*\bfms\b|tolak.*\bfms\b|tanda tangani.*\bfms\b/.test(text) &&
+      !/hapus|edit|tambah|input/.test(text)
+    ) {
+      return false;
     }
     return mutation;
   }
@@ -839,17 +898,22 @@ export function shouldHideButtonForRole(
   }
 
   if (role === 'security') {
-    // Hanya checklist: lihat hasil + mengisi. Tombol kelola data
-    // induk/ekspor/impor/reset/koreksi admin bukan hak Security
+    // Checklist (lihat hasil + mengisi) + Izin Kerja (lihat
+    // pengajuan, input, menyetujui bertanda tangan tahap Security;
+    // 2026-12-29). Bagian lain tetap bukan haknya: peminjaman,
+    // data induk, ekspor/impor/reset/koreksi admin disembunyikan
     // (temuan uji interaksi 2026-12-29: Tambah APAR, Import, Export,
     // Reset, Koreksi Admin HSE masih terlihat).
     if (
-      /izin kerja|peminjaman|inventaris apd|data inventaris|inventaris b3|bahan b3|tambah (apar|hydrant|kotak|unit|inventaris|bahan|data|tenant|eye wash|sumato|spill)|edit (tenant|inventaris)|hapus tenant|import|impor|export|ekspor|unduh|download|cetak|print|reset|atur ulang|koreksi|fsra|buku kerja|catat bagian|pelatihan|simulasi|mkkg|risk register|pengujian|berita acara|audit kepatuhan|pcra|konstruksi|komite k3|pelaporan insiden|hapus|label barcode|pengaturan|kelola penerima|tanda tangan export/.test(
+      /peminjaman|inventaris apd|data inventaris|inventaris b3|bahan b3|tambah (apar|hydrant|kotak|unit|inventaris|bahan|data|tenant|eye wash|sumato|spill)|edit (tenant|inventaris)|hapus tenant|import|impor|export|ekspor|unduh|download|cetak|print|reset|atur ulang|koreksi|fsra|buku kerja|catat bagian|pelatihan|simulasi|mkkg|risk register|pengujian|berita acara|audit kepatuhan|pcra|konstruksi|komite k3|pelaporan insiden|hapus|label barcode|pengaturan|kelola penerima|tanda tangan export/.test(
         text
       )
     ) {
       return true;
     }
+    // Di dalam izin kerja, persetujuan tahap Unit HSE/FMS bukan
+    // hak Security (komponen juga tidak menampilkannya).
+    if (/setujui.*(unit hse|\bfms\b)|tolak.*(unit hse|\bfms\b)/.test(text)) return true;
     return false;
   }
 
@@ -965,6 +1029,14 @@ export function shouldDisableControlForRole(
     if (
       view.kind === 'verifikator' &&
       /penandatangan|catatan penolakan|tanda tangan/.test(labelText)
+    ) {
+      return false;
+    }
+    // Persetujuan tahap FMS izin kerja: tanda tangan + catatan
+    // persetujuan/penolakan FMS boleh diisi akun fmsga.
+    if (
+      moduleId === 'k3_keselamatan_kerja' &&
+      /tanda tangan|catatan.*\bfms\b|persetujuan fms/.test(labelText)
     ) {
       return false;
     }

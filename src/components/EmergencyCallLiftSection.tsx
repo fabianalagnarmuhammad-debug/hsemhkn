@@ -271,7 +271,7 @@ export const EmergencyCallLiftSection = forwardRef<
     const payload: Record<string, unknown> = {
       moduleId: 'k3_proteksi_kebakaran',
       subCategory: EMERGENCY_CALL_LIFT_SUBCATEGORY,
-      flowDetail: `K3 → Proteksi Kebakaran → Emergency Call Lift → ${unit.nama}`,
+      flowDetail: `HSE → Proteksi Kebakaran → Emergency Call Lift → ${unit.nama}`,
       title: `Ceklist Emergency Call Lift — ${unit.nama} (${MONTH_NAMES[monthIndex]} ${year})`,
       reportTitle: `Ceklist Pemeriksaan Emergency Call Lift — ${unit.nama}`,
       location: form.gedungLokasi || unit.lokasi,
@@ -735,8 +735,8 @@ export const EmergencyCallLiftSection = forwardRef<
               />
               <p className={`text-[11px] leading-relaxed ${subtleText}`}>{EMERGENCY_CALL_LIFT_FREQUENCY_NOTE}</p>
               <p className={`text-[11px] ${subtleText}`}>
-                Penandatangan formulir: Diperiksa Oleh (Teknisi / K3), Dikonfirmasi Oleh (Petugas
-                FCC), Mengetahui (Kepala Bagian / K3RS). Sesudah ceklis periode selesai,
+                Penandatangan formulir: Diperiksa Oleh (Teknisi / HSE), Dikonfirmasi Oleh (Petugas
+                FCC), Mengetahui (Kepala Bagian / HSE). Sesudah ceklis periode selesai,
                 penandatanganan berlanjut Unit Head → Kadept pada panel di bawah daftar unit.
               </p>
 

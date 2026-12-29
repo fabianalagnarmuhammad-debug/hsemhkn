@@ -127,7 +127,7 @@ export const EMERGENCY_CALL_LIFT_GROUPS: {
       {
         id: 'ecl-10',
         label: 'Petugas ruang Fire Command Center (FCC) memahami alur eskalasi darurat lift macet',
-        kriteria: 'Mampu menenangkan penumpang dan menghubungi teknisi/tim K3.',
+        kriteria: 'Mampu menenangkan penumpang dan menghubungi teknisi/tim HSE.',
       },
       {
         id: 'ecl-11',

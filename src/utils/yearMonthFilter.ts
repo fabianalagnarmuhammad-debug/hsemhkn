@@ -1,5 +1,5 @@
 /**
- * Saringan Tahun + Bulan bersama untuk daftar data K3 dan Lingkungan.
+ * Saringan Tahun + Bulan bersama untuk daftar data HSE dan Lingkungan.
  *
  * Melengkapi src/utils/yearOptions.ts (yang hanya menangani tahun) dengan
  * pengambilan bulan dari berbagai format tanggal aplikasi dan pencocokan

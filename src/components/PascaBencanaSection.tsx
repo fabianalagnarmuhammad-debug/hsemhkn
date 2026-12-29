@@ -263,7 +263,7 @@ export const PascaBencanaSection = forwardRef<PascaBencanaHandle, PascaBencanaSe
       const payload: Record<string, unknown> = {
         moduleId: 'k3_kedaruratan_bencana',
         subCategory: PASCA_BENCANA_SUBCATEGORY,
-        flowDetail: `K3 → Kedaruratan dan Bencana → Dokumen Pasca Bencana → ${def.displayTitle}`,
+        flowDetail: `HSE → Kedaruratan dan Bencana → Dokumen Pasca Bencana → ${def.displayTitle}`,
         title: titleSuffix ? `${def.displayTitle} — ${titleSuffix}` : def.displayTitle,
         reportTitle: `${def.title}${titleSuffix ? ` — ${titleSuffix}` : ''}`,
         location: v.lokasiKejadian?.trim() || v.lantaiAreaTerdampak?.trim() || 'Mayapada Hospital Kuningan',

@@ -4,7 +4,7 @@ import {
 } from '../data/workAccident2026Seed';
 
 /**
- * Jumlah pekerja per bulan untuk statistik kecelakaan kerja (P2K3).
+ * Jumlah pekerja per bulan untuk statistik kecelakaan kerja (P2K3 — Komite K3).
  *
  * Data disimpan di dalam store lokal utama (`mhkn_hse_portal_store_v1`)
  * pada field `workAccidentWorkersByYear`, sehingga ikut tercadangkan oleh

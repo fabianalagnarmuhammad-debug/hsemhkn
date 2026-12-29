@@ -265,7 +265,7 @@ export const McfaBeritaAcaraSection = forwardRef<
     const payload: Record<string, unknown> = {
       moduleId: 'k3_proteksi_kebakaran',
       subCategory: MCFA_BERITA_ACARA_SUBCATEGORY,
-      flowDetail: 'K3 → Proteksi Kebakaran → Uji Coba & Pemeliharaan → MCFA',
+      flowDetail: 'HSE → Proteksi Kebakaran → Uji Coba & Pemeliharaan → MCFA',
       title: `Berita Acara Fire Alarm ${form.nomorBeritaAcara.trim()} — ${form.lokasiAlarm.trim()}`,
       reportTitle: `Formulir Berita Acara Kejadian Fire Alarm ${form.nomorBeritaAcara.trim()}`,
       location: form.lokasiAlarm.trim(),

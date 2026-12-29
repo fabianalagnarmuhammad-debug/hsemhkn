@@ -30,3 +30,27 @@ test('tahap tanda tangan ceklis berurutan', () => {
   assert.equal(checklistSignStage(base, true), 'menunggu-kadept');
   assert.equal(checklistSignStage({ ...base, kadept: { name: 'Suwari', title: 'Kadept FMSGA', signedAt: '' } }, true), 'tuntas');
 });
+
+import { activeApdLoansByJenis, isApdDiLuarInventaris, jenisApdLabel } from './peminjamanApd.ts';
+
+test('APD manual di luar inventaris tidak mengubah status inventaris', () => {
+  const manual = {
+    code: 'PINJAM-APD-2026-009',
+    peminjamanApdData: {
+      kind: 'APD' as const, peminjam: 'Budi', jenisApd: 'Helm Proyek X',
+      jenisApdDiLuarInventaris: true,
+      jamPakai: '08:00', jamSelesai: '10:00', tanggal: '2026-12-29',
+      tanggalPengembalian: '2026-12-29', jamPengembalian: '12:00',
+      stage: 'diambil' as const,
+    },
+  };
+  const inventaris = {
+    code: 'PINJAM-APD-2026-010',
+    peminjamanApdData: { ...manual.peminjamanApdData, jenisApd: 'Helm Safety', jenisApdDiLuarInventaris: false },
+  };
+  assert.equal(isApdDiLuarInventaris(manual.peminjamanApdData), true);
+  assert.equal(jenisApdLabel(manual.peminjamanApdData), 'Helm Proyek X (di luar inventaris)');
+  const aktif = activeApdLoansByJenis([manual, inventaris] as never);
+  assert.equal(aktif.has('helm proyek x'), false);
+  assert.equal(aktif.get('helm safety')?.length, 1);
+});

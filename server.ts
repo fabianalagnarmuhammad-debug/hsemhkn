@@ -404,7 +404,7 @@ function loadStore(): BootstrapPayload {
           });
         }
 
-        // Migrate legacy 4 mock incidents (inc-2026-001..004) to official 2026 MHKN P2K3 dataset (9 real cases)
+        // Migrate legacy 4 mock incidents (inc-2026-001..004) to official 2026 MHKN P2K3 (Komite K3) dataset (9 real cases)
         const LEGACY_MOCK_INCIDENT_IDS = new Set([
           'inc-2026-001',
           'inc-2026-002',
@@ -430,7 +430,7 @@ function loadStore(): BootstrapPayload {
                   ...n,
                   title: 'Insiden Tertusuk Jarum — Ruang Rawat Inap (NSI-MHKN-2026-009)',
                   message:
-                    'Meyline Widyastuti (Perawat) melaporkan insiden tertusuk jarum leukogen. Sedang dalam investigasi K3, PPI & QRM.',
+                    'Meyline Widyastuti (Perawat) melaporkan insiden tertusuk jarum leukogen. Sedang dalam investigasi HSE, PPI & QRM.',
                   severity: 'Sedang',
                   incidentId: 'kk-2026-09',
                   recipients: ['ADMIN', 'PPI', 'QR', 'Human Capital'],
@@ -1989,6 +1989,14 @@ async function startServer() {
       penerimaTanggal: cleanText(f.penerimaTanggal, 32),
       penerimaNama: cleanText(f.penerimaNama, 140),
       penerimaTtd: sanitizeSignatureValue(f.penerimaTtd),
+      kepalaUnitHseNama: cleanText(f.kepalaUnitHseNama, 140) || undefined,
+      kepalaUnitHseTtd: sanitizeSignatureValue(f.kepalaUnitHseTtd) || undefined,
+      kepalaUnitQrmNama:
+        cleanText(f.kepalaUnitQrmNama, 140) || cleanText(f.qrmNama, 140) || undefined,
+      kepalaUnitQrmTtd:
+        sanitizeSignatureValue(f.kepalaUnitQrmTtd) ||
+        sanitizeSignatureValue(f.qrmTtd) ||
+        undefined,
       ppiNama: cleanText(f.ppiNama, 140) || undefined,
       ppiTtd: sanitizeSignatureValue(f.ppiTtd) || undefined,
       qrmNama: cleanText(f.qrmNama, 140) || undefined,
@@ -2823,7 +2831,7 @@ async function startServer() {
     }
     if (!incident.investigationReport || !incident.investigationReport.createdAt) {
       res.status(400).json({
-        error: 'Laporan investigasi K3 belum diterbitkan sehingga belum dapat diverifikasi HC.',
+        error: 'Laporan investigasi HSE belum diterbitkan sehingga belum dapat diverifikasi HC.',
       });
       return;
     }
@@ -2914,6 +2922,12 @@ async function startServer() {
       }
       incident.investigationReport.k3SignatureDataUrl = nextVal || undefined;
     } else if (target === 'investigation_ppi') {
+      if (incident.incidentType !== 'tertusuk_jarum') {
+        res.status(400).json({
+          error: 'Tanda tangan PPI hanya untuk Pelaporan Insiden Tertusuk Jarum.',
+        });
+        return;
+      }
       const canSignPpi =
         user.role === 'ADMIN' || (user.role === 'VERIFIKATOR' && user.unit === 'PPI');
       if (!canSignPpi) {
@@ -2930,6 +2944,16 @@ async function startServer() {
         : undefined;
       incident.investigationReport.ppiSignedAt = nextVal ? nowIso : undefined;
     } else if (target === 'investigation_qrm') {
+      if (
+        incident.incidentType !== 'tertusuk_jarum' &&
+        incident.incidentType !== 'tumpahan_b3'
+      ) {
+        res.status(400).json({
+          error:
+            'Tanda tangan QRM hanya untuk insiden tertusuk jarum dan tumpahan/paparan B3.',
+        });
+        return;
+      }
       const canSignQrm =
         user.role === 'ADMIN' || (user.role === 'VERIFIKATOR' && user.unit === 'QR');
       if (!canSignQrm) {
@@ -2979,6 +3003,17 @@ async function startServer() {
         res.status(400).json({ error: 'Formulir kecelakaan kerja tidak tersedia pada insiden ini.' });
         return;
       }
+      // PPI & QRM hanya menandatangani Pelaporan Insiden Tertusuk
+      // Jarum; insiden umum tidak memakai tanda tangan PPI/QRM.
+      if (
+        (target === 'form_ppi' || target === 'form_qrm') &&
+        incident.incidentType !== 'tertusuk_jarum'
+      ) {
+        res.status(400).json({
+          error: 'Tanda tangan PPI/QRM hanya untuk Pelaporan Insiden Tertusuk Jarum.',
+        });
+        return;
+      }
       if (target === 'form_pembuat') incident.formData.pembuatLaporanTtd = nextVal;
       if (target === 'form_penerima') incident.formData.penerimaLaporanTtd = nextVal;
       if (target === 'form_diketahui') incident.formData.diketahuiOlehTtd = nextVal || undefined;
@@ -2998,11 +3033,17 @@ async function startServer() {
       target === 'b3_pembuat' ||
       target === 'b3_atasan' ||
       target === 'b3_penerima' ||
+      target === 'b3_kepala_hse' ||
+      target === 'b3_kepala_qrm' ||
       target === 'b3_ppi' ||
       target === 'b3_qrm'
     ) {
       if (
-        (target === 'b3_penerima' || target === 'b3_ppi' || target === 'b3_qrm') &&
+        (target === 'b3_penerima' ||
+          target === 'b3_kepala_hse' ||
+          target === 'b3_kepala_qrm' ||
+          target === 'b3_ppi' ||
+          target === 'b3_qrm') &&
         user.role !== 'ADMIN' &&
         user.role !== 'VERIFIKATOR'
       ) {
@@ -3016,16 +3057,29 @@ async function startServer() {
       if (target === 'b3_pembuat') incident.b3FormData.pembuatTtd = nextVal;
       if (target === 'b3_atasan') incident.b3FormData.atasanTtd = nextVal;
       if (target === 'b3_penerima') incident.b3FormData.penerimaTtd = nextVal;
+      // Mengetahui B3: Kepala Unit HSE & Kepala Unit QRM.
+      if (target === 'b3_kepala_hse') {
+        incident.b3FormData.kepalaUnitHseTtd = nextVal || undefined;
+        if (nextVal && !incident.b3FormData.kepalaUnitHseNama) {
+          incident.b3FormData.kepalaUnitHseNama = signerNameInput || user.name;
+        }
+      }
+      if (target === 'b3_kepala_qrm' || target === 'b3_qrm') {
+        incident.b3FormData.kepalaUnitQrmTtd = nextVal || undefined;
+        incident.b3FormData.qrmTtd = nextVal || undefined;
+        if (nextVal && !incident.b3FormData.kepalaUnitQrmNama) {
+          incident.b3FormData.kepalaUnitQrmNama = signerNameInput || user.name;
+        }
+        if (nextVal && !incident.b3FormData.qrmNama) {
+          incident.b3FormData.qrmNama = signerNameInput || user.name;
+        }
+      }
+      // Target lama b3_ppi (klien lama) tetap disimpan ke field PPI
+      // lama agar tidak salah atribusi menjadi Kepala Unit HSE.
       if (target === 'b3_ppi') {
         incident.b3FormData.ppiTtd = nextVal || undefined;
         if (nextVal && !incident.b3FormData.ppiNama) {
           incident.b3FormData.ppiNama = signerNameInput || user.name;
-        }
-      }
-      if (target === 'b3_qrm') {
-        incident.b3FormData.qrmTtd = nextVal || undefined;
-        if (nextVal && !incident.b3FormData.qrmNama) {
-          incident.b3FormData.qrmNama = signerNameInput || user.name;
         }
       }
     } else {
@@ -3149,7 +3203,7 @@ async function startServer() {
     }
 
     const promptText = [
-      'Susun draf analisis investigasi PDCA (Plan, Do, Check, Action) dalam Bahasa Indonesia formal standar K3 Rumah Sakit (K3RS / Akreditasi STARKES) untuk insiden berikut di Mayapada Hospital Kuningan:',
+      'Susun draf analisis investigasi PDCA (Plan, Do, Check, Action) dalam Bahasa Indonesia formal standar HSE Rumah Sakit (Akreditasi STARKES) untuk insiden berikut di Mayapada Hospital Kuningan:',
       '',
       ...detailLines,
       '',
@@ -3185,7 +3239,7 @@ async function startServer() {
         contents,
         config: {
           systemInstruction:
-            'Anda adalah Spesialis Senior HSE & K3 Rumah Sakit (K3RS) Mayapada Hospital Kuningan yang berpengalaman menyusun laporan investigasi insiden berbasis metode PDCA sesuai regulasi K3RS (Permenkes No. 66 Tahun 2016), PPI, dan QRM. Jawab selalu dalam format JSON valid sesuai skema dalam Bahasa Indonesia yang formal, objektif, dan aplikatif.',
+            'Anda adalah Spesialis Senior HSE Rumah Sakit Mayapada Hospital Kuningan yang berpengalaman menyusun laporan investigasi insiden berbasis metode PDCA sesuai regulasi HSE (Permenkes No. 66 Tahun 2016), PPI, dan QRM. Jawab selalu dalam format JSON valid sesuai skema dalam Bahasa Indonesia yang formal, objektif, dan aplikatif.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -3208,7 +3262,7 @@ async function startServer() {
               actionFollowUp: {
                 type: Type.STRING,
                 description:
-                  '4. ACTION (Tindak Lanjut & Standardisasi): pembaruan/sosialisasi SOP, pelatihan ulang unit terkait, pelaporan P2K3/HC, dan pencegahan kejadian berulang.',
+                  '4. ACTION (Tindak Lanjut & Standardisasi): pembaruan/sosialisasi SOP, pelatihan ulang unit terkait, pelaporan P2K3 (Komite K3)/HC, dan pencegahan kejadian berulang.',
               },
             },
             required: ['plan', 'doAction', 'checkEvaluation', 'actionFollowUp'],

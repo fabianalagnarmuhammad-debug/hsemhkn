@@ -68,7 +68,7 @@ export function TopBar({
       mod.branch === 'TATA_KELOLA'
         ? 'Tata Kelola HSE'
         : mod.branch === 'K3'
-          ? 'K3'
+          ? 'HSE'
           : 'Lingkungan';
     sectionLabel = mod.title;
     mobileSectionLabel = mod.shortTitle;

@@ -71,3 +71,17 @@ test('resolveEquipmentFromQr pulls matching asset and live maintenance history',
   assert.equal(unknown.matched, false);
   assert.equal(unknown.asset, null);
 });
+
+test('runGlobalSearch P2K3 (Komite K3) alias finds legacy P2K3 records', () => {
+  const { records, incidents } = createInitialSeedPayload();
+  // Data lama hanya bertuliskan 'P2K3' (mis. kode P2K3-RPT-2026-11)
+  // tetap ditemukan dengan label baru maupun 'Komite K3'.
+  for (const query of ['P2K3 (Komite K3)', 'Komite K3', 'P2K3']) {
+    const res = runGlobalSearch(records, incidents, { query });
+    assert.ok(
+      res.records.some((r) => r.code === 'P2K3-RPT-2026-11') ||
+        res.modules.some((m) => m.id === 'k3_laporan_p2k3'),
+      `query ${query} menemukan data P2K3 lama`
+    );
+  }
+});

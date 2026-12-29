@@ -185,7 +185,7 @@ export function evaluateErgonomicsRisk(
       return { riskLevel: 'Sangat Tinggi', actionLabel: 'Lifting Index > 3,0 — larang angkat manual tanpa alat bantu' };
     case 'Checklist Ergonomi RS':
     default:
-      if (s >= 80) return { riskLevel: 'Rendah', actionLabel: 'Kepatuhan ergonomi ≥ 80% — memenuhi standar K3RS' };
+      if (s >= 80) return { riskLevel: 'Rendah', actionLabel: 'Kepatuhan ergonomi ≥ 80% — memenuhi standar HSE' };
       if (s >= 60) return { riskLevel: 'Sedang', actionLabel: 'Kepatuhan 60–79% — jadwalkan perbaikan ergonomi unit' };
       if (s >= 40) return { riskLevel: 'Tinggi', actionLabel: 'Kepatuhan 40–59% — perlu intervensi ergonomi prioritas' };
       return { riskLevel: 'Sangat Tinggi', actionLabel: 'Kepatuhan < 40% — perlu perbaikan menyeluruh segera' };

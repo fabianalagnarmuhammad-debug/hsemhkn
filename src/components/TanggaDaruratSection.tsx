@@ -269,7 +269,7 @@ export const TanggaDaruratSection = forwardRef<
     const payload: Record<string, unknown> = {
       moduleId: 'k3_proteksi_kebakaran',
       subCategory: TANGGA_DARURAT_SUBCATEGORY,
-      flowDetail: 'K3 → Proteksi Kebakaran → Tangga Darurat',
+      flowDetail: 'HSE → Proteksi Kebakaran → Tangga Darurat',
       title: `Pemantauan ${unit.nama}`,
       reportTitle: `Formulir Pemantauan ${unit.nama} (${TANGGA_DARURAT_FORM_CODE})`,
       location: unit.lokasi,
@@ -352,7 +352,7 @@ export const TanggaDaruratSection = forwardRef<
       >
         <div>
           <h2 className="font-display text-sm sm:text-base font-bold">
-            Tangga Darurat — Pemantauan K3
+            Tangga Darurat — Pemantauan HSE
           </h2>
           <p className={`text-xs mt-0.5 ${isDark ? 'text-sky-200/80' : 'text-[#0054A6]/90'}`}>
             Formulir {TANGGA_DARURAT_FORM_CODE} · Inventaris gedung MHKN: Timur &amp; Barat ·

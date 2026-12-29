@@ -27,7 +27,7 @@ export type DataVerificationKind =
 
 export const DATA_VERIFICATION_LABELS: Record<DataVerificationKind, string> = {
   incident: 'Pelaporan Insiden',
-  record: 'Data Modul K3 & Lingkungan',
+  record: 'Data Modul HSE & Lingkungan',
   'b3-logbook': 'Logbook Limbah B3',
   'domestic-waste': 'Sampah Domestik',
   'apar-unit': 'Unit APAR',

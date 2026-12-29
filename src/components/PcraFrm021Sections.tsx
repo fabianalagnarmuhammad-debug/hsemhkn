@@ -290,7 +290,7 @@ function createSection(kind: PcraFrm021Kind) {
       const payload: Record<string, unknown> = {
         moduleId: 'k3_konstruksi_renovasi',
         subCategory: def.subCategory,
-        flowDetail: `K3 → Konstruksi dan Renovasi → ${def.displayTitle}`,
+        flowDetail: `HSE → Konstruksi dan Renovasi → ${def.displayTitle}`,
         title: `${def.displayTitle} — ${values.namaKegiatan.trim()} (${values.tanggalPelaksanaan})`,
         reportTitle: `${def.title} ${values.namaKegiatan.trim()} ${values.tanggalPelaksanaan}`,
         location: values.lokasiKegiatan.trim(),

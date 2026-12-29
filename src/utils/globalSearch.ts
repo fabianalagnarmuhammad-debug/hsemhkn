@@ -1,4 +1,5 @@
 import { MODULE_CATALOG } from '../data/flowchartCatalog';
+import { p2k3SearchAliases } from './unitLabels';
 import type { HseRecord, IncidentReport, ModuleDefinition } from '../types/hse';
 
 export interface GlobalSearchOptions {
@@ -48,7 +49,7 @@ export function runGlobalSearch(
           ]
             .join(' ')
             .toLowerCase();
-          return text.includes(q);
+          return (text + p2k3SearchAliases(text)).includes(q);
         }).slice(0, 6)
       : [];
 
@@ -86,7 +87,7 @@ export function runGlobalSearch(
       ]
         .join(' ')
         .toLowerCase();
-      if (!haystack.includes(q)) return false;
+      if (!(haystack + p2k3SearchAliases(haystack)).includes(q)) return false;
     }
     return true;
   });
@@ -120,7 +121,7 @@ export function runGlobalSearch(
       ]
         .join(' ')
         .toLowerCase();
-      if (!haystack.includes(q)) return false;
+      if (!(haystack + p2k3SearchAliases(haystack)).includes(q)) return false;
     }
     return true;
   });

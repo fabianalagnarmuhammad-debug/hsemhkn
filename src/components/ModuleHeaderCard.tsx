@@ -189,7 +189,7 @@ export function headerChipClass(tone: ModuleHeaderTone, active: boolean, alt = f
 interface ModuleHeaderCardProps {
   icon: LucideIcon;
   tone: ModuleHeaderTone;
-  /** Label kelompok, misalnya "K3 · MHKN" atau "Lingkungan · MHKN". */
+  /** Label kelompok, misalnya "HSE · MHKN" atau "Lingkungan · MHKN". */
   groupLabel: string;
   title: ReactNode;
   /** Keterangan singkat di bawah judul (opsional). */

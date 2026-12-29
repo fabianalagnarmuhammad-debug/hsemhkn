@@ -60,6 +60,7 @@ import {
   komiteK3StatusForStage,
 } from '../utils/komiteK3Stage';
 import { buildRecordsReport, type PrintableReportData } from '../utils/exportHelpers';
+import { normalizeLegacyUnitLabel } from '../utils/unitLabels';
 import { buildRecordSheets, downloadExportWorkbook, type ExportFormat } from '../utils/exportAllData';
 import { buildModuleFlow } from '../utils/exportFlows';
 import {
@@ -80,6 +81,7 @@ import {
 } from '../utils/hseAnalytics';
 import type { ThemeMode } from '../utils/theme';
 import { GlassChartTooltip } from './GlassChartTooltip';
+import { PelatihanCoverageSection } from './PelatihanCoverageSection';
 import { MayapadaLogo } from './MayapadaLogo';
 
 interface ModuleWorkspaceProps {
@@ -98,6 +100,8 @@ interface ModuleWorkspaceProps {
     komiteK3Stage?: KomiteK3Stage
   ) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
+  onCreateRecord?: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord?: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
@@ -259,6 +263,8 @@ export function ModuleWorkspace({
   onAddRecord,
   onVerifyRecord,
   onDeleteRecord,
+  onCreateRecord,
+  onUpdateRecord,
   onOpenPrintReport,
 }: ModuleWorkspaceProps) {
   const mod = MODULE_MAP[moduleId];
@@ -266,7 +272,7 @@ export function ModuleWorkspace({
   // Keselamatan Kerja–Pelaporan Lingkungan; modul lain tetap seperti semula.
   const headerAccent =
     moduleId === 'k3_laporan_p2k3'
-      ? { icon: FileCheck2, tone: HEADER_TONES.mayapadaBlue, groupLabel: 'K3 · MHKN' }
+      ? { icon: FileCheck2, tone: HEADER_TONES.mayapadaBlue, groupLabel: 'HSE · MHKN' }
       : moduleId === 'ling_sla'
         ? { icon: Scale, tone: HEADER_TONES.indigo, groupLabel: 'Lingkungan · MHKN' }
         : null;
@@ -732,6 +738,17 @@ export function ModuleWorkspace({
         </section>
       )}
 
+      {moduleId === 'pelatihan' && (
+        <PelatihanCoverageSection
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+        />
+      )}
+
       {/* Specialized Module Analytics Widgets (Matching Flowchart Special Nodes) */}
 
       {moduleId === 'ling_pest_control' && pestTrend.length > 0 && (
@@ -1099,7 +1116,7 @@ export function ModuleWorkspace({
                     {inspectedRecord.reportTitle || inspectedRecord.title}
                   </h3>
                   <p className="text-xs text-[#0054A6] dark:text-sky-400 mt-1">
-                    {inspectedRecord.flowDetail || inspectedRecord.subCategory}
+                    {normalizeLegacyUnitLabel(inspectedRecord.flowDetail || inspectedRecord.subCategory)}
                   </p>
                 </div>
                 <button

@@ -30,6 +30,7 @@ import {
   resolveIncidentType,
   resolveInvestigationPdca,
 } from './incidentWorkflow';
+import { displayInvestigationUnit } from './unitLabels';
 import {
   FIRST_REPORTER_OPTIONS,
   INCIDENT_WORK_SCOPE_OPTIONS,
@@ -2508,7 +2509,7 @@ export async function downloadWorkAccidentWordDocx(
                     spacing: { before: 15, after: 0 },
                     children: [
                       new TextRun({
-                        text: `Status Pemantauan: ${bloodEval.label}${bc.k3NegativeVerified ? ` · Diverifikasi K3 (${bc.k3NegativeVerifiedBy || 'Unit HSE'})` : ''}`,
+                        text: `Status Pemantauan: ${bloodEval.label}${bc.k3NegativeVerified ? ` · Diverifikasi HSE (${bc.k3NegativeVerifiedBy || 'Unit HSE'})` : ''}`,
                         bold: true,
                         size: 15,
                         color: '78350F',
@@ -2527,11 +2528,46 @@ export async function downloadWorkAccidentWordDocx(
   }
 
   // Official bordered Pembuat / Penerima / Diketahui signature table with digital PNG signatures
-  const [pembuatSigAsset, penerimaSigAsset, diketahuiSigAsset] = await Promise.all([
-    resolveSignatureAsset(form.pembuatLaporanTtd, 36, 130),
-    resolveSignatureAsset(form.penerimaLaporanTtd, 36, 130),
-    resolveSignatureAsset(form.diketahuiOlehTtd, 36, 130),
-  ]);
+  const [pembuatSigAsset, penerimaSigAsset, diketahuiSigAsset, ppiSigAsset, qrmSigAsset] =
+    await Promise.all([
+      resolveSignatureAsset(form.pembuatLaporanTtd, 36, 130),
+      resolveSignatureAsset(form.penerimaLaporanTtd, 36, 130),
+      resolveSignatureAsset(form.diketahuiOlehTtd, 36, 130),
+      resolveSignatureAsset(form.ppiTtd, 36, 130),
+      resolveSignatureAsset(form.qrmTtd, 36, 130),
+    ]);
+
+  // Baris Diketahui Oleh: Unit HSE selalu; PPI & QRM hanya untuk
+  // Pelaporan Insiden Tertusuk Jarum (insiden umum tanpa PPI/QRM).
+  const diketahuiRows: Array<{
+    label: string;
+    nama?: string;
+    ttd?: string;
+    asset: typeof diketahuiSigAsset;
+  }> = [
+    {
+      label: 'Diketahui oleh (Unit HSE)',
+      nama: form.diketahuiOlehNama,
+      ttd: form.diketahuiOlehTtd,
+      asset: diketahuiSigAsset,
+    },
+    ...(incType === 'tertusuk_jarum'
+      ? [
+          {
+            label: 'Diketahui oleh (Unit PPI)',
+            nama: form.ppiNama,
+            ttd: form.ppiTtd,
+            asset: ppiSigAsset,
+          },
+          {
+            label: 'Diketahui oleh (Unit QRM)',
+            nama: form.qrmNama,
+            ttd: form.qrmTtd,
+            asset: qrmSigAsset,
+          },
+        ]
+      : []),
+  ].filter((row) => row.nama || row.ttd);
 
   const sigCellBorder = { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' };
   const sigBoxBorders = {
@@ -2707,50 +2743,49 @@ export async function downloadWorkAccidentWordDocx(
             }),
           ],
         }),
-        ...(form.diketahuiOlehNama || form.diketahuiOlehTtd
-          ? [
-              new TableRow({
-                cantSplit: true,
-                children: [
-                  new TableCell({
-                    columnSpan: 2,
-                    borders: sigBoxBorders,
-                    margins: { top: 60, bottom: 60, left: 90, right: 90 },
-                    children: [
-                      new Paragraph({
-                        spacing: { before: 0, after: 30 },
-                        children: [
-                          new TextRun({
-                            text: `Diketahui oleh (Atasan / Kepala Unit) : ${form.diketahuiOlehNama || '............................'}`,
-                            bold: true,
-                            size: 16,
-                            color: COLOR_TEXT,
-                            font: FONT_SANS,
-                          }),
-                        ],
-                      }),
-                      new Paragraph({
-                        spacing: { before: 20, after: 0 },
-                        children: diketahuiSigAsset
-                          ? [makeImageRun(diketahuiSigAsset)]
-                          : [
-                              new TextRun({
-                                text: isDigitalSignatureImage(form.diketahuiOlehTtd)
-                                  ? ''
-                                  : form.diketahuiOlehTtd || 'Tanda tangan : ............................',
-                                size: 16,
-                                italics: true,
-                                color: COLOR_MUTED,
-                                font: FONT_SANS,
-                              }),
-                            ],
-                      }),
-                    ],
-                  }),
-                ],
-              }),
-            ]
-          : []),
+        ...diketahuiRows.map(
+          (row) =>
+            new TableRow({
+              cantSplit: true,
+              children: [
+                new TableCell({
+                  columnSpan: 2,
+                  borders: sigBoxBorders,
+                  margins: { top: 60, bottom: 60, left: 90, right: 90 },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: 0, after: 30 },
+                      children: [
+                        new TextRun({
+                          text: `${row.label} : ${row.nama || '............................'}`,
+                          bold: true,
+                          size: 16,
+                          color: COLOR_TEXT,
+                          font: FONT_SANS,
+                        }),
+                      ],
+                    }),
+                    new Paragraph({
+                      spacing: { before: 20, after: 0 },
+                      children: row.asset
+                        ? [makeImageRun(row.asset)]
+                        : [
+                            new TextRun({
+                              text: isDigitalSignatureImage(row.ttd)
+                                ? ''
+                                : row.ttd || 'Tanda tangan : ............................',
+                              size: 16,
+                              italics: true,
+                              color: COLOR_MUTED,
+                              font: FONT_SANS,
+                            }),
+                          ],
+                    }),
+                  ],
+                }),
+              ],
+            })
+        ),
       ],
     })
   );
@@ -3145,6 +3180,24 @@ export async function downloadB3SpillWordDocx(
     sigColumns.map((col) => resolveSignatureAsset(col.ttd, 38, 125))
   );
 
+  // Mengetahui laporan tumpahan/paparan B3: Kepala Unit HSE &
+  // Kepala Unit QRM (bukan PPI).
+  const mengetahuiColumns = [
+    {
+      role: 'Mengetahui — Kepala Unit HSE,',
+      ttd: b3.kepalaUnitHseTtd,
+      nama: b3.kepalaUnitHseNama || 'Kepala Unit HSE',
+    },
+    {
+      role: 'Mengetahui — Kepala Unit QRM,',
+      ttd: b3.kepalaUnitQrmTtd,
+      nama: b3.kepalaUnitQrmNama || 'Kepala Unit QRM',
+    },
+  ];
+  const mengetahuiSigAssets = await Promise.all(
+    mengetahuiColumns.map((col) => resolveSignatureAsset(col.ttd, 38, 125))
+  );
+
   const mainBoxTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
@@ -3309,6 +3362,90 @@ export async function downloadB3SpillWordDocx(
           }),
         ],
       }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            new TableCell({
+              borders: allDarkBorders,
+              margins: { top: 100, bottom: 100, left: 100, right: 100 },
+              children: [
+                new Table({
+                  width: { size: 100, type: WidthType.PERCENTAGE },
+                  layout: TableLayoutType.FIXED,
+                  borders: {
+                    top: NO_BORDER,
+                    bottom: NO_BORDER,
+                    left: NO_BORDER,
+                    right: NO_BORDER,
+                    insideHorizontal: NO_BORDER,
+                    insideVertical: NO_BORDER,
+                  },
+                  rows: [
+                    new TableRow({
+                      children: mengetahuiColumns.map((col, idx) => {
+                        const sigAsset = mengetahuiSigAssets[idx];
+                        return new TableCell({
+                          width: { size: 50, type: WidthType.PERCENTAGE },
+                          borders: ALL_NO_BORDERS,
+                          margins: { top: 20, bottom: 20, left: 300, right: 300 },
+                          children: [
+                            new Paragraph({
+                              alignment: AlignmentType.CENTER,
+                              spacing: { before: 0, after: sigAsset ? 80 : 320 },
+                              children: [
+                                new TextRun({
+                                  text: col.role,
+                                  bold: true,
+                                  size: 17,
+                                  color: COLOR_TEXT,
+                                  font: FONT_SANS,
+                                }),
+                              ],
+                            }),
+                            new Paragraph({
+                              alignment: AlignmentType.CENTER,
+                              spacing: { before: 0, after: 100 },
+                              children: sigAsset
+                                ? [makeImageRun(sigAsset)]
+                                : [
+                                    new TextRun({
+                                      text: isDigitalSignatureImage(col.ttd)
+                                        ? ' '
+                                        : col.ttd || ' ',
+                                      bold: true,
+                                      italics: true,
+                                      size: 17,
+                                      color: COLOR_BODY,
+                                      font: FONT_SANS,
+                                    }),
+                                  ],
+                            }),
+                            new Paragraph({
+                              alignment: AlignmentType.CENTER,
+                              spacing: { before: 0, after: 0 },
+                              border: {
+                                top: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' },
+                              },
+                              children: [
+                                new TextRun({
+                                  text: col.nama,
+                                  bold: true,
+                                  size: 16,
+                                  color: COLOR_TEXT,
+                                  font: FONT_SANS,
+                                }),
+                              ],
+                            }),
+                          ],
+                        });
+                      }),
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
     ],
   });
 
@@ -3399,7 +3536,7 @@ export async function downloadB3SpillWordDocx(
             spacing: { before: 0, after: 40 },
             children: [
               new TextRun({
-                text: 'Lembar copy : disimpan oleh P2K3',
+                text: 'Lembar copy : disimpan oleh P2K3 (Komite K3)',
                 size: 16,
                 color: '334155',
                 font: FONT_SANS,
@@ -3451,12 +3588,22 @@ export async function downloadInvestigationWordDocx(
       : [];
   const evidenceItems = inv.evidenceAttachments ?? [];
 
-  const [logoAsset, k3Asset, k3SigAsset, hcSigAsset, labImgAssets, evidenceImgAssets] =
-    await Promise.all([
+  const [
+    logoAsset,
+    k3Asset,
+    k3SigAsset,
+    hcSigAsset,
+    ppiSigAsset,
+    qrmSigAsset,
+    labImgAssets,
+    evidenceImgAssets,
+  ] = await Promise.all([
       resolvePngImageAsset(pngLogoDataUrl, 34, 135),
       renderK3EmblemAsset(40),
       resolveSignatureAsset(inv.k3SignatureDataUrl, 40, 140),
       resolveSignatureAsset(inv.hcSignatureDataUrl, 40, 140),
+      resolveSignatureAsset(inv.ppiSignatureDataUrl, 40, 140),
+      resolveSignatureAsset(inv.qrmSignatureDataUrl, 40, 140),
       Promise.all(
         labAttachments.map((item) =>
           item.attachment.mimeType.startsWith('image/')
@@ -3572,7 +3719,7 @@ export async function downloadInvestigationWordDocx(
     }),
   ];
 
-  // Section B (needlestick only): 3-Round Blood Check Monitoring + K3 Evaluation + Lab Attachments
+  // Section B (needlestick only): 3-Round Blood Check Monitoring + HSE Evaluation + Lab Attachments
   if (incType === 'tertusuk_jarum' && incident.bloodCheck) {
     const bc = incident.bloodCheck;
     const rounds = normalizeBloodCheckRounds(bc);
@@ -3696,7 +3843,7 @@ export async function downloadInvestigationWordDocx(
                     spacing: { before: 0, after: 30 },
                     children: [
                       new TextRun({
-                        text: `Status Pemantauan & Verifikasi K3: `,
+                        text: `Status Pemantauan & Verifikasi HSE: `,
                         bold: true,
                         size: 17,
                         color: COLOR_TEXT,
@@ -3717,7 +3864,7 @@ export async function downloadInvestigationWordDocx(
                           spacing: { before: 0, after: 25 },
                           children: [
                             new TextRun({
-                              text: `Verifikasi Hasil Negatif oleh K3: ${bc.k3NegativeVerifiedBy || 'Unit HSE'}${bc.k3NegativeVerifiedAt ? ` (${new Date(bc.k3NegativeVerifiedAt).toLocaleDateString('id-ID')})` : ''} — Pengecekan lanjutan 3 bulan berikutnya dihentikan.`,
+                              text: `Verifikasi Hasil Negatif oleh HSE: ${bc.k3NegativeVerifiedBy || 'Unit HSE'}${bc.k3NegativeVerifiedAt ? ` (${new Date(bc.k3NegativeVerifiedAt).toLocaleDateString('id-ID')})` : ''} — Pengecekan lanjutan 3 bulan berikutnya dihentikan.`,
                               size: 16,
                               color: '065F46',
                               font: FONT_SANS,
@@ -3823,7 +3970,7 @@ export async function downloadInvestigationWordDocx(
                       spacing: { before: 0, after: 40 },
                       children: [
                         new TextRun({
-                          text: `Unit ${uf.unit}`,
+                          text: `Unit ${displayInvestigationUnit(uf.unit)}`,
                           bold: true,
                           size: 18,
                           color: COLOR_BLUE,
@@ -3992,7 +4139,79 @@ export async function downloadInvestigationWordDocx(
     });
   }
 
-  // Signatures: Unit HSE & Human Capital (HC) with digital PNG signatures
+  // Tanda tangan: Unit HSE & HC selalu; PPI/QRM hanya tertusuk
+  // jarum, Kepala Unit QRM juga pada tumpahan/paparan B3.
+  const invSigColumns: Array<{
+    heading: string;
+    role: string;
+    asset: typeof k3SigAsset;
+    fallbackText: string;
+    fallbackBold?: boolean;
+    fallbackItalic?: boolean;
+    fallbackColor?: string;
+    name: string;
+    dateText: string;
+  }> = [
+    {
+      heading: 'Disusun & Diterbitkan Oleh,',
+      role: 'Unit Head HSE',
+      asset: k3SigAsset,
+      fallbackText: inv.createdBy,
+      fallbackBold: true,
+      fallbackItalic: true,
+      name: inv.createdBy,
+      dateText: inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('id-ID') : '-',
+    },
+    ...(incType === 'tertusuk_jarum'
+      ? [
+          {
+            heading: 'Mengetahui / Tim,',
+            role: 'Unit PPI',
+            asset: ppiSigAsset,
+            fallbackText: inv.ppiSignedBy || '(Belum TTD)',
+            fallbackItalic: true,
+            name: inv.ppiSignedBy || '....................................',
+            dateText: inv.ppiSignedAt
+              ? new Date(inv.ppiSignedAt).toLocaleDateString('id-ID')
+              : 'Unit PPI',
+          },
+        ]
+      : []),
+    ...(incType === 'tertusuk_jarum' || incType === 'tumpahan_b3'
+      ? [
+          {
+            heading: 'Mengetahui / Tim,',
+            role: incType === 'tumpahan_b3' ? 'Kepala Unit QRM' : 'Unit QRM',
+            asset: qrmSigAsset,
+            fallbackText: inv.qrmSignedBy || '(Belum TTD)',
+            fallbackItalic: true,
+            name: inv.qrmSignedBy || '....................................',
+            dateText: inv.qrmSignedAt
+              ? new Date(inv.qrmSignedAt).toLocaleDateString('id-ID')
+              : incType === 'tumpahan_b3'
+                ? 'Kepala Unit QRM'
+                : 'Unit QRM',
+          },
+        ]
+      : []),
+    {
+      heading: 'Diverifikasi Oleh,',
+      role: 'Human Capital (HC)',
+      asset: hcSigAsset,
+      fallbackText:
+        inv.hcVerificationStatus === 'Terverifikasi'
+          ? `Terverifikasi — ${inv.hcVerifiedBy}`
+          : `(${inv.hcVerificationStatus})`,
+      fallbackBold: inv.hcVerificationStatus === 'Terverifikasi',
+      fallbackItalic: inv.hcVerificationStatus === 'Terverifikasi',
+      fallbackColor: inv.hcVerificationStatus === 'Terverifikasi' ? '047857' : '94A3B8',
+      name: inv.hcVerifiedBy || '....................................',
+      dateText: inv.hcVerifiedAt
+        ? new Date(inv.hcVerifiedAt).toLocaleDateString('id-ID')
+        : 'Menunggu Verifikasi HC',
+    },
+  ];
+
   children.push(
     new Paragraph({
       spacing: { before: 120, after: 0 },
@@ -4013,165 +4232,88 @@ export async function downloadInvestigationWordDocx(
       rows: [
         new TableRow({
           cantSplit: true,
-          children: [
-            new TableCell({
-              width: { size: 50, type: WidthType.PERCENTAGE },
-              borders: ALL_NO_BORDERS,
-              // Margin kiri-kanan diperlebar agar garis tanda tangan tiap
-              // orang terpisah jelas dan tidak menyatu dengan sebelahnya.
-              margins: { top: 80, bottom: 40, left: 340, right: 340 },
-              children: [
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: 20 },
-                  children: [
-                    new TextRun({
-                      text: 'Disusun & Diterbitkan Oleh,',
-                      size: 17,
-                      color: COLOR_MUTED,
-                      font: FONT_SANS,
-                    }),
-                  ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: k3SigAsset ? 80 : 280 },
-                  children: [
-                    new TextRun({
-                      text: 'Unit Head HSE',
-                      bold: true,
-                      size: 18,
-                      color: COLOR_TEXT,
-                      font: FONT_SANS,
-                    }),
-                  ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: k3SigAsset ? 80 : 180 },
-                  children: k3SigAsset
-                    ? [makeImageRun(k3SigAsset)]
-                    : [
-                        new TextRun({
-                          text: inv.createdBy,
-                          bold: true,
-                          italics: true,
-                          size: 18,
-                          color: COLOR_BODY,
-                          font: FONT_SANS,
-                        }),
-                      ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: 20 },
-                  border: { top: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' } },
-                  children: [
-                    new TextRun({
-                      text: inv.createdBy,
-                      bold: true,
-                      size: 18,
-                      color: COLOR_TEXT,
-                      font: FONT_SANS,
-                    }),
-                  ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: 0 },
-                  children: [
-                    new TextRun({
-                      text: inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('id-ID') : '-',
-                      size: 16,
-                      color: COLOR_SUBTLE,
-                      font: FONT_MONO,
-                    }),
-                  ],
-                }),
-              ],
-            }),
-            new TableCell({
-              width: { size: 50, type: WidthType.PERCENTAGE },
-              borders: ALL_NO_BORDERS,
-              // Margin kiri-kanan diperlebar agar garis tanda tangan tiap
-              // orang terpisah jelas dan tidak menyatu dengan sebelahnya.
-              margins: { top: 80, bottom: 40, left: 340, right: 340 },
-              children: [
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: 20 },
-                  children: [
-                    new TextRun({
-                      text: 'Diverifikasi Oleh,',
-                      size: 17,
-                      color: COLOR_MUTED,
-                      font: FONT_SANS,
-                    }),
-                  ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: hcSigAsset ? 80 : 280 },
-                  children: [
-                    new TextRun({
-                      text: 'Human Capital (HC)',
-                      bold: true,
-                      size: 18,
-                      color: COLOR_TEXT,
-                      font: FONT_SANS,
-                    }),
-                  ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: hcSigAsset ? 80 : 180 },
-                  children: hcSigAsset
-                    ? [makeImageRun(hcSigAsset)]
-                    : [
-                        new TextRun({
-                          text:
-                            inv.hcVerificationStatus === 'Terverifikasi'
-                              ? `Terverifikasi — ${inv.hcVerifiedBy}`
-                              : `(${inv.hcVerificationStatus})`,
-                          bold: inv.hcVerificationStatus === 'Terverifikasi',
-                          italics: inv.hcVerificationStatus === 'Terverifikasi',
-                          size: 17,
-                          color: inv.hcVerificationStatus === 'Terverifikasi' ? '047857' : '94A3B8',
-                          font: FONT_SANS,
-                        }),
-                      ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: 20 },
-                  border: { top: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' } },
-                  children: [
-                    new TextRun({
-                      text: inv.hcVerifiedBy || '....................................',
-                      bold: true,
-                      size: 18,
-                      color: COLOR_TEXT,
-                      font: FONT_SANS,
-                    }),
-                  ],
-                }),
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { before: 0, after: 0 },
-                  children: [
-                    new TextRun({
-                      text: inv.hcVerifiedAt
-                        ? new Date(inv.hcVerifiedAt).toLocaleDateString('id-ID')
-                        : 'Menunggu Verifikasi HC',
-                      size: 16,
-                      color: COLOR_SUBTLE,
-                      font: FONT_MONO,
-                    }),
-                  ],
-                }),
-              ],
-            }),
-          ],
+          children: invSigColumns.map(
+            (col) =>
+              new TableCell({
+                width: {
+                  size: Math.floor(100 / invSigColumns.length),
+                  type: WidthType.PERCENTAGE,
+                },
+                borders: ALL_NO_BORDERS,
+                // Margin kiri-kanan diperlebar agar garis tanda tangan tiap
+                // orang terpisah jelas dan tidak menyatu dengan sebelahnya.
+                margins: { top: 80, bottom: 40, left: 340, right: 340 },
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 0, after: 20 },
+                    children: [
+                      new TextRun({
+                        text: col.heading,
+                        size: 17,
+                        color: COLOR_MUTED,
+                        font: FONT_SANS,
+                      }),
+                    ],
+                  }),
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 0, after: col.asset ? 80 : 280 },
+                    children: [
+                      new TextRun({
+                        text: col.role,
+                        bold: true,
+                        size: 18,
+                        color: COLOR_TEXT,
+                        font: FONT_SANS,
+                      }),
+                    ],
+                  }),
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 0, after: col.asset ? 80 : 180 },
+                    children: col.asset
+                      ? [makeImageRun(col.asset)]
+                      : [
+                          new TextRun({
+                            text: col.fallbackText,
+                            bold: col.fallbackBold,
+                            italics: col.fallbackItalic,
+                            size: 17,
+                            color: col.fallbackColor || COLOR_BODY,
+                            font: FONT_SANS,
+                          }),
+                        ],
+                  }),
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 0, after: 20 },
+                    border: { top: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' } },
+                    children: [
+                      new TextRun({
+                        text: col.name,
+                        bold: true,
+                        size: 18,
+                        color: COLOR_TEXT,
+                        font: FONT_SANS,
+                      }),
+                    ],
+                  }),
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 0, after: 0 },
+                    children: [
+                      new TextRun({
+                        text: col.dateText,
+                        size: 16,
+                        color: COLOR_SUBTLE,
+                        font: FONT_MONO,
+                      }),
+                    ],
+                  }),
+                ],
+              })
+          ),
         }),
       ],
     })

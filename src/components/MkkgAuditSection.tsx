@@ -237,7 +237,7 @@ export const MkkgAuditSection = forwardRef<MkkgAuditSectionHandle, MkkgAuditSect
       const payload: Record<string, unknown> = {
         moduleId: 'k3_proteksi_kebakaran',
         subCategory: MKKG_AUDIT_SUBCATEGORY,
-        flowDetail: 'K3 → Proteksi Kebakaran → MKKG',
+        flowDetail: 'HSE → Proteksi Kebakaran → MKKG',
         title: `Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) ${form.tanggalAudit}`,
         reportTitle: 'Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) Dokumen 1-11',
         location: 'Seluruh Gedung Mayapada Hospital Kuningan (MHKN)',

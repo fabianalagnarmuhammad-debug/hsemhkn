@@ -113,12 +113,12 @@ export const STAFF_EXPOSURE_CHECKLIST_ITEMS: HealthChecklistTemplate[] = [
   {
     id: 'inf-staff-3',
     label: 'Status imunisasi dasar & booster (Hepatitis B / Influenza) terverifikasi',
-    criterion: 'Titer Anti-HBs ≥ 10 mIU/mL atau jadwal vaksinasi lanjutan tercatat di HC/K3.',
+    criterion: 'Titer Anti-HBs ≥ 10 mIU/mL atau jadwal vaksinasi lanjutan tercatat di HC/HSE.',
   },
   {
     id: 'inf-staff-4',
     label: 'Pelatihan kewaspadaan isolasi & protokol pasca-pajanan (NSI/PPP) diikuti',
-    criterion: 'Staf memahami alur cuci luka, pelaporan 1x24 jam ke K3/PPI, dan profilaksis.',
+    criterion: 'Staf memahami alur cuci luka, pelaporan 1x24 jam ke HSE/PPI, dan profilaksis.',
   },
   {
     id: 'inf-staff-5',

@@ -16,7 +16,7 @@ export const FLOWCHART_BRANCHES: FlowchartBranchMeta[] = [
   },
   {
     id: 'K3',
-    label: 'Keselamatan & Kesehatan Kerja (K3)',
+    label: 'HSE — Keselamatan & Kesehatan Kerja',
     sidebarLabel: 'Keselamatan & Kesehatan Kerja',
     subtitle: '',
   },
@@ -119,7 +119,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     ],
   },
 
-  // === K3 BRANCH ===
+  // === HSE BRANCH ===
   {
     id: 'k3_keselamatan_kerja',
     branch: 'K3',
@@ -128,13 +128,13 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     shortTitle: 'Keselamatan Kerja',
     description:
       'Izin Kerja (JSA: High Work, Confined Space & Hot Work), Ronde Fasilitas, Inspeksi Tenant, Checklist Kotak P3K, dan Inventaris Kotak Emergency. Daftar Area Berisiko kini tampil di Perpustakaan Dokumen.',
-    flowchartChain: ['K3', 'Keselamatan Kerja'],
+    flowchartChain: ['HSE', 'Keselamatan Kerja'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
       {
         id: 'kk_ptw',
         label: 'Izin Kerja (Work Permit & JSA)',
-        flowPath: 'K3 → Keselamatan Kerja → Izin Kerja (JSA)',
+        flowPath: 'HSE → Keselamatan Kerja → Izin Kerja (JSA)',
         defaultChecklist: [
           'Dokumen JSA & identifikasi bahaya disetujui',
           'APD khusus & barikade area kerja terpasang',
@@ -144,7 +144,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'kk_ronde',
         label: 'Ronde Fasilitas',
-        flowPath: 'K3 → Keselamatan Kerja → Ronde Fasilitas',
+        flowPath: 'HSE → Keselamatan Kerja → Ronde Fasilitas',
         defaultChecklist: [
           'Lantai & jalur pejalan kaki aman tidak licin',
           'Panel listrik & tabung gas medis aman',
@@ -154,7 +154,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'kk_tenant',
         label: 'Inspeksi Tenant / Penyewa Lahan',
-        flowPath: 'K3 → Keselamatan Kerja → Inspeksi Tenant',
+        flowPath: 'HSE → Keselamatan Kerja → Inspeksi Tenant',
         defaultChecklist: [
           'Instalasi listrik & peralatan masak tenant aman',
           'APAR tenant tersedia aktif & bebas merokok (KDM)',
@@ -164,7 +164,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'kk_p3k',
         label: 'Checklist Kotak P3K',
-        flowPath: 'K3 → Keselamatan Kerja → Checklist Kotak P3K',
+        flowPath: 'HSE → Keselamatan Kerja → Checklist Kotak P3K',
         defaultChecklist: [
           'Isi kotak P3K lengkap sesuai Permenaker 15/2008',
           'Tidak ada obat/alkes kedaluwarsa',
@@ -176,7 +176,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'kk_apd',
         label: 'Inventaris Kotak Emergency',
-        flowPath: 'K3 → Keselamatan Kerja → Inventaris Kotak Emergency',
+        flowPath: 'HSE → Keselamatan Kerja → Inventaris Kotak Emergency',
         defaultChecklist: [
           'Ketersediaan APD di unit sesuai risiko',
           'Kondisi APD layak pakai & terinventarisir',
@@ -192,14 +192,14 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     shortTitle: 'Kesehatan Kerja',
     description:
       'Identifikasi Staf Terpapar Infeksi & Mapping Area Kerja Berbasis Risiko, Monitoring Pemeriksaan Kesehatan Staf (MCU Berkala & Khusus), serta Daftar Area Berpotensi Kekerasan.',
-    flowchartChain: ['K3', 'Kesehatan Kerja'],
+    flowchartChain: ['HSE', 'Kesehatan Kerja'],
     defaultVerifierUnit: 'Human Capital',
     hasDocumentRef: true,
     subFlows: [
       {
         id: 'kes_infeksi_staf',
         label: 'Identifikasi Staf Terpapar Infeksi',
-        flowPath: 'K3 → Kesehatan Kerja → Identifikasi Staf Terpapar Infeksi',
+        flowPath: 'HSE → Kesehatan Kerja → Identifikasi Staf Terpapar Infeksi',
         defaultChecklist: [
           'Identifikasi kelompok staf & lama paparan kerja terdokumentasi',
           'Ketersediaan & kepatuhan pemakaian APD sesuai jalur transmisi',
@@ -213,7 +213,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'kes_mapping_infeksi',
         label: 'Mapping Area Kerja Berbasis Risiko Infeksi',
-        flowPath: 'K3 → Kesehatan Kerja → Mapping Area Kerja Berbasis Risiko',
+        flowPath: 'HSE → Kesehatan Kerja → Mapping Area Kerja Berbasis Risiko',
         defaultChecklist: [
           'Sistem ventilasi / tekanan udara (HEPA / ACH ≥ 12) memenuhi standar',
           'Fasilitas hand hygiene lengkap di setiap titik',
@@ -226,7 +226,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'kes_mcu',
         label: 'Monitoring Pemeriksaan Kesehatan Staff',
-        flowPath: 'K3 → Kesehatan Kerja → Monitoring MCU & Pemeriksaan Khusus',
+        flowPath: 'HSE → Kesehatan Kerja → Monitoring MCU & Pemeriksaan Khusus',
         defaultChecklist: [
           'Pemeriksaan fisik lengkap & tanda vital oleh dokter pemeriksa',
           'Pemeriksaan laboratorium darah rutin, fungsi hati & metabolik',
@@ -241,7 +241,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'kes_kekerasan',
         label: 'Daftar Area Berpotensi Kekerasan',
-        flowPath: 'K3 → Kesehatan Kerja → Daftar Area Berpotensi Kekerasan (Code Grey)',
+        flowPath: 'HSE → Kesehatan Kerja → Daftar Area Berpotensi Kekerasan (Code Grey)',
         defaultChecklist: [
           'Tombol panik (Panic Button) / sistem aktivasi Code Grey aktif & teruji',
           'Pemantauan CCTV sudut penuh & pencahayaan area memadai 24 jam',
@@ -261,14 +261,14 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     shortTitle: 'Proteksi Kebakaran',
     description:
       'Pengkajian Risiko Kebakaran (FSRA), Pelatihan APAR & Hydrant, Simulasi Fire Drill/Code Red/Code Purple, Proteksi Aktif & Pasif, Uji Coba & Pemeliharaan, serta Audit MKKG.',
-    flowchartChain: ['K3', 'Proteksi Kebakaran'],
+    flowchartChain: ['HSE', 'Proteksi Kebakaran'],
     defaultVerifierUnit: 'FMSGA',
     hasDocumentRef: true,
     subFlows: [
       {
         id: 'fire_fsra',
         label: 'Pengkajian Risiko Kebakaran (FSRA)',
-        flowPath: 'K3 → Proteksi Kebakaran → Pengkajian Risiko Kebakaran (FSRA)',
+        flowPath: 'HSE → Proteksi Kebakaran → Pengkajian Risiko Kebakaran (FSRA)',
         defaultChecklist: [
           'Pengendalian sumber panas, kelistrikan & bahan mudah terbakar',
           'Kesiapan proteksi aktif, pasif & jalur evakuasi area',
@@ -279,7 +279,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'fire_pelatihan',
         label: 'Pelatihan Penanggulangan Kebakaran',
-        flowPath: 'K3 → Proteksi Kebakaran → Pelatihan APAR & Hydrant',
+        flowPath: 'HSE → Proteksi Kebakaran → Pelatihan APAR & Hydrant',
         defaultChecklist: [
           'Pelatihan APAR & Hydrant terlaksana sesuai jadwal',
           'Bukti daftar hadir, dokumentasi & evaluasi peserta terarsip',
@@ -290,7 +290,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'fire_aktif',
         label: 'Proteksi Kebakaran Aktif (APAR, Hydrant, Sumato, MCFA)',
-        flowPath: 'K3 → Proteksi Kebakaran → Proteksi Aktif',
+        flowPath: 'HSE → Proteksi Kebakaran → Proteksi Aktif',
         defaultChecklist: [
           'Inventaris & checklist APAR, Hydrant, dan MCFA mutakhir',
           'Data inventaris APAR Sumato (SM-05) lengkap',
@@ -299,7 +299,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'fire_pasif',
         label: 'Proteksi Kebakaran Pasif (Jalur Evakuasi, Titik Kumpul, Tangga Darurat)',
-        flowPath: 'K3 → Proteksi Kebakaran → Proteksi Pasif',
+        flowPath: 'HSE → Proteksi Kebakaran → Proteksi Pasif',
         defaultChecklist: [
           'Jalur evakuasi & rambu EXIT bebas hambatan',
           'Titik kumpul & tangga darurat layak pakai',
@@ -308,7 +308,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'fire_uji',
         label: 'Pemeriksaan Uji Coba & Pemeliharaan',
-        flowPath: 'K3 → Proteksi Kebakaran → Uji Coba & Pemeliharaan',
+        flowPath: 'HSE → Proteksi Kebakaran → Uji Coba & Pemeliharaan',
         defaultChecklist: [
           'Checklist APAR, Hydrant, Berita Acara MCFA, Emergency Call Lift, Kotak K3 & Tangga Darurat terlaksana',
         ],
@@ -316,7 +316,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'fire_skk',
         label: 'MKKG',
-        flowPath: 'K3 → Proteksi Kebakaran → MKKG',
+        flowPath: 'HSE → Proteksi Kebakaran → MKKG',
         defaultChecklist: [
           'Audit MKKG & Sertifikat Keselamatan Kebakaran (SKK) aktif',
         ],
@@ -331,14 +331,14 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     shortTitle: 'Kedaruratan & Bencana',
     description:
       'Identifikasi Risiko Bencana Internal & Eksternal (HVA / Analisis Kerentanan Bahaya), Pelaksanaan & Arsip Simulasi Wabah serta Kedaruratan Bencana (Disaster Drill), dan Kesiapan Alat Evakuasi.',
-    flowchartChain: ['K3', 'Penanganan Kedaruratan Bencana'],
+    flowchartChain: ['HSE', 'Penanganan Kedaruratan Bencana'],
     defaultVerifierUnit: 'QR',
     hasDocumentRef: true,
     subFlows: [
       {
         id: 'emg_hva',
         label: 'Identifikasi Risiko Bencana Internal dan Eksternal (HVA)',
-        flowPath: 'K3 → Penanganan Kedaruratan Bencana → HVA Internal & Eksternal',
+        flowPath: 'HSE → Penanganan Kedaruratan Bencana → HVA Internal & Eksternal',
         defaultChecklist: [
           'Skoring probabilitas & dampak (Manusia, Properti, Layanan) ditetapkan',
           'Evaluasi kesiapsiagaan & kapasitas respons internal/eksternal dilakukan',
@@ -350,7 +350,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'emg_drill',
         label: 'Pelaksanaan Simulasi Wabah dan Kedaruratan Bencana (Disaster Drill)',
-        flowPath: 'K3 → Penanganan Kedaruratan Bencana → Simulasi Wabah & Disaster Drill',
+        flowPath: 'HSE → Penanganan Kedaruratan Bencana → Simulasi Wabah & Disaster Drill',
         defaultChecklist: [
           'Aktivasi HICS & pembagian peran tim darurat berjalan jelas',
           'Komunikasi kode darurat, triase/isolasi/evakuasi & logistik teruji',
@@ -362,7 +362,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'emg_hsi',
         label: 'Hospital Safety Index (HSI)',
-        flowPath: 'K3 → Penanganan Kedaruratan Bencana → Hospital Safety Index (HSI)',
+        flowPath: 'HSE → Penanganan Kedaruratan Bencana → Hospital Safety Index (HSI)',
         defaultChecklist: [
           'Evaluasi keamanan struktural & non-struktural fasilitas RS dilaksanakan',
           'Kesiapan manajemen darurat & kontinuitas layanan dinilai',
@@ -381,13 +381,13 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     shortTitle: 'Konstruksi & Renovasi',
     description:
       'Asesmen risiko pra-konstruksi (PCRA 8 parameter), checklist penilaian risiko, tindak lanjut mitigasi, audit kepatuhan kontraktor, dan simulasi kedaruratan proyek.',
-    flowchartChain: ['K3', 'Konstruksi & Renovasi (PCRA)'],
+    flowchartChain: ['HSE', 'Konstruksi & Renovasi (PCRA)'],
     defaultVerifierUnit: 'PPI',
     subFlows: [
       {
         id: 'pcra_assess',
         label: 'Asesmen Risiko PCRA',
-        flowPath: 'K3 → Konstruksi & Renovasi → Asesmen Risiko PCRA',
+        flowPath: 'HSE → Konstruksi & Renovasi → Asesmen Risiko PCRA',
         defaultChecklist: [
           'Kajian 8 parameter (Kualitas Udara, PPI, Utilitas, Kebisingan, Getaran, B3, Kebakaran, Prosedur Darurat)',
           'Penetapan tipe pekerjaan (A–D) dan kelompok risiko pasien disetujui bersama PPI & FMS',
@@ -396,7 +396,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'pcra_eval',
         label: 'Penilaian PCRA',
-        flowPath: 'K3 → Konstruksi & Renovasi → Checklist Penilaian Risiko PCRA',
+        flowPath: 'HSE → Konstruksi & Renovasi → Checklist Penilaian Risiko PCRA',
         defaultChecklist: [
           'Checklist penilaian 24 indikator PCRA telah diisi lengkap',
           'Kelas risiko proyek (Kelas I–IV) ditetapkan & dikomunikasikan',
@@ -407,7 +407,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'pcra_followup',
         label: 'Tindak Lanjut PCRA',
-        flowPath: 'K3 → Konstruksi & Renovasi → Tindak Lanjut & Mitigasi PCRA',
+        flowPath: 'HSE → Konstruksi & Renovasi → Tindak Lanjut & Mitigasi PCRA',
         defaultChecklist: [
           'Langkah mitigasi risiko PCRA telah dilaksanakan di lapangan',
           'Bukti dokumentasi mitigasi & verifikasi unit terkait telah terarsip',
@@ -418,7 +418,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'pcra_audit',
         label: 'Audit Kepatuhan Kontraktor',
-        flowPath: 'K3 → Konstruksi & Renovasi → Audit Kepatuhan Kontraktor',
+        flowPath: 'HSE → Konstruksi & Renovasi → Audit Kepatuhan Kontraktor',
         defaultChecklist: [
           'Pekerja kontraktor mengenakan APD lengkap & mematuhi izin kerja (PTW)',
           'Partisi debu, APAR proyek, pengelolaan B3 & jalur evakuasi sesuai standar',
@@ -429,7 +429,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'pcra_sim',
         label: 'Simulasi Wabah & Kedaruratan Konstruksi',
-        flowPath: 'K3 → Konstruksi & Renovasi → Simulasi Wabah & Disaster Drill Konstruksi',
+        flowPath: 'HSE → Konstruksi & Renovasi → Simulasi Wabah & Disaster Drill Konstruksi',
         defaultChecklist: [
           'Simulasi kedaruratan proyek & safety induction kode darurat RS dilaksanakan',
           'Laporan Simulasi terdokumentasi & diarsipkan oleh Admin HSE',
@@ -443,29 +443,29 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     id: 'k3_pelaporan_insiden',
     branch: 'K3',
     order: 6,
-    title: 'Pelaporan Insiden K3 (KAK, PAK, Near Miss & KTA)',
+    title: 'Pelaporan Insiden HSE (KAK, PAK, Near Miss & KTA)',
     shortTitle: 'Pelaporan Insiden',
     description: 'Pelaporan insiden real-time dan alur verifikasi lintas unit (Human Capital, PPI, QR & Admin HSE).',
-    flowchartChain: ['K3', 'Pelaporan Insiden'],
+    flowchartChain: ['HSE', 'Pelaporan Insiden'],
     defaultVerifierUnit: 'Human Capital',
     isIncidentModule: true,
     subFlows: [
       {
         id: 'inc_kak',
         label: 'Kecelakaan Kerja (KAK)',
-        flowPath: 'K3 → Insiden → KAK',
+        flowPath: 'HSE → Insiden → KAK',
         defaultChecklist: ['Tindakan pertolongan pertama diberikan', 'Investigasi akar masalah dilakukan'],
       },
       {
         id: 'inc_pak',
         label: 'Penyakit Akibat Kerja (PAK)',
-        flowPath: 'K3 → Insiden → PAK',
+        flowPath: 'HSE → Insiden → PAK',
         defaultChecklist: ['Evaluasi medis okupasi dilakukan', 'Pengendalian paparan ditetapkan'],
       },
       {
         id: 'inc_nm',
         label: 'Near Miss & Kondisi Tidak Aman',
-        flowPath: 'K3 → Insiden → Near Miss & KTA',
+        flowPath: 'HSE → Insiden → Near Miss & KTA',
         defaultChecklist: ['Area diamankan sementara', 'Tindakan korektif permanen dijadwalkan'],
       },
     ],
@@ -477,7 +477,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     title: 'Laporan Komite K3 (P2K3)',
     shortTitle: 'Laporan Komite K3',
     description: '',
-    flowchartChain: ['K3', 'Laporan Komite K3'],
+    flowchartChain: ['HSE', 'Laporan Komite K3'],
     defaultVerifierUnit: 'Human Capital',
     isP2K3Reminder: false,
     hasDocumentRef: true,
@@ -485,9 +485,9 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'p2k3_semester_1',
         label: 'Semester I (Januari – Juni)',
-        flowPath: 'K3 → Komite K3 → Laporan Semester I (Januari – Juni)',
+        flowPath: 'HSE → Komite K3 → Laporan Semester I (Januari – Juni)',
         defaultChecklist: [
-          'Rekap kegiatan K3, pelatihan & insiden Semester I lengkap',
+          'Rekap kegiatan HSE, pelatihan & insiden Semester I lengkap',
           'Ditandatangani Ketua & Sekretaris Komite K3',
           'Dokumen laporan resmi telah diarsipkan',
         ],
@@ -495,9 +495,9 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
       {
         id: 'p2k3_semester_2',
         label: 'Semester II (Juli – Desember)',
-        flowPath: 'K3 → Komite K3 → Laporan Semester II (Juli – Desember)',
+        flowPath: 'HSE → Komite K3 → Laporan Semester II (Juli – Desember)',
         defaultChecklist: [
-          'Rekap kegiatan K3, pelatihan & insiden Semester II lengkap',
+          'Rekap kegiatan HSE, pelatihan & insiden Semester II lengkap',
           'Ditandatangani Ketua & Sekretaris Komite K3',
           'Dokumen laporan resmi telah diarsipkan',
         ],

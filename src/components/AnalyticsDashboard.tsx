@@ -303,10 +303,10 @@ export function AnalyticsDashboard({
           tindakanSegera: inc.immediateAction, id: inc.id,
         })) as unknown as Record<string, unknown>[]),
         {
-          name: 'Statistik P2K3 Bulanan',
+          name: 'Statistik P2K3 (Komite K3) Bulanan',
           headers: ['Bulan', 'Jumlah Pekerja', 'Luka Ringan (LR)', 'Luka Berat (LB)', 'Meninggal (M)', 'Total Korban', 'Total (%)'],
           rows: stats.monthlyRows.map((r) => [r.monthUpper, (r as { workers?: number }).workers ?? stats.totalWorkers, r.lr, r.lb, r.m, r.total, r.totalPctLabel]),
-          note: `Statistik kecelakaan kerja P2K3 Tahun ${stats.year}.`,
+          note: `Statistik kecelakaan kerja P2K3 (Komite K3) Tahun ${stats.year}.`,
         },
         buildCountRecapSheet('Rekap Peralatan', aparUnits, [
           { label: 'APAR per Lantai', keyFn: (u) => u.lantai },
@@ -512,7 +512,7 @@ export function AnalyticsDashboard({
   const incidentDist = useMemo(() => computeIncidentCategoryDistribution(incidents), [incidents]);
   const workAccidentSummary = useMemo(() => {
     // Basis pekerja per bulan dari store lokal agar konsisten dengan
-    // tabel statistik P2K3 untuk tahun terpilih.
+    // tabel statistik P2K3 (Komite K3) untuk tahun terpilih.
     const raw = computeWorkAccident2026Stats(
       incidents,
       readWorkAccidentWorkers(activeYearNum),
@@ -562,7 +562,7 @@ export function AnalyticsDashboard({
   const handleOpenMasterPreview = () => {
     const report = buildRecordsReport(
       'Laporan Eksekutif HSE Terpadu — Mayapada Hospital Kuningan (MHKN)',
-      'Rekap seluruh data Tata Kelola HSE, K3, dan Lingkungan',
+      'Rekap seluruh data Tata Kelola HSE, Keselamatan Kerja, dan Lingkungan',
       records,
       user.name,
       `laporan-eksekutif-hse-mhkn-${new Date().toISOString().slice(0, 10)}`
@@ -682,7 +682,7 @@ export function AnalyticsDashboard({
               <div className="text-xs space-y-1">
                 <p className="font-semibold text-white">Kepatuhan Terpadu</p>
                 <p className="text-sky-100/85 font-mono tabular-nums">
-                  K3 {summary.k3ComplianceRate}% · Lingkungan {summary.lingkunganComplianceRate}%
+                  HSE {summary.k3ComplianceRate}% · Lingkungan {summary.lingkunganComplianceRate}%
                 </p>
                 <p className="text-[11px] text-sky-200/80 font-mono tabular-nums">
                   {summary.totalRecords} catatan aktif
@@ -722,7 +722,7 @@ export function AnalyticsDashboard({
         />
       </section>
 
-      {/* P2K3 Reminder Alert (Only shown when pending documents exist) */}
+      {/* P2K3 (Komite K3) Reminder Alert (Only shown when pending documents exist) */}
       {p2k3Pending.length > 0 && (
         <div className="bg-[#EFF6FC] dark:bg-[#0F2440] border border-[#B8D4EE] dark:border-sky-800/80 rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -751,7 +751,7 @@ export function AnalyticsDashboard({
 
       {/* 4-Column Interactive KPI Strip with Hover/Tap Glass Tooltips */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* KPI 1: Kepatuhan Pilar K3 */}
+        {/* KPI 1: Kepatuhan Pilar HSE */}
         <div
           data-dashboard-tooltip-zone="true"
           className={`relative ${activeKpiTip?.id === 'kpi-k3' ? 'z-30' : 'z-0'}`}
@@ -771,7 +771,7 @@ export function AnalyticsDashboard({
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Kepatuhan Pilar K3</span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Kepatuhan Pilar HSE</span>
               <div className="w-9 h-9 rounded-lg bg-[#EFF6FC] dark:bg-sky-950/70 text-[#0054A6] dark:text-sky-400 flex items-center justify-center shrink-0">
                 <Flame className="w-4.5 h-4.5" />
               </div>
@@ -784,7 +784,7 @@ export function AnalyticsDashboard({
                 {summary.k3ComplianceRate}%
               </span>
               <span className="text-xs font-medium text-[#0054A6] dark:text-sky-400 inline-flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-                <span>Buka K3</span>
+                <span>Buka HSE</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -801,10 +801,10 @@ export function AnalyticsDashboard({
 
           {activeKpiTip?.id === 'kpi-k3' && (
             <FloatingGlassBreakdownTooltip
-              title="Rincian Kepatuhan Pilar K3"
+              title="Rincian Kepatuhan Pilar HSE"
               subtitle="Proteksi Kebakaran & Keselamatan Kerja"
               rows={[
-                { label: 'Skor Kepatuhan K3', value: `${summary.k3ComplianceRate}%`, accentColor: '#0054A6' },
+                { label: 'Skor Kepatuhan HSE', value: `${summary.k3ComplianceRate}%`, accentColor: '#0054A6' },
                 { label: 'Unit APAR Terdaftar', value: `${aparUnits.length} unit`, accentColor: '#0284C7' },
                 { label: 'Hydrant & Box K3', value: `${hydrantUnits.length + kotakK3Units.length} unit`, accentColor: '#0EA5E9' },
                 {
@@ -815,7 +815,7 @@ export function AnalyticsDashboard({
                 },
               ]}
               footerNote={activeKpiTip.pinned ? 'Ketuk luar untuk menutup' : 'Klik kartu untuk membuka'}
-              actionLabel={activeKpiTip.pinned ? 'Buka K3' : undefined}
+              actionLabel={activeKpiTip.pinned ? 'Buka HSE' : undefined}
               onAction={
                 activeKpiTip.pinned
                   ? () => {
@@ -954,7 +954,7 @@ export function AnalyticsDashboard({
               />
             </div>
             <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-              Dalam investigasi PDCA &amp; pantauan K3
+              Dalam investigasi PDCA &amp; pantauan HSE
             </p>
           </button>
 
@@ -1123,7 +1123,7 @@ export function AnalyticsDashboard({
           {(
             [
               { id: 'all', label: 'Semua Ringkasan', Icon: Activity },
-              { id: 'k3', label: 'K3 & Insiden', Icon: ShieldCheck },
+              { id: 'k3', label: 'HSE & Insiden', Icon: ShieldCheck },
               { id: 'lingkungan', label: 'Lingkungan', Icon: Droplets },
               { id: 'modul', label: 'Peta Modul HSE', Icon: Wrench },
             ] as const
@@ -1150,7 +1150,7 @@ export function AnalyticsDashboard({
         </div>
       </div>
 
-      {/* Peta Modul HSE: kartu modul K3 & Lingkungan dengan kepatuhan, klik untuk membuka modul */}
+      {/* Peta Modul HSE: kartu modul HSE & Lingkungan dengan kepatuhan, klik untuk membuka modul */}
       {showModul && sectionTab === 'modul' && (
         <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -1159,7 +1159,7 @@ export function AnalyticsDashboard({
               Kepatuhan tiap modul berdasarkan data tercatat. Ketuk kartu untuk membuka modulnya.
             </p>
           </div>
-          <h4 className="text-xs font-bold text-[#0054A6] dark:text-sky-400 mt-4 mb-2">Keselamatan dan Kesehatan Kerja (K3)</h4>
+          <h4 className="text-xs font-bold text-[#0054A6] dark:text-sky-400 mt-4 mb-2">HSE — Keselamatan dan Kesehatan Kerja</h4>
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
             {k3Breakdown.map((entry) => (
               <button
@@ -1356,20 +1356,20 @@ export function AnalyticsDashboard({
         </section>
       )}
 
-      {/* K3 Charts Row: Compliance Pillar Bars + Incident Donut & Recent Cases */}
+      {/* HSE Charts Row: Compliance Pillar Bars + Incident Donut & Recent Cases */}
       {showK3 && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="mhkn-stagger-card min-w-0 lg:col-span-7 bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
-                Kepatuhan Operasional K3 per Pilar (%)
+                Kepatuhan Operasional HSE per Pilar (%)
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate({ kind: 'module', moduleId: 'k3_keselamatan_kerja' })}
                 className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Buka K3 →
+                Buka HSE →
               </button>
             </div>
             <div
@@ -1430,7 +1430,7 @@ export function AnalyticsDashboard({
                           : {
                               chartId: 'k3_bar',
                               itemKey: entry.moduleId,
-                              title: `Pilar K3 · ${entry.label}`,
+                              title: `Pilar HSE · ${entry.label}`,
                               subtitle:
                                 entry.compliancePct >= 80
                                   ? 'Target Kepatuhan Tercapai'
@@ -1729,7 +1729,7 @@ export function AnalyticsDashboard({
         </div>
       )}
 
-      {/* Compact Executive Work Accident Highlight (Detailed P2K3 stats live at the top of Pelaporan Insiden) */}
+      {/* Compact Executive Work Accident Highlight (Detailed P2K3 (Komite K3) stats live at the top of Pelaporan Insiden) */}
       {showK3 && (
         <section
           aria-label="Ringkasan Eksekutif Kecelakaan Kerja 2026"
@@ -1738,7 +1738,7 @@ export function AnalyticsDashboard({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0054A6] dark:text-sky-400">
-                Ringkasan Eksekutif · P2K3 {workAccidentSummary.year}
+                Ringkasan Eksekutif · P2K3 (Komite K3) {workAccidentSummary.year}
               </p>
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white mt-0.5">
                 Indikator Utama Keselamatan &amp; Kecelakaan Kerja
@@ -1756,7 +1756,7 @@ export function AnalyticsDashboard({
                 className="min-h-[36px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                <span>Cetak P2K3</span>
+                <span>Cetak P2K3 (Komite K3)</span>
               </button>
               <button
                 type="button"
@@ -1770,7 +1770,7 @@ export function AnalyticsDashboard({
           </div>
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {/* P2K3 Stat 1: Pekerja Tanpa Cedera */}
+            {/* P2K3 (Komite K3) Stat 1: Pekerja Tanpa Cedera */}
             <div
               data-dashboard-tooltip-zone="true"
               className={`relative ${activeKpiTip?.id === 'p2k3-safe' ? 'z-30' : 'z-0'}`}
@@ -1812,7 +1812,7 @@ export function AnalyticsDashboard({
               {activeKpiTip?.id === 'p2k3-safe' && (
                 <FloatingGlassBreakdownTooltip
                   title="Rasio Keselamatan Pekerja"
-                  subtitle={`Periode P2K3 ${workAccidentSummary.year}`}
+                  subtitle={`Periode P2K3 (Komite K3) ${workAccidentSummary.year}`}
                   rows={[
                     {
                       label: 'Pekerja Tanpa Cedera',
@@ -1838,7 +1838,7 @@ export function AnalyticsDashboard({
               )}
             </div>
 
-            {/* P2K3 Stat 2: Total Korban & Keparahan */}
+            {/* P2K3 (Komite K3) Stat 2: Total Korban & Keparahan */}
             <div
               data-dashboard-tooltip-zone="true"
               className={`relative ${activeKpiTip?.id === 'p2k3-victims' ? 'z-30' : 'z-0'}`}
@@ -1919,7 +1919,7 @@ export function AnalyticsDashboard({
               )}
             </div>
 
-            {/* P2K3 Stat 3: Bulan Zero Accident */}
+            {/* P2K3 (Komite K3) Stat 3: Bulan Zero Accident */}
             <div
               data-dashboard-tooltip-zone="true"
               className={`relative ${activeKpiTip?.id === 'p2k3-zero' ? 'z-30' : 'z-0'}`}
@@ -1983,7 +1983,7 @@ export function AnalyticsDashboard({
               )}
             </div>
 
-            {/* P2K3 Stat 4: Progres Investigasi HSE */}
+            {/* P2K3 (Komite K3) Stat 4: Progres Investigasi HSE */}
             <div
               data-dashboard-tooltip-zone="true"
               className={`relative ${activeKpiTip?.id === 'p2k3-progress' ? 'z-30' : 'z-0'}`}

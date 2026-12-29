@@ -525,7 +525,7 @@ export function WorkAccidentStatsSection({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#0054A6] dark:text-sky-400">
               <BarChart3 className="w-4 h-4 shrink-0" />
-              <span>Lampiran Form P2K3</span>
+              <span>Lampiran Form P2K3 (Komite K3)</span>
               <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                 ·
               </span>
@@ -559,7 +559,7 @@ export function WorkAccidentStatsSection({
                 className="min-h-[40px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Printer className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                <span>Export Statistik P2K3</span>
+                <span>Export Statistik P2K3 (Komite K3)</span>
               </button>
             )}
             {mode === 'full' && onExportVictimListReport && (
@@ -1300,7 +1300,7 @@ export function WorkAccidentStatsSection({
                   className="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Table2 className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
-                  <span>{showFullMatrixInDashboard ? 'Tutup Tabel 12 Bulan' : 'Tabel 12 Bulan P2K3'}</span>
+                  <span>{showFullMatrixInDashboard ? 'Tutup Tabel 12 Bulan' : 'Tabel 12 Bulan P2K3 (Komite K3)'}</span>
                   {showFullMatrixInDashboard ? (
                     <ChevronUp className="w-3.5 h-3.5" />
                   ) : (
@@ -1386,7 +1386,7 @@ export function WorkAccidentStatsSection({
           )}
         </div>
 
-        {/* Official 12-Month P2K3 Table & Lost Time Rules */}
+        {/* Official 12-Month P2K3 (Komite K3) Table & Lost Time Rules */}
         {showTableMatrix && (
           <div className="space-y-5 pt-1">
             {/* Panel Atur Jumlah Pekerja — satu kotak isian tepat di atas tabel statistik bulanan */}
@@ -1760,7 +1760,7 @@ export function WorkAccidentStatsSection({
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 mb-2">
                 <Info className="w-4 h-4 text-[#0054A6] dark:text-sky-400 shrink-0" />
-                <span>Ketentuan Perhitungan Kehilangan Jam Kerja (Lost Time) P2K3</span>
+                <span>Ketentuan Perhitungan Kehilangan Jam Kerja (Lost Time) P2K3 (Komite K3)</span>
               </div>
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                 {WORK_ACCIDENT_LOST_TIME_RULES.map((rule) => (
