@@ -1164,7 +1164,10 @@ export async function pullModulLain(
   }> = [];
   let hasLocalOnly = false;
 
+  let failedTabs = 0;
+  let firstTabError: unknown = null;
   for (const tab of MODUL_LAIN_GROUP_TABS[group]) {
+   try {
     const rows = await listTabRows(group, tab);
     const sheetItems = rows
       .map((row) => modulLainRowToEntry(group, tab, row))
@@ -1239,6 +1242,24 @@ export async function pullModulLain(
       cache[cacheKeyOf(entry)] = nextCache;
       resultEntries.push(entry);
     }
+   } catch (error) {
+    // Satu tab belum tersedia di Apps Script ter-deploy (mis.
+    // monitoring_mcu menunggu deploy ulang): tab lain tetap
+    // ditarik dan entri lokal tab ini dipertahankan apa adanya,
+    // tidak hilang dari tampilan.
+    failedTabs += 1;
+    firstTabError ??= error;
+    const failedLocalEntries = localEntries.filter(
+      (entry) => entry.tab === tab
+    );
+    if (failedLocalEntries.length > 0) hasLocalOnly = true;
+    resultEntries.push(...failedLocalEntries);
+   }
+  }
+  if (failedTabs === MODUL_LAIN_GROUP_TABS[group].length) {
+    throw firstTabError instanceof Error
+      ? firstTabError
+      : new Error('Semua tab kelompok ini gagal ditarik dari Sheets.');
   }
 
   if (hasLocalOnly) {
@@ -1301,6 +1322,11 @@ export interface ModulLainMigrationResult {
   uploadedCount: number;
   skippedCount: number;
   sheetCountAfter: number;
+  /** Terisi bila tab ini belum bisa dipindahkan (mis. belum
+   * terdaftar di Apps Script ter-deploy); data lokalnya tetap
+   * dipertahankan dan dipindahkan pull berikutnya saat tab
+   * tersedia. */
+  gagal?: string;
 }
 
 export function buildModulLainBackup(
@@ -1333,6 +1359,7 @@ export async function migrateLocalModulLainToSheets(
 
   for (const tab of MODUL_LAIN_GROUP_TABS[group]) {
     const tabEntries = localEntries.filter((entry) => entry.tab === tab);
+   try {
     const rowsBefore = await listTabRows(group, tab);
     const sheetIds = new Set(rowsBefore.map((row) => row.id).filter(Boolean));
     const missing = tabEntries.filter((entry) => !sheetIds.has(entry.rowId));
@@ -1353,6 +1380,22 @@ export async function migrateLocalModulLainToSheets(
       skippedCount: tabEntries.length - missing.length,
       sheetCountAfter: rowsAfter.length,
     });
+   } catch (error) {
+    results.push({
+      tab,
+      label: MODUL_LAIN_TAB_LABELS[tab] ?? tab,
+      local: tabEntries.length,
+      masuk: 0,
+      dilewati: 0,
+      total: -1,
+      localCount: tabEntries.length,
+      uploadedCount: 0,
+      skippedCount: 0,
+      sheetCountAfter: -1,
+      gagal:
+        error instanceof Error ? error.message : 'Tab belum bisa dipindahkan.',
+    });
+   }
   }
   return results;
 }

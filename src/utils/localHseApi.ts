@@ -4929,14 +4929,46 @@ async function flushPendingSyncItem(
     `${entry.tab ?? ''}:${entry.rowId}`;
   const changedKeys = new Set(item.changed.map(keyOf));
   const changed = currentEntries.filter((entry) => changedKeys.has(keyOf(entry)));
-  await pushSnapshotEntries(item.group, changed, actorName);
   const deleted = item.deleted.map((ref) => ({
     tab: ref.tab ?? '',
     rowId: ref.rowId,
     kind: ref.kind ?? '',
     data: null,
   }));
-  await deleteSnapshotEntries(item.group, deleted);
+  // Kirim per tab: satu tab yang belum tersedia (mis.
+  // monitoring_mcu menunggu deploy ulang Apps Script) tidak
+  // menahan tab lain dalam antrean yang sama. Rujukan tab yang
+  // berhasil dikeluarkan dari antrean; yang gagal tetap menunggu.
+  const tabs = new Set([
+    ...changed.map((entry) => entry.tab ?? ''),
+    ...deleted.map((entry) => entry.tab),
+  ]);
+  const failedChanged: typeof item.changed = [];
+  const failedDeleted: typeof item.deleted = [];
+  let firstError: unknown = null;
+  for (const tab of tabs) {
+    const tabChanged = changed.filter((entry) => (entry.tab ?? '') === tab);
+    const tabDeleted = deleted.filter((entry) => entry.tab === tab);
+    try {
+      await pushSnapshotEntries(item.group, tabChanged, actorName);
+      await deleteSnapshotEntries(item.group, tabDeleted);
+    } catch (error) {
+      firstError ??= error;
+      failedChanged.push(
+        ...item.changed.filter((ref) => (ref.tab ?? '') === tab)
+      );
+      failedDeleted.push(
+        ...item.deleted.filter((ref) => (ref.tab ?? '') === tab)
+      );
+    }
+  }
+  item.changed = failedChanged;
+  item.deleted = failedDeleted;
+  if (firstError) {
+    throw firstError instanceof Error
+      ? firstError
+      : new Error('Sebagian antrean sinkron belum terkirim.');
+  }
   if (item.group === 'pengaturan') {
     // Selaraskan potret terkonfirmasi + dorong sisa selisih
     // daftar penandatangan/penerima bila ada.
@@ -5051,6 +5083,8 @@ interface MigrationCountLike {
   localCount: number;
   uploadedCount: number;
   skippedCount: number;
+  tab?: string;
+  gagal?: string;
 }
 
 function countsMatch(results: MigrationCountLike[]): boolean {
@@ -5204,11 +5238,22 @@ async function autoMigrateGroup(
         break;
       }
     }
-    if (!countsMatch(results)) {
+    const failedResults = results.filter((result) => result.gagal);
+    const okResults = results.filter((result) => !result.gagal);
+    if (!countsMatch(okResults) || okResults.length === 0) {
       return false;
     }
+    // Sebagian tab belum tersedia (mis. monitoring_mcu menunggu
+    // deploy ulang Apps Script): tab yang berhasil sudah pindah
+    // dan cocok jumlahnya; entri lokal tab gagal dipertahankan
+    // pull sebagian dan dipindahkan otomatis saat tab tersedia
+    // (pull tab kosong mengunggah data lokalnya).
     markAutoMigrationDone(group, {
-      cara: 'pindah-otomatis-data-lokal',
+      cara:
+        failedResults.length > 0
+          ? 'pindah-otomatis-sebagian-tab-belum-tersedia'
+          : 'pindah-otomatis-data-lokal',
+      tabBelumTersedia: failedResults.map((result) => result.tab ?? ''),
       lokal: results.reduce((sum, result) => sum + result.localCount, 0),
       masuk: results.reduce((sum, result) => sum + result.uploadedCount, 0),
       dilewati: results.reduce((sum, result) => sum + result.skippedCount, 0),
@@ -5289,13 +5334,21 @@ async function syncGroupBeforeRead(
       if (pendingGroups().has(pendingGroup)) return false;
     }
     if (!(await autoMigrateGroup(group, store, actorName))) {
-      dispatchSyncEvent(SYNC_PENDING_EVENT);
+      // Pemindahan tertunda dicoba lagi otomatis; pemberitahuan
+      // hanya bila ada isian pengguna yang benar-benar menunggu
+      // terkirim, agar tidak muncul setiap kali aplikasi dibuka.
+      if (pendingGroup && pendingGroups().has(pendingGroup)) {
+        dispatchSyncEvent(SYNC_PENDING_EVENT);
+      }
       return false;
     }
     await pullGroupIntoStore(group, store, actorName);
     return true;
   } catch {
-    dispatchSyncEvent(SYNC_PENDING_EVENT);
+    const pendingGroup = pendingGroupOf(group);
+    if (pendingGroup && pendingGroups().has(pendingGroup)) {
+      dispatchSyncEvent(SYNC_PENDING_EVENT);
+    }
     return false;
   }
 }
