@@ -98,7 +98,7 @@ export function TpsSubmissionsPanel() {
       } else {
         setViaServer(null);
         throw new Error(
-          'Pintu panel kiriman TPS di server belum terpasang dan sambungan Sheets perangkat ini belum diisi di Kontrol Pengguna.'
+          'Pintu panel kiriman TPS di server belum terpasang dan sambungan Sheets perangkat ini belum terisi.'
         );
       }
       const mapped = data.map(toPanelRow).filter((row) => row.id);
@@ -243,9 +243,7 @@ export function TpsSubmissionsPanel() {
       <p className="text-xs text-slate-500 dark:text-slate-400">
         Kiriman dari formulir publik TPS tersimpan di Google Sheets (tab kiriman_tps) dan parafnya
         di Drive. Panel ini membaca dan memperbarui status lewat pintu server, tanpa kunci per
-        perangkat. Terima untuk memasukkannya ke Log Book, atau tolak dengan catatan. Mengalihkan
-        saklar modul logbook kembali ke Lokal di Kontrol Pengguna menyembunyikan panel ini dan
-        menghentikan kiriman Sheets baru.
+        perangkat. Terima untuk memasukkannya ke Log Book, atau tolak dengan catatan.
       </p>
       {feedback && (
         <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">{feedback}</p>

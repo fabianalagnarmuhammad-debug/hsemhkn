@@ -1,17 +1,22 @@
 /**
- * Saklar sumber data per modul — Tahap 0 persiapan pindah ke
- * Google Sheets + Drive (keputusan pengguna 2026-12-21).
+ * Sumber data aplikasi: Google Sheets + Drive untuk SEMUA modul
+ * (keputusan pengguna 2026-12-29: "lokal tidak usah, hanya
+ * gunakan sheets saja, tidak perlu diperlihatkan di tampilan
+ * admin, otomatis sinkronkan ketika ada data yang masuk dan
+ * backup otomatis jika sedang diisi tapi terkendala jaringan").
  *
- * Setiap kelompok modul mempunyai pilihan sumber data:
- * - 'lokal'  : data dibaca/ditulis di browser perangkat ini
- *              (perilaku aplikasi saat ini, dan bawaan semua modul).
- * - 'sheets' : kelak data dibaca/ditulis lewat Apps Script ke
- *              Google Sheets (tahap berikutnya, per modul).
+ * Tidak ada lagi saklar Lokal/Sheets per perangkat dan panel
+ * Sumber Data dihapus dari Kontrol Pengguna. Semua modul
+ * membaca/menulis lewat pintu server /api/sheets-data (alamat +
+ * kunci Apps Script hanya di server), jadi perangkat baru tidak
+ * perlu mengisi apa pun. Salinan di browser hanya cache +
+ * cadangan antrean saat jaringan terkendala; data lokal lama
+ * perangkat yang belum pernah beralih dipindahkan otomatis pada
+ * kunjungan pertama (lihat localHseApi.ts), cadangannya tidak
+ * dihapus.
  *
- * Pada Tahap 0 saklar ini hanya disiapkan: semua modul tetap
- * memakai sumber lokal sehingga perilaku aplikasi tidak berubah.
- * Modul baru dialihkan ke Sheets satu per satu pada tahap
- * berikutnya sesudah Apps Script terpasang dan teruji.
+ * Tipe dan fungsi lama dipertahankan agar pemanggil yang ada
+ * tidak berubah, tetapi hasilnya selalu 'sheets'.
  */
 
 import { getCurrentAccessRole, isFullAccess } from './authAccess';
@@ -102,47 +107,63 @@ export type DataSourceMap = Record<DataModuleGroup, DataSourceKind>;
 
 export function defaultDataSources(): DataSourceMap {
   return {
-    insiden: 'lokal',
-    ronde: 'lokal',
-    ceklis: 'lokal',
-    tenant: 'lokal',
-    logbook: 'lokal',
-    penilaian: 'lokal',
-    komiteK3: 'lokal',
-    antrean: 'lokal',
-    pengaturan: 'lokal',
-    peminjaman: 'lokal',
-    izinKerja: 'lokal',
-    proteksiLain: 'lokal',
-    kedaruratan: 'lokal',
-    arsip: 'lokal',
-    recordLain: 'lokal',
+    insiden: 'sheets',
+    ronde: 'sheets',
+    ceklis: 'sheets',
+    tenant: 'sheets',
+    logbook: 'sheets',
+    penilaian: 'sheets',
+    komiteK3: 'sheets',
+    antrean: 'sheets',
+    pengaturan: 'sheets',
+    peminjaman: 'sheets',
+    izinKerja: 'sheets',
+    proteksiLain: 'sheets',
+    kedaruratan: 'sheets',
+    arsip: 'sheets',
+    recordLain: 'sheets',
   };
 }
 
-export function loadDataSources(): DataSourceMap {
-  const defaults = defaultDataSources();
+/**
+ * Peta saklar lama yang tersimpan di perangkat ini (sebelum
+ * 2026-12-29), hanya untuk mengenali perangkat yang data
+ * lokalnya belum pernah dipindahkan. Tidak dipakai lagi untuk
+ * menentukan sumber data.
+ */
+export function loadStoredDataSourcesRaw(): Partial<
+  Record<DataModuleGroup, DataSourceKind>
+> {
   try {
     const raw = window.localStorage.getItem(DATA_SOURCE_STORAGE_KEY);
-    if (!raw) return defaults;
+    if (!raw) return {};
     const parsed = JSON.parse(raw) as Partial<Record<string, unknown>>;
-    const result = { ...defaults };
+    const result: Partial<Record<DataModuleGroup, DataSourceKind>> = {};
     for (const group of DATA_MODULE_GROUPS) {
       const value = parsed[group.id];
       if (value === 'lokal' || value === 'sheets') result[group.id] = value;
     }
     return result;
   } catch {
-    return defaults;
+    return {};
   }
 }
 
-export function saveDataSources(sources: DataSourceMap): void {
+export function loadDataSources(): DataSourceMap {
+  // Selalu Sheets untuk semua modul, apa pun saklar lama yang
+  // tersimpan di perangkat ini.
+  return defaultDataSources();
+}
+
+export function saveDataSources(_sources: DataSourceMap): void {
   if (!isFullAccess(getCurrentAccessRole())) return;
   try {
-    window.localStorage.setItem(DATA_SOURCE_STORAGE_KEY, JSON.stringify(sources));
+    window.localStorage.setItem(
+      DATA_SOURCE_STORAGE_KEY,
+      JSON.stringify(defaultDataSources())
+    );
   } catch {
-    // Penyimpanan penuh/tidak tersedia: saklar kembali ke bawaan lokal.
+    // Penyimpanan penuh/tidak tersedia: sumber data tetap Sheets.
   }
   window.dispatchEvent(new Event(DATA_SOURCE_CHANGED_EVENT));
 }
@@ -151,6 +172,6 @@ export function getDataSource(group: DataModuleGroup): DataSourceKind {
   return loadDataSources()[group];
 }
 
-export function isSheetsSource(group: DataModuleGroup): boolean {
-  return getDataSource(group) === 'sheets';
+export function isSheetsSource(_group: DataModuleGroup): boolean {
+  return true;
 }
