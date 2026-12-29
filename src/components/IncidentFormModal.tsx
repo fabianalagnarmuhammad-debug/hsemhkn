@@ -217,8 +217,27 @@ export function IncidentFormModal({
     if (!savedDraft) return;
     const draft = savedDraft.data;
     setIncidentType(tertusukOnly ? 'tertusuk_jarum' : draft.incidentType);
-    setForm(draft.form);
-    setB3Form(draft.b3Form);
+    if (user.accessRole === 'tamu') {
+      // Draf lama dapat berisi bawaan "Tamu" yang menjebak.
+      const clean = (v: string) =>
+        v.trim().toLowerCase() === 'tamu' || v.trim() === 'Tamu (tanpa login)' ? '' : v;
+      setForm({
+        ...draft.form,
+        pembuatLaporanNama: clean(draft.form.pembuatLaporanNama),
+        pembuatLaporanTtd: clean(draft.form.pembuatLaporanTtd),
+        unitKerjaBagian: clean(draft.form.unitKerjaBagian),
+      });
+      setB3Form({
+        ...draft.b3Form,
+        namaPelapor: clean(draft.b3Form.namaPelapor),
+        departemenUnit: clean(draft.b3Form.departemenUnit),
+        pembuatNama: clean(draft.b3Form.pembuatNama),
+        pembuatTtd: clean(draft.b3Form.pembuatTtd),
+      });
+    } else {
+      setForm(draft.form);
+      setB3Form(draft.b3Form);
+    }
     setBloodCheck(draft.bloodCheck);
     setCategory(draft.category);
     setSeverity(draft.severity);
@@ -253,11 +272,14 @@ export function IncidentFormModal({
       const freshForm = createEmptyWorkAccidentForm(user);
       const freshB3 = createEmptyB3SpillForm(user);
       const freshBloodCheck = createDefaultBloodCheckData(freshForm.tanggalKejadian);
+      // QR/PPI hanya Tertusuk Jarum: form langsung terbuka sebagai
+      // Tertusuk Jarum, bukan Insiden Umum (temuan uji 2026-12-29).
+      const initialType = tertusukOnly ? 'tertusuk_jarum' : defaultIncidentType;
       const freshSeverity =
-        defaultIncidentType === 'tertusuk_jarum'
+        initialType === 'tertusuk_jarum'
           ? 'Tinggi'
           : mapOfficerImpactToSeverity(freshForm.akibatPetugas);
-      setIncidentType(defaultIncidentType);
+      setIncidentType(initialType);
       setForm(freshForm);
       setB3Form(freshB3);
       setBloodCheck(freshBloodCheck);
@@ -269,7 +291,7 @@ export function IncidentFormModal({
       resetDraftTouched();
       setInitialFingerprint(
         JSON.stringify({
-          incidentType: defaultIncidentType,
+          incidentType: initialType,
           form: freshForm,
           b3Form: freshB3,
           bloodCheck: freshBloodCheck,
@@ -291,6 +313,7 @@ export function IncidentFormModal({
   const activeTypeMeta = INCIDENT_TYPE_CATALOG[incidentType];
 
   const handleSwitchType = (nextType: IncidentReportType) => {
+    if (tertusukOnly && nextType !== 'tertusuk_jarum') return;
     setIncidentType(nextType);
     setError(null);
     if (nextType === 'tertusuk_jarum') {
@@ -414,8 +437,15 @@ export function IncidentFormModal({
         incidentType === 'tumpahan_b3'
           ? b3Form.departemenUnit.trim()
           : form.unitKerjaBagian.trim();
-      if (!nama || !unit) {
-        setError('Nama pelapor dan unit wajib diisi untuk laporan tanpa login.');
+      if (
+        !nama ||
+        nama.toLowerCase() === 'tamu' ||
+        !unit ||
+        unit === 'Tamu (tanpa login)'
+      ) {
+        setError(
+          'Nama pelapor dan unit wajib diisi dengan nama dan unit Anda sendiri untuk laporan tanpa login.'
+        );
         return;
       }
     }

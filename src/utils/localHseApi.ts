@@ -1019,8 +1019,21 @@ function authorizeMutation(
       : deny('mengedit profil/data (hanya lihat)');
   }
 
-  // FMSGA (Kadept): lihat semua, tidak input/edit sama sekali.
-  if (role === 'fmsga') return deny('input/edit data (hanya lihat)');
+  // FMSGA (Kadept): lihat semua, tidak input/edit. Pengecualian
+  // wajib (temuan uji interaksi 2026-12-29): tanda tangan verifikasi
+  // antrean tahap Kadept (rantai checklist Security -> Unit Head ->
+  // Kadept). Dokumen ekspor antrean ditandatangani di penyimpanan
+  // antrean (antreanSheets), bukan jalur API ini.
+  if (role === 'fmsga') {
+    if (
+      pathname === '/api/checklist-verifications' &&
+      method === 'POST' &&
+      body.signStage === 'kadept'
+    ) {
+      return null;
+    }
+    return deny('input/edit data (hanya lihat, kecuali tanda tangan verifikasi antrean)');
+  }
 
   const recordIdMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
   const existingRecord = recordIdMatch
@@ -1091,6 +1104,18 @@ function authorizeMutation(
       /^\/api\/(apar|apar-spare|hydrant|kotak-k3|kotak-p3k|eye-wash|sumato|evacuation-equipment)(\/|$)/.test(
         pathname
       );
+    // Mengisi checklist unit boleh; menambah/menghapus unit data
+    // induk dan impor bukan hak Security.
+    const unitCollectionPath =
+      /^\/api\/(apar|apar-spare|hydrant|kotak-k3|kotak-p3k|eye-wash|sumato|evacuation-equipment)$/.test(
+        pathname
+      );
+    if (unitCollectionPath && method === 'POST') {
+      return deny('menambah unit data induk (hanya mengisi checklist)');
+    }
+    if (checklistUnitPath && method === 'DELETE') {
+      return deny('menghapus unit checklist');
+    }
     if (checklistUnitPath && !pathname.endsWith('/import')) return null;
     if (pathname === '/api/tenants' || pathname.startsWith('/api/tenants/')) return null;
     if (pathname === '/api/records' && method === 'POST') {
@@ -1121,6 +1146,27 @@ function authorizeMutation(
   if (role === 'cleaning') {
     if (pathname === '/api/domestic-waste' && method === 'POST') return null;
     if (pathname === '/api/b3-waste' && method === 'POST') return null;
+    // Form modul Limbah B3 (Pemantauan/Checklist) dan Sampah
+    // Domestik berbasis record: input cleaning pada kedua modul
+    // itu adalah ruang lingkupnya (temuan uji interaksi
+    // 2026-12-29: Input Limbah B3 ditolak pesan hak akses).
+    if (pathname === '/api/records' && method === 'POST') {
+      if (body.moduleId === 'ling_limbah_b3' || body.moduleId === 'ling_sampah_domestik') {
+        return null;
+      }
+      return deny('menginput data selain Limbah Domestik & B3');
+    }
+    if (recordIdMatch && existingRecord && method === 'PATCH' && !recordIdMatch[2]) {
+      // Edit hanya input sendiri pada modul domestik/B3.
+      if (
+        (existingRecord.moduleId === 'ling_limbah_b3' ||
+          existingRecord.moduleId === 'ling_sampah_domestik') &&
+        existingRecord.createdByUsername === 'cleaning'
+      ) {
+        return null;
+      }
+      return deny('mengedit input yang bukan input sendiri');
+    }
     const wasteMatch = pathname.match(/^\/api\/(domestic-waste|b3-waste)\/([^/]+)$/);
     if (wasteMatch && method === 'PATCH') {
       const list =
@@ -2161,6 +2207,7 @@ async function handleLocalApiRequestInner(
       notes: String(body.notes || ''),
       createdAt: now,
       createdBy: actor.name,
+      createdByUsername: session?.username,
     };
     // Nomor dokumen otomatis: Berita Acara MCFA yang nomor BA-nya
     // dikosongkan memakai nomor dokumen record yang baru dialokasikan.

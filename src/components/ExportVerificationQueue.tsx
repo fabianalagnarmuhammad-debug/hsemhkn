@@ -72,7 +72,26 @@ function emailStatusOf(entry: ExportQueueEntry): EmailNotificationResult {
  *
  * Batas mode lokal: antrean tersimpan per perangkat/browser ini.
  */
-export function ExportVerificationQueue({ user: _user }: ExportVerificationQueueProps) {
+export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) {
+  // Ruang lingkup tanda tangan antrean (temuan uji interaksi
+  // 2026-12-29): Fabian/HSE menandatangani semua; Kadept FMSGA
+  // (fmsga) wajib bisa membuka isi + menandatangani/menyetujui/
+  // menolak dokumen yang ditujukan kepadanya (termasuk checklist
+  // tahap Kadept) walau selebihnya lihat-saja; HC hanya dokumen
+  // Komite K3; QR/PPI hanya Tertusuk Jarum. Peran lain hanya
+  // melihat isi dokumen.
+  const accessRole = user.accessRole;
+  const canSignEntry = (entry: ExportQueueEntry): boolean => {
+    if (accessRole === 'fabian' || accessRole === 'hse') return true;
+    if (accessRole === 'fmsga') {
+      if (entry.payload.kind === 'checklist') return entry.payload.stage === 'kadept';
+      return /kadept fms|fmsga|fms-ga/i.test(entry.recipientTitle) ||
+        /suwari/i.test(entry.recipientName);
+    }
+    if (accessRole === 'hc') return /komite k3|p2k3/i.test(entry.title);
+    if (accessRole === 'qr' || accessRole === 'ppi') return /tertusuk jarum/i.test(entry.title);
+    return false;
+  };
   const [entries, setEntries] = useState<ExportQueueEntry[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [signerName, setSignerName] = useState('');
@@ -438,7 +457,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                       className="min-h-[36px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <FileSignature className="w-3.5 h-3.5" />
-                      Buka & Tanda Tangani
+                      {canSignEntry(entry) ? 'Buka & Tanda Tangani' : 'Lihat Isi Dokumen'}
                     </button>
                   </li>
                 ))}
@@ -494,9 +513,14 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white break-words">
+                  <button
+                    type="button"
+                    data-keep-for-role="true"
+                    onClick={() => handleOpen(entry)}
+                    className="text-left text-sm font-semibold text-[#0054A6] dark:text-sky-300 hover:underline break-words cursor-pointer"
+                  >
                     {entry.title}
-                  </p>
+                  </button>
                   <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                     {entry.formatLabel} · Di-export oleh {entry.exporter.name} ·{' '}
                     {formatSignatureDateTime(entry.exportedAt)} WIB
@@ -546,7 +570,16 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <FileSignature className="w-3.5 h-3.5" />
-                    Buka & Tanda Tangani
+                    {canSignEntry(entry) ? 'Buka & Tanda Tangani' : 'Lihat Isi Dokumen'}
+                  </button>
+                )}
+                {entry.status !== 'menunggu' && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpen(entry)}
+                    className="min-h-[38px] px-3 rounded-lg border border-[#0054A6] text-[#0054A6] dark:text-sky-300 dark:border-sky-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    Lihat Isi Dokumen
                   </button>
                 )}
                 {entry.status === 'menunggu' &&
@@ -573,6 +606,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     {busyId === entry.id ? 'Menyiapkan…' : 'Unduh Dokumen Final'}
                   </button>
                 )}
+                {(accessRole === 'fabian' || accessRole === 'hse') && (
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(entry)}
@@ -581,6 +615,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                   <Trash2 className="w-3.5 h-3.5" />
                   Hapus
                 </button>
+                )}
               </div>
 
             </li>
@@ -596,17 +631,54 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
         <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>
       )}
 
-            {openEntry && openEntry.status === 'menunggu' && (
+            {openEntry && (
               <SignatureModalShell
                 open
-                ariaLabel="Tanda tangani dokumen antrean verifikator"
+                ariaLabel="Isi dokumen antrean verifikator"
                 onClose={() => setOpenId(null)}
               >
                 <div className="px-5 py-4 space-y-3">
                   <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                    Tanda Tangani Dokumen
+                    {openEntry.status === 'menunggu' && canSignEntry(openEntry)
+                      ? 'Tanda Tangani Dokumen'
+                      : 'Isi Dokumen Antrean'}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2">{openEntry.title}</p>
+                  <div className="rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 space-y-1">
+                    <p>
+                      Status: <strong>{STATUS_LABELS[openEntry.status]}</strong> · {openEntry.formatLabel}
+                    </p>
+                    <p>
+                      Ditujukan kepada: {openEntry.recipientName} — {openEntry.recipientTitle}
+                    </p>
+                    <p>
+                      Masuk antrean {formatSignatureDateTime(openEntry.exportedAt)} WIB
+                      {openEntry.payload.kind === 'checklist'
+                        ? ` · Checklist periode ${openEntry.payload.monthIndex + 1}/${openEntry.payload.year} tahap ${openEntry.payload.stage === 'kadept' ? 'Kadept' : 'Unit Head'}`
+                        : ''}
+                    </p>
+                    {openEntry.verifierSignature && (
+                      <p>
+                        Ditandatangani {openEntry.verifierSignature.name}
+                        {openEntry.verifierSignature.title ? ` — ${openEntry.verifierSignature.title}` : ''} ·{' '}
+                        {formatSignatureDateTime(openEntry.verifierSignature.signedAt)} WIB
+                      </p>
+                    )}
+                    {openEntry.status === 'ditolak' && openEntry.verifierNote && (
+                      <p>Catatan penolakan: {openEntry.verifierNote}</p>
+                    )}
+                    {openEntry.payload.kind !== 'checklist' && (
+                      <button
+                        type="button"
+                        disabled={busyId === openEntry.id}
+                        onClick={() => void handleDownloadFinal(openEntry)}
+                        className="min-h-[36px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#00457f] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        {busyId === openEntry.id ? 'Menyiapkan…' : 'Unduh / Lihat Isi Dokumen'}
+                      </button>
+                    )}
+                  </div>
                 <div className="flex items-start gap-3">
                   {openEntry.exporter.signatureDataUrl && (
                     <img
@@ -620,6 +692,8 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     {formatSignatureDateTime(openEntry.exporter.signedAt)} WIB
                   </p>
                 </div>
+                {openEntry.status === 'menunggu' && canSignEntry(openEntry) ? (
+                <>
                 <label className="block">
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                     Nama penandatangan
@@ -657,7 +731,7 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     className="min-h-[40px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    Tandatangani Dokumen
+                    Setujui &amp; Tandatangani
                   </button>
                   <button
                     type="button"
@@ -675,6 +749,18 @@ export function ExportVerificationQueue({ user: _user }: ExportVerificationQueue
                     Tutup
                   </button>
                 </div>
+                </>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(null)}
+                      className="min-h-[40px] px-4 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                )}
                 </div>
               </SignatureModalShell>
             )}

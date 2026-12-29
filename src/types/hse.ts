@@ -1303,6 +1303,8 @@ export interface HseRecord {
   documentationPhotos?: ChecklistDocumentationPhoto[];
   createdAt: string;
   createdBy: string;
+  /** Username akun pembuat (untuk edit-input-sendiri, mis. Cleaning). */
+  createdByUsername?: string;
 }
 
 export type IncidentCategory =
