@@ -793,6 +793,29 @@ function backupLocalPenilaianOnce(snapshot: PenilaianSnapshot): void {
  * di Sheets dicadangkan sekali sebelum cache diganti.
  */
 export async function pullPenilaian(actorName: string): Promise<PenilaianSnapshot> {
+  // Dorong dulu perubahan lokal yang belum terkonfirmasi Sheets
+  // (mis. diisi saat jaringan terkendala) agar tarikan tidak
+  // menimpa edit yang belum terkirim. Hanya bila potret
+  // terkonfirmasi sudah ada; perangkat yang belum pernah
+  // beralih ditangani pemindahan otomatis data lama. Bila
+  // dorongan gagal, galat diteruskan dan cache lokal
+  // dipertahankan (bootstrap memakai cache perangkat).
+  let hasSyncedSnapshot = false;
+  try {
+    hasSyncedSnapshot = Boolean(window.localStorage.getItem(PENILAIAN_SYNCED_KEY));
+  } catch {
+    hasSyncedSnapshot = false;
+  }
+  if (hasSyncedSnapshot) {
+    const syncedBefore = loadSyncedEntries();
+    const pending = diffPenilaianEntries(
+      syncedBefore,
+      entriesFromPenilaianSnapshot(readLocalPenilaianSnapshot())
+    );
+    if (pending.changed.length > 0 || pending.deleted.length > 0) {
+      await flushPenilaianSync(actorName);
+    }
+  }
   const localSnapshot = readLocalPenilaianSnapshot();
   const localEntries = entriesFromPenilaianSnapshot(localSnapshot);
   const localByKey = new Map(

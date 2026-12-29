@@ -105,21 +105,33 @@ import {
   resolveIncidentType,
 } from './incidentWorkflow';
 import { DEFAULT_HSE_PARAF_TITLE } from './hseLogbookParaf';
-import { isSheetsSource } from './dataSource';
 import {
+  isSheetsSource,
+  loadStoredDataSourcesRaw,
+  type DataModuleGroup,
+} from './dataSource';
+import {
+  LOGBOOK_BACKUP_STORAGE_KEY,
+  buildLogbookBackup,
   deleteLogbookEntries,
+  migrateLocalLogbookToSheets,
   pullLogbookEntries,
   pushLogbookEntries,
   type LogbookEntry,
   type LogbookKind,
 } from './logbookSheets';
 import {
+  INSIDEN_BACKUP_STORAGE_KEY,
+  buildIncidentBackup,
   deleteIncidents,
+  migrateLocalIncidentsToSheets,
   pullIncidents,
   pushIncidents,
 } from './incidentSheets';
 import {
+  CEKLIS_BACKUP_STORAGE_KEY,
   CEKLIS_DATA_VERIFICATION_KINDS,
+  buildCeklisBackup,
   deleteCeklisEntries,
   diffCeklisEntries,
   entriesFromSnapshot,
@@ -127,11 +139,14 @@ import {
   isHydrantTestRecord,
   mergeDataVerifications,
   mergeHydrantTestRecords,
+  migrateLocalCeklisToSheets,
   pullCeklis,
   pushCeklisEntries,
   type CeklisSnapshot,
 } from './checklistSheets';
 import {
+  TENANT_BACKUP_STORAGE_KEY,
+  buildTenantBackup,
   deleteTenantEntries,
   diffTenantEntries,
   entriesFromTenantSnapshot,
@@ -139,11 +154,14 @@ import {
   isTenantRecord,
   mergeTenantDataVerifications,
   mergeTenantRecords,
+  migrateLocalTenantToSheets,
   pullTenant,
   pushTenantEntries,
   type TenantSnapshot,
 } from './tenantSheets';
 import {
+  RONDE_BACKUP_STORAGE_KEY,
+  buildRondeBackup,
   deleteRondeEntries,
   diffRondeEntries,
   entriesFromRondeSnapshot,
@@ -151,19 +169,44 @@ import {
   isRondeRecord,
   mergeRondeDataVerifications,
   mergeRondeRecords,
+  migrateLocalRondeToSheets,
   pullRonde,
   pushRondeEntries,
   type RondeSnapshot,
 } from './rondeSheets';
-import { pullPenilaian } from './penilaianSheets';
-import { pullAntrean } from './antreanSheets';
 import {
+  PENILAIAN_BACKUP_STORAGE_KEY,
+  PENILAIAN_SYNCED_KEY,
+  PENILAIAN_SYNC_ERROR_KEY,
+  buildPenilaianBackup,
+  flushPenilaianSync,
+  migrateLocalPenilaianToSheets,
+  pullPenilaian,
+  readLocalPenilaianSnapshot,
+} from './penilaianSheets';
+import {
+  ANTREAN_BACKUP_STORAGE_KEY,
+  ANTREAN_QUEUE_STORAGE_KEY,
+  ANTREAN_SYNCED_KEY,
+  ANTREAN_SYNC_ERROR_KEY,
+  buildAntreanBackup,
+  flushAntreanSync,
+  migrateLocalAntreanToSheets,
+  pullAntrean,
+} from './antreanSheets';
+import {
+  PENGATURAN_BACKUP_STORAGE_KEY,
+  PENGATURAN_SYNCED_KEY,
+  PENGATURAN_SYNC_ERROR_KEY,
+  buildPengaturanBackup,
   deletePengaturanEntries,
+  flushPengaturanSync,
   diffPengaturanEntries,
   entriesFromPengaturanSnapshot,
   extractPengaturanSnapshot,
   isSpillKitRecord,
   mergeSpillKitRecords,
+  migrateLocalPengaturanToSheets,
   pullPengaturan,
   pushPengaturanEntries,
   saveSyncedPengaturanEntries,
@@ -185,8 +228,10 @@ import {
   mergeStoredPasswordHashes,
   type AccessRole,
 } from './authAccess';
-import { loadExportRecipients } from './exportSignature';
+import { loadExportQueue, loadExportRecipients } from './exportSignature';
 import {
+  KOMITE_K3_BACKUP_STORAGE_KEY,
+  buildKomiteK3Backup,
   deleteKomiteK3Entries,
   diffKomiteK3Entries,
   entriesFromKomiteK3Snapshot,
@@ -194,13 +239,16 @@ import {
   isKomiteK3Record,
   mergeKomiteK3DataVerifications,
   mergeKomiteK3Records,
+  migrateLocalKomiteK3ToSheets,
   pullKomiteK3,
   pushKomiteK3Entries,
   type KomiteK3Snapshot,
 } from './komiteK3Sheets';
 import {
+  MODUL_LAIN_BACKUP_STORAGE_KEY,
   MODUL_LAIN_GROUPS,
   MODUL_LAIN_GROUP_LABELS,
+  buildModulLainBackup,
   deleteModulLainEntries,
   diffModulLainEntries,
   entriesFromModulLainSnapshot,
@@ -208,11 +256,13 @@ import {
   isModulLainRecord,
   mergeModulLainDataVerifications,
   mergeModulLainRecords,
+  migrateLocalModulLainToSheets,
   pullModulLain,
   pushModulLainEntries,
   type ModulLainGroup,
   type ModulLainSnapshot,
 } from './modulLainSheets';
+import { flushTpsOutbox } from './tpsSubmissions';
 
 type PersistedHseStore = BootstrapPayload & {
   docSequenceCounters?: Record<string, number>;
@@ -4579,6 +4629,726 @@ async function pullModulLainIntoStore(
   persistStore(store);
 }
 
+/* ------------------------------------------------------------------ */
+/* Sheets untuk semua modul: antrean sinkron + pemindahan otomatis    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Keputusan pengguna 2026-12-29: tidak ada lagi pilihan Lokal,
+ * panel Sumber Data dihapus dari tampilan Admin, semua modul
+ * otomatis Sheets lewat pintu server, dan isian yang terkendala
+ * jaringan ter-backup otomatis di perangkat lalu tersinkron
+ * sendiri saat jaringan kembali tanpa menekan apa pun.
+ *
+ * Mekanismenya:
+ * 1. Mutasi yang dorongannya ke Sheets gagal TIDAK lagi
+ *    dibatalkan: data tetap tersimpan di perangkat (cache lokal
+ *    yang sama dengan tampilan) dan rujukan entri yang berubah/
+ *    terhapus masuk antrean sinkron persisten di bawah.
+ * 2. Antrean dicoba lagi otomatis saat peristiwa `online`,
+ *    setiap 60 detik selama masih ada antrean, dan pada
+ *    bootstrap/muat modul berikutnya sebelum tarikan (tarikan
+ *    tidak boleh menimpa data yang belum terkirim; bila antrean
+ *    kelompok itu belum terkirim, tarikannya dilewati dan data
+ *    lokal tetap tampil).
+ * 3. Perangkat lama yang saklarnya masih Lokal (atau belum
+ *    pernah beralih) memindahkan data lokalnya otomatis pada
+ *    kunjungan pertama: cadangan disimpan dulu di perangkat
+ *    (tidak dihapus), entri yang belum ada di spreadsheet
+ *    diunggah, jumlahnya dicocokkan (masuk + dilewati = lokal),
+ *    baru sesudah itu tarikan Sheets berjalan. Perangkat baru
+ *    (belum punya data lokal) langsung menarik isi spreadsheet
+ *    lewat pintu server tanpa mengisi alamat/kunci apa pun.
+ * 4. Penilaian/Antrean/Pengaturan sudah punya potret
+ *    terkonfirmasi + dorongan selisih sendiri; di sini hanya
+ *    ditambah pemicu coba-lagi saat jaringan kembali, dan
+ *    pemindahan data lamanya hanya bila potret itu belum ada
+ *    (agar edit yang belum terkirim tidak tertanda tersinkron).
+ */
+
+const PENDING_SYNC_STORAGE_KEY = 'mhkn_hse_pending_sync_v1';
+const AUTO_MIGRATION_KEY_PREFIX = 'mhkn_hse_auto_migrasi_sheets_v1_';
+export const SYNC_PENDING_EVENT = 'mhkn:sync-pending';
+export const SYNC_DONE_EVENT = 'mhkn:sync-done';
+
+type PendingSyncGroup =
+  | 'logbook'
+  | 'insiden'
+  | 'ceklis'
+  | 'tenant'
+  | 'ronde'
+  | 'komiteK3'
+  | 'pengaturan'
+  | `modulLain:${ModulLainGroup}`;
+
+interface PendingSyncRef {
+  tab?: string;
+  rowId: string;
+  kind?: string;
+}
+
+interface PendingSyncItem {
+  id: string;
+  group: PendingSyncGroup;
+  /** Khusus logbook: 'domestik' | 'b3'. */
+  kind?: string;
+  changed: PendingSyncRef[];
+  deleted: PendingSyncRef[];
+  createdAt: string;
+  attempts: number;
+  lastError?: string;
+}
+
+function loadPendingSync(): PendingSyncItem[] {
+  try {
+    const raw = window.localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? (parsed as PendingSyncItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePendingSync(items: PendingSyncItem[]): void {
+  try {
+    if (items.length === 0) {
+      window.localStorage.removeItem(PENDING_SYNC_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(
+        PENDING_SYNC_STORAGE_KEY,
+        JSON.stringify(items)
+      );
+    }
+  } catch {
+    // Penyimpanan penuh: data tetap ada di cache store perangkat;
+    // pemindahan otomatis/bootstrap berikutnya mengunggah entri
+    // yang belum ada di spreadsheet.
+  }
+}
+
+function dispatchSyncEvent(name: string): void {
+  try {
+    window.dispatchEvent(new Event(name));
+  } catch {
+    // Abaikan di lingkungan tanpa window.
+  }
+}
+
+/** Masukkan rujukan entri ke antrean sinkron (digabung per kelompok). */
+function enqueuePendingSync(
+  additions: Array<{
+    group: PendingSyncGroup;
+    kind?: string;
+    changed: PendingSyncRef[];
+    deleted: PendingSyncRef[];
+  }>
+): void {
+  const relevant = additions.filter(
+    (item) => item.changed.length > 0 || item.deleted.length > 0
+  );
+  if (relevant.length === 0) return;
+  const items = loadPendingSync();
+  for (const addition of relevant) {
+    let item = items.find(
+      (candidate) =>
+        candidate.group === addition.group && candidate.kind === addition.kind
+    );
+    if (!item) {
+      item = {
+        id: `pending-${addition.group}-${addition.kind ?? ''}`,
+        group: addition.group,
+        kind: addition.kind,
+        changed: [],
+        deleted: [],
+        createdAt: new Date().toISOString(),
+        attempts: 0,
+      };
+      items.push(item);
+    }
+    const keyOf = (ref: PendingSyncRef) => `${ref.tab ?? ''}:${ref.rowId}`;
+    for (const ref of addition.changed) {
+      item.deleted = item.deleted.filter((r) => keyOf(r) !== keyOf(ref));
+      if (!item.changed.some((r) => keyOf(r) === keyOf(ref))) {
+        item.changed.push(ref);
+      }
+    }
+    for (const ref of addition.deleted) {
+      item.changed = item.changed.filter((r) => keyOf(r) !== keyOf(ref));
+      if (!item.deleted.some((r) => keyOf(r) === keyOf(ref))) {
+        item.deleted.push(ref);
+      }
+    }
+  }
+  savePendingSync(items);
+  dispatchSyncEvent(SYNC_PENDING_EVENT);
+}
+
+function pendingGroups(): Set<string> {
+  return new Set(loadPendingSync().map((item) => item.group));
+}
+
+interface SnapshotEntryLike {
+  tab: string;
+  rowId: string;
+  kind: string;
+  data: unknown;
+}
+
+function snapshotEntriesForGroup(
+  group: PendingSyncGroup,
+  store: PersistedHseStore
+): SnapshotEntryLike[] {
+  switch (group) {
+    case 'ceklis':
+      return entriesFromSnapshot(extractCeklisSnapshot(store));
+    case 'tenant':
+      return entriesFromTenantSnapshot(extractTenantSnapshot(store));
+    case 'ronde':
+      return entriesFromRondeSnapshot(extractRondeSnapshot(store));
+    case 'komiteK3':
+      return entriesFromKomiteK3Snapshot(extractKomiteK3Snapshot(store));
+    case 'pengaturan':
+      return entriesFromPengaturanSnapshot(currentPengaturanSnapshot(store));
+    default:
+      if (group.startsWith('modulLain:')) {
+        const modulLainGroup = group.slice('modulLain:'.length) as ModulLainGroup;
+        return entriesFromModulLainSnapshot(
+          extractModulLainSnapshot(store, modulLainGroup),
+          modulLainGroup
+        );
+      }
+      return [];
+  }
+}
+
+async function pushSnapshotEntries(
+  group: PendingSyncGroup,
+  entries: SnapshotEntryLike[],
+  actorName: string
+): Promise<void> {
+  if (entries.length === 0) return;
+  switch (group) {
+    case 'ceklis':
+      return pushCeklisEntries(entries as never, actorName);
+    case 'tenant':
+      return pushTenantEntries(entries as never, actorName);
+    case 'ronde':
+      return pushRondeEntries(entries as never, actorName);
+    case 'komiteK3':
+      return pushKomiteK3Entries(entries as never, actorName);
+    case 'pengaturan':
+      return pushPengaturanEntries(entries as never, actorName);
+    default:
+      if (group.startsWith('modulLain:')) {
+        return pushModulLainEntries(
+          group.slice('modulLain:'.length) as ModulLainGroup,
+          entries as never,
+          actorName
+        );
+      }
+  }
+}
+
+async function deleteSnapshotEntries(
+  group: PendingSyncGroup,
+  entries: SnapshotEntryLike[]
+): Promise<void> {
+  if (entries.length === 0) return;
+  switch (group) {
+    case 'ceklis':
+      return deleteCeklisEntries(entries as never);
+    case 'tenant':
+      return deleteTenantEntries(entries as never);
+    case 'ronde':
+      return deleteRondeEntries(entries as never);
+    case 'komiteK3':
+      return deleteKomiteK3Entries(entries as never);
+    case 'pengaturan':
+      return deletePengaturanEntries(entries as never);
+    default:
+      if (group.startsWith('modulLain:')) {
+        return deleteModulLainEntries(
+          group.slice('modulLain:'.length) as ModulLainGroup,
+          entries as never
+        );
+      }
+  }
+}
+
+async function flushPendingSyncItem(
+  item: PendingSyncItem,
+  actorName: string
+): Promise<void> {
+  const store = loadStore();
+  if (item.group === 'logbook') {
+    const kind = (item.kind === 'b3' ? 'b3' : 'domestik') as LogbookKind;
+    const current = logbookList(store, kind);
+    const changedIds = new Set(item.changed.map((ref) => ref.rowId));
+    const changed = current.filter((entry) => changedIds.has(entry.id));
+    if (changed.length > 0) {
+      const pushed = await pushLogbookEntries(
+        kind,
+        changed,
+        new Map(changed.map((entry) => [entry.id, entry])),
+        actorName
+      );
+      const pushedById = new Map(pushed.map((entry) => [entry.id, entry]));
+      setLogbookList(
+        store,
+        kind,
+        logbookList(store, kind).map((entry) => pushedById.get(entry.id) ?? entry)
+      );
+      persistStore(store);
+    }
+    if (item.deleted.length > 0) {
+      await deleteLogbookEntries(
+        kind,
+        item.deleted.map((ref) => ref.rowId)
+      );
+    }
+    return;
+  }
+  if (item.group === 'insiden') {
+    const current = store.incidents ?? [];
+    const changedIds = new Set(item.changed.map((ref) => ref.rowId));
+    const changed = current.filter((incident) => changedIds.has(incident.id));
+    if (changed.length > 0) {
+      await pushIncidents(
+        changed,
+        new Map(changed.map((incident) => [incident.id, incident])),
+        actorName
+      );
+    }
+    if (item.deleted.length > 0) {
+      await deleteIncidents(item.deleted.map((ref) => ref.rowId));
+    }
+    return;
+  }
+  const currentEntries = snapshotEntriesForGroup(item.group, store);
+  const keyOf = (entry: { tab?: string; rowId: string }) =>
+    `${entry.tab ?? ''}:${entry.rowId}`;
+  const changedKeys = new Set(item.changed.map(keyOf));
+  const changed = currentEntries.filter((entry) => changedKeys.has(keyOf(entry)));
+  await pushSnapshotEntries(item.group, changed, actorName);
+  const deleted = item.deleted.map((ref) => ({
+    tab: ref.tab ?? '',
+    rowId: ref.rowId,
+    kind: ref.kind ?? '',
+    data: null,
+  }));
+  await deleteSnapshotEntries(item.group, deleted);
+  if (item.group === 'pengaturan') {
+    // Selaraskan potret terkonfirmasi + dorong sisa selisih
+    // daftar penandatangan/penerima bila ada.
+    await flushPengaturanSync(actorName, currentPengaturanSnapshot(store));
+  }
+}
+
+let pendingFlushInFlight: Promise<boolean> | null = null;
+
+/** Coba kirim seluruh antrean sinkron. true bila antrean kosong sesudahnya. */
+async function flushPendingSync(actorName: string): Promise<boolean> {
+  if (pendingFlushInFlight) return pendingFlushInFlight;
+  pendingFlushInFlight = (async () => {
+    let items = loadPendingSync();
+    if (items.length === 0) return true;
+    for (const item of [...items]) {
+      try {
+        await flushPendingSyncItem(item, actorName);
+        items = items.filter((candidate) => candidate.id !== item.id);
+      } catch (err) {
+        item.attempts += 1;
+        item.lastError =
+          err instanceof Error ? err.message : 'Sinkronisasi ke Sheets gagal.';
+      }
+      savePendingSync(items);
+    }
+    return items.length === 0;
+  })();
+  try {
+    return await pendingFlushInFlight;
+  } finally {
+    pendingFlushInFlight = null;
+  }
+}
+
+function hasLocalStorageKey(key: string): boolean {
+  try {
+    return Boolean(window.localStorage.getItem(key));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Dorongan Penilaian/Antrean/Pengaturan + kiriman TPS yang
+ * menunggu, hanya bila potret terkonfirmasinya sudah ada
+ * (perangkat yang belum beralih ditangani pemindahan otomatis,
+ * bukan dorongan membabi buta yang menimpa spreadsheet).
+ */
+async function flushSyncExtras(actorName: string): Promise<void> {
+  const jobs: Array<Promise<unknown>> = [];
+  if (hasLocalStorageKey(PENILAIAN_SYNCED_KEY)) {
+    jobs.push(flushPenilaianSync(actorName).catch(() => undefined));
+  }
+  if (hasLocalStorageKey(ANTREAN_SYNCED_KEY)) {
+    jobs.push(flushAntreanSync(actorName).catch(() => undefined));
+  }
+  if (hasLocalStorageKey(PENGATURAN_SYNCED_KEY)) {
+    jobs.push(flushPengaturanSync(actorName).catch(() => undefined));
+  }
+  jobs.push(flushTpsOutbox().catch(() => undefined));
+  await Promise.all(jobs);
+}
+
+const AUTO_MIGRATION_GROUPS: DataModuleGroup[] = [
+  'logbook',
+  'insiden',
+  'ceklis',
+  'tenant',
+  'ronde',
+  'penilaian',
+  'komiteK3',
+  'antrean',
+  'pengaturan',
+  'peminjaman',
+  'izinKerja',
+  'proteksiLain',
+  'kedaruratan',
+  'arsip',
+  'recordLain',
+];
+
+function autoMigrationDone(group: DataModuleGroup): boolean {
+  return hasLocalStorageKey(`${AUTO_MIGRATION_KEY_PREFIX}${group}`);
+}
+
+function markAutoMigrationDone(
+  group: DataModuleGroup,
+  detail: Record<string, unknown>
+): void {
+  try {
+    window.localStorage.setItem(
+      `${AUTO_MIGRATION_KEY_PREFIX}${group}`,
+      JSON.stringify({ at: new Date().toISOString(), ...detail })
+    );
+  } catch {
+    // Penanda gagal tersimpan: pemindahan ulang aman (id sama dilewati).
+  }
+}
+
+function saveBackupOnce(key: string, backup: Record<string, unknown>): void {
+  try {
+    if (window.localStorage.getItem(key)) return;
+    window.localStorage.setItem(key, JSON.stringify(backup));
+  } catch {
+    // Cadangan gagal tersimpan (penyimpanan penuh): data lokal
+    // tetap ada di cache store dan tidak dihapus.
+  }
+}
+
+interface MigrationCountLike {
+  localCount: number;
+  uploadedCount: number;
+  skippedCount: number;
+}
+
+function countsMatch(results: MigrationCountLike[]): boolean {
+  return results.every(
+    (result) => result.uploadedCount + result.skippedCount === result.localCount
+  );
+}
+
+/**
+ * Pindahkan data lokal lama satu kelompok ke Sheets secara
+ * otomatis (sekali per perangkat). Mengembalikan true bila
+ * tarikan Sheets kelompok ini boleh berjalan; false bila
+ * pemindahan belum berhasil dan data lokal harus dipertahankan
+ * apa adanya (dicoba lagi otomatis pada kesempatan berikutnya).
+ */
+async function autoMigrateGroup(
+  group: DataModuleGroup,
+  store: PersistedHseStore,
+  actorName: string
+): Promise<boolean> {
+  if (autoMigrationDone(group)) return true;
+  const previousSwitch = loadStoredDataSourcesRaw()[group];
+  if (previousSwitch === 'sheets') {
+    // Perangkat ini sudah beralih sebelumnya; data lokalnya
+    // adalah cache spreadsheet.
+    markAutoMigrationDone(group, { cara: 'sudah-sheets-sebelumnya' });
+    return true;
+  }
+  const hasStoreData = hasLocalStorageKey(STORE_STORAGE_KEY);
+  const hasGroupData =
+    group === 'penilaian'
+      ? hasLocalStorageKey('mhkn_hsi_workbooks_v1') ||
+        hasLocalStorageKey('mhkn_hva_workbooks_v1') ||
+        hasLocalStorageKey('mhkn_fsra_workbooks_v1')
+      : group === 'antrean'
+        ? hasLocalStorageKey(ANTREAN_QUEUE_STORAGE_KEY)
+        : hasStoreData;
+  if (!hasGroupData && previousSwitch !== 'lokal') {
+    // Perangkat baru: belum ada data lokal lama; langsung tarik
+    // isi spreadsheet lewat pintu server.
+    markAutoMigrationDone(group, { cara: 'perangkat-baru' });
+    return true;
+  }
+  // Kelompok berpotret terkonfirmasi: bila potretnya sudah ada,
+  // perangkat ini sudah sinkron Sheets; edit yang menunggu
+  // didorong lewat flush, bukan pemindahan data lama.
+  if (
+    (group === 'penilaian' && hasLocalStorageKey(PENILAIAN_SYNCED_KEY)) ||
+    (group === 'antrean' && hasLocalStorageKey(ANTREAN_SYNCED_KEY)) ||
+    (group === 'pengaturan' && hasLocalStorageKey(PENGATURAN_SYNCED_KEY))
+  ) {
+    markAutoMigrationDone(group, { cara: 'potret-sinkron-sudah-ada' });
+    return true;
+  }
+
+  try {
+    let results: MigrationCountLike[] = [];
+    switch (group) {
+      case 'logbook': {
+        saveBackupOnce(
+          LOGBOOK_BACKUP_STORAGE_KEY,
+          buildLogbookBackup(store.domesticWaste ?? [], store.b3WasteLogbook ?? [])
+        );
+        results = [
+          await migrateLocalLogbookToSheets(
+            'domestik',
+            logbookList(store, 'domestik'),
+            actorName
+          ),
+          await migrateLocalLogbookToSheets(
+            'b3',
+            logbookList(store, 'b3'),
+            actorName
+          ),
+        ];
+        break;
+      }
+      case 'insiden': {
+        saveBackupOnce(
+          INSIDEN_BACKUP_STORAGE_KEY,
+          buildIncidentBackup(store.incidents ?? [])
+        );
+        results = [
+          await migrateLocalIncidentsToSheets(store.incidents ?? [], actorName),
+        ];
+        break;
+      }
+      case 'ceklis': {
+        const snapshot = extractCeklisSnapshot(store);
+        saveBackupOnce(CEKLIS_BACKUP_STORAGE_KEY, buildCeklisBackup(snapshot));
+        results = await migrateLocalCeklisToSheets(snapshot, actorName);
+        break;
+      }
+      case 'tenant': {
+        const snapshot = extractTenantSnapshot(store);
+        saveBackupOnce(TENANT_BACKUP_STORAGE_KEY, buildTenantBackup(snapshot));
+        results = await migrateLocalTenantToSheets(snapshot, actorName);
+        break;
+      }
+      case 'ronde': {
+        const snapshot = extractRondeSnapshot(store);
+        saveBackupOnce(RONDE_BACKUP_STORAGE_KEY, buildRondeBackup(snapshot));
+        results = await migrateLocalRondeToSheets(snapshot, actorName);
+        break;
+      }
+      case 'penilaian': {
+        const snapshot = readLocalPenilaianSnapshot();
+        saveBackupOnce(
+          PENILAIAN_BACKUP_STORAGE_KEY,
+          buildPenilaianBackup(snapshot)
+        );
+        results = await migrateLocalPenilaianToSheets(snapshot, actorName);
+        break;
+      }
+      case 'komiteK3': {
+        const snapshot = extractKomiteK3Snapshot(store);
+        saveBackupOnce(
+          KOMITE_K3_BACKUP_STORAGE_KEY,
+          buildKomiteK3Backup(snapshot)
+        );
+        results = await migrateLocalKomiteK3ToSheets(snapshot, actorName);
+        break;
+      }
+      case 'antrean': {
+        const queue = loadExportQueue();
+        saveBackupOnce(ANTREAN_BACKUP_STORAGE_KEY, buildAntreanBackup(queue));
+        results = await migrateLocalAntreanToSheets(queue, actorName);
+        break;
+      }
+      case 'pengaturan': {
+        const snapshot = currentPengaturanSnapshot(store);
+        saveBackupOnce(
+          PENGATURAN_BACKUP_STORAGE_KEY,
+          buildPengaturanBackup(snapshot)
+        );
+        results = await migrateLocalPengaturanToSheets(snapshot, actorName);
+        break;
+      }
+      default: {
+        const modulLainGroup = group as ModulLainGroup;
+        const snapshot = extractModulLainSnapshot(store, modulLainGroup);
+        saveBackupOnce(
+          `${MODUL_LAIN_BACKUP_STORAGE_KEY}_${modulLainGroup}`,
+          buildModulLainBackup(modulLainGroup, snapshot)
+        );
+        results = await migrateLocalModulLainToSheets(
+          modulLainGroup,
+          snapshot,
+          actorName
+        );
+        break;
+      }
+    }
+    if (!countsMatch(results)) {
+      return false;
+    }
+    markAutoMigrationDone(group, {
+      cara: 'pindah-otomatis-data-lokal',
+      lokal: results.reduce((sum, result) => sum + result.localCount, 0),
+      masuk: results.reduce((sum, result) => sum + result.uploadedCount, 0),
+      dilewati: results.reduce((sum, result) => sum + result.skippedCount, 0),
+    });
+    return true;
+  } catch {
+    // Jaringan/pintu server belum bisa: data lokal dipertahankan,
+    // pemindahan dicoba lagi otomatis (online/bootstrap berikut).
+    return false;
+  }
+}
+
+async function pullGroupIntoStore(
+  group: DataModuleGroup,
+  store: PersistedHseStore,
+  actorName: string
+): Promise<void> {
+  switch (group) {
+    case 'logbook':
+      return pullLogbookIntoStore(store, ['domestik', 'b3'], actorName);
+    case 'insiden':
+      return pullIncidentsIntoStore(store, actorName);
+    case 'ceklis':
+      return pullCeklisIntoStore(store, actorName);
+    case 'tenant':
+      return pullTenantIntoStore(store, actorName);
+    case 'ronde':
+      return pullRondeIntoStore(store, actorName);
+    case 'penilaian':
+      await pullPenilaian(actorName);
+      return;
+    case 'komiteK3':
+      return pullKomiteK3IntoStore(store, actorName);
+    case 'antrean':
+      await pullAntrean(actorName);
+      return;
+    case 'pengaturan':
+      return pullPengaturanIntoStore(store, actorName);
+    default:
+      return pullModulLainIntoStore(store, group as ModulLainGroup, actorName);
+  }
+}
+
+function pendingGroupOf(group: DataModuleGroup): PendingSyncGroup | null {
+  switch (group) {
+    case 'logbook':
+    case 'insiden':
+    case 'ceklis':
+    case 'tenant':
+    case 'ronde':
+    case 'komiteK3':
+    case 'pengaturan':
+      return group;
+    case 'penilaian':
+    case 'antrean':
+      return null;
+    default:
+      return `modulLain:${group as ModulLainGroup}`;
+  }
+}
+
+/**
+ * Siapkan satu kelompok sebelum datanya ditampilkan: kirim
+ * antrean yang menunggu, pindahkan data lokal lama bila perlu,
+ * lalu tarik isi Sheets. Kegagalan pada tahap mana pun
+ * mempertahankan data lokal kelompok itu (tidak ditimpa) dan
+ * mengembalikan false; kelompok lain tetap berjalan.
+ */
+async function syncGroupBeforeRead(
+  group: DataModuleGroup,
+  store: PersistedHseStore,
+  actorName: string
+): Promise<boolean> {
+  try {
+    const pendingGroup = pendingGroupOf(group);
+    if (pendingGroup && pendingGroups().has(pendingGroup)) {
+      await flushPendingSync(actorName);
+      if (pendingGroups().has(pendingGroup)) return false;
+    }
+    if (!(await autoMigrateGroup(group, store, actorName))) {
+      dispatchSyncEvent(SYNC_PENDING_EVENT);
+      return false;
+    }
+    await pullGroupIntoStore(group, store, actorName);
+    return true;
+  } catch {
+    dispatchSyncEvent(SYNC_PENDING_EVENT);
+    return false;
+  }
+}
+
+let syncRetryInstalled = false;
+let syncRetryInFlight = false;
+
+/** Coba lagi antrean + pemindahan yang tertunda (online/berkala). */
+async function retrySyncNow(): Promise<void> {
+  if (syncRetryInFlight) return;
+  syncRetryInFlight = true;
+  try {
+    const actorName = getPrimaryAdminUser().name;
+    const hadPending = loadPendingSync().length > 0;
+    const flushed = await flushPendingSync(actorName);
+    await flushSyncExtras(actorName);
+    const store = loadStore();
+    for (const group of AUTO_MIGRATION_GROUPS) {
+      if (!autoMigrationDone(group)) {
+        await syncGroupBeforeRead(group, store, actorName);
+      }
+    }
+    if (hadPending && flushed && loadPendingSync().length === 0) {
+      dispatchSyncEvent(SYNC_DONE_EVENT);
+    }
+  } catch {
+    // Dicoba lagi pada kesempatan berikutnya.
+  } finally {
+    syncRetryInFlight = false;
+  }
+}
+
+function installSyncRetry(): void {
+  if (syncRetryInstalled || typeof window === 'undefined') return;
+  syncRetryInstalled = true;
+  window.addEventListener('online', () => {
+    void retrySyncNow();
+  });
+  window.setInterval(() => {
+    const hasPending = loadPendingSync().length > 0;
+    const hasSyncError =
+      hasLocalStorageKey(PENILAIAN_SYNC_ERROR_KEY) ||
+      hasLocalStorageKey(ANTREAN_SYNC_ERROR_KEY) ||
+      hasLocalStorageKey(PENGATURAN_SYNC_ERROR_KEY);
+    const hasUnmigrated = AUTO_MIGRATION_GROUPS.some(
+      (group) => !autoMigrationDone(group)
+    );
+    if (hasPending || hasSyncError || hasUnmigrated) {
+      void retrySyncNow();
+    }
+  }, 60_000);
+}
+
 export async function handleLocalApiRequest(
   inputUrl: string,
   init?: RequestInit
@@ -4638,59 +5408,28 @@ export async function handleLocalApiRequest(
 
   const store = loadStore();
   const actorName = getPrimaryAdminUser().name;
+  installSyncRetry();
 
   if (method === 'GET') {
-    try {
-      if (logbookRelevant) {
-        await pullLogbookIntoStore(
-          store,
-          kind ? [kind] : ['domestik', 'b3'],
-          actorName
-        );
-      }
-      if (incidentRelevant) {
-        await pullIncidentsIntoStore(store, actorName);
-      }
-      if (ceklisRelevant) {
-        await pullCeklisIntoStore(store, actorName);
-      }
-      if (tenantRelevant) {
-        await pullTenantIntoStore(store, actorName);
-      }
-      if (rondeRelevant) {
-        await pullRondeIntoStore(store, actorName);
-      }
-      if (penilaianRelevant) {
-        await pullPenilaian(actorName);
-      }
-      if (komiteK3Relevant) {
-        await pullKomiteK3IntoStore(store, actorName);
-      }
-      if (antreanRelevant) {
-        await pullAntrean(actorName);
-      }
-      if (pengaturanRelevant) {
-        await pullPengaturanIntoStore(store, actorName);
-      }
-      for (const group of modulLainRelevantGroups) {
-        await pullModulLainIntoStore(store, group, actorName);
-      }
-    } catch (err) {
-      if (isBootstrap) {
-        // Bootstrap tidak boleh menggagalkan masuk aplikasi:
-        // cache perangkat dipakai dan galatnya terlihat saat
-        // halaman modul dimuat ulang (GET modul).
-        return handleLocalApiRequestInner(inputUrl, init);
-      }
-      return jsonResponse(
-        {
-          error:
-            err instanceof Error
-              ? err.message
-              : 'Gagal membaca data modul dari Google Sheets.',
-        },
-        502
-      );
+    // Semua modul Sheets: kirim antrean yang menunggu, pindahkan
+    // data lokal lama perangkat ini bila belum, lalu tarik isi
+    // spreadsheet per kelompok. Kegagalan satu kelompok (mis.
+    // jaringan terkendala) mempertahankan data lokal kelompok
+    // itu dan tidak menggagalkan kelompok lain / masuk aplikasi.
+    await flushSyncExtras(actorName);
+    const relevantGroups: DataModuleGroup[] = [];
+    if (logbookRelevant) relevantGroups.push('logbook');
+    if (incidentRelevant) relevantGroups.push('insiden');
+    if (ceklisRelevant) relevantGroups.push('ceklis');
+    if (tenantRelevant) relevantGroups.push('tenant');
+    if (rondeRelevant) relevantGroups.push('ronde');
+    if (penilaianRelevant) relevantGroups.push('penilaian');
+    if (komiteK3Relevant) relevantGroups.push('komiteK3');
+    if (antreanRelevant) relevantGroups.push('antrean');
+    if (pengaturanRelevant) relevantGroups.push('pengaturan');
+    for (const group of modulLainRelevantGroups) relevantGroups.push(group);
+    for (const group of relevantGroups) {
+      await syncGroupBeforeRead(group, store, actorName);
     }
     return handleLocalApiRequestInner(inputUrl, init);
   }
@@ -4773,6 +5512,130 @@ export async function handleLocalApiRequest(
 
   const afterStore = loadStore();
   let failedModulLainGroup: ModulLainGroup | null = null;
+  // Rujukan entri yang berubah/terhapus pada mutasi ini, untuk
+  // antrean sinkron otomatis bila dorongan ke Sheets gagal
+  // (mis. jaringan terkendala): data tetap tersimpan di
+  // perangkat dan tersinkron sendiri saat jaringan kembali.
+  const pendingCandidates: Array<{
+    group: PendingSyncGroup;
+    kind?: string;
+    changed: PendingSyncRef[];
+    deleted: PendingSyncRef[];
+  }> = [];
+  const refsOf = (
+    entries: Array<{ tab: string; rowId: string; kind: string }>
+  ): PendingSyncRef[] =>
+    entries.map((entry) => ({
+      tab: entry.tab,
+      rowId: entry.rowId,
+      kind: entry.kind,
+    }));
+  if (beforeLogbook && kind) {
+    const beforeById = new Map(beforeLogbook.map((entry) => [entry.id, entry]));
+    const after = logbookList(afterStore, kind);
+    const afterIds = new Set(after.map((entry) => entry.id));
+    pendingCandidates.push({
+      group: 'logbook',
+      kind,
+      changed: after
+        .filter((entry) => {
+          const prev = beforeById.get(entry.id);
+          return !prev || JSON.stringify(prev) !== JSON.stringify(entry);
+        })
+        .map((entry) => ({ rowId: entry.id })),
+      deleted: beforeLogbook
+        .filter((entry) => !afterIds.has(entry.id))
+        .map((entry) => ({ rowId: entry.id })),
+    });
+  }
+  if (beforeIncidents) {
+    const beforeById = new Map(
+      beforeIncidents.map((incident) => [incident.id, incident])
+    );
+    const after = afterStore.incidents ?? [];
+    const afterIds = new Set(after.map((incident) => incident.id));
+    pendingCandidates.push({
+      group: 'insiden',
+      changed: after
+        .filter((incident) => {
+          const prev = beforeById.get(incident.id);
+          return !prev || JSON.stringify(prev) !== JSON.stringify(incident);
+        })
+        .map((incident) => ({ rowId: incident.id })),
+      deleted: beforeIncidents
+        .filter((incident) => !afterIds.has(incident.id))
+        .map((incident) => ({ rowId: incident.id })),
+    });
+  }
+  if (beforeCeklis) {
+    const diff = diffCeklisEntries(
+      entriesFromSnapshot(beforeCeklis),
+      entriesFromSnapshot(extractCeklisSnapshot(afterStore))
+    );
+    pendingCandidates.push({
+      group: 'ceklis',
+      changed: refsOf(diff.changed),
+      deleted: refsOf(diff.deleted),
+    });
+  }
+  if (beforeTenant) {
+    const diff = diffTenantEntries(
+      entriesFromTenantSnapshot(beforeTenant),
+      entriesFromTenantSnapshot(extractTenantSnapshot(afterStore))
+    );
+    pendingCandidates.push({
+      group: 'tenant',
+      changed: refsOf(diff.changed),
+      deleted: refsOf(diff.deleted),
+    });
+  }
+  if (beforeRonde) {
+    const diff = diffRondeEntries(
+      entriesFromRondeSnapshot(beforeRonde),
+      entriesFromRondeSnapshot(extractRondeSnapshot(afterStore))
+    );
+    pendingCandidates.push({
+      group: 'ronde',
+      changed: refsOf(diff.changed),
+      deleted: refsOf(diff.deleted),
+    });
+  }
+  if (beforeKomiteK3) {
+    const diff = diffKomiteK3Entries(
+      entriesFromKomiteK3Snapshot(beforeKomiteK3),
+      entriesFromKomiteK3Snapshot(extractKomiteK3Snapshot(afterStore))
+    );
+    pendingCandidates.push({
+      group: 'komiteK3',
+      changed: refsOf(diff.changed),
+      deleted: refsOf(diff.deleted),
+    });
+  }
+  if (beforePengaturan) {
+    const diff = diffPengaturanEntries(
+      entriesFromPengaturanSnapshot(beforePengaturan),
+      entriesFromPengaturanSnapshot(currentPengaturanSnapshot(afterStore))
+    );
+    pendingCandidates.push({
+      group: 'pengaturan',
+      changed: refsOf(diff.changed),
+      deleted: refsOf(diff.deleted),
+    });
+  }
+  for (const { group, snapshot: beforeSnapshot } of beforeModulLain) {
+    const diff = diffModulLainEntries(
+      entriesFromModulLainSnapshot(beforeSnapshot, group),
+      entriesFromModulLainSnapshot(
+        extractModulLainSnapshot(afterStore, group),
+        group
+      )
+    );
+    pendingCandidates.push({
+      group: `modulLain:${group}`,
+      changed: refsOf(diff.changed),
+      deleted: refsOf(diff.deleted),
+    });
+  }
   try {
     if (beforeLogbook && kind) {
       const beforeById = new Map(beforeLogbook.map((entry) => [entry.id, entry]));
@@ -4902,73 +5765,16 @@ export async function handleLocalApiRequest(
     failedModulLainGroup = null;
     return response;
   } catch (err) {
-    if (beforeLogbook && kind) {
-      setLogbookList(afterStore, kind, beforeLogbook);
-    }
-    if (beforeIncidents) {
-      afterStore.incidents = beforeIncidents;
-    }
-    if (beforeCeklis) {
-      applyCeklisSnapshot(afterStore, beforeCeklis);
-      if (beforeNotifications) {
-        afterStore.notifications = beforeNotifications;
-      }
-    }
-    if (beforeTenant) {
-      applyTenantSnapshot(afterStore, beforeTenant);
-      if (beforeTenantNotifications) {
-        afterStore.notifications = beforeTenantNotifications;
-      }
-    }
-    if (beforeRonde) {
-      applyRondeSnapshot(afterStore, beforeRonde);
-      if (beforeRondeNotifications) {
-        afterStore.notifications = beforeRondeNotifications;
-      }
-    }
-    if (beforeKomiteK3) {
-      applyKomiteK3Snapshot(afterStore, beforeKomiteK3);
-      if (beforeKomiteK3Notifications) {
-        afterStore.notifications = beforeKomiteK3Notifications;
-      }
-    }
-    if (beforePengaturan) {
-      applyPengaturanSnapshot(afterStore, beforePengaturan);
-      writeLocalPengaturanLists(beforePengaturan);
-      if (beforePengaturanNotifications) {
-        afterStore.notifications = beforePengaturanNotifications;
-      }
-    }
-    for (const { group, snapshot: beforeSnapshot } of beforeModulLain) {
-      applyModulLainSnapshot(afterStore, group, beforeSnapshot);
-    }
-    if (beforeModulLainNotifications) {
-      afterStore.notifications = beforeModulLainNotifications;
-    }
+    // Dorongan ke Sheets gagal (jaringan terkendala / pintu
+    // server belum bisa): perubahan TIDAK dibatalkan. Data
+    // tetap tersimpan ter-backup di perangkat ini dan masuk
+    // antrean sinkron otomatis; tersinkron sendiri saat
+    // jaringan kembali tanpa menekan apa pun.
+    void err;
+    void failedModulLainGroup;
     persistStore(afterStore);
-    const moduleLabel = failedModulLainGroup
-      ? MODUL_LAIN_GROUP_LABELS[failedModulLainGroup]
-      : beforePengaturan
-      ? 'pengaturan'
-      : beforeKomiteK3
-      ? 'Komite K3'
-      : beforeRonde
-        ? 'ronde'
-      : beforeTenant
-        ? 'tenant'
-      : beforeCeklis
-        ? 'ceklis'
-      : beforeIncidents
-        ? 'insiden'
-        : 'logbook';
-    return jsonResponse(
-      {
-        error:
-          err instanceof Error
-            ? `Perubahan ${moduleLabel} belum tersimpan ke Google Sheets: ${err.message}`
-            : `Perubahan ${moduleLabel} belum tersimpan ke Google Sheets.`,
-      },
-      502
-    );
+    enqueuePendingSync(pendingCandidates);
+    installSyncRetry();
+    return response;
   }
 }

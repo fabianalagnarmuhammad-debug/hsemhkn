@@ -22,7 +22,6 @@ import { TableShimmerSkeleton } from './SkeletonLoader';
 import { UserAvatar } from './UserAvatar';
 import { ExportRecipientManagement } from './ExportRecipientManagement';
 import { ExportSignatoryManagement } from './ExportSignatoryManagement';
-import { DataSourceSettings } from './DataSourceSettings';
 import { removeLogoBackground } from '../utils/logoBackgroundRemoval';
 import { apiFetch } from '../utils/toastBus';
 import { exportLocalBackup, importLocalBackup } from '../utils/localBackup';
@@ -419,8 +418,7 @@ export function AdminUserManagement({
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
             Sembilan akun resmi di bawah ini yang dapat masuk. Kata sandi awal semua akun sama;
             ganti kata sandi tiap akun di sini. Kata sandi tidak ditampilkan di aplikasi dan
-            perubahan langsung berlaku (ikut tersinkron ke spreadsheet bila saklar Pengaturan
-            pada posisi Sheets).
+            perubahan langsung berlaku dan ikut tersinkron ke spreadsheet.
           </p>
         </div>
         <div className="space-y-2" key={passwordVersion}>
@@ -669,9 +667,6 @@ export function AdminUserManagement({
 
       {/* Kelola Pilihan Penandatangan Export (khusus Admin) */}
       <ExportSignatoryManagement user={currentUser} />
-
-      {/* Sumber Data Google Sheets + Drive (khusus Admin, Tahap 0) */}
-      <DataSourceSettings user={currentUser} />
 
       {/* Institutional Logo Management Card */}
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

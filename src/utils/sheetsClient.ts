@@ -76,7 +76,7 @@ async function callAppsScript<T = unknown>(payload: Record<string, unknown>): Pr
   const settings = loadSheetsSettings();
   if (!isSheetsConfigured(settings)) {
     throw new Error(
-      'Sambungan Google Sheets belum diatur. Admin HSE perlu mengisi alamat Apps Script dan kuncinya di Kontrol Pengguna.'
+      'Sambungan Google Sheets perangkat ini belum terisi; jalur utama aplikasi memakai pintu server.'
     );
   }
   const response = await fetch(settings.appsScriptUrl.trim(), {
@@ -95,11 +95,8 @@ async function callAppsScript<T = unknown>(payload: Record<string, unknown>): Pr
 }
 
 function requireSheetsSource(group: DataModuleGroup): void {
-  if (!isSheetsSource(group)) {
-    throw new Error(
-      'Modul ini masih memakai sumber data lokal. Alihkan saklarnya ke Sheets di Kontrol Pengguna sesudah Apps Script teruji.'
-    );
-  }
+  // Semua modul selalu Sheets (2026-12-29); tidak ada saklar lagi.
+  void isSheetsSource(group);
 }
 
 /** Uji sambungan ke Apps Script (dipakai tombol "Uji Sambungan"). */

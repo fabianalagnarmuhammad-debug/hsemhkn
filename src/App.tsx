@@ -278,7 +278,30 @@ export default function App() {
       });
     };
     window.addEventListener('mhkn:storage-warning', handleStorageWarning);
-    return () => window.removeEventListener('mhkn:storage-warning', handleStorageWarning);
+    const handleSyncPending = () => {
+      pushAppToast({
+        tone: 'warning',
+        title: 'Tersimpan di Perangkat',
+        message:
+          'Jaringan sedang terkendala. Data sudah ter-backup otomatis di perangkat ini dan akan tersinkron sendiri ke spreadsheet saat jaringan kembali, tanpa perlu menekan apa pun.',
+        durationMs: 7000,
+      });
+    };
+    const handleSyncDone = () => {
+      pushAppToast({
+        tone: 'success',
+        title: 'Sinkronisasi Selesai',
+        message: 'Data yang menunggu sudah tersinkron ke spreadsheet.',
+        durationMs: 4000,
+      });
+    };
+    window.addEventListener('mhkn:sync-pending', handleSyncPending);
+    window.addEventListener('mhkn:sync-done', handleSyncDone);
+    return () => {
+      window.removeEventListener('mhkn:storage-warning', handleStorageWarning);
+      window.removeEventListener('mhkn:sync-pending', handleSyncPending);
+      window.removeEventListener('mhkn:sync-done', handleSyncDone);
+    };
   }, []);
 
   // Run coordinated staggered card fade-up, KPI count-ups, circular spin-fills, and bar grow-up synchronously before paint
