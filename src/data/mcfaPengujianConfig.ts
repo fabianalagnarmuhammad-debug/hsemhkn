@@ -17,8 +17,9 @@
  * Dokumentasi. Foto itu tidak ditanam ke kode (ukuran berkas
  * ±2,7 MB dan seed harus ringan untuk sinkronisasi spreadsheet);
  * kolom Dokumentasi seed diisi catatan rujukan berkasnya, dan
- * form menyediakan unggah foto dokumentasi untuk pengujian
- * berikutnya.
+ * form menyediakan unggah foto dokumentasi per item pada kolom
+ * Dokumentasi (maks 3 foto/item, terkompresi) untuk pengujian
+ * berikutnya, di samping foto dokumentasi umum tingkat record.
  */
 import type { McfaPengujianItem, McfaPengujianPayload } from '../types/hse';
 

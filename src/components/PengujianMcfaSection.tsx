@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from 'react';
 import { Camera, Download, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import {
   PENGUJIAN_MCFA_SEED_KEY,
@@ -101,6 +102,19 @@ function exportRecordCsv(rec: HseRecord): void {
         'PIC',
       ]);
     }
+    // CSV tidak bisa memuat gambar: sel Dokumentasi berisi teks
+    // ditambah ringkasan jumlah/nama foto per item.
+    const itemPhotos = item.dokumentasiPhotos ?? [];
+    const dokumentasiCell = [
+      item.dokumentasi,
+      itemPhotos.length > 0
+        ? `Foto: ${itemPhotos.length} berkas (${itemPhotos
+            .map((photo) => photo.fileName || 'foto')
+            .join(', ')})`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
     rows.push([
       String(item.no),
       item.item,
@@ -108,7 +122,7 @@ function exportRecordCsv(rec: HseRecord): void {
       item.keterangan,
       item.metodePengujian,
       item.tindakLanjut,
-      item.dokumentasi,
+      dokumentasiCell,
       item.dueDate,
       item.pic,
     ]);
@@ -214,8 +228,17 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
         });
     }, [canEdit, mcfaRecords.length, onCreateRecord, user.name]);
 
+    // Draf otomatis tanpa dataUrl foto per item (kuota localStorage);
+    // teks isian tetap tersimpan, foto yang belum disimpan perlu
+    // dipilih ulang bila keluar tiba-tiba — sama seperti foto
+    // dokumentasi checklist lain.
     useEffect(() => {
-      if (formOpen && !editing) saveFormDraft(DRAFT_KEY, form);
+      if (formOpen && !editing) {
+        saveFormDraft(DRAFT_KEY, {
+          ...form,
+          items: form.items.map((item) => ({ ...item, dokumentasiPhotos: [] })),
+        });
+      }
     }, [form, formOpen, editing]);
 
     const openCreateModal = () => {
@@ -340,7 +363,7 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
             {kelompok}
           </h4>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[980px]">
+            <table className="w-full text-xs min-w-[1040px]">
               <thead>
                 <tr className="text-left text-slate-500 dark:text-slate-400">
                   <th className="py-1.5 pr-2 w-8">No</th>
@@ -349,7 +372,7 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
                   <th className="py-1.5 pr-2 min-w-[160px]">Keterangan</th>
                   <th className="py-1.5 pr-2 min-w-[160px]">Metode Pengujian</th>
                   <th className="py-1.5 pr-2 min-w-[160px]">Tindak Lanjut</th>
-                  <th className="py-1.5 pr-2 min-w-[130px]">Dokumentasi</th>
+                  <th className="py-1.5 pr-2 min-w-[190px]">Dokumentasi</th>
                   <th className="py-1.5 pr-2 w-32">Due Date</th>
                   <th className="py-1.5 w-28">PIC</th>
                 </tr>
@@ -371,7 +394,18 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
                         <td className="py-1.5 pr-2"><textarea aria-label={`Keterangan ${item.item}`} value={item.keterangan} onChange={(e) => setItem(item.id, { keterangan: e.target.value })} rows={3} className={inputClass} /></td>
                         <td className="py-1.5 pr-2"><textarea aria-label={`Metode Pengujian ${item.item}`} value={item.metodePengujian} onChange={(e) => setItem(item.id, { metodePengujian: e.target.value })} rows={3} className={inputClass} /></td>
                         <td className="py-1.5 pr-2"><textarea aria-label={`Tindak Lanjut ${item.item}`} value={item.tindakLanjut} onChange={(e) => setItem(item.id, { tindakLanjut: e.target.value })} rows={3} className={inputClass} /></td>
-                        <td className="py-1.5 pr-2"><textarea aria-label={`Dokumentasi ${item.item}`} value={item.dokumentasi} onChange={(e) => setItem(item.id, { dokumentasi: e.target.value })} rows={3} className={inputClass} /></td>
+                        <td className="py-1.5 pr-2">
+                          <textarea aria-label={`Dokumentasi ${item.item}`} value={item.dokumentasi} onChange={(e) => setItem(item.id, { dokumentasi: e.target.value })} rows={3} className={inputClass} />
+                          <div className="mt-1.5">
+                            <ChecklistDocumentationPhotos
+                              compact
+                              maxPhotos={3}
+                              label={`Foto Dokumentasi ${item.item}`}
+                              photos={item.dokumentasiPhotos ?? []}
+                              onChange={(dokumentasiPhotos) => setItem(item.id, { dokumentasiPhotos })}
+                            />
+                          </div>
+                        </td>
                         <td className="py-1.5 pr-2"><input type="date" aria-label={`Due Date ${item.item}`} value={item.dueDate} onChange={(e) => setItem(item.id, { dueDate: e.target.value })} className={inputClass} /></td>
                         <td className="py-1.5"><input aria-label={`PIC ${item.item}`} value={item.pic} onChange={(e) => setItem(item.id, { pic: e.target.value })} className={inputClass} /></td>
                       </>
@@ -381,7 +415,28 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
                         <td className="py-2 pr-2 whitespace-pre-line">{item.keterangan || '-'}</td>
                         <td className="py-2 pr-2 whitespace-pre-line">{item.metodePengujian || '-'}</td>
                         <td className="py-2 pr-2 whitespace-pre-line">{item.tindakLanjut || '-'}</td>
-                        <td className="py-2 pr-2 whitespace-pre-line">{item.dokumentasi || '-'}</td>
+                        <td className="py-2 pr-2">
+                          <span className="whitespace-pre-line">{item.dokumentasi || '-'}</span>
+                          {(item.dokumentasiPhotos ?? []).length > 0 && (
+                            <span className="mt-1.5 grid grid-cols-2 gap-1.5">
+                              {(item.dokumentasiPhotos ?? []).map((photo, photoIdx) => (
+                                <figure
+                                  key={photo.id || photoIdx}
+                                  className="overflow-hidden rounded-md border border-slate-200 dark:border-slate-700"
+                                >
+                                  <img
+                                    src={photo.dataUrl}
+                                    alt={`Foto dokumentasi ${item.item} ${photoIdx + 1}`}
+                                    className="h-16 w-full object-cover"
+                                  />
+                                  <figcaption className="px-1.5 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                    {photo.fileName || 'Foto dokumentasi'}
+                                  </figcaption>
+                                </figure>
+                              ))}
+                            </span>
+                          )}
+                        </td>
                         <td className="py-2 pr-2 whitespace-nowrap">{formatDateId(item.dueDate)}</td>
                         <td className="py-2">{item.pic || '-'}</td>
                       </>
@@ -486,10 +541,13 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
             </div>
             {renderItemsTable(inspectRecord.mcfaPengujianData.items, false)}
             {(inspectRecord.documentationPhotos ?? []).length > 0 && (
-              <div className="flex flex-wrap gap-2">
+              <div className="space-y-2">
+                <p className="text-xs font-semibold">Foto Dokumentasi Umum ({inspectRecord.documentationPhotos!.length})</p>
+                <div className="flex flex-wrap gap-2">
                 {inspectRecord.documentationPhotos!.map((photo) => (
                   <img key={photo.id} src={photo.dataUrl} alt={photo.fileName} className="w-28 h-28 object-cover rounded-lg border border-slate-200 dark:border-slate-800" />
                 ))}
+                </div>
               </div>
             )}
           </section>
@@ -504,7 +562,12 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
                 </h3>
                 <button type="button" aria-label="Tutup formulir" onClick={() => setFormOpen(false)} className="p-1 cursor-pointer"><X className="w-4 h-4" /></button>
               </div>
-              <p className="text-[11px] text-slate-500">Isian tersimpan otomatis sebagai draf di perangkat ini.</p>
+              <p className="text-[11px] text-slate-500">
+                Isian teks tersimpan otomatis sebagai draf di perangkat ini. Foto
+                dokumentasi per item (maks 3 foto/item, terkompresi) ikut tersimpan
+                sesudah tombol Simpan ditekan; foto yang belum disimpan perlu
+                dipilih ulang bila keluar tiba-tiba.
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="block text-[11px] font-semibold">Periode
                   <input required value={form.periode} onChange={(e) => setForm({ ...form, periode: e.target.value })} className={inputClass} />
@@ -523,9 +586,9 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
               <div className="flex flex-wrap items-center gap-2">
                 <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handlePhotos(e.target.files)} />
                 <button type="button" onClick={() => photoInputRef.current?.click()} className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                  <Camera className="w-3.5 h-3.5" /> Tambah Foto Dokumentasi (maks 6)
+                  <Camera className="w-3.5 h-3.5" /> Tambah Foto Dokumentasi Umum (maks 6)
                 </button>
-                <span className="text-[11px] text-slate-500">{photos.length} foto</span>
+                <span className="text-[11px] text-slate-500">{photos.length} foto umum</span>
               </div>
               {formError && <p className="text-xs font-semibold text-rose-600">{formError}</p>}
               <button type="submit" disabled={submitting} className="w-full min-h-[42px] rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-sm font-semibold cursor-pointer disabled:opacity-60">

@@ -1366,6 +1366,8 @@ export interface McfaPengujianItem {
   metodePengujian: string;
   tindakLanjut: string;
   dokumentasi: string;
+  /** Foto dokumentasi per item (terkompresi, maks 3 per item). */
+  dokumentasiPhotos?: ChecklistDocumentationPhoto[];
   /** Due Date (YYYY-MM-DD). */
   dueDate: string;
   pic: string;

@@ -237,6 +237,7 @@ import {
   FireTrainingSection,
   type FireTrainingSectionHandle,
 } from './FireTrainingSection';
+import { PelatihanCoverageSection } from './PelatihanCoverageSection';
 import { HydrantSection, type HydrantSectionHandle } from './HydrantSection';
 import {
   HydrantTestSection,
@@ -4516,16 +4517,35 @@ export function FireProtectionWorkspace({
           onCountChange={setFsraItemCount}
         />
       ) : pillar === 'pelatihan' ? (
-        <FireTrainingSection
-          ref={fireTrainingRef}
-          user={user}
-          theme={theme}
-          records={visibleRecords}
-          onCreateRecord={onCreateRecord}
-          onDeleteRecord={onDeleteRecord}
-          onVerifyRecord={onVerifyRecord}
-          onOpenPrintReport={onOpenPrintReport}
-        />
+        <div className="space-y-4">
+          {/* Diagram cakupan + peserta satu per satu tampil juga di
+              tab ini (koreksi 2026-12-29), di atas sesi APAR/Hydrant.
+              records WAJIB allRecords (bukan visibleRecords yang
+              tersaring filter bulan, bukan moduleAllRecords yang
+              hanya moduleId proteksi kebakaran): record peserta dan
+              pengaturan jumlah karyawan ber-moduleId 'pelatihan',
+              jadi angka diagram identik dengan modul Pelatihan dan
+              tidak berubah mengikuti filter bulan. Render lama di
+              modul Pelatihan (Tata Kelola HSE) dipertahankan. */}
+          <PelatihanCoverageSection
+            user={user}
+            theme={theme}
+            records={allRecords}
+            onCreateRecord={onCreateRecord}
+            onUpdateRecord={onUpdateRecord}
+            onDeleteRecord={onDeleteRecord}
+          />
+          <FireTrainingSection
+            ref={fireTrainingRef}
+            user={user}
+            theme={theme}
+            records={visibleRecords}
+            onCreateRecord={onCreateRecord}
+            onDeleteRecord={onDeleteRecord}
+            onVerifyRecord={onVerifyRecord}
+            onOpenPrintReport={onOpenPrintReport}
+          />
+        </div>
       ) : pillar === 'simulasi' ? (
         <FireDrillSection
           ref={fireDrillRef}
