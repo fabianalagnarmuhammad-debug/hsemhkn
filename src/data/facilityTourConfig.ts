@@ -891,7 +891,7 @@ export function createSeedFacilityTourBasementAug2026(): FacilityTourFormData {
           id: 'att-b-2',
           nik: '',
           namaLengkap: 'M Fabian A',
-          posisiJabatan: 'K3',
+          posisiJabatan: 'HSE',
           divisiDepartemen: 'FMSGA',
           jamHadir: '14.00',
         },

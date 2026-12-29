@@ -188,7 +188,7 @@ function describeApiMutation(
   }
   if (cleanUrl.includes('/kotak-k3') || cleanUrl.includes('/kotak-p3k') || cleanUrl.includes('/eye-wash')) {
     return {
-      title: 'Inventaris K3 Tersimpan',
+      title: 'Inventaris HSE Tersimpan',
       message: 'Pembaruan unit peralatan keselamatan berhasil dicatat.',
     };
   }

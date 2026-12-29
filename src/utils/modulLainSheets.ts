@@ -124,7 +124,7 @@ export const MODUL_LAIN_GROUP_LABELS: Record<ModulLainGroup, string> = {
     'Tangga Darurat, Emergency Call Lift, MCFA, Hydrant, Siamese & Simulasi Kebakaran',
   kedaruratan: 'Dokumen Pasca Bencana & Disaster Drill',
   arsip: 'Arsip Dokumen',
-  recordLain: 'Modul Record Lainnya',
+  recordLain: 'Modul Record Lainnya & Monitoring MCU',
 };
 
 /** Tab Sheets per kelompok (sama dengan dataSource + daftar putih server). */
@@ -141,7 +141,7 @@ export const MODUL_LAIN_GROUP_TABS: Record<ModulLainGroup, string[]> = {
   ],
   kedaruratan: ['pasca_bencana', 'disaster_drill'],
   arsip: ['arsip_dokumen'],
-  recordLain: ['record_lainnya'],
+  recordLain: ['record_lainnya', 'monitoring_mcu'],
 };
 
 export type ModulLainKind =
@@ -158,6 +158,10 @@ export type ModulLainKind =
   | 'disaster-drill'
   | 'arsip-dokumen'
   | 'record-lainnya'
+  | 'monitoring-mcu'
+  | 'pengujian-mcfa'
+  | 'peserta-pelatihan'
+  | 'pengaturan-jumlah-karyawan'
   | 'verifikasi-unit-head';
 
 /** Label terbaca per jenis entri (kolom `jenis` di Sheets). */
@@ -175,6 +179,10 @@ export const MODUL_LAIN_KIND_LABELS: Record<ModulLainKind, string> = {
   'disaster-drill': 'Disaster Drill',
   'arsip-dokumen': 'Arsip Dokumen',
   'record-lainnya': 'Record Lainnya',
+  'monitoring-mcu': 'Monitoring MCU',
+  'pengujian-mcfa': 'Pengujian MCFA',
+  'peserta-pelatihan': 'Peserta Pelatihan Penanggulangan Kebakaran',
+  'pengaturan-jumlah-karyawan': 'Pengaturan Jumlah Karyawan',
   'verifikasi-unit-head': 'Verifikasi Unit Head HSE',
 };
 
@@ -192,6 +200,7 @@ export const MODUL_LAIN_TAB_LABELS: Record<string, string> = {
   disaster_drill: 'Disaster Drill',
   arsip_dokumen: 'Arsip Dokumen',
   record_lainnya: 'Modul Record Lainnya',
+  monitoring_mcu: 'Monitoring MCU',
 };
 
 const KIND_TABS: Record<ModulLainKind, string> = {
@@ -208,6 +217,10 @@ const KIND_TABS: Record<ModulLainKind, string> = {
   'disaster-drill': 'disaster_drill',
   'arsip-dokumen': 'arsip_dokumen',
   'record-lainnya': 'record_lainnya',
+  'monitoring-mcu': 'monitoring_mcu',
+  'pengujian-mcfa': 'mcfa',
+  'peserta-pelatihan': 'record_lainnya',
+  'pengaturan-jumlah-karyawan': 'record_lainnya',
   // Tab verifikasi mengikuti tab data yang diverifikasi; nilai
   // ini hanya cadangan bila targetnya tidak ada di potret.
   'verifikasi-unit-head': 'record_lainnya',
@@ -289,8 +302,22 @@ function classifyRecordKind(
   if (rec.emergencyCallLiftData != null) {
     return { group: 'proteksiLain', kind: 'emergency-call-lift' };
   }
+  if (rec.mcfaPengujianData != null || rec.subCategory === 'Pengujian MCFA') {
+    // Pengujian MCFA memakai tab mcfa yang sudah ada, terpisah
+    // dari Berita Acara MCFA pada tab yang sama (jenis berbeda).
+    return { group: 'proteksiLain', kind: 'pengujian-mcfa' };
+  }
   if (rec.mcfaBeritaAcaraData != null) {
     return { group: 'proteksiLain', kind: 'mcfa' };
+  }
+  if (rec.monitoringMcuData != null || rec.subCategory === 'Monitoring MCU') {
+    return { group: 'recordLain', kind: 'monitoring-mcu' };
+  }
+  if (rec.pelatihanPesertaData != null) {
+    return { group: 'recordLain', kind: 'peserta-pelatihan' };
+  }
+  if (rec.employeeCoverageData != null) {
+    return { group: 'recordLain', kind: 'pengaturan-jumlah-karyawan' };
   }
   if (rec.hydrantBeritaAcaraData != null) {
     return { group: 'proteksiLain', kind: 'berita-acara-hydrant' };

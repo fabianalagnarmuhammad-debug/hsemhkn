@@ -29,7 +29,7 @@ function resolveTypeLabel(incidentType: string): string {
   if (incidentType === 'tumpahan_b3') {
     return 'Insiden Tumpahan / Paparan Bahan Berbahaya dan Beracun (B3)';
   }
-  return 'Insiden Keselamatan dan Kesehatan Kerja (K3)';
+  return 'Insiden HSE — Keselamatan dan Kesehatan Kerja';
 }
 
 export async function executeGeneratePdca(
@@ -159,7 +159,7 @@ export async function executeGeneratePdca(
   }
 
   const promptText = [
-    'Susun draf analisis investigasi PDCA (Plan, Do, Check, Action) dalam Bahasa Indonesia formal standar K3 Rumah Sakit (K3RS / Akreditasi STARKES) untuk insiden berikut di Mayapada Hospital Kuningan:',
+    'Susun draf analisis investigasi PDCA (Plan, Do, Check, Action) dalam Bahasa Indonesia formal standar HSE Rumah Sakit (Akreditasi STARKES) untuk insiden berikut di Mayapada Hospital Kuningan:',
     '',
     ...detailLines,
     '',
@@ -197,7 +197,7 @@ export async function executeGeneratePdca(
       contents,
       config: {
         systemInstruction:
-          'Anda adalah Spesialis Senior HSE & K3 Rumah Sakit (K3RS) Mayapada Hospital Kuningan yang berpengalaman menyusun laporan investigasi insiden berbasis metode PDCA sesuai regulasi K3RS (Permenkes No. 66 Tahun 2016), PPI, dan QRM. Jawab selalu dalam format JSON valid sesuai skema dalam Bahasa Indonesia yang formal, objektif, dan aplikatif.',
+          'Anda adalah Spesialis Senior HSE Rumah Sakit Mayapada Hospital Kuningan yang berpengalaman menyusun laporan investigasi insiden berbasis metode PDCA sesuai regulasi HSE (Permenkes No. 66 Tahun 2016), PPI, dan QRM. Jawab selalu dalam format JSON valid sesuai skema dalam Bahasa Indonesia yang formal, objektif, dan aplikatif.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -220,7 +220,7 @@ export async function executeGeneratePdca(
             actionFollowUp: {
               type: Type.STRING,
               description:
-                '4. ACTION (Tindak Lanjut & Standardisasi): pembaruan/sosialisasi SOP, pelatihan ulang unit terkait, pelaporan P2K3/HC, dan pencegahan kejadian berulang.',
+                '4. ACTION (Tindak Lanjut & Standardisasi): pembaruan/sosialisasi SOP, pelatihan ulang unit terkait, pelaporan P2K3 (Komite K3)/HC, dan pencegahan kejadian berulang.',
             },
           },
           required: ['plan', 'doAction', 'checkEvaluation', 'actionFollowUp'],

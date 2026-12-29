@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../utils/toastBus';
+import { p2k3SearchAliases } from '../utils/unitLabels';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 import {
   ArrowUpDown,
@@ -795,8 +796,11 @@ export function DocumentsArchiveWorkspace({
       ]
         .join(' ')
         .toLowerCase();
+      // Alias P2K3 (Komite K3): data lama bertuliskan 'P2K3' saja
+      // tetap ditemukan dengan kata kunci label baru, dan sebaliknya.
+      const haystackWithAliases = haystack + p2k3SearchAliases(haystack);
 
-      return tokens.every((tok) => haystack.includes(tok));
+      return tokens.every((tok) => haystackWithAliases.includes(tok));
     });
   }, [ym.filtered, activeBranch, selectedModuleId, normalizedQuery]);
 
@@ -1494,8 +1498,21 @@ export function DocumentsArchiveWorkspace({
               <span className="text-slate-500 dark:text-slate-400 font-medium mr-0.5">
                 Pencarian cepat:
               </span>
-              {['APAR', 'Hydrant', 'Kotak K3', 'Insiden', 'Limbah B3', 'Ergonomi', 'P2K3', 'SOP'].map(
-                (keyword) => {
+              {(
+                [
+                  ['APAR', 'APAR'],
+                  ['Hydrant', 'Hydrant'],
+                  ['Kotak K3', 'Kotak K3'],
+                  ['Insiden', 'Insiden'],
+                  ['Limbah B3', 'Limbah B3'],
+                  ['Ergonomi', 'Ergonomi'],
+                  // Label baru, kata kunci lama agar data tersimpan
+                  // yang hanya memuat 'P2K3' tetap ditemukan.
+                  ['P2K3 (Komite K3)', 'P2K3'],
+                  ['SOP', 'SOP'],
+                ] as Array<[string, string]>
+              ).map(
+                ([label, keyword]) => {
                   const isActiveKeyword = search.trim().toLowerCase() === keyword.toLowerCase();
                   return (
                     <button
@@ -1516,7 +1533,7 @@ export function DocumentsArchiveWorkspace({
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0054A6]/50 hover:text-[#0054A6] dark:hover:text-sky-300'
                       }`}
                     >
-                      {keyword}
+                      {label}
                     </button>
                   );
                 }

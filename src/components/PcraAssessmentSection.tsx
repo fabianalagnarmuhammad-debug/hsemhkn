@@ -324,7 +324,7 @@ export const PcraAssessmentSection = forwardRef<PcraAssessmentHandle, PcraAssess
           residualD: 1,
           residualP: 1,
           residualR: 1,
-          pic: contractorName ? `Kontraktor (${contractorName}), K3RS (${pic})` : `K3RS (${pic})`,
+          pic: contractorName ? `Kontraktor (${contractorName}), HSE (${pic})` : `HSE (${pic})`,
           tanggalPenyelesaian: executionPeriod || `${startDate} s/d ${endDate}`,
           status: 'Open (Proses)',
         },

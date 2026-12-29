@@ -1,4 +1,6 @@
 import { APAR_CHECK_ITEMS, APAR_FLOORS_ORDER, APAR_MONTHS } from '../data/aparSeed';
+import { displayInvestigationUnit } from './unitLabels';
+
 import {
   formatHydrantCheckSymbol,
   HYDRANT_CHECK_ITEMS,
@@ -2648,6 +2650,9 @@ export function buildSingleWorkAccidentReport(
   preparedBy: string
 ): PrintableReportData {
   const f = resolveWorkAccidentFormData(incident);
+  // Penandatanganan PPI & QRM hanya untuk Pelaporan Insiden
+  // Tertusuk Jarum; insiden umum cukup Diketahui Oleh Unit HSE.
+  const isNeedlestick = resolveIncidentType(incident) === 'tertusuk_jarum';
   const slug = incident.code.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   return {
@@ -2737,18 +2742,22 @@ export function buildSingleWorkAccidentReport(
         role: f.diketahuiOlehJabatan || 'Unit Head HSE',
         signatureDataUrl: f.diketahuiOlehTtd,
       },
-      {
-        heading: 'Diketahui Oleh (Unit PPI),',
-        name: f.ppiNama || '....................................',
-        role: 'Unit PPI',
-        signatureDataUrl: f.ppiTtd,
-      },
-      {
-        heading: 'Diketahui Oleh (Unit QRM),',
-        name: f.qrmNama || '....................................',
-        role: 'Unit QRM',
-        signatureDataUrl: f.qrmTtd,
-      },
+      ...(isNeedlestick
+        ? [
+            {
+              heading: 'Diketahui Oleh (Unit PPI),',
+              name: f.ppiNama || '....................................',
+              role: 'Unit PPI',
+              signatureDataUrl: f.ppiTtd,
+            },
+            {
+              heading: 'Diketahui Oleh (Unit QRM),',
+              name: f.qrmNama || '....................................',
+              role: 'Unit QRM',
+              signatureDataUrl: f.qrmTtd,
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -2823,16 +2832,16 @@ export function buildB3SpillReport(
         role: `Tanggal: ${formatIndonesianDateShort(b3.penerimaTanggal)}`,
       },
       {
-        heading: 'Diketahui Oleh (Unit PPI),',
-        name: b3.ppiNama || '....................................',
-        role: 'Unit PPI',
-        signatureDataUrl: b3.ppiTtd,
+        heading: 'Mengetahui (Kepala Unit HSE),',
+        name: b3.kepalaUnitHseNama || '....................................',
+        role: 'Kepala Unit HSE',
+        signatureDataUrl: b3.kepalaUnitHseTtd,
       },
       {
-        heading: 'Diketahui Oleh (Unit QRM),',
-        name: b3.qrmNama || '....................................',
-        role: 'Unit QRM',
-        signatureDataUrl: b3.qrmTtd,
+        heading: 'Mengetahui (Kepala Unit QRM),',
+        name: b3.kepalaUnitQrmNama || '....................................',
+        role: 'Kepala Unit QRM',
+        signatureDataUrl: b3.kepalaUnitQrmTtd,
       },
     ],
   };
@@ -2888,7 +2897,7 @@ export function buildInvestigationDocumentReport(
     if (incident.bloodCheck.k3NegativeVerified || incident.bloodCheck.k3EvaluationNote) {
       rows.push([
         'B. CEK DARAH',
-        'Verifikasi & Evaluasi K3 (Hasil Negatif)',
+        'Verifikasi & Evaluasi HSE (Hasil Negatif)',
         `${incident.bloodCheck.k3NegativeVerified ? `Terverifikasi oleh ${incident.bloodCheck.k3NegativeVerifiedBy || 'Unit HSE'}` : 'Belum Diverifikasi'}${incident.bloodCheck.k3EvaluationNote ? ` — ${incident.bloodCheck.k3EvaluationNote}` : ''}`,
       ]);
     }
@@ -2905,8 +2914,8 @@ export function buildInvestigationDocumentReport(
     const pdca = resolveInvestigationPdca(inv);
     for (const f of inv.unitFindings) {
       rows.push([
-        `C. INVESTIGASI ${f.unit}`,
-        `Temuan ${f.unit} (${f.investigatorName})`,
+        `C. INVESTIGASI ${displayInvestigationUnit(f.unit)}`,
+        `Temuan ${displayInvestigationUnit(f.unit)} (${f.investigatorName})`,
         `${f.findings}${f.recommendation ? ` | Rekomendasi: ${f.recommendation}` : ''}`,
       ]);
     }
@@ -2965,18 +2974,28 @@ export function buildInvestigationDocumentReport(
         role: 'Unit Head HSE',
         signatureDataUrl: inv?.k3SignatureDataUrl,
       },
-      {
-        heading: 'Mengetahui / Tim,',
-        name: inv?.ppiSignedBy || '....................................',
-        role: 'Unit PPI',
-        signatureDataUrl: inv?.ppiSignatureDataUrl,
-      },
-      {
-        heading: 'Mengetahui / Tim,',
-        name: inv?.qrmSignedBy || '....................................',
-        role: 'Unit QRM',
-        signatureDataUrl: inv?.qrmSignatureDataUrl,
-      },
+      // PPI hanya pada tertusuk jarum; QRM pada tertusuk jarum
+      // (Unit QRM) dan tumpahan/paparan B3 (Kepala Unit QRM).
+      ...(incType === 'tertusuk_jarum'
+        ? [
+            {
+              heading: 'Mengetahui / Tim,',
+              name: inv?.ppiSignedBy || '....................................',
+              role: 'Unit PPI',
+              signatureDataUrl: inv?.ppiSignatureDataUrl,
+            },
+          ]
+        : []),
+      ...(incType === 'tertusuk_jarum' || incType === 'tumpahan_b3'
+        ? [
+            {
+              heading: 'Mengetahui / Tim,',
+              name: inv?.qrmSignedBy || '....................................',
+              role: incType === 'tumpahan_b3' ? 'Kepala Unit QRM' : 'Unit QRM',
+              signatureDataUrl: inv?.qrmSignatureDataUrl,
+            },
+          ]
+        : []),
       {
         heading: 'Diverifikasi oleh (Human Capital),',
         name: inv?.hcVerifiedBy || '....................................',
@@ -3873,10 +3892,10 @@ export function buildWorkAccidentStats2026Report(
   ]);
 
   return {
-    title: `LAPORAN STATISTIK KECELAKAAN KERJA ${stats.year} — P2K3 MHKN`,
+    title: `LAPORAN STATISTIK KECELAKAAN KERJA ${stats.year} — P2K3 (Komite K3) MHKN`,
     subtitle: '',
     metaLines: [
-      'Dokumen : Lampiran Form P2K3 (Korban Kecelakaan Kerja)',
+      'Dokumen : Lampiran Form P2K3 (Komite K3) (Korban Kecelakaan Kerja)',
       `Periode : Januari – Desember ${stats.year}`,
       `Jumlah Pekerja : rata-rata ${stats.totalWorkers} orang per bulan (basis tahunan; rincian per bulan pada kolom JUMLAH PEKERJA) · Target : 0% (Zero Accident)`,
     ],
@@ -3938,7 +3957,7 @@ export function buildWorkAccidentVictimListReport(
     title: `DAFTAR KORBAN KECELAKAAN KERJA ${stats.year} — MAYAPADA HOSPITAL KUNINGAN`,
     subtitle: '',
     metaLines: [
-      'Dokumen : Lampiran Form P2K3 (Daftar Korban & Kehilangan Jam Kerja)',
+      'Dokumen : Lampiran Form P2K3 (Komite K3) (Daftar Korban & Kehilangan Jam Kerja)',
       `Periode : Januari – Desember ${stats.year}`,
       `Total Korban : ${stats.totalVictims} orang · LR: ${stats.lrCount} · LB: ${stats.lbCount} · M: ${stats.mCount}`,
     ],
@@ -5703,9 +5722,9 @@ export function buildSingleEmergencyCallLiftReport(
       : [[record.title, record.notes ?? '', '', '', '']],
     signatories: data
       ? [
-          { heading: 'Diperiksa Oleh (Teknisi / K3),', name: data.petugasPemeriksa, role: 'Teknisi / K3' },
+          { heading: 'Diperiksa Oleh (Teknisi / HSE),', name: data.petugasPemeriksa, role: 'Teknisi / HSE' },
           { heading: 'Dikonfirmasi Oleh (Petugas FCC),', name: data.petugasFcc, role: 'Petugas FCC' },
-          { heading: 'Mengetahui (Kepala Bagian / K3RS),', name: '', role: 'Kepala Bagian / K3RS' },
+          { heading: 'Mengetahui (Kepala Bagian / HSE),', name: '', role: 'Kepala Bagian / HSE' },
         ]
       : [],
     hidePengesahan: true,
@@ -5925,7 +5944,7 @@ export function buildFacilityTourRekapReport(
       'JENIS PELAYANAN',
       'KEPATUHAN CEKLIS (A–D)',
       'TEMUAN & PESERTA',
-      'PELAKSANA K3',
+      'PELAKSANA HSE',
       'STATUS',
     ],
     rows,
@@ -6432,7 +6451,7 @@ export function buildStaffInfectionExposureReport(
       'JALUR PAPARAN',
       'JML STAF',
       'RISIKO',
-      'KONTROL PPI/K3',
+      'KONTROL PPI/HSE',
       'CATATAN & TINDAK LANJUT',
       'STATUS',
     ],
@@ -6641,7 +6660,7 @@ export function buildSingleHealthRecordReport(
     String(idx + 1),
     item.label,
     item.checked ? 'SESUAI / AKTIF' : 'PERLU TINDAK LANJUT',
-    item.note?.trim() || (item.checked ? 'Memenuhi standar K3RS' : 'Belum terpenuhi'),
+    item.note?.trim() || (item.checked ? 'Memenuhi standar HSE' : 'Belum terpenuhi'),
   ]);
 
   if (rows.length === 0) {

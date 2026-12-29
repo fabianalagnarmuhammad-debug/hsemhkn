@@ -13,7 +13,7 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
-import { HeartPulse, Biohazard, Plus, Printer, ShieldAlert, Stethoscope } from 'lucide-react';
+import { HeartPulse, Biohazard, Plus, Printer, ShieldAlert, Stethoscope, UserCheck, ArrowRight } from 'lucide-react';
 import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   isInfectionRiskAreaRecord,
@@ -36,6 +36,12 @@ import {
   ViolenceRiskAreaSection,
   type ViolenceRiskAreaHandle,
 } from './ViolenceRiskAreaSection';
+import {
+  MonitoringMcuSection,
+  type MonitoringMcuHandle,
+} from './MonitoringMcuSection';
+import { canViewMonitoringMcu } from '../utils/authAccess';
+import { isMonitoringMcuRecord } from '../utils/employeeCoverage';
 
 interface OccupationalHealthWorkspaceProps {
   user: SessionUser;
@@ -44,12 +50,15 @@ interface OccupationalHealthWorkspaceProps {
   initialInspectRecordId?: string | null;
   onClearInitialInspect?: () => void;
   onCreateRecord: (payload: Record<string, unknown>) => Promise<void>;
+  onUpdateRecord?: (recordId: string, payload: Record<string, unknown>) => Promise<void>;
   onDeleteRecord?: (recordId: string) => Promise<void>;
+  /** Pindah langsung ke Pengukuran Ergonomi Kerja (Lingkungan). */
+  onNavigateErgonomi?: () => void;
   onVerifyRecord: (recordId: string, status: RecordStatus, note: string) => Promise<void>;
   onOpenPrintReport: (report: PrintableReportData) => void;
 }
 
-type HealthPillar = 'infection_exposure' | 'staff_mcu' | 'violence_areas';
+type HealthPillar = 'infection_exposure' | 'staff_mcu' | 'violence_areas' | 'monitoring_mcu';
 
 export function OccupationalHealthWorkspace({
   user,
@@ -58,10 +67,14 @@ export function OccupationalHealthWorkspace({
   initialInspectRecordId,
   onClearInitialInspect,
   onCreateRecord,
+  onUpdateRecord,
   onDeleteRecord,
   onVerifyRecord,
   onOpenPrintReport,
+  onNavigateErgonomi,
 }: OccupationalHealthWorkspaceProps) {
+  // Monitoring MCU (no. 5) dan MCU staf lama (no. 2) hanya HSE & HC.
+  const canViewMcu = canViewMonitoringMcu(user.accessRole);
   // Filter tahun bersama (rentang: tahun data tertua/2026 s.d. tahun berjalan + 10).
   const [yearFilter, setYearFilter] = useState<string>('SEMUA');
   const moduleAllRecords = useMemo(
@@ -92,7 +105,8 @@ export function OccupationalHealthWorkspace({
         ...([
           ['Paparan Infeksi Staf', isStaffInfectionExposureRecord],
           ['Area Risiko Infeksi', isInfectionRiskAreaRecord],
-          ['MCU Staf', isStaffMcuRecord],
+          ...(canViewMcu ? [['MCU Staf', isStaffMcuRecord] as const] : []),
+          ...(canViewMcu ? [['Monitoring MCU', isMonitoringMcuRecord] as const] : []),
           ['Area Risiko Kekerasan', isViolenceRiskAreaRecord],
         ] as const)
           .filter(([, pred]) => yearScopedModuleRecords.some(pred))
@@ -108,6 +122,7 @@ export function OccupationalHealthWorkspace({
       infection_exposure: ['Paparan Infeksi Staf', isStaffInfectionExposureRecord],
       staff_mcu: ['MCU Staf', isStaffMcuRecord],
       violence_areas: ['Area Risiko Kekerasan', isViolenceRiskAreaRecord],
+      monitoring_mcu: ['Monitoring MCU', isMonitoringMcuRecord],
     } as const;
     const [label, pred] = pillarMap[activePillar];
     await downloadExportWorkbook({
@@ -123,6 +138,7 @@ export function OccupationalHealthWorkspace({
   const [activePillar, setActivePillar] = useState<HealthPillar>('infection_exposure');
   const infectionRef = useRef<StaffInfectionExposureHandle | null>(null);
   const mcuRef = useRef<StaffHealthMonitoringHandle | null>(null);
+  const monitoringMcuRef = useRef<MonitoringMcuHandle | null>(null);
   const violenceRef = useRef<ViolenceRiskAreaHandle | null>(null);
 
   const pillarCounts = useMemo(() => {
@@ -134,6 +150,7 @@ export function OccupationalHealthWorkspace({
       infection_exposure: staffInf + areaInf,
       staff_mcu: mcu,
       violence_areas: vio,
+      monitoring_mcu: records.filter(isMonitoringMcuRecord).length,
     };
   }, [records]);
 
@@ -148,14 +165,22 @@ export function OccupationalHealthWorkspace({
       } else if (isInfectionRiskAreaRecord(target)) {
         setActivePillar('infection_exposure');
         setTimeout(() => infectionRef.current?.focusSubTab('risk_mapping'), 0);
+      } else if (isMonitoringMcuRecord(target)) {
+        if (canViewMcu) setActivePillar('monitoring_mcu');
       } else if (isStaffMcuRecord(target)) {
-        setActivePillar('staff_mcu');
+        if (canViewMcu) setActivePillar('staff_mcu');
       } else if (isViolenceRiskAreaRecord(target)) {
         setActivePillar('violence_areas');
       }
       onClearInitialInspect?.();
     }
-  }, [initialInspectRecordId, records, onClearInitialInspect]);
+  }, [initialInspectRecordId, records, onClearInitialInspect, canViewMcu]);
+
+  useEffect(() => {
+    if (!canViewMcu && (activePillar === 'staff_mcu' || activePillar === 'monitoring_mcu')) {
+      setActivePillar('infection_exposure');
+    }
+  }, [canViewMcu, activePillar]);
 
   const primaryActionLabel = useMemo(() => {
     switch (activePillar) {
@@ -163,6 +188,8 @@ export function OccupationalHealthWorkspace({
         return 'Input Paparan / Mapping';
       case 'staff_mcu':
         return 'Input Pemeriksaan MCU';
+      case 'monitoring_mcu':
+        return 'Input Monitoring MCU';
       case 'violence_areas':
       default:
         return 'Tambah Area Kekerasan';
@@ -178,6 +205,10 @@ export function OccupationalHealthWorkspace({
       mcuRef.current?.openExportReport();
       return;
     }
+    if (activePillar === 'monitoring_mcu') {
+      monitoringMcuRef.current?.openExportReport();
+      return;
+    }
     violenceRef.current?.openExportReport();
   };
 
@@ -190,6 +221,10 @@ export function OccupationalHealthWorkspace({
       mcuRef.current?.openCreateModal();
       return;
     }
+    if (activePillar === 'monitoring_mcu') {
+      monitoringMcuRef.current?.openCreateModal();
+      return;
+    }
     violenceRef.current?.openCreateModal();
   };
 
@@ -198,7 +233,7 @@ export function OccupationalHealthWorkspace({
             <ModuleHeaderCard
         icon={HeartPulse}
         tone="rose"
-        groupLabel="K3 · MHKN"
+        groupLabel="HSE · MHKN"
         title="Kesehatan Kerja"
         actions={
           <>
@@ -234,13 +269,17 @@ export function OccupationalHealthWorkspace({
             count: pillarCounts.infection_exposure,
             Icon: Biohazard,
           },
-          {
-            id: 'staff_mcu' as const,
-            num: '2',
-            label: 'Monitoring Pemeriksaan Kesehatan Staf',
-            count: pillarCounts.staff_mcu,
-            Icon: Stethoscope,
-          },
+          ...(canViewMcu
+            ? [
+                {
+                  id: 'staff_mcu' as const,
+                  num: '2',
+                  label: 'Monitoring Pemeriksaan Kesehatan Staf',
+                  count: pillarCounts.staff_mcu,
+                  Icon: Stethoscope,
+                },
+              ]
+            : []),
           {
             id: 'violence_areas' as const,
             num: '3',
@@ -248,7 +287,7 @@ export function OccupationalHealthWorkspace({
             count: pillarCounts.violence_areas,
             Icon: ShieldAlert,
           },
-        ].map(({ id, num, label, count, Icon }) => {
+                ].map(({ id, num, label, count, Icon }) => {
           const active = activePillar === id;
           return (
             <button
@@ -284,6 +323,52 @@ export function OccupationalHealthWorkspace({
             </button>
           );
         })}
+          {/* 4. Pengukuran Ergonomi Kerja: ditekan langsung pindah
+              ke pengukuran lingkungan kerja bagian Ergonomi. */}
+          <button
+            type="button"
+            onClick={() => onNavigateErgonomi?.()}
+            className="min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-nowrap cursor-pointer bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-teal-500/60 hover:text-teal-700 dark:hover:text-teal-300"
+          >
+            <span className="font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 bg-teal-50 dark:bg-slate-800 text-teal-700 dark:text-teal-300">
+              4
+            </span>
+            <UserCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>Pengukuran Ergonomi Kerja</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
+          {canViewMcu && (
+            <button
+              type="button"
+              onClick={() => setActivePillar('monitoring_mcu')}
+              className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors whitespace-nowrap cursor-pointer ${
+                activePillar === 'monitoring_mcu'
+                  ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                  : 'bg-white dark:bg-[#111C2E] text-slate-700 dark:text-slate-300 border-[#DCE7F3] dark:border-slate-800 hover:border-rose-500/60 hover:text-rose-600 dark:hover:text-rose-300'
+              }`}
+            >
+              <span
+                className={`font-mono text-[10px] font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
+                  activePillar === 'monitoring_mcu'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-rose-50 dark:bg-slate-800 text-rose-600 dark:text-rose-300'
+                }`}
+              >
+                5
+              </span>
+              <Stethoscope className="w-3.5 h-3.5 shrink-0" />
+              <span>Monitoring MCU</span>
+              <span
+                className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums ${
+                  activePillar === 'monitoring_mcu'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {pillarCounts.monitoring_mcu}
+              </span>
+            </button>
+          )}
 
       </ModuleHeaderCard>
 
@@ -299,7 +384,17 @@ export function OccupationalHealthWorkspace({
           onVerifyRecord={onVerifyRecord}
           onOpenPrintReport={onOpenPrintReport}
         />
-      ) : activePillar === 'staff_mcu' ? (
+      ) : activePillar === 'monitoring_mcu' && canViewMcu ? (
+        <MonitoringMcuSection
+          ref={monitoringMcuRef}
+          user={user}
+          theme={theme}
+          records={allRecords}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+        />
+      ) : activePillar === 'staff_mcu' && canViewMcu ? (
         <StaffHealthMonitoringSection
           ref={mcuRef}
           user={user}

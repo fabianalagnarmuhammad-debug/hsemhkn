@@ -87,6 +87,11 @@ import {
   normalizeWorkersByYear,
 } from './workAccidentWorkers';
 import { allocateNextDocumentCode } from './docSequence';
+import {
+  allocateDocumentNumber,
+  incidentDocumentPattern,
+  recordDocumentPattern,
+} from './documentNumber';
 import { getMonthlyPeriodLockState } from './monthlyChecklistLock';
 import { isKomiteK3Stage, komiteK3StageFromStatus } from './komiteK3Stage';
 import {
@@ -916,7 +921,7 @@ function buildLocalPdcaDraft(
       ? 'Insiden Tertusuk Jarum / Benda Tajam (Needlestick Injury)'
       : type === 'tumpahan_b3'
         ? 'Insiden Tumpahan / Paparan Bahan Berbahaya & Beracun (B3)'
-        : 'Insiden Keselamatan & Kesehatan Kerja (K3)';
+        : 'Insiden HSE — Keselamatan & Kesehatan Kerja';
   const evidenceCaptions = evidenceImages
     .map((e) => (e.caption || e.fileName || '').trim())
     .filter(Boolean);
@@ -929,7 +934,7 @@ function buildLocalPdcaDraft(
     `Analisis Akar Masalah & Rencana Perbaikan (${typeLabel} - ${incident.code}):\n` +
     `• Lokasi & Unit: ${incident.location} (${incident.unitPelapor}), tingkat keparahan ${incident.severity}.\n` +
     `• Ringkasan temuan: ${incident.description || incident.title}.${evidenceSentence}\n` +
-    `• Rencana korektif: Menyusun ulang langkah kerja aman (SOP), memastikan ketersediaan APD & sarana pengaman standar, serta menetapkan target evaluasi bersama K3, PPI, dan QRM.`;
+    `• Rencana korektif: Menyusun ulang langkah kerja aman (SOP), memastikan ketersediaan APD & sarana pengaman standar, serta menetapkan target evaluasi bersama Unit HSE, PPI, dan QRM.`;
 
   const doAction =
     `Tindakan Korektif & Implementasi Lapangan:\n` +
@@ -939,7 +944,7 @@ function buildLocalPdcaDraft(
       : type === 'tumpahan_b3'
         ? '• Melakukan dekontaminasi area dengan Spill Kit B3 standar, pengecekan kelengkapan SDS/MSDS serta wadah sekunder (secondary containment), dan briefing penggunaan APD kimia.\n'
         : '• Melakukan pengendalian bahaya fisik/ergonomi di lokasi kejadian, penandaan rambu peringatan bahaya, serta safety briefing kepada seluruh shift unit terkait.\n') +
-    `• Koordinasi lintas unit antara HSE/K3, kepala ruangan ${incident.unitPelapor}, dan FMSGA untuk perbaikan kondisi tidak aman.`;
+    `• Koordinasi lintas unit antara Unit HSE, kepala ruangan ${incident.unitPelapor}, dan FMSGA untuk perbaikan kondisi tidak aman.`;
 
   const checkEvaluation =
     `Evaluasi & Verifikasi Efektivitas (Check):\n` +
@@ -949,7 +954,7 @@ function buildLocalPdcaDraft(
   const actionFollowUp =
     `Standardisasi & Tindak Lanjut Berkelanjutan (Action):\n` +
     `• Membakukan hasil perbaikan ke dalam checklist inspeksi rutin unit ${incident.unitPelapor} dan materi sosialisasi safety moment bulanan MHKN.\n` +
-    `• Melaporkan penutupan investigasi kepada Human Capital untuk arsip kepegawaian, pemantauan kesehatan kerja lanjutan, dan tinjauan Komite P2K3.`;
+    `• Melaporkan penutupan investigasi kepada Human Capital untuk arsip kepegawaian, pemantauan kesehatan kerja lanjutan, dan tinjauan P2K3 (Komite K3).`;
 
   return { plan, doAction, checkEvaluation, actionFollowUp };
 }
@@ -1032,7 +1037,25 @@ function authorizeMutation(
     ) {
       return null;
     }
-    return deny('input/edit data (hanya lihat, kecuali tanda tangan verifikasi antrean)');
+    // Persetujuan tahap FMS izin kerja (2026-12-29): akun fmsga
+    // (Kadept FMSGA) menyetujui/menolak tahap FMS karena akun FMS
+    // belum dibuat. Hanya mutasi alur izin yang sedang menunggu
+    // FMS (termasuk perpanjangan menunggu FMS); isi izin tidak
+    // boleh diubah lewat jalur ini.
+    const wpMatch = pathname.match(/^\/api\/records\/([^/]+)$/);
+    if (wpMatch && method === 'PATCH') {
+      const existing = store.records.find((r) => r.id === decodeURIComponent(wpMatch[1]));
+      const keys = Object.keys(body).filter((k) => body[k] !== undefined);
+      const flowOnly = keys.every((k) =>
+        ['workPermitFormData', 'status', 'date', 'dueDate'].includes(k)
+      );
+      const flow = existing?.workPermitFormData?.flow;
+      const menungguFms =
+        flow?.stage === 'menunggu-fms' ||
+        flow?.perpanjanganMenunggu?.stage === 'menunggu-fms';
+      if (existing && isWorkPermitRecord(existing) && flowOnly && menungguFms) return null;
+    }
+    return deny('input/edit data (hanya lihat, kecuali tanda tangan verifikasi antrean & persetujuan tahap FMS izin kerja)');
   }
 
   const recordIdMatch = pathname.match(/^\/api\/records\/([^/]+)(\/verify)?$/);
@@ -1120,14 +1143,21 @@ function authorizeMutation(
     if (pathname === '/api/tenants' || pathname.startsWith('/api/tenants/')) return null;
     if (pathname === '/api/records' && method === 'POST') {
       if (isChecklistRecord(body as Partial<HseRecord> & Pick<HseRecord, 'moduleId' | 'subCategory'>)) return null;
-      return deny('menginput data selain checklist');
+      // Izin Kerja (2026-12-29): Security melihat pengajuan, input,
+      // dan menyetujui bertanda tangan tahap Security.
+      if (isWorkPermitRecord(body as Partial<HseRecord>)) return null;
+      return deny('menginput data selain checklist & izin kerja');
     }
     if (recordIdMatch && existingRecord) {
       if (recordIdMatch[2] === '/verify') return deny('memverifikasi checklist (tugas Unit Head/Kadept)');
+      if (isWorkPermitRecord(existingRecord)) {
+        if (method === 'DELETE') return deny('menghapus izin kerja');
+        return null;
+      }
       if (isChecklistRecord(existingRecord)) return null;
-      return deny('mengedit data selain checklist');
+      return deny('mengedit data selain checklist & izin kerja');
     }
-    return deny('mengakses bagian selain checklist');
+    return deny('mengakses bagian selain checklist & izin kerja');
   }
 
   if (role === 'pestcontrol') {
@@ -1713,16 +1743,17 @@ async function handleLocalApiRequestInner(
   if (pathname === '/api/incidents' && method === 'POST') {
     const incidentType = (body.incidentType as IncidentReportType) || 'umum';
     const year = new Date().getFullYear();
-    const prefix =
-      incidentType === 'tertusuk_jarum'
-        ? `NSI-MHKN-${year}-`
-        : incidentType === 'tumpahan_b3'
-          ? `B3-MHKN-${year}-`
-          : `INC-MHKN-${year}-`;
-    const code = getNextCode(
-      store,
-      `incident:${incidentType}:${year}`,
-      prefix,
+    // Nomor dokumen insiden per jenis per tahun (format lama sama).
+    const incidentPattern = incidentDocumentPattern(incidentType, year);
+    const counters = store.docSequenceCounters ?? (store.docSequenceCounters = {});
+    // Lantai penghitung lama agar nomor tidak dipakai ulang.
+    counters[incidentPattern.counterKey] = Math.max(
+      counters[incidentPattern.counterKey] || 0,
+      counters[`incident:${incidentType}:${year}`] || 0
+    );
+    const code = allocateDocumentNumber(
+      counters,
+      incidentPattern,
       store.incidents.map((i) => i.code)
     );
     const occurredAt = String(body.occurredAt || now);
@@ -1737,7 +1768,7 @@ async function handleLocalApiRequestInner(
       code,
       incidentType,
       workflowStage: 'belum_investigasi',
-      title: String(body.title || 'Laporan Insiden K3').trim(),
+      title: String(body.title || 'Laporan Insiden HSE').trim(),
       reportTitle: typeof body.reportTitle === 'string' ? body.reportTitle : undefined,
       category: (body.category as IncidentReport['category']) || 'Kecelakaan Kerja',
       severity: (body.severity as RiskLevel) || 'Sedang',
@@ -1856,7 +1887,7 @@ async function handleLocalApiRequestInner(
       const notification: RealtimeNotification = {
         id: generateId('notif'),
         type: 'incident:verified',
-        title: `Investigasi K3 Dimulai (${current.code})`,
+        title: `Investigasi HSE Dimulai (${current.code})`,
         message: `${actor.name} memulai tahap investigasi insiden ${current.title}.`,
         severity: current.severity,
         incidentId: current.id,
@@ -2065,14 +2096,41 @@ async function handleLocalApiRequestInner(
     }
 
     if (action === 'signatures' && method === 'PATCH') {
-      const target = String(body.target || '');
+      // Samakan nama target pratinjau (form_*/b3_*/investigation_*)
+      // dengan nama pendek lama yang dipakai handler lokal ini.
+      const rawTarget = String(body.target || '');
+      const target =
+        (
+          {
+            form_pembuat: 'pembuat',
+            form_penerima: 'penerima',
+            form_diketahui: 'diketahui',
+            form_ppi: 'ppi',
+            form_qrm: 'qrm',
+            b3_pembuat: 'pembuat',
+            b3_atasan: 'atasan',
+            b3_penerima: 'penerima',
+            b3_kepala_hse: 'kepala_hse',
+            b3_kepala_qrm: 'kepala_qrm',
+            b3_ppi: 'ppi',
+            b3_qrm: 'kepala_qrm',
+            investigation_k3: 'k3_investigation',
+            investigation_ppi: 'ppi_investigation',
+            investigation_qrm: 'qrm_investigation',
+            investigation_hc: 'hc_investigation',
+          } as Record<string, string>
+        )[rawTarget] || rawTarget;
       const sig = String(body.signatureDataUrl || '');
       if (target === 'k3_investigation' && current.investigationReport) {
         current = {
           ...current,
           investigationReport: { ...current.investigationReport, k3SignatureDataUrl: sig },
         };
-      } else if (target === 'ppi_investigation' && current.investigationReport) {
+      } else if (
+        target === 'ppi_investigation' &&
+        current.incidentType === 'tertusuk_jarum' &&
+        current.investigationReport
+      ) {
         current = {
           ...current,
           investigationReport: {
@@ -2082,7 +2140,12 @@ async function handleLocalApiRequestInner(
             ppiSignedAt: now,
           },
         };
-      } else if (target === 'qrm_investigation' && current.investigationReport) {
+      } else if (
+        target === 'qrm_investigation' &&
+        (current.incidentType === 'tertusuk_jarum' ||
+          current.incidentType === 'tumpahan_b3') &&
+        current.investigationReport
+      ) {
         current = {
           ...current,
           investigationReport: {
@@ -2104,10 +2167,10 @@ async function handleLocalApiRequestInner(
         else if (target === 'diketahui') {
           fd.diketahuiOlehTtd = sig;
           fd.diketahuiOlehNama = fd.diketahuiOlehNama || actor.name;
-        } else if (target === 'ppi') {
+        } else if (target === 'ppi' && current.incidentType === 'tertusuk_jarum') {
           fd.ppiTtd = sig;
           fd.ppiNama = fd.ppiNama || actor.name;
-        } else if (target === 'qrm') {
+        } else if (target === 'qrm' && current.incidentType === 'tertusuk_jarum') {
           fd.qrmTtd = sig;
           fd.qrmNama = fd.qrmNama || actor.name;
         }
@@ -2117,12 +2180,18 @@ async function handleLocalApiRequestInner(
         if (target === 'pembuat') b3.pembuatTtd = sig;
         else if (target === 'atasan') b3.atasanTtd = sig;
         else if (target === 'penerima') b3.penerimaTtd = sig;
-        else if (target === 'ppi') {
-          b3.ppiTtd = sig;
-          b3.ppiNama = b3.ppiNama || actor.name;
-        } else if (target === 'qrm') {
+        else if (target === 'kepala_hse') {
+          b3.kepalaUnitHseTtd = sig;
+          b3.kepalaUnitHseNama = b3.kepalaUnitHseNama || actor.name;
+        } else if (target === 'kepala_qrm' || target === 'qrm') {
+          b3.kepalaUnitQrmTtd = sig;
+          b3.kepalaUnitQrmNama = b3.kepalaUnitQrmNama || actor.name;
           b3.qrmTtd = sig;
           b3.qrmNama = b3.qrmNama || actor.name;
+        } else if (target === 'ppi') {
+          // Target lama: tetap field PPI lama, bukan Kepala Unit HSE.
+          b3.ppiTtd = sig;
+          b3.ppiNama = b3.ppiNama || actor.name;
         }
         current = { ...current, b3FormData: b3 };
       }
@@ -2137,63 +2206,45 @@ async function handleLocalApiRequestInner(
     const moduleId = (body.moduleId as ModuleId) || 'k3_keselamatan_kerja';
     const moduleMeta = MODULE_MAP[moduleId];
     const year = new Date().getFullYear();
-    const subCat = String(body.subCategory || '');
-    const permitKind = (body.workPermitFormData as { kind?: string } | undefined)?.kind;
-    const pascaKind = (body.pascaBencanaFormData as { kind?: string } | undefined)?.kind;
-    const pascaPrefix =
-      pascaKind === 'gempa-dampak'
-        ? `GEMPA-DAMPAK-${year}-`
-        : pascaKind === 'gempa-rekap'
-          ? `GEMPA-REKAP-${year}-`
-          : pascaKind === 'rha'
-            ? `RHA-${year}-`
-            : pascaKind === 'heoc'
-              ? `HEOC-${year}-`
-              : pascaKind === 'triase'
-                ? `TRIASE-${year}-`
-                : null;
-    const pcraKind = (body.pcraData as { kind?: string } | undefined)?.kind;
-    const pcraPrefix =
-      pcraKind === 'pcra_daily_checklist'
-        ? `PCRA-CHECKLIST-${year}-`
-        : pcraKind === 'pcra_monitoring'
-          ? `PCRA-MONITORING-${year}-`
-          : pcraKind === 'pcra_hasil_monitoring'
-            ? `PCRA-HASIL-${year}-`
-            : null;
-    const prefix =
-      body.rondeMhgData
-        ? `RONDE-MHG-${year}-`
-        : pcraPrefix ??
-      pascaPrefix ??
-      (body.emergencyCallLiftData
-        ? `ECL-${year}-`
-        : permitKind === 'hot'
-        ? `IK-HOT-${year}-`
-        : permitKind === 'umum'
-          ? `IK-UMUM-${year}-`
-          : permitKind === 'height'
-            ? `IK-HEIGHT-${year}-`
-            : subCat === 'Pengujian Siamese'
-              ? `SIAMESE-${year}-`
-              : subCat === 'Peminjaman APD'
-        ? `PINJAM-APD-${year}-`
-        : subCat === 'Peminjaman TOA'
-          ? `PINJAM-TOA-${year}-`
-          : `${moduleId.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${year}-`);
-    const code =
-      typeof body.code === 'string' && body.code.trim()
-        ? body.code.trim()
-        : getNextCode(
-            store,
-            `record:${moduleId}:${year}`,
-            prefix,
-            store.records.map((r) => r.code)
-          );
+    // Nomor dokumen otomatis per jenis per tahun (2026-12-29):
+    // dibuat sekali di sini saat dokumen pertama disimpan dan tidak
+    // berubah sesudahnya (PATCH tidak menerima code/nomorDokumen).
+    // Kode yang dikirim klien (migrasi/impor/edit berkode tetap)
+    // dipakai apa adanya selama belum dipakai record lain; bila
+    // sudah dipakai, nomor baru dialokasikan agar tidak ganda.
+    const docPattern = recordDocumentPattern(
+      { ...(body as Partial<HseRecord>), moduleId },
+      year
+    );
+    const suppliedCode =
+      typeof body.code === 'string' && body.code.trim() ? body.code.trim() : '';
+    const suppliedNomor =
+      typeof body.nomorDokumen === 'string' && body.nomorDokumen.trim()
+        ? body.nomorDokumen.trim()
+        : '';
+    const existingNumbers = store.records.flatMap((r) =>
+      r.nomorDokumen && r.nomorDokumen !== r.code ? [r.code, r.nomorDokumen] : [r.code]
+    );
+    let code: string;
+    if (suppliedCode && !existingNumbers.includes(suppliedCode)) {
+      code = suppliedCode;
+    } else {
+      const counters = store.docSequenceCounters ?? (store.docSequenceCounters = {});
+      // Lantai penghitung lama per modul agar nomor dokumen yang
+      // pernah terbit (termasuk yang sudah dihapus) tidak dipakai
+      // ulang sesudah penghitung dipisah per jenis.
+      counters[docPattern.counterKey] = Math.max(
+        counters[docPattern.counterKey] || 0,
+        counters[`record:${moduleId}:${year}`] || 0
+      );
+      code = allocateDocumentNumber(counters, docPattern, existingNumbers);
+    }
+    const nomorDokumen = suppliedNomor && suppliedCode === code ? suppliedNomor : code;
     const newRecord: HseRecord = {
       ...(body as Partial<HseRecord>),
       id: generateId('rec'),
       code,
+      nomorDokumen,
       moduleId,
       branch: (body.branch as HseRecord['branch']) || moduleMeta?.branch || 'K3',
       subCategory: String(body.subCategory || moduleMeta?.subFlows?.[0]?.label || 'Umum').trim(),
@@ -2216,6 +2267,9 @@ async function handleLocalApiRequestInner(
         ...newRecord.mcfaBeritaAcaraData,
         nomorBeritaAcara: code,
       };
+      newRecord.documentRef = code;
+    }
+    if (newRecord.hydrantBeritaAcaraData && !newRecord.documentRef?.trim()) {
       newRecord.documentRef = code;
     }
     store.records = [newRecord, ...store.records];
@@ -2283,6 +2337,10 @@ async function handleLocalApiRequestInner(
       'hydrantTestData',
       'disasterDrillReportData',
       'mcfaBeritaAcaraData',
+      'mcfaPengujianData',
+      'monitoringMcuData',
+      'pelatihanPesertaData',
+      'employeeCoverageData',
       'hydrantBeritaAcaraData',
       'peminjamanApdData',
       'workPermitFormData',
@@ -3055,6 +3113,7 @@ async function handleLocalApiRequestInner(
         ...list[idx],
         ...(rest as Partial<FireDrillReport>),
         id,
+        code: list[idx].code,
         document: nextDoc,
         updatedAt: now,
       };
@@ -3161,7 +3220,7 @@ async function handleLocalApiRequestInner(
     const idx = list.findIndex((u) => u.id === id);
     if (idx === -1) return jsonResponse({ error: 'Catatan pemakaian APD tidak ditemukan.' }, 404);
     if (method === 'PATCH') {
-      const updated: ApdUsageRecord = { ...list[idx], ...(body as Partial<ApdUsageRecord>), id, updatedAt: now };
+      const updated: ApdUsageRecord = { ...list[idx], ...(body as Partial<ApdUsageRecord>), id, code: list[idx].code, updatedAt: now };
       list[idx] = updated;
       store.apdUsages = list;
       persistStore(store);
@@ -3199,7 +3258,7 @@ async function handleLocalApiRequestInner(
     const idx = list.findIndex((t) => t.id === id);
     if (idx === -1) return jsonResponse({ error: 'Tenant tidak ditemukan.' }, 404);
     if (method === 'PATCH') {
-      const updated: TenantProfile = { ...list[idx], ...(body as Partial<TenantProfile>), id };
+      const updated: TenantProfile = { ...list[idx], ...(body as Partial<TenantProfile>), id, code: list[idx].code };
       list[idx] = updated;
       store.tenants = list;
       persistStore(store);
@@ -3831,6 +3890,8 @@ async function handleLocalApiRequestInner(
         ...list[idx],
         ...(body as Partial<ArchiveDocument>),
         id,
+        // Nomor dokumen arsip tidak berubah sesudah pertama disimpan.
+        docNumber: list[idx].docNumber,
         updatedAt: now,
       };
       list[idx] = updated;

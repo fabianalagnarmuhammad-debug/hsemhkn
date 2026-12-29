@@ -1,7 +1,7 @@
 import type { IncidentReport } from '../types/hse';
 
 /**
- * Jumlah pekerja resmi MHKN pada Lampiran Form P2K3 (Laporan Statistik Kecelakaan Kerja 2026).
+ * Jumlah pekerja resmi MHKN pada Lampiran Form P2K3 (Komite K3) (Laporan Statistik Kecelakaan Kerja 2026).
  */
 export const WORK_ACCIDENT_2026_TOTAL_WORKERS = 504;
 
@@ -15,7 +15,7 @@ export const WORK_ACCIDENT_LOST_TIME_RULES: string[] = [
 ];
 
 /**
- * 9 Kasus Resmi Kecelakaan Kerja 2026 — Lampiran Form P2K3 Mayapada Hospital Kuningan (MHKN)
+ * 9 Kasus Resmi Kecelakaan Kerja 2026 — Lampiran Form P2K3 (Komite K3) Mayapada Hospital Kuningan (MHKN)
  * Periode Januari - Desember 2026 | Jumlah pekerja: 504 orang
  * Total: 9 korban (7 LR, 1 LB, 1 M) — Persentase Total 1,79%
  */
@@ -124,7 +124,7 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
       checklist: [
         { id: 'c1', label: 'Pertolongan pertama (alirkan air ± 15 menit) dilakukan', checked: true },
         { id: 'c2', label: 'Pemeriksaan medis & cek darah awal di IGD MHKN', checked: true },
-        { id: 'c3', label: 'Investigasi bersama K3, PPI, dan QRM', checked: false },
+        { id: 'c3', label: 'Investigasi bersama Unit HSE, PPI, dan QRM', checked: false },
       ],
       verifications: [
         { unit: 'Human Capital', status: 'Menunggu' },
@@ -135,7 +135,7 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
           status: 'Terverifikasi',
           verifiedBy: 'Dedi Handoko',
           verifiedAt: '2026-11-08T09:10:00+07:00',
-          note: 'Diverifikasi Unit HSE untuk investigasi bersama K3, PPI, dan QRM.',
+          note: 'Diverifikasi Unit HSE untuk investigasi bersama Unit HSE, PPI, dan QRM.',
         },
       ],
       overallStatus: 'Dalam Investigasi',
@@ -254,12 +254,12 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         correctiveAction:
           'Penerapan SOP pelepasan jarum di unit pengirim (blind cap AGD), penempatan safety box terjangkau di meja analisis, serta penjadwalan cek darah ulang 3 bulan.',
         conclusion:
-          'Insiden kategori Luka Ringan (LR) dengan Lost Time 0 jam; laporan investigasi K3·PPI·QRM diterbitkan dan menunggu verifikasi akhir Human Capital serta cek darah bulan ke-3.',
+          'Insiden kategori Luka Ringan (LR) dengan Lost Time 0 jam; laporan investigasi HSE·PPI·QRM diterbitkan dan menunggu verifikasi akhir Human Capital serta cek darah bulan ke-3.',
         hcVerificationStatus: 'Menunggu',
       },
       checklist: [
         { id: 'c1', label: 'Pencucian luka di air mengalir & evaluasi IGD MHKN', checked: true },
-        { id: 'c2', label: 'Investigasi K3, PPI, dan QRM selesai', checked: true },
+        { id: 'c2', label: 'Investigasi Unit HSE, PPI, dan QRM selesai', checked: true },
         { id: 'c3', label: 'Menunggu verifikasi HC & cek darah bulan ke-3 (7 Des 2026)', checked: false },
       ],
       verifications: [
@@ -402,12 +402,12 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         correctiveAction:
           'Penerapan kebijakan No Recapping, penempatan safety box dekat titik tindakan vaksinasi MCU, dan pemantauan cek darah bulan ke-3.',
         conclusion:
-          'Insiden kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi K3·PPI·QRM selesai, menunggu verifikasi HC dan cek darah ulang 5 Desember 2026.',
+          'Insiden kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi HSE·PPI·QRM selesai, menunggu verifikasi HC dan cek darah ulang 5 Desember 2026.',
         hcVerificationStatus: 'Menunggu',
       },
       checklist: [
         { id: 'c1', label: 'Cuci luka & pemeriksaan Anti HIV, HBsAg, Anti HCV di IGD MHKN', checked: true },
-        { id: 'c2', label: 'Investigasi K3, PPI, dan QRM selesai', checked: true },
+        { id: 'c2', label: 'Investigasi Unit HSE, PPI, dan QRM selesai', checked: true },
         { id: 'c3', label: 'Cek darah ulang 3 bulan (jatuh tempo 5 Des 2026)', checked: false },
       ],
       verifications: [
@@ -496,7 +496,7 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         tindakanOleh: 'Tim IGD, Bedah Saraf & ICU MHKN',
         hasilTindakan: 'Korban menjalani perawatan intensif 14 hari (112 jam lost time) dan tercatat meninggal dunia (M).',
         seringTerjadiDiUnitLain: 'Tidak',
-        nextFollowUp: 'Pelaporan resmi ke BPJS Ketenagakerjaan & Disnaker (Form P2K3) serta edukasi safety riding karyawan.',
+        nextFollowUp: 'Pelaporan resmi ke BPJS Ketenagakerjaan & Disnaker (Form P2K3 (Komite K3)) serta edukasi safety riding karyawan.',
         pembuatLaporanNama: 'Tim Perawat / Petrik',
         pembuatLaporanTtd: 'Petrik',
         pembuatLaporanTanggal: '2026-08-24',
@@ -527,9 +527,9 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         rootCause:
           'Faktor eksternal lalu lintas (kendaraan pihak ketiga menabrak dari belakang pada area putar balik malam hari dengan visibilitas terbatas).',
         correctiveAction:
-          'Pendampingan penuh klaim JKK BPJS Ketenagakerjaan bersama HC, pelaporan resmi P2K3, dan kampanye keselamatan berkendara bagi karyawan shift malam.',
+          'Pendampingan penuh klaim JKK BPJS Ketenagakerjaan bersama HC, pelaporan resmi P2K3 (Komite K3), dan kampanye keselamatan berkendara bagi karyawan shift malam.',
         conclusion:
-          'Kecelakaan kerja kategori Meninggal (M) dalam perjalanan berangkat dinas; seluruh dokumentasi investigasi dan pelaporan P2K3 telah selesai diverifikasi Human Capital.',
+          'Kecelakaan kerja kategori Meninggal (M) dalam perjalanan berangkat dinas; seluruh dokumentasi investigasi dan pelaporan P2K3 (Komite K3) telah selesai diverifikasi Human Capital.',
         hcVerificationStatus: 'Terverifikasi',
         hcVerifiedBy: 'Nadia Putri (HC)',
         hcVerifiedAt: '2026-09-12T10:15:00+07:00',
@@ -537,7 +537,7 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
       },
       checklist: [
         { id: 'c1', label: 'Evakuasi & penanganan intensif ICU MHKN', checked: true },
-        { id: 'c2', label: 'Investigasi Unit HSE & pelaporan P2K3 selesai', checked: true },
+        { id: 'c2', label: 'Investigasi Unit HSE & pelaporan P2K3 (Komite K3) selesai', checked: true },
         { id: 'c3', label: 'Verifikasi Human Capital & tindak lanjut JKK selesai', checked: true },
       ],
       verifications: [
@@ -650,7 +650,7 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         ],
         rootCause: 'Tidak digunakannya pelindung kaki saat berenang menolong rekan di area perairan berkarang dangkal.',
         correctiveAction: 'Penerapan checklist risiko kegiatan outing karyawan & kewajiban penggunaan water shoes/fins saat aktivitas laut.',
-        conclusion: 'Insiden kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi K3 dan verifikasi Human Capital telah selesai.',
+        conclusion: 'Insiden kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi HSE dan verifikasi Human Capital telah selesai.',
         hcVerificationStatus: 'Terverifikasi',
         hcVerifiedBy: 'Nadia Putri (HC)',
         hcVerifiedAt: '2026-07-31T10:00:00+07:00',
@@ -757,11 +757,11 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         ],
         rootCause: 'Kehilangan keseimbangan saat bermanuver menepi pada kondisi antrean lalu lintas padat.',
         correctiveAction: 'Kampanye defensive riding dan penggunaan alas kaki tertutup yang stabil saat berkendara.',
-        conclusion: 'Kecelakaan kerja kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi K3 dan verifikasi HC selesai.',
+        conclusion: 'Kecelakaan kerja kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi HSE dan verifikasi HC selesai.',
         hcVerificationStatus: 'Terverifikasi',
         hcVerifiedBy: 'Nadia Putri (HC)',
         hcVerifiedAt: '2026-07-03T11:00:00+07:00',
-        hcNote: 'Terverifikasi HC dan dicatat pada lampiran P2K3.',
+        hcNote: 'Terverifikasi HC dan dicatat pada lampiran P2K3 (Komite K3).',
       },
       checklist: [
         { id: 'c1', label: 'Penanganan medis di IGD RS EMC Pekayon', checked: true },
@@ -864,7 +864,7 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         ],
         rootCause: 'Penyeberang jalan mendadak pada malam hari dan pengereman keras saat perjalanan pulang dinas.',
         correctiveAction: 'Sosialisasi safety riding malam hari dan pemeriksaan berkala fungsi rem sepeda motor karyawan.',
-        conclusion: 'Kecelakaan kerja kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi K3 dan verifikasi HC selesai.',
+        conclusion: 'Kecelakaan kerja kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi HSE dan verifikasi HC selesai.',
         hcVerificationStatus: 'Terverifikasi',
         hcVerifiedBy: 'Nadia Putri (HC)',
         hcVerifiedAt: '2026-06-11T09:30:00+07:00',
@@ -971,11 +971,11 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         ],
         rootCause: 'Permukaan jalur pejalan kaki luar gedung yang licin.',
         correctiveAction: 'Sosialisasi pemilihan alas kaki anti-slip dan pelaporan rute rawan licin kepada karyawan.',
-        conclusion: 'Kecelakaan kerja kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi K3 dan verifikasi HC selesai.',
+        conclusion: 'Kecelakaan kerja kategori Luka Ringan (LR) dengan Lost Time 0 jam; investigasi HSE dan verifikasi HC selesai.',
         hcVerificationStatus: 'Terverifikasi',
         hcVerifiedBy: 'Nadia Putri (HC)',
         hcVerifiedAt: '2026-04-22T09:15:00+07:00',
-        hcNote: 'Terverifikasi HC dan dicatat pada statistik P2K3 2026.',
+        hcNote: 'Terverifikasi HC dan dicatat pada statistik P2K3 (Komite K3) 2026.',
       },
       checklist: [
         { id: 'c1', label: 'Pemeriksaan medis di PLKK IGD Primaya Hospital Bekasi', checked: true },
@@ -1080,7 +1080,7 @@ export function createOfficialWorkAccident2026Seed(): IncidentReport[] {
         ],
         rootCause: 'Kehilangan keseimbangan saat menuruni tangga tanpa memegang handrail.',
         correctiveAction: 'Pemasangan stiker pengingat handrail, inspeksi anti-slip tangga lobby, dan pemantauan pemulihan karyawan bersama HC.',
-        conclusion: 'Kecelakaan kerja kategori Luka Berat (LB) dengan Lost Time 256 jam kerja; investigasi K3 dan verifikasi Human Capital selesai.',
+        conclusion: 'Kecelakaan kerja kategori Luka Berat (LB) dengan Lost Time 256 jam kerja; investigasi HSE dan verifikasi Human Capital selesai.',
         hcVerificationStatus: 'Terverifikasi',
         hcVerifiedBy: 'Nadia Putri (HC)',
         hcVerifiedAt: '2026-02-13T11:00:00+07:00',

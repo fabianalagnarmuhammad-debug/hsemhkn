@@ -16,7 +16,7 @@
  *   entri di daftar ini.
  * - Di Apps Script (docs/apps-script/Code.gs): aksi generik
  *   tab_list/tab_upsert/tab_delete/tab_upload/tab_download hanya
- *   melayani 33 tab dan 14 subfolder daftar putihnya, sehingga
+ *   melayani 34 tab dan 14 subfolder daftar putihnya, sehingga
  *   Apps Script tidak perlu di-Deploy ulang per modul selama
  *   tab/folder modul itu sudah ada di daftar putih tersebut.
  *
@@ -264,7 +264,7 @@ const INVENTARIS_COLUMNS = [
 ] as const;
 
 /**
- * Kolom ringkas terbaca bersama 12 tab modul lain (peminjaman,
+ * Kolom ringkas terbaca bersama 13 tab modul lain (peminjaman,
  * izin kerja, proteksi lain, kedaruratan, arsip, record
  * lainnya); data lengkapnya di data_json, lampiran data URL /
  * berkas biner di Drive lewat lampiran_drive_json. Sama persis
@@ -317,6 +317,12 @@ const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
     driveFolder: 'record-lainnya',
     tabs: {
       record_lainnya: MODUL_LAIN_COLUMNS,
+      // Monitoring MCU (butir 10 batch 2026-12-29): tab tersendiri
+      // agar hanya HSE/HC yang melihatnya di web app; kolom sama
+      // pola record lain, data lengkap di data_json. Apps Script
+      // Code.gs juga memuat tab ini di TAB_WHITELIST (perlu Deploy
+      // ulang versi baru agar sinkronisasi MCU benar-benar jalan).
+      monitoring_mcu: MODUL_LAIN_COLUMNS,
     },
   },
   pengaturan: {

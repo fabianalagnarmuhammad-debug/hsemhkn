@@ -33,7 +33,7 @@
  *   { key, action: "tab_download", fileId }
  *     (aksi generik migrasi modul per modul lewat pintu server
  *     aplikasi; tab dan folder dibatasi daftar putih TAB_WHITELIST
- *     dan FOLDER_WHITELIST di bawah — 33 tab dan 14 subfolder —
+ *     dan FOLDER_WHITELIST di bawah — 34 tab dan 14 subfolder —
  *     sehingga modul berikutnya cukup menambah
  *     daftar putih kolom di endpoint server aplikasi, tanpa
  *     Deploy Apps Script lagi selama tab/foldernya sudah ada di
@@ -297,7 +297,7 @@ function updateTpsStatus_(payload) {
 
 /**
  * Daftar putih tab dan folder untuk aksi generik tab_*.
- * Isinya 33 tab dan 14 subfolder (21 tab + 8 subfolder rencana
+ * Isinya 34 tab dan 14 subfolder (21 tab + 8 subfolder rencana
  * Tahap 0, ditambah 12 tab + 6 subfolder modul lain: peminjaman,
  * izin kerja, proteksi lain, kedaruratan, arsip, record
  * lainnya), supaya seluruh modul program migrasi tercakup dan
@@ -341,6 +341,7 @@ var TAB_WHITELIST = [
   'disaster_drill',
   'arsip_dokumen',
   'record_lainnya',
+  'monitoring_mcu',
 ];
 
 var FOLDER_WHITELIST = [

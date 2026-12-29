@@ -241,7 +241,7 @@ export function HydrantBeritaAcaraSection({
     const payload: Record<string, unknown> = {
       moduleId: 'k3_proteksi_kebakaran',
       subCategory: HYDRANT_BERITA_ACARA_SUBCATEGORY,
-      flowDetail: 'K3 → Proteksi Kebakaran → Uji Coba & Pemeliharaan → Pengujian Hydrant',
+      flowDetail: 'HSE → Proteksi Kebakaran → Uji Coba & Pemeliharaan → Pengujian Hydrant',
       title: `Berita Acara ${form.perihal.trim()} — ${form.areaLokasi.trim()}`,
       reportTitle: `Berita Acara ${form.perihal.trim()}`,
       location: form.areaLokasi.trim(),

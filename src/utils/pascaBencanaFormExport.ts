@@ -366,7 +366,7 @@ ${documentNumber ? `<p class="pb-p">Nomor Dokumen: ${esc(documentNumber)} · Per
 <p class="pb-section">Catatan Temuan &amp; Tindak Lanjut (No. Tiket / Work Order)</p>
 <p class="pb-p">${esc(payload.catatanTemuan).replace(/\n/g, '<br/>') || '&nbsp;'}</p>
 <p class="pb-note">${esc(EMERGENCY_CALL_LIFT_FREQUENCY_NOTE)}</p>
-<table class="pb-sigtable" style="margin-top:18px;"><tr><td>Diperiksa Oleh (Teknisi / K3)</td><td>Dikonfirmasi Oleh (Petugas FCC)</td><td>Mengetahui (Kepala Bagian / K3RS)</td></tr>
+<table class="pb-sigtable" style="margin-top:18px;"><tr><td>Diperiksa Oleh (Teknisi / HSE)</td><td>Dikonfirmasi Oleh (Petugas FCC)</td><td>Mengetahui (Kepala Bagian / HSE)</td></tr>
 <tr><td><div class="pb-sigspace"></div><p class="pb-signame">${esc(payload.petugasPemeriksa) || '&nbsp;'}</p></td><td><div class="pb-sigspace"></div><p class="pb-signame">${esc(payload.petugasFcc) || '&nbsp;'}</p></td><td><div class="pb-sigspace"></div><p class="pb-signame">&nbsp;</p></td></tr></table>
 ${stagedHtml}
 ${exportSigHtml(signatures)}

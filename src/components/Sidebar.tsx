@@ -175,7 +175,7 @@ const MODULE_COLOR_TONES: Record<ModuleId, NavColorTone> = {
   // Tata Kelola
   sustainability_report: 'teal',
   pelatihan: 'blue',
-  // K3
+  // HSE (branch tersimpan: K3)
   k3_keselamatan_kerja: 'amber',
   k3_kesehatan_kerja: 'rose',
   k3_proteksi_kebakaran: 'red',

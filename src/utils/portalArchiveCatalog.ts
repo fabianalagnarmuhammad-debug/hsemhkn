@@ -547,7 +547,7 @@ export function buildPortalDataDocuments(
     }),
 
     // =========================================================================
-    // 2. KESELAMATAN, KESEHATAN KERJA & INSIDEN (22 Official K3 Reports)
+    // 2. KESELAMATAN, KESEHATAN KERJA & INSIDEN (22 Official HSE Reports)
     // =========================================================================
     makeDoc({
       id: 'portal-doc-stat-kecelakaan-2026',
@@ -557,10 +557,10 @@ export function buildPortalDataDocuments(
       branch: 'K3',
       moduleId: 'k3_pelaporan_insiden',
       moduleLabel: 'Pelaporan Insiden',
-      subCategory: 'Statistik Resmi P2K3',
+      subCategory: 'Statistik Resmi P2K3 (Komite K3)',
       dataCountLabel: `${incidents.length} laporan insiden`,
       parentCode: 'STAT-KAK-2026',
-      parentTitle: 'Laporan Statistik Kecelakaan Kerja 2026 (Lampiran P2K3)',
+      parentTitle: 'Laporan Statistik Kecelakaan Kerja 2026 (Lampiran P2K3 — Komite K3)',
       location: 'Mayapada Hospital Kuningan',
       pic: 'Unit Head HSE',
       reportBuilder: () => buildWorkAccidentStats2026Report(incidents, preparedBy),
@@ -590,7 +590,7 @@ export function buildPortalDataDocuments(
       moduleId: 'k3_pelaporan_insiden',
       moduleLabel: 'Pelaporan Insiden',
       subCategory: 'Rekap Insiden & Investigasi',
-      dataCountLabel: `${incidents.length} insiden K3`,
+      dataCountLabel: `${incidents.length} insiden HSE`,
       parentCode: 'RKP-INS-2026',
       parentTitle: 'Rekapitulasi Pelaporan Insiden, Investigasi PDCA & Verifikasi',
       location: 'Seluruh Unit MHKN',
@@ -675,7 +675,7 @@ export function buildPortalDataDocuments(
       branch: 'K3',
       moduleId: 'k3_keselamatan_kerja',
       moduleLabel: 'Keselamatan Kerja',
-      subCategory: 'Ceklis K3 Umum',
+      subCategory: 'Ceklis HSE Umum',
       dataCountLabel: `${safetyRecs.length} catatan keselamatan`,
       parentCode: 'CKL-K3U-2026',
       parentTitle: 'Rekapitulasi Ceklis Inspeksi Keselamatan Kerja',
@@ -908,7 +908,7 @@ export function buildPortalDataDocuments(
       subCategory: 'Audit Kontraktor',
       dataCountLabel: `${pcraRecs.length} data proyek`,
       parentCode: 'AUD-KTR-2026',
-      parentTitle: 'Arsip Audit K3 Kontraktor & Vendor Proyek',
+      parentTitle: 'Arsip Audit HSE Kontraktor & Vendor Proyek',
       location: 'Area Renovasi MHKN',
       pic: 'Unit Head HSE',
       reportBuilder: () => buildContractorAuditArchiveReport(pcraRecs, preparedBy),
@@ -1265,8 +1265,8 @@ export function buildPortalDataDocuments(
       branch: 'K3',
       moduleId: 'k3_laporan_p2k3',
       moduleLabel: 'Laporan Komite K3',
-      subCategory: 'Pelaporan P2K3',
-      dataCountLabel: `${p2k3Recs.length} laporan P2K3`,
+      subCategory: 'Pelaporan P2K3 (Komite K3)',
+      dataCountLabel: `${p2k3Recs.length} laporan P2K3 (Komite K3)`,
       parentCode: 'RKP-P2K3-2026',
       parentTitle: 'Rekapitulasi Laporan Triwulanan Komite K3 (P2K3)',
       location: 'Disnaker / Komite K3 MHKN',
@@ -1274,7 +1274,7 @@ export function buildPortalDataDocuments(
       reportBuilder: () =>
         buildRecordsReport(
           'Rekapitulasi Laporan Komite K3 (P2K3) — Mayapada Hospital Kuningan',
-          'Arsip pelaporan triwulanan Komite K3 / P2K3 ke Disnaker',
+          'Arsip pelaporan triwulanan Komite K3 / P2K3 (Komite K3) ke Disnaker',
           p2k3Recs,
           preparedBy,
           `rekap-komite-k3-p2k3-${todayIso}`
@@ -1343,7 +1343,7 @@ export function buildPortalDataDocuments(
       reportBuilder: () =>
         buildRecordsReport(
           'Laporan Eksekutif HSE Terpadu — Mayapada Hospital Kuningan (MHKN)',
-          'Rekap seluruh data Tata Kelola HSE, K3, dan Lingkungan',
+          'Rekap seluruh data Tata Kelola HSE, Keselamatan Kerja, dan Lingkungan',
           records,
           preparedBy,
           `laporan-eksekutif-hse-mhkn-${todayIso}`

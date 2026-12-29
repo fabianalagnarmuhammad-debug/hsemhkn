@@ -56,7 +56,7 @@ export type ModuleId =
   // Tata Kelola HSE (under Admin)
   | 'sustainability_report'
   | 'pelatihan'
-  // K3 Branch (exact order from flowchart)
+  // HSE Branch (exact order from flowchart)
   | 'k3_keselamatan_kerja'
   | 'k3_kesehatan_kerja'
   | 'k3_proteksi_kebakaran'
@@ -1085,6 +1085,16 @@ export interface PeminjamanApdPayload {
   unit?: string;
   peminjam: string;
   jenisApd?: string;
+  /** Id item Data Inventaris APD bila jenis dipilih dari dropdown inventaris. */
+  apdInventoryId?: string;
+  /**
+   * True bila jenis APD diketik manual karena belum tercatat di Data
+   * Inventaris APD (permintaan pengguna 2026-12-29). Peminjaman seperti
+   * ini ditandai "di luar inventaris" dan tidak mengubah stok/status
+   * inventaris. Data lama tanpa field ini dianggap dari inventaris
+   * bila namanya cocok dengan item inventaris.
+   */
+  jenisApdDiLuarInventaris?: boolean;
   jamPakai: string;
   jamSelesai: string;
   tanggal: string;
@@ -1117,24 +1127,71 @@ export interface WorkPermitFormPayload {
   /** Pilihan kotak centang per grup. */
   selected: Record<string, string[]>;
   /**
-   * Alur izin kerja (2026-12-23): kontraktor mengajukan → Unit HSE
-   * menyetujui → pekerjaan berlangsung maks 3 hari → selesai, atau
-   * perpanjangan bila belum selesai. Data lama tanpa field ini
-   * dipetakan dari `status` record saat dibaca.
+   * Alur izin kerja: kontraktor mengajukan → Security menyetujui
+   * (tanda tangan) → Unit HSE menyetujui → FMS menyetujui →
+   * pekerjaan berlangsung maks 3 hari → selesai, atau perpanjangan
+   * beralur persetujuan yang sama (permintaan pengguna 2026-12-29;
+   * sebelumnya hanya Unit HSE). Data lama tanpa field ini dipetakan
+   * dari `status` record saat dibaca, dan tahap lama 'diajukan'
+   * dibaca sebagai menunggu Unit HSE agar izin yang sedang berjalan
+   * tidak mundur tahapnya.
    */
   flow?: WorkPermitFlow;
 }
 
-/** Tahap alur izin kerja; "berlangsung" diturunkan dari tanggal masa berlaku. */
-export type WorkPermitStage = 'diajukan' | 'disetujui' | 'selesai' | 'ditolak';
+/**
+ * Tahap alur izin kerja; "berlangsung" diturunkan dari tanggal masa
+ * berlaku. 'diajukan' adalah tahap lama (sebelum alur berurutan
+ * Security → Unit HSE → FMS) dan tetap terbaca: izin lama yang
+ * berstatus 'diajukan' dianggap sedang menunggu Unit HSE.
+ */
+export type WorkPermitStage =
+  | 'diajukan'
+  | 'menunggu-security'
+  | 'menunggu-hse'
+  | 'menunggu-fms'
+  | 'disetujui'
+  | 'selesai'
+  | 'ditolak';
+
+/** Satu persetujuan bertanda tangan pada rantai izin kerja. */
+export interface WorkPermitApproval {
+  oleh: string;
+  /** Username akun penyetuju (security/hse/fabian/fmsga) bila tercatat. */
+  username?: string;
+  pada: string;
+  tandaTanganDataUrl?: string;
+  catatan?: string;
+  /**
+   * True bila tahap FMS disetujui Fabian/Unit HSE sebagai pelaksana
+   * sementara karena akun FMS belum dibuat (keputusan sementara
+   * 2026-12-29, menunggu penilaian pengguna).
+   */
+  sebagaiPelaksanaSementara?: boolean;
+}
 
 export interface WorkPermitExtension {
   mulaiTanggal: string;
   mulaiJam: string;
   selesaiTanggal: string;
   selesaiJam: string;
+  /** Keterangan perpanjangan, terisi dari izin lama dan dapat diubah kontraktor. */
+  keterangan?: string;
   diajukanOleh?: string;
   diajukanPada?: string;
+  /**
+   * Tahap persetujuan perpanjangan, sama seperti izin awal:
+   * Security → Unit HSE → FMS. Perpanjangan lama tanpa field ini
+   * dibaca sebagai menunggu Unit HSE.
+   */
+  stage?: 'menunggu-security' | 'menunggu-hse' | 'menunggu-fms' | 'disetujui' | 'ditolak';
+  persetujuanSecurity?: WorkPermitApproval;
+  persetujuanHse?: WorkPermitApproval;
+  persetujuanFms?: WorkPermitApproval;
+  hospitalDirectorDiperlukan?: boolean;
+  ditolakOleh?: string;
+  ditolakPada?: string;
+  catatanPenolakan?: string;
   disetujuiOleh?: string;
   disetujuiPada?: string;
 }
@@ -1159,6 +1216,18 @@ export interface WorkPermitFlow {
   keterangan?: string;
   diajukanOleh?: string;
   diajukanPada?: string;
+  /** Persetujuan berurutan Security → Unit HSE → FMS (2026-12-29). */
+  persetujuanSecurity?: WorkPermitApproval;
+  persetujuanHse?: WorkPermitApproval;
+  persetujuanFms?: WorkPermitApproval;
+  /**
+   * Penandatanganan Hospital Director bila diperlukan, ditentukan
+   * Unit HSE saat menyetujui (pilihan centang pada tahap HSE).
+   */
+  hospitalDirectorDiperlukan?: boolean;
+  hospitalDirectorOleh?: string;
+  hospitalDirectorPada?: string;
+  hospitalDirectorTandaTanganDataUrl?: string;
   disetujuiOleh?: string;
   disetujuiPada?: string;
   ditolakOleh?: string;
@@ -1248,9 +1317,82 @@ export interface RondeMhgPayload {
   notulen: string;
 }
 
+/** Hasil MCU satu karyawan (Monitoring MCU, Kesehatan Kerja no. 5). */
+export type MonitoringMcuHasil =
+  | 'Fit'
+  | 'Fit dengan Catatan'
+  | 'Tidak Fit'
+  | 'Menunggu Hasil'
+  | 'Belum MCU';
+
+export interface MonitoringMcuPayload {
+  namaKaryawan: string;
+  unit: string;
+  /** Tanggal MCU (YYYY-MM-DD); kosong bila belum MCU. */
+  tanggalMcu: string;
+  hasilStatus: MonitoringMcuHasil;
+  keterangan: string;
+}
+
+/** Peserta Pelatihan Penanggulangan Kebakaran, satu per satu. */
+export interface PelatihanPesertaPayload {
+  namaKaryawan: string;
+  unit: string;
+  /** Tanggal mengikuti pelatihan (YYYY-MM-DD). */
+  tanggalPelatihan: string;
+  jenisPelatihan: string;
+  status: 'Sudah Mengikuti' | 'Belum Mengikuti';
+  keterangan: string;
+}
+
+/**
+ * Pengaturan jumlah keseluruhan karyawan. Satu pengaturan yang
+ * sama dipakai diagram Monitoring MCU dan diagram Pelatihan.
+ */
+export interface EmployeeCoverageSettingPayload {
+  totalKaryawan: number;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+/** Satu baris item Pengujian MCFA (form Pemeriksaan dan Pengujian MCFA). */
+export interface McfaPengujianItem {
+  id: string;
+  kelompok: string;
+  no: number;
+  item: string;
+  yaTidak: 'Ya' | 'Tidak' | '';
+  keterangan: string;
+  metodePengujian: string;
+  tindakLanjut: string;
+  dokumentasi: string;
+  /** Due Date (YYYY-MM-DD). */
+  dueDate: string;
+  pic: string;
+}
+
+/** Satu dokumen Pengujian MCFA (bukan checklist, bukan Berita Acara). */
+export interface McfaPengujianPayload {
+  periode: string;
+  tanggalPengujian: string;
+  gedung: string;
+  items: McfaPengujianItem[];
+  catatanUmum?: string;
+  /** Penanda data pertama (seed) agar hanya dimasukkan sekali. */
+  seedKey?: string;
+}
+
 export interface HseRecord {
   id: string;
   code: string;
+  /**
+   * Nomor dokumen otomatis, dialokasikan sekali saat dokumen pertama
+   * disimpan dan tidak berubah sesudahnya (permintaan pengguna
+   * 2026-12-29). Nilainya sama dengan `code` untuk record baru;
+   * record lama yang belum punya field ini memakai `code` lamanya
+   * apa adanya (tidak dinomori ulang). Lihat utils/documentNumber.
+   */
+  nomorDokumen?: string;
   moduleId: ModuleId;
   branch: FlowchartBranchId;
   subCategory: string;
@@ -1298,6 +1440,10 @@ export interface HseRecord {
   pascaBencanaFormData?: PascaBencanaFormPayload;
   emergencyCallLiftData?: EmergencyCallLiftPayload;
   rondeMhgData?: RondeMhgPayload;
+  monitoringMcuData?: MonitoringMcuPayload;
+  pelatihanPesertaData?: PelatihanPesertaPayload;
+  employeeCoverageData?: EmployeeCoverageSettingPayload;
+  mcfaPengujianData?: McfaPengujianPayload;
   notes?: string;
   attachment?: ReportAttachment;
   documentationPhotos?: ChecklistDocumentationPhoto[];
@@ -1442,6 +1588,14 @@ export interface B3SpillFormData {
   penerimaTanggal: string;
   penerimaNama: string;
   penerimaTtd: string;
+  // Mengetahui laporan tumpahan/paparan B3: Kepala Unit HSE &
+  // Kepala Unit QRM (bukan PPI). Field ppi* lama dipertahankan
+  // hanya agar data tersimpan lama tetap terbaca; tidak lagi
+  // ditampilkan/diisi. qrm* lama dibaca sebagai Kepala Unit QRM.
+  kepalaUnitHseNama?: string;
+  kepalaUnitHseTtd?: string;
+  kepalaUnitQrmNama?: string;
+  kepalaUnitQrmTtd?: string;
   ppiNama?: string;
   ppiTtd?: string;
   qrmNama?: string;

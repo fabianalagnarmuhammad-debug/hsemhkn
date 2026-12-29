@@ -50,6 +50,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import { apiFetch } from '../utils/toastBus';
+import { displayInvestigationUnit } from '../utils/unitLabels';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import {
@@ -229,7 +230,7 @@ export function IncidentPortal({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  // K3 start investigation note & deadline
+  // HSE start investigation note & deadline
   const defaultDeadlineIso = () => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
@@ -268,7 +269,7 @@ export function IncidentPortal({
     };
   };
 
-  // Unit finding form (K3 / PPI / QRM)
+  // Unit finding form (HSE / PPI / QRM)
   const [findingUnit, setFindingUnit] = useState<InvestigationUnitName>(
     user.role === 'VERIFIKATOR' && user.unit === 'PPI'
       ? 'PPI'
@@ -759,13 +760,13 @@ export function IncidentPortal({
         }) as unknown as Record<string, unknown>[]
       ),
       {
-        name: 'Statistik P2K3 Bulanan',
+        name: 'Statistik P2K3 (Komite K3) Bulanan',
         headers: ['Bulan', 'Jumlah Pekerja', 'Luka Ringan (LR)', 'Luka Berat (LB)', 'Meninggal (M)', 'Total Korban', 'LR (%)', 'LB (%)', 'M (%)', 'Total (%)'],
         rows: stats.monthlyRows.map((r) => [
           r.monthUpper, (r as { workers?: number }).workers ?? stats.totalWorkers, r.lr, r.lb, r.m, r.total,
           r.lrPctLabel, r.lbPctLabel, r.mPctLabel, r.totalPctLabel,
         ]),
-        note: `Statistik kecelakaan kerja P2K3 Tahun ${stats.year}: ${stats.totalVictims} korban dari rata-rata ${stats.totalWorkers} pekerja; total jam hilang ${stats.totalLostTimeHours} jam.`,
+        note: `Statistik kecelakaan kerja P2K3 (Komite K3) Tahun ${stats.year}: ${stats.totalVictims} korban dari rata-rata ${stats.totalWorkers} pekerja; total jam hilang ${stats.totalLostTimeHours} jam.`,
       },
       buildCountRecapSheet('Rekapitulasi Insiden', scoped, [
         { label: 'Per Kategori', keyFn: (i) => i.category },
@@ -782,7 +783,7 @@ export function IncidentPortal({
         ['Total jam hilang', stats.totalLostTimeHours],
       ]),
       buildRecapSheet(
-        'Rekap P2K3',
+        'Rekap P2K3 (Komite K3)',
         [
           ['Tahun statistik', stats.year],
           ['Rata-rata jumlah pekerja', stats.totalWorkers],
@@ -829,7 +830,7 @@ export function IncidentPortal({
     { umum: 0, tertusuk_jarum: 0, tumpahan_b3: 0 }
   );
 
-  // Jumlah pekerja per bulan untuk tahun aktif (basis statistik P2K3);
+  // Jumlah pekerja per bulan untuk tahun aktif (basis statistik P2K3 (Komite K3));
   // diperbarui saat tahun berubah atau setelah penyuntingan di tabel statistik.
   const [workersByMonth, setWorkersByMonth] = useState<number[]>(() =>
     readWorkAccidentWorkers(activeYearNum)
@@ -911,7 +912,7 @@ export function IncidentPortal({
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
           <span>Admin / User</span>
           <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
-          <span>K3</span>
+          <span>HSE</span>
           <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
           <span>Pelaporan Insiden</span>
           <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
@@ -924,7 +925,7 @@ export function IncidentPortal({
           bare
           icon={ShieldAlert}
         tone="amber"
-        groupLabel="K3 · MHKN"
+        groupLabel="HSE · MHKN"
         title={<>Pelaporan Insiden &amp; Statistik Kecelakaan Kerja {activePeriodLabel}</>}
         actions={
           <>
@@ -939,7 +940,7 @@ export function IncidentPortal({
               className="min-h-[40px] px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
-              <span>Export Statistik P2K3</span>
+              <span>Export Statistik P2K3 (Komite K3)</span>
             </button>
             <button
               type="button"
@@ -1059,7 +1060,7 @@ export function IncidentPortal({
             }`}
           >
             <BarChart3 className="w-4 h-4 shrink-0" />
-            <span>Statistik &amp; Grafik P2K3 {p2k3Stats.year}</span>
+            <span>Statistik &amp; Grafik P2K3 (Komite K3) {p2k3Stats.year}</span>
           </button>
 
           <button
@@ -1133,7 +1134,7 @@ export function IncidentPortal({
             >
               <p className="text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Merah · Belum Investigasi K3</span>
+                <span>Merah · Belum Investigasi HSE</span>
               </p>
               <p
                 data-kpi-count="true"
@@ -1166,7 +1167,7 @@ export function IncidentPortal({
                 {countsByTone.yellow}
               </p>
               <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-1">
-                Investigasi aktif K3 / K3·PPI·QRM
+                Investigasi aktif HSE / HSE·PPI·QRM
               </p>
             </button>
 
@@ -1201,7 +1202,7 @@ export function IncidentPortal({
               <div className="flex items-center gap-2 min-w-0">
                 <BarChart3 className="w-4 h-4 text-[#0054A6] dark:text-sky-400 shrink-0" />
                 <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  Ringkasan Statistik &amp; Tren Kecelakaan Kerja {p2k3Stats.year} (P2K3)
+                  Ringkasan Statistik &amp; Tren Kecelakaan Kerja {p2k3Stats.year} (P2K3 — Komite K3)
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -1337,7 +1338,7 @@ export function IncidentPortal({
                 ))}
               </select>
 
-              {/* P2K3 Severity Filter */}
+              {/* P2K3 (Komite K3) Severity Filter */}
               <div className="flex items-center gap-1">
                 {(['SEMUA', 'LR', 'LB', 'M'] as const).map((code) => (
                   <button
@@ -1418,7 +1419,7 @@ export function IncidentPortal({
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 pr-3">Kode &amp; Jenis</th>
-                    <th className="py-2.5 px-3">Korban, Cedera &amp; Perawatan (P2K3)</th>
+                    <th className="py-2.5 px-3">Korban, Cedera &amp; Perawatan (P2K3 — Komite K3)</th>
                     <th className="py-2.5 px-3">Status &amp; Alur Penanganan</th>
                     <th className="py-2.5 px-3">Tim Investigasi &amp; Tindak Lanjut</th>
                     <th className="py-2.5 pl-3 text-right">Aksi</th>
@@ -1560,7 +1561,7 @@ export function IncidentPortal({
                           ) : (
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               {stage === 'belum_investigasi'
-                                ? 'Belum diverifikasi K3'
+                                ? 'Belum diverifikasi HSE'
                                 : 'Laporan investigasi belum diterbitkan'}
                             </p>
                           )}
@@ -1624,7 +1625,7 @@ export function IncidentPortal({
         </div>
       )}
 
-      {/* ==================== TAB 2: STATISTIK & GRAFIK P2K3 ==================== */}
+      {/* ==================== TAB 2: STATISTIK & GRAFIK P2K3 (Komite K3) ==================== */}
       {portalTab === 'statistik' && (
         <WorkAccidentStatsSection
           incidents={yearScopedIncidents}
@@ -1973,7 +1974,7 @@ export function IncidentPortal({
                   {resolveWorkerRoleLabel(currentIncident)})
                 </p>
 
-                {/* Compact P2K3 Victim Metadata Strip */}
+                {/* Compact P2K3 (Komite K3) Victim Metadata Strip */}
                 <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                   <div>
                     <span className="text-slate-400 block">Umur</span>
@@ -2099,7 +2100,7 @@ export function IncidentPortal({
               </div>
             )}
 
-            {/* ==================== STEP 2 ACTION: K3 VERIFIES & STARTS INVESTIGATION (RED -> YELLOW) ==================== */}
+            {/* ==================== STEP 2 ACTION: HSE VERIFIES & STARTS INVESTIGATION (RED -> YELLOW) ==================== */}
             {currentStage === 'belum_investigasi' && isAdmin && (
               <div className="p-4 rounded-xl border border-red-300 dark:border-red-800 bg-red-50/40 dark:bg-red-950/20 space-y-3">
                 <div>
@@ -2126,7 +2127,7 @@ export function IncidentPortal({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Catatan Penugasan K3 (Opsional)
+                      Catatan Penugasan HSE (Opsional)
                     </label>
                     <input
                       type="text"
@@ -2148,20 +2149,20 @@ export function IncidentPortal({
                           k3StartNote,
                           k3StartDeadline || undefined
                         ),
-                      `Diverifikasi K3 — status berubah menjadi Kuning (Sedang Investigasi oleh ${currentTypeMeta.investigatorsLabel}).`
+                      `Diverifikasi HSE — status berubah menjadi Kuning (Sedang Investigasi oleh ${currentTypeMeta.investigatorsLabel}).`
                     )
                   }
                   className="min-h-[40px] px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>
-                    Verifikasi K3 &amp; Mulai Investigasi ({currentTypeMeta.investigatorsLabel})
+                    Verifikasi Unit HSE &amp; Mulai Investigasi ({currentTypeMeta.investigatorsLabel})
                   </span>
                 </button>
               </div>
             )}
 
-            {/* ==================== INVESTIGATION DEADLINE CONTROL (UNIT K3 / HSE) ==================== */}
+            {/* ==================== INVESTIGATION DEADLINE CONTROL (UNIT HSE) ==================== */}
             {(currentStage !== 'belum_investigasi' || currentIncident.investigationDeadline) && (
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
@@ -2649,7 +2650,7 @@ export function IncidentPortal({
                     })}
                   </div>
 
-                  {/* K3 Verification & Evaluation Panel when Negative Result is Recorded */}
+                  {/* HSE Verification & Evaluation Panel when Negative Result is Recorded */}
                   {draftNeg.isNegative && (
                     <div className="p-3.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/75 dark:bg-emerald-950/35 space-y-2.5 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2659,7 +2660,7 @@ export function IncidentPortal({
                         </p>
                         {bloodDraft.k3NegativeVerified && (
                           <span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">
-                            Terverifikasi K3
+                            Terverifikasi HSE
                           </span>
                         )}
                       </div>
@@ -2702,7 +2703,7 @@ export function IncidentPortal({
                       ) : (
                         <div className="text-[11px] text-slate-700 dark:text-slate-300 space-y-1">
                           <p>
-                            Status Verifikasi K3:{' '}
+                            Status Verifikasi HSE:{' '}
                             <strong>
                               {bloodDraft.k3NegativeVerified
                                 ? `Terverifikasi oleh ${bloodDraft.k3NegativeVerifiedBy || 'Unit HSE'}`
@@ -2711,7 +2712,7 @@ export function IncidentPortal({
                           </p>
                           {bloodDraft.k3EvaluationNote && (
                             <p>
-                              <strong>Evaluasi K3:</strong> {bloodDraft.k3EvaluationNote}
+                              <strong>Evaluasi HSE:</strong> {bloodDraft.k3EvaluationNote}
                             </p>
                           )}
                         </div>
@@ -2730,7 +2731,7 @@ export function IncidentPortal({
                               ...bloodDraft,
                               rounds: draftRounds,
                             }),
-                          'Data pemantauan cek darah (3x / 3 bulan), lampiran lab & evaluasi K3 berhasil disimpan.'
+                          'Data pemantauan cek darah (3x / 3 bulan), lampiran lab & evaluasi HSE berhasil disimpan.'
                         )
                       }
                       className="min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003F7D] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
@@ -2742,7 +2743,7 @@ export function IncidentPortal({
               );
             })()}
 
-            {/* ==================== STEP 2B: UNIT INVESTIGATION FINDINGS (K3 / PPI / QRM) ==================== */}
+            {/* ==================== STEP 2B: UNIT INVESTIGATION FINDINGS (HSE / PPI / QRM) ==================== */}
             {currentStage === 'sedang_investigasi' && canSubmitUnitFinding && (
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2772,7 +2773,7 @@ export function IncidentPortal({
                           className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs"
                         >
                           <p className="font-semibold text-[#0054A6] dark:text-sky-400">
-                            Unit {uf.unit} · {uf.investigatorName}
+                            Unit {displayInvestigationUnit(uf.unit)} · {uf.investigatorName}
                           </p>
                           <p className="text-slate-700 dark:text-slate-300 mt-0.5">{uf.findings}</p>
                           {uf.recommendation && (
@@ -2790,7 +2791,9 @@ export function IncidentPortal({
                   value={findingText}
                   onChange={(e) => setFindingText(e.target.value)}
                   placeholder={`Tuliskan temuan investigasi dari Unit ${
-                    currentType === 'tertusuk_jarum' ? findingUnit : 'K3'
+                    currentType === 'tertusuk_jarum'
+                      ? displayInvestigationUnit(findingUnit)
+                      : 'HSE'
                   }...`}
                   className={textareaClass}
                 />
@@ -2817,7 +2820,11 @@ export function IncidentPortal({
                   }
                   className="min-h-[36px] px-3.5 rounded-lg border border-[#0054A6] text-[#0054A6] dark:text-sky-300 hover:bg-[#0054A6]/10 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  Simpan Temuan Unit ({currentType === 'tertusuk_jarum' ? findingUnit : 'K3'})
+                  Simpan Temuan Unit (
+                    {currentType === 'tertusuk_jarum'
+                      ? displayInvestigationUnit(findingUnit)
+                      : 'HSE'}
+                  )
                 </button>
               </div>
             )}
@@ -3010,12 +3017,25 @@ export function IncidentPortal({
                     )}
                   </div>
 
-                  {/* Digital Signatures: Unit HSE, Unit PPI, and Unit QRM */}
+                  {/* Tanda tangan tim investigasi: PPI/QRM hanya tertusuk
+                      jarum; tumpahan B3 Mengetahui Kepala Unit QRM. */}
                   <div className="space-y-2 pt-1">
                     <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                      Tanda Tangan Digital Tim Investigasi (Unit HSE · Unit PPI · Unit QRM)
+                      {currentType === 'tertusuk_jarum'
+                        ? 'Tanda Tangan Digital Tim Investigasi (Unit HSE · Unit PPI · Unit QRM)'
+                        : currentType === 'tumpahan_b3'
+                          ? 'Tanda Tangan Digital Tim Investigasi (Unit HSE · Kepala Unit QRM)'
+                          : 'Tanda Tangan Digital Tim Investigasi (Unit HSE)'}
                     </p>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div
+                      className={`grid grid-cols-1 gap-3 ${
+                        currentType === 'tertusuk_jarum'
+                          ? 'md:grid-cols-3'
+                          : currentType === 'tumpahan_b3'
+                            ? 'md:grid-cols-2'
+                            : 'md:max-w-sm'
+                      }`}
+                    >
                       <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 space-y-2">
                         <DigitalSignatureField
                           label="Unit HSE"
@@ -3025,38 +3045,43 @@ export function IncidentPortal({
                           compact
                         />
                       </div>
-                      <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 space-y-2">
-                        <DigitalSignatureField
-                          label="Unit PPI"
-                          signerName={invPpiSignerName || 'Unit PPI'}
-                          value={invPpiSignature}
-                          onChange={setInvPpiSignature}
-                          compact
-                        />
-                        <input
-                          type="text"
-                          value={invPpiSignerName}
-                          onChange={(e) => setInvPpiSignerName(e.target.value)}
-                          placeholder="Nama pejabat / petugas PPI..."
-                          className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
-                        />
-                      </div>
-                      <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 space-y-2">
-                        <DigitalSignatureField
-                          label="Unit QRM"
-                          signerName={invQrmSignerName || 'Unit QRM'}
-                          value={invQrmSignature}
-                          onChange={setInvQrmSignature}
-                          compact
-                        />
-                        <input
-                          type="text"
-                          value={invQrmSignerName}
-                          onChange={(e) => setInvQrmSignerName(e.target.value)}
-                          placeholder="Nama pejabat / petugas QRM..."
-                          className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
-                        />
-                      </div>
+                      {currentType === 'tertusuk_jarum' && (
+                        <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 space-y-2">
+                          <DigitalSignatureField
+                            label="Unit PPI"
+                            signerName={invPpiSignerName || 'Unit PPI'}
+                            value={invPpiSignature}
+                            onChange={setInvPpiSignature}
+                            compact
+                          />
+                          <input
+                            type="text"
+                            value={invPpiSignerName}
+                            onChange={(e) => setInvPpiSignerName(e.target.value)}
+                            placeholder="Nama pejabat / petugas PPI..."
+                            className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                          />
+                        </div>
+                      )}
+                      {(currentType === 'tertusuk_jarum' ||
+                        currentType === 'tumpahan_b3') && (
+                        <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 space-y-2">
+                          <DigitalSignatureField
+                            label={currentType === 'tumpahan_b3' ? 'Kepala Unit QRM' : 'Unit QRM'}
+                            signerName={invQrmSignerName || (currentType === 'tumpahan_b3' ? 'Kepala Unit QRM' : 'Unit QRM')}
+                            value={invQrmSignature}
+                            onChange={setInvQrmSignature}
+                            compact
+                          />
+                          <input
+                            type="text"
+                            value={invQrmSignerName}
+                            onChange={(e) => setInvQrmSignerName(e.target.value)}
+                            placeholder={currentType === 'tumpahan_b3' ? 'Nama Kepala Unit QRM...' : 'Nama pejabat / petugas QRM...'}
+                            className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#0054A6]"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -3081,10 +3106,26 @@ export function IncidentPortal({
                           conclusion: invAction.trim(),
                           evidenceAttachments: invEvidence,
                           k3SignatureDataUrl: invK3Signature || undefined,
-                          ppiSignatureDataUrl: invPpiSignature || undefined,
-                          ppiSignedBy: invPpiSignerName.trim() || undefined,
-                          qrmSignatureDataUrl: invQrmSignature || undefined,
-                          qrmSignedBy: invQrmSignerName.trim() || undefined,
+                          // PPI/QRM hanya tertusuk jarum; QRM juga
+                          // tumpahan B3 sebagai Kepala Unit QRM.
+                          ppiSignatureDataUrl:
+                            currentType === 'tertusuk_jarum'
+                              ? invPpiSignature || undefined
+                              : undefined,
+                          ppiSignedBy:
+                            currentType === 'tertusuk_jarum'
+                              ? invPpiSignerName.trim() || undefined
+                              : undefined,
+                          qrmSignatureDataUrl:
+                            currentType === 'tertusuk_jarum' ||
+                            currentType === 'tumpahan_b3'
+                              ? invQrmSignature || undefined
+                              : undefined,
+                          qrmSignedBy:
+                            currentType === 'tertusuk_jarum' ||
+                            currentType === 'tumpahan_b3'
+                              ? invQrmSignerName.trim() || undefined
+                              : undefined,
                         });
                         setShowEditInvestigation(false);
                       }, 'Laporan Investigasi (PDCA) berhasil diterbitkan (Status Hijau) & dikirim ke Human Capital (HC) untuk verifikasi.')
@@ -3266,7 +3307,7 @@ export function IncidentPortal({
                               }
                               className="min-h-[38px] px-3.5 rounded-lg border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold cursor-pointer disabled:opacity-60"
                             >
-                              Minta Revisi K3
+                              Minta Revisi HSE
                             </button>
                           </div>
                         </div>

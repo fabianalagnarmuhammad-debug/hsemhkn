@@ -81,7 +81,7 @@ test('maps workflow stages to Red -> Yellow -> Green traffic-light states', () =
 
   assert.equal(yellow.tone, 'yellow');
   assert.equal(yellow.stepNumber, 2);
-  assert.match(yellow.label, /K3 · PPI · QRM/);
+  assert.match(yellow.label, /HSE · PPI · QRM/);
 
   assert.equal(greenPendingHc.tone, 'green');
   assert.equal(greenPendingHc.stepNumber, 3);
@@ -122,12 +122,12 @@ test('computes exact 3-month blood check follow-up date and evaluates reminder t
   assert.equal(scheduled.status, 'scheduled');
   assert.equal(scheduled.shouldNotify, false);
 
-  // 5 days before due -> due_soon, notifies K3/PPI/QRM
+  // 5 days before due -> due_soon, notifies HSE/PPI/QRM
   const dueSoon = evaluateBloodFollowUpStatus(blood, '2026-04-10');
   assert.equal(dueSoon.status, 'due_soon');
   assert.equal(dueSoon.shouldNotify, true);
 
-  // On due date or past -> overdue, notifies K3/PPI/QRM
+  // On due date or past -> overdue, notifies HSE/PPI/QRM
   const overdue = evaluateBloodFollowUpStatus(blood, '2026-04-15');
   assert.equal(overdue.status, 'overdue');
   assert.equal(overdue.shouldNotify, true);
@@ -191,7 +191,7 @@ test('builds B3 spill report and combined investigation export payload', () => {
 
   const invReport = buildInvestigationDocumentReport(inc, 'Dedi Handoko');
   assert.match(invReport.title, /LAPORAN HASIL INVESTIGASI/);
-  assert.ok(invReport.rows.some((r) => r[0] === 'C. INVESTIGASI K3'));
+  assert.ok(invReport.rows.some((r) => r[0] === 'C. INVESTIGASI HSE'));
   assert.ok(invReport.rows.some((r) => r[0] === 'E. VERIFIKASI HC' && r[2].includes('Terverifikasi')));
 });
 
@@ -228,14 +228,14 @@ test('enforces 3-round needlestick blood check protocol and early-stop when Nega
   );
   assert.equal(evalAfterNeg.status, 'completed');
   assert.equal(evalAfterNeg.shouldNotify, false);
-  assert.match(evalAfterNeg.label, /Diverifikasi & Dievaluasi K3/);
+  assert.match(evalAfterNeg.label, /Diverifikasi & Dievaluasi HSE/);
 });
 
 test('resolves Investigation PDCA fields directly and falls back cleanly for legacy records', () => {
   const nativePdca = resolveInvestigationPdca({
     reportNumber: 'INV-1',
     createdAt: '2026-02-01T00:00:00.000Z',
-    createdBy: 'Admin K3',
+    createdBy: 'Admin HSE',
     investigatingUnits: ['K3'],
     unitFindings: [],
     plan: 'Identifikasi risiko jarum suntik',
@@ -255,7 +255,7 @@ test('resolves Investigation PDCA fields directly and falls back cleanly for leg
   const legacyPdca = resolveInvestigationPdca({
     reportNumber: 'INV-2',
     createdAt: '2026-02-01T00:00:00.000Z',
-    createdBy: 'Admin K3',
+    createdBy: 'Admin HSE',
     investigatingUnits: ['K3'],
     unitFindings: [],
     rootCause: 'Akar masalah lama',
@@ -269,3 +269,47 @@ test('resolves Investigation PDCA fields directly and falls back cleanly for leg
   assert.equal(legacyPdca.actionFollowUp, 'Kesimpulan lama');
 });
 
+
+test('signatories: PPI/QRM only on needlestick, B3 Mengetahui Kepala Unit HSE & QRM', async () => {
+  const { buildSingleWorkAccidentReport } = await import('./exportHelpers');
+  const umum = buildSingleWorkAccidentReport(
+    makeBaseIncident({ incidentType: 'umum' }),
+    'Admin HSE'
+  );
+  assert.ok(
+    !umum.signatories?.some((s) => /PPI|QRM/.test(`${s.heading} ${s.role}`)),
+    'insiden umum tanpa tanda tangan PPI/QRM'
+  );
+
+  const jarum = buildSingleWorkAccidentReport(
+    makeBaseIncident({ incidentType: 'tertusuk_jarum' }),
+    'Admin HSE'
+  );
+  assert.ok(jarum.signatories?.some((s) => s.role === 'Unit PPI'));
+  assert.ok(jarum.signatories?.some((s) => s.role === 'Unit QRM'));
+
+  const b3 = buildB3SpillReport(
+    makeBaseIncident({
+      incidentType: 'tumpahan_b3',
+      b3FormData: {
+        ...createEmptyB3SpillForm(),
+        kepalaUnitHseNama: 'Dedi Handoko',
+        // Tanda tangan QRM lama terbaca sebagai Kepala Unit QRM;
+        // tanda tangan PPI lama tidak menjadi Kepala Unit HSE.
+        qrmNama: 'Kepala QRM Lama',
+        ppiNama: 'Petugas PPI Lama',
+      },
+    }),
+    'Admin HSE'
+  );
+  const mengetahui = (b3.signatories ?? []).filter((s) =>
+    s.heading.startsWith('Mengetahui')
+  );
+  assert.deepEqual(
+    mengetahui.map((s) => s.role),
+    ['Kepala Unit HSE', 'Kepala Unit QRM']
+  );
+  assert.equal(mengetahui[0].name, 'Dedi Handoko');
+  assert.equal(mengetahui[1].name, 'Kepala QRM Lama');
+  assert.ok(!b3.signatories?.some((s) => /PPI/.test(`${s.heading} ${s.role} ${s.name}`)));
+});

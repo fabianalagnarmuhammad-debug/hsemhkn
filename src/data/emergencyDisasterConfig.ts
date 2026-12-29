@@ -16,6 +16,7 @@ export type HvaHazardGroup =
   | 'Wabah / Biologis & Hazmat';
 
 export type DisasterDrillCategory =
+  | 'Pelatihan Tim Tanggap Darurat dan Evakuasi'
   | 'Simulasi Penanggulangan Wabah / KLB'
   | 'Simulasi Gempa Bumi & Evakuasi (Code Green)'
   | 'Simulasi Korban Massal / MCI (Code Yellow)'
@@ -46,6 +47,7 @@ export const HVA_HAZARD_GROUPS: HvaHazardGroup[] = [
 ];
 
 export const DISASTER_DRILL_CATEGORIES: DisasterDrillCategory[] = [
+  'Pelatihan Tim Tanggap Darurat dan Evakuasi',
   'Simulasi Penanggulangan Wabah / KLB',
   'Simulasi Gempa Bumi & Evakuasi (Code Green)',
   'Simulasi Korban Massal / MCI (Code Yellow)',
@@ -372,6 +374,14 @@ export function resolveHvaHazardGroup(record: HseRecord): HvaHazardGroup {
 
 export function resolveDisasterDrillCategory(record: HseRecord): DisasterDrillCategory {
   const hay = `${record.documentRef || ''} ${record.title || ''} ${record.flowDetail || ''}`.toLowerCase();
+  // Dicek sebelum aturan evakuasi -> Code Green agar kategori
+  // pelatihan tim tanggap darurat tidak tertelan kategori gempa.
+  if (
+    hay.includes('pelatihan tim tanggap darurat') ||
+    hay.includes('tanggap darurat dan evakuasi')
+  ) {
+    return 'Pelatihan Tim Tanggap Darurat dan Evakuasi';
+  }
   if (hay.includes('wabah') || hay.includes('klb') || hay.includes('emerging') || hay.includes('infeksi')) {
     return 'Simulasi Penanggulangan Wabah / KLB';
   }
@@ -607,7 +617,7 @@ export function createInitialEmergencyDisasterSubRecords(): HseRecord[] {
         'Simulasi penanganan 3 pasien suspek infeksi emerging dari ambulans menuju ruang isolasi tekanan negatif termasuk donning/doffing APD level 3 dan sterilisasi jalur transfer.',
       checklist: createDrillChecklist(true),
       notes:
-        '42 peserta lintas unit (IGD, PPI, K3, Sekuriti, CS). Waktu transfer isolasi 6,5 menit (target ≤ 10 menit), seluruh alur dekontaminasi berjalan sesuai SOP.',
+        '42 peserta lintas unit (IGD, PPI, HSE, Sekuriti, CS). Waktu transfer isolasi 6,5 menit (target ≤ 10 menit), seluruh alur dekontaminasi berjalan sesuai SOP.',
       verifiedBy: 'Tim QR & PPI MHKN',
       verifiedAt: '2026-11-21T11:00:00.000Z',
       createdAt: '2026-11-20T15:30:00.000Z',

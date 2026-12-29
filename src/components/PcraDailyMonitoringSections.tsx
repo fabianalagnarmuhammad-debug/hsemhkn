@@ -274,7 +274,7 @@ export const PcraDailyChecklistSection = forwardRef<PcraDailyMonitoringHandle, S
       const payload: Record<string, unknown> = {
         moduleId: 'k3_konstruksi_renovasi',
         subCategory: PCRA_DAILY_CHECKLIST_SUBCATEGORY,
-        flowDetail: 'K3 → Konstruksi dan Renovasi → Checklist Harian PCRA',
+        flowDetail: 'HSE → Konstruksi dan Renovasi → Checklist Harian PCRA',
         title: `Checklist Harian PCRA — ${form.projectName.trim()} (${form.date})`,
         reportTitle: `Checklist Harian PCRA ${form.projectName.trim()} ${form.date}`,
         location: form.location.trim(),
@@ -938,7 +938,7 @@ export const PcraMonitoringSection = forwardRef<PcraDailyMonitoringHandle, Secti
       const payload: Record<string, unknown> = {
         moduleId: 'k3_konstruksi_renovasi',
         subCategory: PCRA_MONITORING_SUBCATEGORY,
-        flowDetail: 'K3 → Konstruksi dan Renovasi → Monitoring PCRA',
+        flowDetail: 'HSE → Konstruksi dan Renovasi → Monitoring PCRA',
         title: `Monitoring PCRA ${form.parameter} — ${form.projectName.trim()} (${form.date})`,
         reportTitle: `Monitoring PCRA ${form.parameter} ${form.projectName.trim()} ${form.date}`,
         location: form.location.trim(),

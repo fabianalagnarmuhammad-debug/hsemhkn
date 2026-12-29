@@ -14733,9 +14733,9 @@ export const RONDE_MHG_SECTIONS: RondeMhgSection[] = [
  },
  {
   "id": "k3",
-  "label": "K3",
+  "label": "HSE",
   "sheet": "K3",
-  "title": "CHECKLIST FACILITY TOUR FMGA – BAGIAN K3",
+  "title": "CHECKLIST FACILITY TOUR FMGA – BAGIAN HSE",
   "subtitle": "Observasi keamanan dan keselamatan",
   "hasStandard": false,
   "items": [

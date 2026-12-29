@@ -25,7 +25,9 @@ import {
   PEMINJAMAN_FLOW_STEPS,
   PEMINJAMAN_TOA_SUBCATEGORY,
   buildPeminjamanReport,
+  isApdDiLuarInventaris,
   isPeminjamanOverdue,
+  jenisApdLabel,
   isPeminjamanRecord,
   peminjamanStageLabel,
 } from '../utils/peminjamanApd';
@@ -81,6 +83,9 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
     const [editing, setEditing] = useState<HseRecord | null>(null);
     const [form, setForm] = useState<PeminjamanApdPayload>(() => emptyForm('APD', user.name));
     const [formError, setFormError] = useState('');
+    // Jenis APD manual: diketik sendiri karena belum tercatat di
+    // inventaris (ditandai di luar inventaris, stok tidak berubah).
+    const [jenisApdManual, setJenisApdManual] = useState(false);
     const [saving, setSaving] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
     const [emailNote, setEmailNote] = useState('');
@@ -158,6 +163,7 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
         }
       } catch { /* draf rusak diabaikan */ }
       setForm(initial);
+      setJenisApdManual(Boolean(initial.jenisApdDiLuarInventaris));
       setFormError('');
       setFormOpen(true);
     };
@@ -184,7 +190,27 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
       if (!form.tanggalPengembalian || !form.jamPengembalian) {
         return setFormError('Tanggal dan jam pengembalian wajib diisi.');
       }
-      const data: PeminjamanApdPayload = { ...form, kind, stage: editing?.peminjamanApdData?.stage ?? 'diajukan' };
+      // Jenis dari dropdown inventaris menyimpan id itemnya; ketikan
+      // manual yang tidak cocok item inventaris mana pun ditandai di
+      // luar inventaris (tidak mengurangi stok/status inventaris).
+      const matchedItem =
+        kind === 'APD'
+          ? apdInventoryItems.find(
+              (item) => item.jenis.trim().toLowerCase() === (form.jenisApd ?? '').trim().toLowerCase()
+            )
+          : undefined;
+      const data: PeminjamanApdPayload = {
+        ...form,
+        kind,
+        stage: editing?.peminjamanApdData?.stage ?? 'diajukan',
+        ...(kind === 'APD'
+          ? matchedItem && !jenisApdManual
+            ? { apdInventoryId: matchedItem.id, jenisApd: matchedItem.jenis, jenisApdDiLuarInventaris: false }
+            : matchedItem
+              ? { apdInventoryId: matchedItem.id, jenisApd: matchedItem.jenis, jenisApdDiLuarInventaris: false }
+              : { apdInventoryId: undefined, jenisApd: form.jenisApd?.trim(), jenisApdDiLuarInventaris: true }
+          : {}),
+      };
       const payload: Record<string, unknown> = {
         moduleId: 'k3_keselamatan_kerja',
         subCategory: kind === 'APD' ? PEMINJAMAN_APD_SUBCATEGORY : PEMINJAMAN_TOA_SUBCATEGORY,
@@ -379,8 +405,13 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-mono text-[11px] font-bold text-[#0054A6] dark:text-sky-300">{rec.code}</span>
                     <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      {d.kind === 'APD' ? d.jenisApd : 'TOA'} — {d.peminjam}
+                      {d.kind === 'APD' ? jenisApdLabel(d) : 'TOA'} — {d.peminjam}
                     </span>
+                    {isApdDiLuarInventaris(d) && (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300">
+                        Di luar inventaris
+                      </span>
+                    )}
                     <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${late ? 'bg-red-600 text-white' : d.stage === 'dikembalikan' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : d.stage === 'ditolak' ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
                       {peminjamanStageLabel(d)}
                     </span>
@@ -423,7 +454,7 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
                       </button>
                     )}
                     {d.stage === 'diajukan' && (
-                      <button type="button" onClick={() => { setEditing(rec); setForm({ ...d }); setFormOpen(true); }} className="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                      <button type="button" onClick={() => { setEditing(rec); setForm({ ...d }); setJenisApdManual(Boolean(d.jenisApdDiLuarInventaris) || Boolean(d.jenisApd && !apdInventoryItems.some((item) => item.jenis === d.jenisApd))); setFormOpen(true); }} className="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                         <Pencil className="w-3.5 h-3.5" /> Edit
                       </button>
                     )}
@@ -455,25 +486,58 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
                   <div>
                     <label className={labelCls}>Jenis APD *</label>
                     <select
-                      value={form.jenisApd ?? ''}
-                      onChange={(e) => patchForm({ jenisApd: e.target.value })}
+                      value={
+                        jenisApdManual
+                          ? '__manual__'
+                          : (apdInventoryItems.find(
+                              (item) => item.id === form.apdInventoryId || item.jenis === form.jenisApd
+                            )?.id ?? '')
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === '__manual__') {
+                          setJenisApdManual(true);
+                          patchForm({ jenisApd: '', apdInventoryId: undefined, jenisApdDiLuarInventaris: true });
+                          return;
+                        }
+                        setJenisApdManual(false);
+                        const item = apdInventoryItems.find((i) => i.id === e.target.value);
+                        patchForm({
+                          jenisApd: item?.jenis ?? '',
+                          apdInventoryId: item?.id,
+                          jenisApdDiLuarInventaris: false,
+                        });
+                      }}
                       className={inputCls}
                       aria-label="Jenis APD dari Data Inventaris APD"
                     >
                       <option value="">— Pilih APD dari Data Inventaris —</option>
                       {apdInventoryItems.map((item) => (
-                        <option key={item.id} value={item.jenis}>
+                        <option key={item.id} value={item.id}>
                           {item.jenis} · {item.posisi} · {formatApdJumlah(item)}
                         </option>
                       ))}
-                      {form.jenisApd &&
-                        !apdInventoryItems.some((item) => item.jenis === form.jenisApd) && (
-                          <option value={form.jenisApd}>{form.jenisApd} (isian lama)</option>
-                        )}
+                      <option value="__manual__">Lainnya — ketik APD yang belum tercatat…</option>
                     </select>
+                    {jenisApdManual && (
+                      <input
+                        type="text"
+                        value={form.jenisApd ?? ''}
+                        onChange={(e) =>
+                          patchForm({
+                            jenisApd: e.target.value,
+                            apdInventoryId: undefined,
+                            jenisApdDiLuarInventaris: true,
+                          })
+                        }
+                        placeholder="Ketik nama APD yang belum tercatat di inventaris"
+                        aria-label="Jenis APD manual di luar inventaris"
+                        className={`${inputCls} mt-2`}
+                      />
+                    )}
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                       Pilihan mengikuti Data Inventaris APD. Alat yang sedang dipinjam tampil berstatus
-                      &quot;Sedang Dipinjam&quot; pada Data Inventaris APD.
+                      &quot;Sedang Dipinjam&quot; pada Data Inventaris APD. APD yang diketik manual ditandai
+                      &quot;di luar inventaris&quot; dan tidak mengurangi stok/status inventaris.
                     </p>
                   </div>
                 )}

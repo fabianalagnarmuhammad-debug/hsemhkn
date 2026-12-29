@@ -146,7 +146,7 @@ export const WORK_PERMIT_FORMS: WorkPermitFormDef[] = [
       { key: 'ttdFmInspeksi', role: 'Facility Maintenace* — Inspeksi Ulang' },
       { key: 'ttdSecurityInspeksi', role: 'Security* — Inspeksi Ulang' },
     ],
-    notes: ['*) HSO : Hospital Safety Officer (K3RS)'],
+    notes: ['*) HSO : Hospital Safety Officer (HSE)'],
   },
   {
     kind: 'umum',
@@ -221,7 +221,7 @@ export const WORK_PERMIT_FORMS: WorkPermitFormDef[] = [
       { key: 'ttdPelaksana', role: 'Pelaksana (Pemohon)', extraKey: 'noHpPelaksana', extraLabel: 'No. HP' },
       { key: 'ttdSecurity', role: 'Security (Mengetahui)' },
       { key: 'ttdUser', role: 'User (Persetujuan)' },
-      { key: 'ttdK3', role: 'K3 (Persetujuan)' },
+      { key: 'ttdK3', role: 'HSE (Persetujuan)' },
       { key: 'ttdFms', role: 'FMS (Persetujuan)' },
       { key: 'ttdHospitalDirector', role: 'Hospital Director (jika diperlukan) (Persetujuan)' },
     ],

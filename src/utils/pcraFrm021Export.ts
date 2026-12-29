@@ -10,7 +10,7 @@ import { EMBEDDED_K3_LOGO, EMBEDDED_MAYAPADA_LOGO_LIGHT } from './embeddedAssets
  * Markup export tiga bagian FRM/MHG/K3/021-00 mengikuti dokumen
  * unggahan pengguna: kop logo Mayapada kiri + judul tengah + logo K3
  * kanan, identitas dua pasang label-isian, tabel bergaris hitam,
- * penandatangan Kontraktor/K3/FMS-USER/Security, kode formulir
+ * penandatangan Kontraktor/HSE/FMS-USER/Security, kode formulir
  * kiri bawah, kertas Letter potret.
  */
 

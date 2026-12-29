@@ -304,10 +304,11 @@ export function WorkSafetyWorkspace({
   };
 
   const [activePillar, setActivePillar] = useState<WorkSafetyPillar>('work_permit');
-  // Ruang lingkup akun (2026-12-28): tamu hanya bagian yang
-  // diajukan (masuk lewat Ajukan Izin Kerja tidak menampilkan
-  // Peminjaman APD, dan sebaliknya); Security hanya checklist
-  // (Ronde, Inspeksi Tenant, Kotak P3K).
+  // Ruang lingkup akun (2026-12-28, diperbarui 2026-12-29): tamu
+  // hanya bagian yang diajukan (masuk lewat Ajukan Izin Kerja tidak
+  // menampilkan Peminjaman APD, dan sebaliknya); Security checklist
+  // (Ronde, Inspeksi Tenant, Kotak P3K) + Izin Kerja (lihat
+  // pengajuan, input, menyetujui bertanda tangan tahap Security).
   const allowedPillars: WorkSafetyPillar[] =
     user.accessRole === 'tamu'
       ? user.guestTarget === 'peminjaman'
@@ -316,7 +317,7 @@ export function WorkSafetyWorkspace({
           ? ['work_permit']
           : ['kotak_p3k']
       : user.accessRole === 'security'
-        ? ['ronde_fasilitas', 'inspeksi_tenant', 'kotak_p3k']
+        ? ['work_permit', 'ronde_fasilitas', 'inspeksi_tenant', 'kotak_p3k']
         : [
             'work_permit',
             'ronde_fasilitas',
@@ -463,7 +464,7 @@ export function WorkSafetyWorkspace({
             <ModuleHeaderCard
         icon={HardHat}
         tone="amber"
-        groupLabel="K3 · MHKN"
+        groupLabel="HSE · MHKN"
         title="Keselamatan Kerja"
         actions={
           <>

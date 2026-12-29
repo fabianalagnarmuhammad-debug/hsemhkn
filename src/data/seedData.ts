@@ -412,7 +412,7 @@ export function createInitialSeedPayload(): Pick<
       type: 'incident:created',
       title: 'Insiden Tertusuk Jarum — Ruang Rawat Inap (NSI-MHKN-2026-009)',
       message:
-        'Meyline Widyastuti (Perawat) melaporkan insiden tertusuk jarum leukogen. Sedang dalam investigasi K3, PPI & QRM.',
+        'Meyline Widyastuti (Perawat) melaporkan insiden tertusuk jarum leukogen. Sedang dalam investigasi HSE, PPI & QRM.',
       severity: 'Sedang',
       createdAt: '2026-11-07T09:30:00.000Z',
       recipients: ['ADMIN', 'PPI', 'QR', 'Human Capital'],

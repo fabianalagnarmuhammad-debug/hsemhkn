@@ -234,7 +234,7 @@ function chartsFromMonthlyStats(sheet: ExportSheetData): ChartSpec[] {
   // Pelaporan Insiden) sebagai grafik tersendiri. Total persentase di bawah
   // grafik dihitung dari data yang sama: total korban seluruh bulan dibagi
   // basis pekerja tahunan (rata-rata jumlah pekerja per bulan, dibulatkan,
-  // sama seperti perhitungan statistik P2K3 pada aplikasi).
+  // sama seperti perhitungan statistik P2K3 (Komite K3) pada aplikasi).
   const workerValues = monthlyWorkers.filter(
     (v): v is number => v !== null && v !== undefined && Number.isFinite(v) && v > 0
   );
@@ -284,7 +284,7 @@ function chartsFromMonthlyStats(sheet: ExportSheetData): ChartSpec[] {
 
 /**
  * Bangun spesifikasi grafik dari sheet ekspor: tren bulanan, distribusi
- * per kategori/status, dan statistik bulanan P2K3 bila ada. Maksimum 6
+ * per kategori/status, dan statistik bulanan P2K3 (Komite K3) bila ada. Maksimum 6
  * grafik agar berkas ekspor tetap ringkas.
  */
 export function buildChartSpecs(sheets: ExportSheetData[]): ChartSpec[] {

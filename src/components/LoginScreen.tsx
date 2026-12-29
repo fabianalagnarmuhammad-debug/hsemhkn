@@ -307,7 +307,7 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
                   Selamat Datang
                 </h2>
                 <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Masuk dengan akun unit Anda untuk dashboard, pemantauan K3, dan pengelolaan lingkungan Mayapada Hospital Kuningan.
+                  Masuk dengan akun unit Anda untuk dashboard, pemantauan HSE, dan pengelolaan lingkungan Mayapada Hospital Kuningan.
                 </p>
               </div>
 

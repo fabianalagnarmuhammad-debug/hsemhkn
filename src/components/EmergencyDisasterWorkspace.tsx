@@ -641,7 +641,7 @@ export function EmergencyDisasterWorkspace({
             <ModuleHeaderCard
         icon={Siren}
         tone="orange"
-        groupLabel="K3 · MHKN"
+        groupLabel="HSE · MHKN"
         title="Penanganan Kedaruratan Bencana"
         actions={
           <>

@@ -43,6 +43,9 @@ import {
 type WorkEnvTab = 'plan' | 'realization' | 'ergonomics';
 
 interface WorkEnvironmentWorkspaceProps {
+  /** Tab awal, mis. 'ergonomics' dari Kesehatan Kerja no. 4. */
+  initialTab?: WorkEnvTab | null;
+  onClearInitialTab?: () => void;
   user: SessionUser;
   theme: ThemeMode;
   records: HseRecord[];
@@ -59,6 +62,8 @@ interface WorkEnvironmentWorkspaceProps {
 }
 
 export function WorkEnvironmentWorkspace({
+  initialTab,
+  onClearInitialTab,
   user,
   theme,
   records: allRecords,
@@ -99,7 +104,14 @@ export function WorkEnvironmentWorkspace({
   };
 
   const isDark = theme === 'dark';
-  const [activeTab, setActiveTab] = useState<WorkEnvTab>('plan');
+  const [activeTab, setActiveTab] = useState<WorkEnvTab>(initialTab ?? 'plan');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+      onClearInitialTab?.();
+    }
+  }, [initialTab, onClearInitialTab]);
   const [pendingPlanIdForRealization, setPendingPlanIdForRealization] =
     useState<string | null>(null);
 

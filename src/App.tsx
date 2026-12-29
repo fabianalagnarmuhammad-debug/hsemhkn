@@ -411,6 +411,11 @@ export default function App() {
     unitId?: string;
   } | null>(null);
   const [aparScannerOpen, setAparScannerOpen] = useState(false);
+  // Tab awal Pengukuran Lingkungan Kerja (dari Kesehatan Kerja
+  // no. 4 Pengukuran Ergonomi Kerja).
+  const [workEnvInitialTab, setWorkEnvInitialTab] = useState<
+    'plan' | 'realization' | 'ergonomics' | null
+  >(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(() => {
     try {
@@ -1023,7 +1028,7 @@ export default function App() {
       }
     );
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Gagal memverifikasi insiden oleh K3.');
+    if (!res.ok) throw new Error(data.error || 'Gagal memverifikasi insiden oleh HSE.');
     if (data.incident) {
       setIncidents((prev) => prev.map((i) => (i.id === data.incident.id ? data.incident : i)));
     }
@@ -3048,7 +3053,12 @@ export default function App() {
               initialInspectRecordId={inspectRecordId}
               onClearInitialInspect={() => setInspectRecordId(null)}
               onCreateRecord={handleCreateRecord}
+              onUpdateRecord={handleUpdateRecord}
               onDeleteRecord={handleDeleteRecord}
+              onNavigateErgonomi={() => {
+                setWorkEnvInitialTab('ergonomics');
+                navigateView({ kind: 'module', moduleId: 'ling_pengukuran_kerja' });
+              }}
               onVerifyRecord={handleVerifyRecord}
               onOpenPrintReport={setPrintReport}
             />
@@ -3209,6 +3219,8 @@ export default function App() {
             />
           ) : activeView.moduleId === 'ling_pengukuran_kerja' ? (
             <WorkEnvironmentWorkspace
+              initialTab={workEnvInitialTab}
+              onClearInitialTab={() => setWorkEnvInitialTab(null)}
               user={user}
               theme={theme}
               records={records}
@@ -3280,6 +3292,8 @@ export default function App() {
               }
               onVerifyRecord={handleVerifyRecord}
               onDeleteRecord={handleDeleteRecord}
+              onCreateRecord={handleCreateRecord}
+              onUpdateRecord={handleUpdateRecord}
               onOpenPrintReport={setPrintReport}
             />
           )}

@@ -14,7 +14,7 @@ import {
   resolveWorkerName,
 } from './workAccidentStats';
 
-test('official 2026 MHKN P2K3 seed matches Laporan Statistik Kecelakaan Kerja 2026 totals and percentages', () => {
+test('official 2026 MHKN P2K3 (Komite K3) seed matches Laporan Statistik Kecelakaan Kerja 2026 totals and percentages', () => {
   const incidents = createOfficialWorkAccident2026Seed();
   assert.equal(incidents.length, 9);
 
@@ -57,7 +57,7 @@ test('monthly breakdown matches Jan-Des 2026 table verbatim', () => {
   assert.equal(byMonth['DESEMBER'].total, 0);
 });
 
-test('jabatan and jenis kejadian summaries match official P2K3 2026 breakdowns', () => {
+test('jabatan and jenis kejadian summaries match official P2K3 (Komite K3) 2026 breakdowns', () => {
   const stats = computeWorkAccident2026Stats(createOfficialWorkAccident2026Seed());
 
   const roleMap = Object.fromEntries(stats.roleSummary.map((r) => [r.label, r.count]));
@@ -100,7 +100,7 @@ test('jabatan and jenis kejadian summaries match official P2K3 2026 breakdowns',
   );
 });
 
-test('P2K3 2026 export reports include 12-month rows, victim list, and Unit Head HSE signatory', () => {
+test('P2K3 (Komite K3) 2026 export reports include 12-month rows, victim list, and Unit Head HSE signatory', () => {
   const incidents = createOfficialWorkAccident2026Seed();
 
   const statsReport = buildWorkAccidentStats2026Report(incidents, 'Dedi Handoko');

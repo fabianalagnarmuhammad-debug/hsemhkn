@@ -130,8 +130,8 @@ export const FIRE_CHECKLIST_CONFIGS: Record<FireChecklistCategoryKey, FireCheckl
     key: 'mcfa_check',
     subCategory: 'Inventaris & Checklist MCFA',
     legacyMatches: [/mcfa|alarm kebakaran|smoke detector/i],
-    title: 'Inventaris & Checklist MCFA (Master Control Fire Alarm)',
-    shortTitle: 'MCFA',
+    title: 'Pengujian MCFA (Master Control Fire Alarm)',
+    shortTitle: 'Pengujian MCFA',
     subtitle: '',
     codePrefix: 'MCFA',
     documentRefLabel: 'Kode Panel / Loop MCFA',
@@ -636,10 +636,10 @@ export const MCFA_EMERGENCY_LIFT_CATEGORY_KEYS: FireChecklistCategoryKey[] = [
   'emergency_call_lift',
 ];
 
-export const MCFA_EMERGENCY_LIFT_TITLE = 'MCFA';
+export const MCFA_EMERGENCY_LIFT_TITLE = 'Pengujian MCFA';
 
 export const MCFA_EMERGENCY_LIFT_SUBTITLE =
-  'Checklist panel MCFA dan uji coba emergency call lift dalam satu item pemeriksaan.';
+  'Pengujian MCFA (Pemeriksaan dan Pengujian MCFA Gedung MHKN) dan uji coba emergency call lift. Pengujian MCFA bukan checklist.';
 
 /** True bila record termasuk salah satu kategori pada daftar kunci. */
 export function matchesAnyFireChecklistCategory(
@@ -680,7 +680,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.fsra.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Pengkajian Risiko Kebakaran (FSRA)',
+      flowDetail: 'HSE → Proteksi Kebakaran → Pengkajian Risiko Kebakaran (FSRA)',
       title: 'Kajian Risiko Kebakaran (FSRA) — IGD, Lobi Utama & Utility Basement',
       reportTitle: 'Checklist FSRA Area Kritis Lantai 1 & Basement Q4 2026',
       location: 'Instalasi Gawat Darurat (IGD) & Lobi Utama Lt. 1',
@@ -707,7 +707,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.fsra.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Pengkajian Risiko Kebakaran (FSRA)',
+      flowDetail: 'HSE → Proteksi Kebakaran → Pengkajian Risiko Kebakaran (FSRA)',
       title: 'Kajian Risiko Kebakaran (FSRA) — Dapur Gizi, Kantin & Tenant LG',
       reportTitle: 'Checklist FSRA Area Dapur & Tenant Lower Ground Q4 2026',
       location: 'Dapur Gizi, Kantin & Area Tenant Lower Ground',
@@ -735,7 +735,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_TRAINING_SUBCATEGORY,
-      flowDetail: 'K3 → Proteksi Kebakaran → Pelatihan Penanggulangan Kebakaran',
+      flowDetail: 'HSE → Proteksi Kebakaran → Pelatihan Penanggulangan Kebakaran',
       title: 'Pelatihan & Praktik Penggunaan APAR (Metode PASS) Batch II 2026',
       reportTitle: 'Laporan & Bukti Pelatihan APAR Staf Klinis & Penunjang MHKN',
       location: 'Area Terbuka Belakang / Halaman Parkir MHKN',
@@ -760,7 +760,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_TRAINING_SUBCATEGORY,
-      flowDetail: 'K3 → Proteksi Kebakaran → Pelatihan Penanggulangan Kebakaran',
+      flowDetail: 'HSE → Proteksi Kebakaran → Pelatihan Penanggulangan Kebakaran',
       title: 'Pelatihan Operasional Hydrant Pillar, Nozzle & Pompa Kebakaran Tim Damkar Internal',
       reportTitle: 'Laporan & Bukti Pelatihan Hydrant Tim Security & Engineering FMSGA',
       location: 'Hydrant Outdoor Halaman Samping & Ruang Pompa Basement',
@@ -787,7 +787,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.mcfa_check.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Inventaris & Checklist MCFA',
+      flowDetail: 'HSE → Proteksi Kebakaran → Inventaris & Checklist MCFA',
       title: 'Checklist Panel Utama MCFA Addressable & Loop 1–12',
       reportTitle: 'Checklist Pemeriksaan Panel MCFA & Detector November 2026',
       location: 'Pos Security / Ruang Kontrol FCC Lantai 1 (Panel Utama MCFA)',
@@ -815,7 +815,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.jalur_evakuasi.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Proteksi Pasif → Jalur Evakuasi',
+      flowDetail: 'HSE → Proteksi Kebakaran → Proteksi Pasif → Jalur Evakuasi',
       title: 'Checklist Jalur Evakuasi & Lampu EXIT — Koridor Lantai 1–3',
       reportTitle: 'Pemeriksaan Kelayakan Jalur Evakuasi & Signage EXIT Lt. 1–3',
       location: 'Koridor Lantai 1 (Lobi Utama, IGD & Akses Keluar)',
@@ -843,7 +843,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.titik_kumpul.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Proteksi Pasif → Titik Kumpul',
+      flowDetail: 'HSE → Proteksi Kebakaran → Proteksi Pasif → Titik Kumpul',
       title: 'Checklist Titik Kumpul 1 — Halaman Depan & Drop-Off Utama MHKN',
       reportTitle: 'Pemeriksaan Titik Kumpul (Assembly Point) MHKN November 2026',
       location: 'Titik Kumpul 1 — Halaman Depan / Area Drop-Off Utama MHKN',
@@ -869,7 +869,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.tangga_darurat.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Tangga Darurat',
+      flowDetail: 'HSE → Proteksi Kebakaran → Tangga Darurat',
       title: 'Pemantauan Tangga Darurat Timur',
       reportTitle: 'Formulir Pemantauan Tangga Darurat Timur (MHKN/K3/031/2025-00)',
       location: 'Tangga Darurat Timur — Gedung MHKN',
@@ -895,7 +895,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.emergency_call_lift.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Uji Coba → Emergency Call Lift',
+      flowDetail: 'HSE → Proteksi Kebakaran → Uji Coba → Emergency Call Lift',
       title: 'Uji Coba Emergency Call, Intercom & ARD — Lift Pasien 1 & 2',
       reportTitle: 'Checklist Uji Fungsi Emergency Call Lift Pasien & Pengunjung',
       location: 'Lift Pasien 1 & 2 (Bed Elevator — Tower Utama)',
@@ -921,7 +921,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.kotak_k3_check.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → Uji Coba → Checklist Kotak K3',
+      flowDetail: 'HSE → Proteksi Kebakaran → Uji Coba → Checklist Kotak K3',
       title: 'Checklist Kelengkapan 17 Unit Kotak K3 (Gedung Utama & Binakarsa)',
       reportTitle: 'Pemeriksaan Rutin Isi & Segel Kotak K3 November 2026',
       location: 'Gedung Binakarsa Lantai 6 & 15',
@@ -949,7 +949,7 @@ export function createInitialFireProtectionSubRecords(): HseRecord[] {
       moduleId: 'k3_proteksi_kebakaran',
       branch: 'K3',
       subCategory: FIRE_CHECKLIST_CONFIGS.mkkg_audit.subCategory,
-      flowDetail: 'K3 → Proteksi Kebakaran → MKKG',
+      flowDetail: 'HSE → Proteksi Kebakaran → MKKG',
       title: 'Audit Manajemen Keselamatan Kebakaran Gedung (MKKG) 2026',
       reportTitle: 'Laporan Audit Internal MKKG & Kesiapan SKK Dinas Gulkarmat 2026',
       location: 'Seluruh Gedung Mayapada Hospital Kuningan (MHKN)',

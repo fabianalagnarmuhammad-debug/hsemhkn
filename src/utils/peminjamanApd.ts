@@ -81,6 +81,21 @@ export function isPeminjamanApdAktif(d: PeminjamanApdPayload): boolean {
 }
 
 /**
+ * APD diketik manual karena belum tercatat di Data Inventaris APD
+ * (2026-12-29): ditandai di luar inventaris dan tidak mengurangi
+ * stok / mengubah status inventaris.
+ */
+export function isApdDiLuarInventaris(d: PeminjamanApdPayload): boolean {
+  return d.kind === 'APD' && d.jenisApdDiLuarInventaris === true;
+}
+
+/** Label jenis APD untuk daftar/export, termasuk tanda di luar inventaris. */
+export function jenisApdLabel(d: PeminjamanApdPayload): string {
+  const nama = d.jenisApd?.trim() || '-';
+  return isApdDiLuarInventaris(d) ? `${nama} (di luar inventaris)` : nama;
+}
+
+/**
  * Peta jenis APD (huruf kecil) → daftar peminjaman aktifnya, untuk status
  * "Sedang Dipinjam" pada Data Inventaris APD. Status hilang sendiri
  * sesudah peminjaman ditandai dikembalikan/ditolak.
@@ -91,7 +106,8 @@ export function activeApdLoansByJenis(
   const map = new Map<string, Array<{ code: string; peminjam: string; stage: PeminjamanApdStage }>>();
   for (const rec of records) {
     const d = rec.peminjamanApdData;
-    if (!d || !isPeminjamanApdAktif(d) || !d.jenisApd?.trim()) continue;
+    // APD manual di luar inventaris tidak mengubah status inventaris.
+    if (!d || !isPeminjamanApdAktif(d) || !d.jenisApd?.trim() || isApdDiLuarInventaris(d)) continue;
     const key = d.jenisApd.trim().toLowerCase();
     const list = map.get(key) ?? [];
     list.push({ code: rec.code, peminjam: d.peminjam || '-', stage: d.stage });
@@ -146,7 +162,7 @@ export function buildPeminjamanReport(
         d.tandaTanganDataUrl ? 'Tanda tangan digital terlampir' : '-',
       ];
       return kind === 'APD'
-        ? [...base, d.teknisi || '-', d.peminjam || '-', d.jenisApd || '-', ...tail, d.pekerjaan || '-', peminjamanStageLabel(d)]
+        ? [...base, d.teknisi || '-', d.peminjam || '-', jenisApdLabel(d), ...tail, d.pekerjaan || '-', peminjamanStageLabel(d)]
         : [...base, d.unit || '-', d.peminjam || '-', ...tail, d.keterangan || '-', peminjamanStageLabel(d)];
     });
   return {

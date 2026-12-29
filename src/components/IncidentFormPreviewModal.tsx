@@ -41,8 +41,8 @@ type FormSignTarget =
   | 'b3_pembuat'
   | 'b3_atasan'
   | 'b3_penerima'
-  | 'b3_ppi'
-  | 'b3_qrm';
+  | 'b3_kepala_hse'
+  | 'b3_kepala_qrm';
 
 interface IncidentFormPreviewModalProps {
   incident: IncidentReport | null;
@@ -509,58 +509,58 @@ export function IncidentFormPreviewModal({
                     </div>
                   </div>
 
-                  {/* Pengesahan Lintas Unit: Unit PPI & Unit QRM */}
+                  {/* Mengetahui: Kepala Unit HSE & Kepala Unit QRM (bukan PPI) */}
                   <div className="px-4 pb-4 pt-3 border-t border-slate-300 grid grid-cols-2 gap-6 text-center text-[11px]">
                     <div className="space-y-1">
-                      <p className="font-semibold">Diketahui Oleh — Unit PPI,</p>
+                      <p className="font-semibold">Mengetahui — Kepala Unit HSE,</p>
                       <div className="min-h-[54px] flex flex-col items-center justify-center gap-1">
-                        <SignatureImageOrText value={b3.ppiTtd} alt="TTD Unit PPI" />
+                        <SignatureImageOrText value={b3.kepalaUnitHseTtd} alt="TTD Kepala Unit HSE" />
                         {canSignVerifier && incident.b3FormData && (
                           <button
                             type="button"
                             onClick={() =>
                               setSignTarget({
-                                target: 'b3_ppi',
-                                title: 'TTD Digital — Unit PPI',
-                                signerName: b3.ppiNama || user?.name || 'Unit PPI',
-                                currentValue: b3.ppiTtd,
+                                target: 'b3_kepala_hse',
+                                title: 'TTD Digital — Kepala Unit HSE',
+                                signerName: b3.kepalaUnitHseNama || user?.name || 'Kepala Unit HSE',
+                                currentValue: b3.kepalaUnitHseTtd,
                               })
                             }
                             className="no-print px-2 py-0.5 rounded bg-[#0054A6]/10 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <PenTool className="w-2.5 h-2.5" />
-                            <span>TTD PPI</span>
+                            <span>TTD Kepala HSE</span>
                           </button>
                         )}
                       </div>
                       <p className="font-semibold border-t border-slate-400 pt-1">
-                        {b3.ppiNama || 'Unit PPI'}
+                        {b3.kepalaUnitHseNama || 'Kepala Unit HSE'}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <p className="font-semibold">Diketahui Oleh — Unit QRM,</p>
+                      <p className="font-semibold">Mengetahui — Kepala Unit QRM,</p>
                       <div className="min-h-[54px] flex flex-col items-center justify-center gap-1">
-                        <SignatureImageOrText value={b3.qrmTtd} alt="TTD Unit QRM" />
+                        <SignatureImageOrText value={b3.kepalaUnitQrmTtd} alt="TTD Kepala Unit QRM" />
                         {canSignVerifier && incident.b3FormData && (
                           <button
                             type="button"
                             onClick={() =>
                               setSignTarget({
-                                target: 'b3_qrm',
-                                title: 'TTD Digital — Unit QRM',
-                                signerName: b3.qrmNama || user?.name || 'Unit QRM',
-                                currentValue: b3.qrmTtd,
+                                target: 'b3_kepala_qrm',
+                                title: 'TTD Digital — Kepala Unit QRM',
+                                signerName: b3.kepalaUnitQrmNama || user?.name || 'Kepala Unit QRM',
+                                currentValue: b3.kepalaUnitQrmTtd,
                               })
                             }
                             className="no-print px-2 py-0.5 rounded bg-[#0054A6]/10 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <PenTool className="w-2.5 h-2.5" />
-                            <span>TTD QRM</span>
+                            <span>TTD Kepala QRM</span>
                           </button>
                         )}
                       </div>
                       <p className="font-semibold border-t border-slate-400 pt-1">
-                        {b3.qrmNama || 'Unit QRM'}
+                        {b3.kepalaUnitQrmNama || 'Kepala Unit QRM'}
                       </p>
                     </div>
                   </div>
@@ -570,7 +570,7 @@ export function IncidentFormPreviewModal({
                 <div className="text-[10.5px] text-slate-700 space-y-0.5 pt-1">
                   <p>*Berikan tanda &quot;✓&quot; pada kotak yang tersedia</p>
                   <p>Lembar asli : disimpan oleh sub komite keselamatan pasien</p>
-                  <p>Lembar copy : disimpan oleh P2K3</p>
+                  <p>Lembar copy : disimpan oleh P2K3 (Komite K3)</p>
                   <p className="font-mono pt-1 text-slate-600">
                     {b3.docCode || B3_SPILL_DOC_CODE} · Mayapada Hospital Kuningan (MHKN)
                   </p>
@@ -1088,7 +1088,13 @@ export function IncidentFormPreviewModal({
                           {form.kotaPengesahan || 'Jakarta'},{' '}
                           {formatIndonesianDateShort(form.tanggalPengesahan)}
                         </p>
-                        <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center text-[10.5px] sm:text-[11.5px]">
+                        <div
+                          className={`grid gap-2 sm:gap-4 text-center text-[10.5px] sm:text-[11.5px] ${
+                            incType === 'tertusuk_jarum'
+                              ? 'grid-cols-3'
+                              : 'grid-cols-1 max-w-xs mx-auto w-full'
+                          }`}
+                        >
                           <div className="space-y-1">
                             <p className="text-slate-800">Diketahui Oleh</p>
                             <div className="min-h-[56px] flex flex-col items-center justify-center gap-1">
@@ -1124,71 +1130,76 @@ export function IncidentFormPreviewModal({
                             </p>
                           </div>
 
-                          <div className="space-y-1">
-                            <p className="text-slate-800">Diketahui Oleh</p>
-                            <div className="min-h-[56px] flex flex-col items-center justify-center gap-1">
-                              <SignatureImageOrText
-                                value={form.ppiTtd}
-                                alt="TTD Unit PPI"
-                              />
-                              {canSignVerifier && incident.formData && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setSignTarget({
-                                      target: 'form_ppi',
-                                      title: 'TTD Digital — Unit PPI',
-                                      signerName: form.ppiNama || user?.name || 'Unit PPI',
-                                      currentValue: form.ppiTtd,
-                                    })
-                                  }
-                                  className="no-print px-2 py-0.5 rounded bg-[#0054A6]/10 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                  <PenTool className="w-2.5 h-2.5" />
-                                  <span>TTD PPI</span>
-                                </button>
-                              )}
-                              {form.ppiNama && (
-                                <span className="font-semibold text-slate-900 border-b border-slate-400 px-2 pb-0.5">
-                                  {form.ppiNama}
-                                </span>
-                              )}
+                          {/* PPI & QRM hanya untuk Pelaporan Insiden Tertusuk Jarum */}
+                          {incType === 'tertusuk_jarum' && (
+                            <>
+                            <div className="space-y-1">
+                              <p className="text-slate-800">Diketahui Oleh</p>
+                              <div className="min-h-[56px] flex flex-col items-center justify-center gap-1">
+                                <SignatureImageOrText
+                                  value={form.ppiTtd}
+                                  alt="TTD Unit PPI"
+                                />
+                                {canSignVerifier && incident.formData && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSignTarget({
+                                        target: 'form_ppi',
+                                        title: 'TTD Digital — Unit PPI',
+                                        signerName: form.ppiNama || user?.name || 'Unit PPI',
+                                        currentValue: form.ppiTtd,
+                                      })
+                                    }
+                                    className="no-print px-2 py-0.5 rounded bg-[#0054A6]/10 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <PenTool className="w-2.5 h-2.5" />
+                                    <span>TTD PPI</span>
+                                  </button>
+                                )}
+                                {form.ppiNama && (
+                                  <span className="font-semibold text-slate-900 border-b border-slate-400 px-2 pb-0.5">
+                                    {form.ppiNama}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="font-bold text-slate-900">Unit PPI</p>
                             </div>
-                            <p className="font-bold text-slate-900">Unit PPI</p>
-                          </div>
 
-                          <div className="space-y-1">
-                            <p className="text-slate-800">Diketahui Oleh</p>
-                            <div className="min-h-[56px] flex flex-col items-center justify-center gap-1">
-                              <SignatureImageOrText
-                                value={form.qrmTtd}
-                                alt="TTD Unit QRM"
-                              />
-                              {canSignVerifier && incident.formData && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setSignTarget({
-                                      target: 'form_qrm',
-                                      title: 'TTD Digital — Unit QRM',
-                                      signerName: form.qrmNama || user?.name || 'Unit QRM',
-                                      currentValue: form.qrmTtd,
-                                    })
-                                  }
-                                  className="no-print px-2 py-0.5 rounded bg-[#0054A6]/10 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                  <PenTool className="w-2.5 h-2.5" />
-                                  <span>TTD QRM</span>
-                                </button>
-                              )}
-                              {form.qrmNama && (
-                                <span className="font-semibold text-slate-900 border-b border-slate-400 px-2 pb-0.5">
-                                  {form.qrmNama}
-                                </span>
-                              )}
+                            <div className="space-y-1">
+                              <p className="text-slate-800">Diketahui Oleh</p>
+                              <div className="min-h-[56px] flex flex-col items-center justify-center gap-1">
+                                <SignatureImageOrText
+                                  value={form.qrmTtd}
+                                  alt="TTD Unit QRM"
+                                />
+                                {canSignVerifier && incident.formData && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSignTarget({
+                                        target: 'form_qrm',
+                                        title: 'TTD Digital — Unit QRM',
+                                        signerName: form.qrmNama || user?.name || 'Unit QRM',
+                                        currentValue: form.qrmTtd,
+                                      })
+                                    }
+                                    className="no-print px-2 py-0.5 rounded bg-[#0054A6]/10 text-[#0054A6] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <PenTool className="w-2.5 h-2.5" />
+                                    <span>TTD QRM</span>
+                                  </button>
+                                )}
+                                {form.qrmNama && (
+                                  <span className="font-semibold text-slate-900 border-b border-slate-400 px-2 pb-0.5">
+                                    {form.qrmNama}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="font-bold text-slate-900">Unit QRM</p>
                             </div>
-                            <p className="font-bold text-slate-900">Unit QRM</p>
-                          </div>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>

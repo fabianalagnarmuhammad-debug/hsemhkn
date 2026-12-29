@@ -283,7 +283,7 @@ export function ConstructionRenovationWorkspace({
             <ModuleHeaderCard
         icon={Wrench}
         tone="sky"
-        groupLabel="K3 · MHKN"
+        groupLabel="HSE · MHKN"
         title="Konstruksi dan Renovasi (PCRA / ICRA)"
         stripLayout="block"
         actions={

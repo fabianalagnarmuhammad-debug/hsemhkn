@@ -8,6 +8,7 @@ import {
   extractHvaScoresFromRecord,
   isDisasterDrillRecord,
   isHvaRecord,
+  DISASTER_DRILL_CATEGORIES,
   resolveDisasterDrillCategory,
   resolveHvaScope,
 } from '../data/emergencyDisasterConfig';
@@ -106,4 +107,23 @@ test('HVA & Disaster Drill classifiers and export builders omit summaryMetrics b
     assert.ok(rep.rows.length > 0);
     assert.equal(rep.signatories?.length, 2);
   }
+});
+
+
+test('disaster drill categories include Pelatihan Tim Tanggap Darurat dan Evakuasi', () => {
+  assert.ok(
+    DISASTER_DRILL_CATEGORIES.includes('Pelatihan Tim Tanggap Darurat dan Evakuasi')
+  );
+  const seeds = createInitialEmergencyDisasterSubRecords();
+  const pelatihan = {
+    ...seeds[0],
+    documentRef: 'Pelatihan Tim Tanggap Darurat dan Evakuasi',
+    title: 'Pelatihan Tim Tanggap Darurat dan Evakuasi Gedung Utama',
+    flowDetail: 'Pelatihan Tim Tanggap Darurat dan Evakuasi',
+  };
+  // Tidak tertelan kategori Simulasi Gempa Bumi & Evakuasi (Code Green).
+  assert.equal(
+    resolveDisasterDrillCategory(pelatihan),
+    'Pelatihan Tim Tanggap Darurat dan Evakuasi'
+  );
 });

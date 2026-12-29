@@ -59,7 +59,7 @@ export interface PcraFrm021FormDef {
 const YA_TIDAK = ['Ya', 'Tidak'];
 const SIGNERS = [
   { key: 'kontraktor', heading: 'Kontraktor' },
-  { key: 'k3', heading: 'K3' },
+  { key: 'k3', heading: 'HSE' },
   { key: 'fmsUser', heading: 'FMS / USER TERKAIT' },
   { key: 'security', heading: 'Security' },
 ];
@@ -126,13 +126,13 @@ const PERSYARATAN_K3: { no: string; label: string }[] = [
   { no: '11', label: 'Proyek memiliki kegiatan rapat rutin dan safety talk/briefing untuk pekerja.' },
   { no: '12', label: 'Area Rumah Sakit bebas dari asap rokok dan api.' },
   { no: '13', label: 'Kontraktor memastikan keamanan sumber listrik yang digunakan dalam proses kontruksi.' },
-  { no: '14', label: 'Pada proyek yang menggunakan B3 (bahan berbahaya dan beracun) harus melakukan pengelolaan B3 sesuai dengan standar prosedur operasional sebagai berikut: 14.1. Tempat penyimpanan B3 harus terpisah dari bahan lain dan dirancang sesuai karakteristik B3. 14.2. Tempat penyimpanan B3 wajib dilengkapi sistem tanggap darurat. 14.3. B3 yang disimpan harus memiliki MSDS (Material Safety Data Sheet) yang mudah dibaca. 14.4. B3 yang disimpan dapat diidentifikasi jenis dan karakteristiknya. 14.5. Apabila kegiatan proyek memiliki limbah B3, maka tempat pembuangan harus terpisah dari limbah lain yang menggunakan plastik coklat dan berkoordinasi dengan bagian sanitasi/kesehatan lingkungan Rumah Sakit. 14.6. Apabila proyek menggunakan B3 atau menghasilkan limbah B3 wajib melapor ke Tim K3.' },
+  { no: '14', label: 'Pada proyek yang menggunakan B3 (bahan berbahaya dan beracun) harus melakukan pengelolaan B3 sesuai dengan standar prosedur operasional sebagai berikut: 14.1. Tempat penyimpanan B3 harus terpisah dari bahan lain dan dirancang sesuai karakteristik B3. 14.2. Tempat penyimpanan B3 wajib dilengkapi sistem tanggap darurat. 14.3. B3 yang disimpan harus memiliki MSDS (Material Safety Data Sheet) yang mudah dibaca. 14.4. B3 yang disimpan dapat diidentifikasi jenis dan karakteristiknya. 14.5. Apabila kegiatan proyek memiliki limbah B3, maka tempat pembuangan harus terpisah dari limbah lain yang menggunakan plastik coklat dan berkoordinasi dengan bagian sanitasi/kesehatan lingkungan Rumah Sakit. 14.6. Apabila proyek menggunakan B3 atau menghasilkan limbah B3 wajib melapor ke Tim HSE.' },
   { no: '15', label: 'Kontraktor pelaksana melakukan safety briefing/induction dan sosialisasi pada seluruh pekerja proyek sebelum melakukan pekerjaan mengenai: 15.1. Prosedur evakuasi pada saat terjadi bencana. 15.2. Lokasi APAR dan cara penggunaan APAR. 15.3. Lokasi titik kumpul. 15.4. Prosedur penanggulangan kebakaran. 15.5. Kode-kode darurat yang diterapkan RS: 15.5.1. Kode Biru/Code Blue: Kedaruratan Medik. 15.5.2. Kode Merah/Code Red: Kebakaran. 15.5.3. Kode Kuning/Code Yellow: Kedaruratan Massal. 15.5.4. Kode Abu-abu/Code Grey: Kedaruratan Keamanan. 15.5.5. Kode Hitam/Code Black: Ancaman Bom. 15.5.6. Kode Ungu/Code Purple: Evakuasi. 15.5.7. Kode Hijau/Code Green: Gempa Bumi/Bencana Alam. 15.5.8. Kode Merah Muda/Code Pink: Penculikan Bayi.' },
   { no: '16', label: 'Merekomendasikan bangunan yang direnovasi sesuai standar K3 antara lain: 16.1. Setiap bangunan mempunyai minimal 2 akses keluar sebagai jalur evakuasi. 16.2. Setiap pintu harus mengarah/mengayun keluar. 16.3. Kamar mandi sesuai dengan ketentuan, pintu harus mengarah/mengayun keluar, menggunakan kunci K3, terdapat handrail dan dilengkapi dengan nurse call. 16.4. Setiap stop kontak dilengkapi dengan proteksi (child protection) minimal di area anak-anak. 16.5. Bangunan dilengkapi dengan sistem proteksi kebakaran seperti instalasi fire alarm, smoke detector, hydrant, sprinkler, harus terdapat sistem penguncian. 16.6. Instalasi gas medis mudah teridentifikasi, terdapat penandaan pada valve dan box panel.' },
-  { no: '17', label: 'Kontraktor wajib melaporkan kejadian kecelakaan kerja dan penyakit akibat kerja ke Tim K3 Rumah Sakit.' },
+  { no: '17', label: 'Kontraktor wajib melaporkan kejadian kecelakaan kerja dan penyakit akibat kerja ke Tim HSE.' },
   { no: '18', label: 'Pekerja Kontraktor dilarang memasuki area lain diluar area kerja yang telah ditentukan.' },
   { no: '19', label: 'Pekerja Kontraktor akan ditentukan akses keluar masuk area kerja sesuai dengan kesepakatan dan wajib menjaga 5R.' },
-  { no: '20', label: 'Kontraktor wajib memberikan HIRADC konstruksi kepada petugas K3 Rumah Sakit.' },
+  { no: '20', label: 'Kontraktor wajib memberikan HIRADC konstruksi kepada petugas HSE.' },
   { no: '21', label: 'Kontraktor mematuhi tata tertib kerja di area Rumah Sakit.' },
   { no: '22', label: 'BPJSTK / Penanggung biaya pengobatan kecelakaan kerja ditanggung dan diurus oleh pihak kontraktor.' },
 ];
@@ -237,8 +237,8 @@ export const PCRA_FRM021_FORMS: PcraFrm021FormDef[] = [
     signers: SIGNERS,
     notes: [
       'Monitoring harian kegiatan konstruksi dan renovasi dilakukan setiap hari oleh Security',
-      'K3 Rumah Sakit wajib melakukan supervisi kegiatan monitoring harian',
-      'Security wajib melaporkan hasil monitoring harian kegiatan kepada K3 Rumah Sakit',
+      'Unit HSE wajib melakukan supervisi kegiatan monitoring harian',
+      'Security wajib melaporkan hasil monitoring harian kegiatan kepada Unit HSE',
     ],
   },
   {

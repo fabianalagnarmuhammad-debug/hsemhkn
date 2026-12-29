@@ -55,6 +55,7 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { normalizeLegacyUnitLabel } from '../utils/unitLabels';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export type InfectionSubTab = 'staff_exposure' | 'risk_mapping';
@@ -582,7 +583,7 @@ export const StaffInfectionExposureSection = forwardRef<
                 <th className="py-3 px-3">Jalur Paparan Infeksi</th>
                 <th className="py-3 px-3 text-center">Jml Staf</th>
                 <th className="py-3 px-3">Tingkat Risiko</th>
-                <th className="py-3 px-3">Kontrol PPI / K3</th>
+                <th className="py-3 px-3">Kontrol PPI / HSE</th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
@@ -614,7 +615,7 @@ export const StaffInfectionExposureSection = forwardRef<
                         <div className="font-semibold">{rec.title}</div>
                         <div className={`text-[11px] mt-0.5 ${subtleText}`}>
                           {rec.location}
-                          {rec.flowDetail ? ` · ${rec.flowDetail}` : ''}
+                          {rec.flowDetail ? ` · ${normalizeLegacyUnitLabel(rec.flowDetail)}` : ''}
                         </div>
                       </td>
                       <td className="py-3 px-3 font-medium text-[#0054A6] dark:text-sky-300 whitespace-nowrap">
@@ -915,7 +916,7 @@ export const StaffInfectionExposureSection = forwardRef<
                   <label className="text-xs font-semibold">
                     {formMode === 'staff_exposure'
                       ? 'Verifikasi Proteksi & Kesiapan Staf'
-                      : 'Verifikasi Kontrol Pengendalian Area (PPI & K3)'}
+                      : 'Verifikasi Kontrol Pengendalian Area (PPI & HSE)'}
                   </label>
                   <span className="font-mono text-xs font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
                     {formScore.passed}/{formScore.total} Sesuai
@@ -988,7 +989,7 @@ export const StaffInfectionExposureSection = forwardRef<
                                 prev.map((c, i) => (i === idx ? { ...c, note: e.target.value } : c))
                               )
                             }
-                            placeholder="Catatan temuan / rencana tindak lanjut PPI & K3..."
+                            placeholder="Catatan temuan / rencana tindak lanjut PPI & HSE..."
                             className={`w-full h-8 px-2.5 rounded-lg border text-xs outline-none ${inputSurface}`}
                           />
                         )}
