@@ -474,11 +474,45 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
               </button>
             )}
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Bagian ini adalah pengujian berkala MCFA, bukan checklist dan bukan Berita
-            Acara kejadian fire alarm. Berita Acara MCFA tetap terpisah.
-          </p>
-          <div className="overflow-x-auto">
+          <div className="space-y-2 sm:hidden">
+            {filtered.map((rec) => {
+              const items = rec.mcfaPengujianData?.items ?? [];
+              return (
+                <div key={rec.id} className="rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-3 space-y-2">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <p className="text-xs font-bold">{rec.mcfaPengujianData?.periode ?? rec.title}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{formatDateId(rec.mcfaPengujianData?.tanggalPengujian ?? rec.date)}</p>
+                  </div>
+                  <p className="text-[11px] tabular-nums">
+                    Hasil Ya <span className="font-bold">{items.filter((i) => i.yaTidak === 'Ya').length}/{items.length}</span>
+                    {' · '}Hasil Tidak <span className="font-bold">{items.filter((i) => i.yaTidak === 'Tidak').length}</span>
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" onClick={() => setInspectRecord(rec)} className="min-h-[40px] flex-1 px-2 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
+                      <Eye className="w-3.5 h-3.5" /> Lihat
+                    </button>
+                    <button type="button" onClick={() => exportRecordCsv(rec)} className="min-h-[40px] flex-1 px-2 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
+                      <Download className="w-3.5 h-3.5" /> Export
+                    </button>
+                    {canEdit && (
+                      <>
+                        <button type="button" onClick={() => openEditModal(rec)} className="min-h-[40px] flex-1 px-2 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
+                          <Pencil className="w-3.5 h-3.5" /> Edit
+                        </button>
+                        <button type="button" onClick={() => setDeleteTarget(rec)} className="min-h-[40px] flex-1 px-2 rounded-md border border-rose-300 text-rose-600 text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" /> Hapus
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {filtered.length === 0 && (
+              <p className="py-6 text-center text-xs text-slate-500">Belum ada data Pengujian MCFA.</p>
+            )}
+          </div>
+          <div className="overflow-x-auto hidden sm:block">
             <table className="w-full text-xs min-w-[640px]">
               <thead>
                 <tr className="text-left text-slate-500 dark:text-slate-400">
