@@ -2975,10 +2975,6 @@ export function DomesticWasteWorkspace({
                   Data Tercatat pada Tanggal {formatIsoToExcelDate(sheetDate)} (
                   {entriesForSheetDate.length} entri)
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Verifikasi langsung catatan yang sudah masuk agar tidak terjadi pencatatan
-                  ganda.
-                </p>
               </div>
               <button
                 type="button"
@@ -3261,10 +3257,6 @@ export function DomesticWasteWorkspace({
                 <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
                   Rekapitulasi Timbulan Sampah Domestik per Sumber / Lantai
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Klik baris sumber mana pun untuk memfilter Log Book Harian TPS berdasarkan
-                  sumber tersebut.
-                </p>
               </div>
               <button
                 type="button"

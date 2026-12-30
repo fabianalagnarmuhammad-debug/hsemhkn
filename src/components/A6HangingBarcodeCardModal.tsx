@@ -283,9 +283,6 @@ export function A6HangingBarcodeCardModal({
                   </div>
                 )}
               </div>
-              <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400 text-center">
-                Ukuran stiker ringkas siap tempel · tampilan cetak sama persis dengan pratinjau
-              </p>
             </div>
 
             {/* Footer Action Buttons */}

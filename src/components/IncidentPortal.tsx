@@ -1409,10 +1409,6 @@ export function IncidentPortal({
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   Belum ada laporan insiden pada filter ini
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Klik tombol &quot;Laporkan Insiden Baru&quot; untuk membuat laporan Insiden Umum,
-                  Tertusuk Jarum, atau Tumpahan/Paparan B3.
-                </p>
               </div>
             ) : (
               <table className="w-full text-left border-collapse min-w-[980px]">
@@ -1661,10 +1657,6 @@ export function IncidentPortal({
                   Daftar Korban Kecelakaan Kerja {activePeriodLabel}
                   {selectedMonth !== 'SEMUA' ? ` — ${activeMonthLabel}` : ''}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Tanda (-) pada kolom umur berarti umur tidak diisi pada form asli. Klik baris untuk
-                  membuka alur investigasi &amp; dokumen.
-                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select

@@ -1155,9 +1155,6 @@ export function AnalyticsDashboard({
         <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
             <h3 className="font-display font-bold text-slate-900 dark:text-white">Peta Modul HSE</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Kepatuhan tiap modul berdasarkan data tercatat. Ketuk kartu untuk membuka modulnya.
-            </p>
           </div>
           <h4 className="text-xs font-bold text-[#0054A6] dark:text-sky-400 mt-4 mb-2">HSE — Keselamatan dan Kesehatan Kerja</h4>
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
@@ -1743,9 +1740,6 @@ export function AnalyticsDashboard({
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white mt-0.5">
                 Indikator Utama Keselamatan &amp; Kecelakaan Kerja
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Metrik inti keselamatan pekerja. Statistik bulanan, kalender risiko &amp; rincian korban tersedia lengkap di modul Pelaporan Insiden.
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
@@ -2062,9 +2056,6 @@ export function AnalyticsDashboard({
                 <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
                   Kepatuhan Operasional Lingkungan per Pilar (%)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Persentase kepatuhan data aktif pada 8 modul kesehatan lingkungan · klik batang untuk detail
-                </p>
               </div>
               <button
                 type="button"
@@ -2491,9 +2482,6 @@ export function AnalyticsDashboard({
                   Jadwal →
                 </button>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                Rencana vs Realisasi titik pengukuran laboratorium
-              </p>
 
               <div className="space-y-3">
                 {scheduleComp.map((item) => {

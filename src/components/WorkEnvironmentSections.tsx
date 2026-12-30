@@ -649,9 +649,6 @@ export const WorkEnvPlanSection = forwardRef<
                 <Calendar className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
                 Kalender Rencana Pengukuran Lingkungan Kerja ({selectedYear})
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Klik bulan untuk memfilter tabel perencanaan di bawah, atau klik jadwal untuk melihat detail &amp; mencatat realisasi.
-              </p>
             </div>
             {selectedMonth !== 'ALL' && (
               <button
@@ -929,9 +926,6 @@ export const WorkEnvPlanSection = forwardRef<
                 <h3 className="text-base font-bold">
                   Input Rencana Jadwal Pelaksanaan Pengukuran
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Rencanakan target waktu, faktor &amp; parameter ukur, unit rumah sakit, serta laboratorium penguji.
-                </p>
               </div>
               <button
                 type="button"
@@ -1795,9 +1789,6 @@ export const WorkEnvRealizationSection = forwardRef<
             <h3 className="text-base font-bold">
               Perbandingan Rencana vs Realisasi per Faktor Lingkungan Kerja
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Jumlah titik sampling direncanakan dibandingkan dengan titik terealisasi untuk Faktor Fisik, Kimia, Biologi, dan Ergonomi.
-            </p>
           </div>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -1834,9 +1825,6 @@ export const WorkEnvRealizationSection = forwardRef<
             <h3 className="text-base font-bold">
               Indikator Kesesuaian per Faktor
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Persentase ketercapaian realisasi terhadap rencana jadwal tiap faktor.
-            </p>
           </div>
           <div className="space-y-2.5">
             {factorBreakdown.map((fb) => (
@@ -2202,9 +2190,6 @@ export const WorkEnvRealizationSection = forwardRef<
                 <h3 className="text-base font-bold">
                   Pencatatan &amp; Unggah Realisasi Jadwal Pelaksanaan
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Catat tanggal aktual pelaksanaan, unggah laporan hasil uji (PDF/gambar), dan bandingkan kesesuaian terhadap rencana.
-                </p>
               </div>
               <button
                 type="button"

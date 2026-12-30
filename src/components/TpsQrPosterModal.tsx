@@ -151,10 +151,6 @@ export function TpsQrPosterModal({
               >
                 QR Barcode TPS — Input Sampah Domestik
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Cetak dan tempel poster QR ini di area TPS agar petugas cukup scan dengan kamera
-                HP untuk langsung membuka laman input logbook harian.
-              </p>
             </div>
           </div>
           <button

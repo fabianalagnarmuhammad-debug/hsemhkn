@@ -3796,6 +3796,22 @@ th[data-excel-has-filter="true"]:hover .excel-th-filter-btn,
   main :is(h1, h2, h3, h4, p, li, label, button, a) {
     overflow-wrap: break-word;
   }
+
+  /* Baris judul + lencana/tombol membungkus di HP: lencana (mis. "Khusus
+     Admin") turun ke baris berikut utuh, tidak bertumpuk/terpotong judul. */
+  main :is(h2, h3, h4).flex {
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+  }
+  main :is(div, section):has(> :is(h2, h3)).flex {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  main span.rounded-full {
+    flex-shrink: 0;
+    white-space: nowrap;
+    max-width: 100%;
+  }
 }
 
 /* Saklar tema bilah atas disembunyikan di HP sangat sempit (sesuai maksud

@@ -232,10 +232,6 @@ export function HseParafModal({
             height={120}
           />
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Tanggal paraf terisi otomatis saat paraf disimpan dan tampil pada
-            entri serta hasil export logbook.
-          </p>
 
           {confirmRemove ? (
             <div className="rounded-lg border border-red-200 dark:border-red-900/70 bg-red-50 dark:bg-red-950/40 px-3.5 py-3 space-y-2">

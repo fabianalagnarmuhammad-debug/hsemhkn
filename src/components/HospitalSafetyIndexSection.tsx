@@ -1443,10 +1443,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
                   Ringkasan Hasil per Modul — Hospital Safety Index ({activeYear})
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Persentase Rendah, Sedang, dan Tinggi adalah kontribusi berbobot (bukan
-                  jumlah item mentah).
-                </p>
               </div>
               <button
                 type="button"
@@ -1600,10 +1596,6 @@ export const HospitalSafetyIndexSection = forwardRef<
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
                 Distribusi Kontribusi Berbobot per Sub-Bagian (2.1 – 4.7)
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Memudahkan identifikasi sub-bagian dengan kontribusi Sedang/Rendah terbesar
-                (klik batang untuk membuka sub-bagian terkait).
-              </p>
             </div>
 
             <div className="h-[520px] w-full">
@@ -1933,10 +1925,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
                     {HSI_MODULES_META[selectedModuleId].indonesianTitle}
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Pilih tingkat keamanan (Rendah / Sedang / Tinggi) untuk setiap item.
-                    Skor, diagram batang, dan kategori langsung terhitung otomatis.
-                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -2596,10 +2584,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                 Hospital Safety Index (HSI): Informasi Bobot Item (Item 1–
                 {summary.totalItems})
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Referensi lengkap kode bahaya (A, E, B, BC) dan kontribusi bobot resmi
-                setiap item terhadap modulnya.
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-56">
@@ -2876,9 +2860,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                 <h3 className="text-base font-bold">
                   Tambah Item Penilaian HSI ({activeYear})
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Item baru akan otomatis terintegrasi ke perhitungan modul dan diagram.
-                </p>
               </div>
               <button
                 type="button"

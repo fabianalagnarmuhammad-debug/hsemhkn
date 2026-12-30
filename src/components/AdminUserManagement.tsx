@@ -380,9 +380,6 @@ export function AdminUserManagement({
           <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white mt-1">
             Kontrol Pengguna
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-            Buat akun baru untuk User Lapangan &amp; Verifikator Unit, atur status aktif/nonaktif, atau reset kata sandi.
-          </p>
         </div>
 
         <button
@@ -673,9 +670,6 @@ export function AdminUserManagement({
             <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug break-words">
               Logo Resmi Mayapada Hospital Kuningan (MHKN)
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-md">
-              Tampil otomatis pada navigasi portal, setiap laporan yang diunggah, serta pratinjau export template/PDF.
-            </p>
           </div>
         </div>
 
@@ -709,9 +703,6 @@ export function AdminUserManagement({
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-slate-900 dark:text-white">Cadangan Data Lokal</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-md">
-            Unduh salinan data yang tersimpan di perangkat ini sebagai jaring pengaman sebelum berpindah perangkat atau membersihkan penyimpanan peramban.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button

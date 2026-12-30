@@ -778,9 +778,6 @@ export const WastewaterDebitSection = forwardRef<
                   <Waves className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
                   Input Rekap Debit Air Limbah (Inlet &amp; Outlet IPAL)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Catat pembacaan flowmeter inlet &amp; outlet IPAL, parameter baku mutu (pH, suhu, klorin), dan kondisi peralatan.
-                </p>
               </div>
               <button
                 type="button"
@@ -2127,9 +2124,6 @@ export const CleanWaterRoSection = forwardRef<
                   <Droplets className="w-4 h-4 text-[#00A651]" />
                   Input Operasional Air Bersih &amp; RO (Reverse Osmosis)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Catat pemakaian air bersih (PAM Jaya / GWT) atau operasional instalasi Reverse Osmosis (Hemodialisa, CSSD, Gizi).
-                </p>
               </div>
               <button
                 type="button"

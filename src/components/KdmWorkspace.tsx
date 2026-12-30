@@ -305,9 +305,6 @@ export function KdmWorkspace({
             />
             <span className="text-sm font-bold">Pemantauan</span>
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Rekapitulasi status kepatuhan area, keberadaan rambu/poster larangan merokok, serta catatan temuan pelanggaran atau puntung rokok.
-          </p>
         </button>
 
         <button

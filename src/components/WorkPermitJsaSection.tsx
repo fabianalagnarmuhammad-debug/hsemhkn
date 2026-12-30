@@ -1036,7 +1036,6 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
         {/* Alur izin kerja berwarna gaya alur pelaporan insiden */}
         <FlowStageCards
           title="Alur Izin Kerja"
-          subtitle="Kontraktor mengajukan → Security menyetujui (tanda tangan) → Unit HSE menyetujui → FMS menyetujui → pekerjaan berlangsung maks 3 hari → selesai atau perpanjangan"
           ariaLabel="Alur izin kerja"
           steps={[
             {

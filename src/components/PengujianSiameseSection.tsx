@@ -278,10 +278,6 @@ export const PengujianSiameseSection = forwardRef<
             <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
               Pengujian Siamese
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Arsip dokumen hasil pengujian Siamese dari DAMKAR. Unggah dokumennya beserta
-              tanggal dan keterangan.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

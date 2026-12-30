@@ -3050,10 +3050,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       </div>
                     </div>
                   ))}
-                  <p className="px-1 pt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                    Batang penuh berarti kesiapan paling baik (skor 0); batang menyusut
-                    seiring skor membesar.
-                  </p>
                 </div>
               </div>
             </div>
@@ -3078,10 +3074,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                       Panduan Kriteria Penilaian Spesifik per Program (FMS 5 – FMS 12)
                     </h3>
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Sesuai Instruksi Pengisian Dokumen Resmi HVA Mayapada Hospital
-                    Kuningan. Ketuk nama program untuk membuka rinciannya.
-                  </p>
                 </div>
                 <select
                   value={rubricFilterFms}
@@ -3433,9 +3425,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                   <h3 className="text-base font-bold">
                     Tambah Peristiwa Bahaya HVA ({activeYear})
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Skor risiko relatif dan diagram batang akan langsung diperbarui.
-                  </p>
                 </div>
                 <button
                   type="button"

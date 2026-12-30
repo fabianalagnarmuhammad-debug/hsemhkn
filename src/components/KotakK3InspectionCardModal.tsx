@@ -876,9 +876,6 @@ export function KotakK3InspectionCardModal({
                         ({filledItemCount}/{KOTAK_K3_STANDARD_EQUIPMENT_LIST.length} item)
                       </span>
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Isi ceklis per langkah tanpa scroll panjang: Item Ceklis → Tanggal &amp; Catatan → Paraf &amp; Simpan.
-                    </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="flex items-center gap-1.5">

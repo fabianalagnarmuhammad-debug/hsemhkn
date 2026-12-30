@@ -1990,9 +1990,6 @@ export function DocumentsArchiveWorkspace({
                         {sidebarGroups.externalDocs.length} dokumen
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      SOP, sertifikat, izin operasional, dan lampiran HSE yang diunggah langsung ke perpustakaan
-                    </p>
                   </div>
                 </div>
               </div>

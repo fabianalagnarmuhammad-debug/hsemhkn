@@ -757,9 +757,6 @@ export function ModuleWorkspace({
             <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-1">
               Grafik Pemantauan Pest Control
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-              Perbandingan Rekap Komplain Unit Harian vs Temuan Petugas per periode
-            </p>
             <div className="h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={pestTrend} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
@@ -806,9 +803,6 @@ export function ModuleWorkspace({
           <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-1">
             Grafik Pemantauan &amp; Pengukuran Debit Air Limbah IPAL
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            Rekap debit harian (m³/hari) dan pemantauan kualitas outlet sesuai baku mutu PermenLHK
-          </p>
           <div className="h-[200px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={waterTrend} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
@@ -837,9 +831,6 @@ export function ModuleWorkspace({
           <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-1">
             Perbandingan Rencana Jadwal vs Realisasi Jadwal Pelaksanaan
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            Jumlah titik pengukuran fisika, kimia &amp; mikrobiologi udara
-          </p>
           <div className="h-[200px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={scheduleComp} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>

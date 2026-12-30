@@ -215,10 +215,6 @@ export function B3WasteExportModal({
               >
                 Export Logbook Neraca Limbah B3 — Format Resmi MHKN
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Format Excel (.xlsx) identik template MHKN (header kuning Masuk, pemisah kolom,
-                header hijau Keluar/Sisa, merge sel, rumus otomatis =SUM &amp; =D+hari, tanda tangan).
-              </p>
             </div>
           </div>
           <button

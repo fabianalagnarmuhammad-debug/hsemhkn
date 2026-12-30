@@ -1577,7 +1577,6 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
         {/* Alur ronde — style dan warna mengikuti alur pelaporan insiden */}
         <FlowStageCards
           title="Alur Ronde Fasilitas"
-          subtitle="Staf cukup foto + caption temuan, ceklis dan notulen tersusun otomatis, lalu tanda tangan Unit Head"
           ariaLabel="Alur Ronde Fasilitas"
           steps={[
             {

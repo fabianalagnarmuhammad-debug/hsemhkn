@@ -4180,9 +4180,6 @@ export function FireProtectionWorkspace({
                             </button>
                           </div>
                         )}
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Lampirkan foto unit APAR di lokasi sebagai bukti fisik pemeriksaan telah dilakukan.
-                        </p>
                       </div>
 
                       <ChecklistDocumentationPhotos
@@ -4419,9 +4416,6 @@ export function FireProtectionWorkspace({
                     <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
                       Rekapitulasi Inventaris APAR per Lantai
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Klik baris lantai mana pun untuk langsung memfilter daftar unit APAR di lantai tersebut.
-                    </p>
                   </div>
                   <button
                     type="button"
