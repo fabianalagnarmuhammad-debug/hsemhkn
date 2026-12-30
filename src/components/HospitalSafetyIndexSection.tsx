@@ -866,14 +866,6 @@ export const HospitalSafetyIndexSection = forwardRef<
                 </div>
               ))}
 
-            <button
-              type="button"
-              onClick={() => handleOpenAddItemModal(selectedModuleId)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Tambah Item
-            </button>
 
             <ExportAllButton onExport={handleExportAllData} label="Export Semua Data" />
             <button
@@ -1136,14 +1128,6 @@ export const HospitalSafetyIndexSection = forwardRef<
             sebagai data {activeYear}. Buat buku kerja tahun ini untuk mulai mengisi
             daftar periksa Modul 2, 3, dan 4.
           </p>
-          <button
-            type="button"
-            onClick={handleOpenAddYearModal}
-            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
-          >
-            <CopyPlus className="h-3.5 w-3.5" />
-            Buat Buku Kerja Tahun {activeYear}
-          </button>
         </div>
       )}
 

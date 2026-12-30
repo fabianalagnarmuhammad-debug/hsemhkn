@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   Flame,
   Pencil,
-  Plus,
   Search,
   ShieldCheck,
   Table2,
@@ -901,14 +900,6 @@ export const SumatoSection = forwardRef<SumatoSectionHandle, SumatoSectionProps>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                               Sesuaikan kata kunci pencarian atau tambahkan unit inventaris APAR Sumato baru.
                             </p>
-                            <button
-                              type="button"
-                              onClick={openCreateModal}
-                              className="mt-2 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Tambah APAR Sumato</span>
-                            </button>
                           </div>
                         </td>
                       </tr>

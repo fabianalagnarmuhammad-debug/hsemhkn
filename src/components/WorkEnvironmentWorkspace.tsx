@@ -19,7 +19,6 @@ import {
   CalendarDays,
   ClipboardCheck,
   FileDown,
-  Plus,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -179,12 +178,6 @@ export function WorkEnvironmentWorkspace({
     else ergonomicsRef.current?.openExportReport();
   };
 
-  const handleHeaderPrimaryAction = () => {
-    if (activeTab === 'plan') planRef.current?.openCreateModal();
-    else if (activeTab === 'realization') realizationRef.current?.openCreateModal();
-    else ergonomicsRef.current?.openCreateModal();
-  };
-
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
@@ -222,18 +215,6 @@ export function WorkEnvironmentWorkspace({
             >
               <FileDown className="w-4 h-4" />
               Export Laporan
-            </button>
-            <button
-              type="button"
-              onClick={handleHeaderPrimaryAction}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" />
-              {activeTab === 'plan'
-                ? 'Input Rencana Jadwal'
-                : activeTab === 'realization'
-                  ? 'Catat & Unggah Realisasi'
-                  : 'Input Penilaian Ergonomi'}
             </button>
           </div>
         </div>

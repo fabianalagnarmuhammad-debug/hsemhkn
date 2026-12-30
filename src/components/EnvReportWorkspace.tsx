@@ -19,7 +19,6 @@ import {
   FileBadge2,
   FileDown,
   Globe,
-  Plus,
 } from 'lucide-react';
 import {
   computeEnvReportPlatformSummary,
@@ -182,16 +181,6 @@ export function EnvReportWorkspace({
             >
               <FileDown className="w-4 h-4" />
               Export Laporan
-            </button>
-            <button
-              type="button"
-              onClick={() => sectionRef.current?.openCreateModal()}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              {activePlatform === 'SKL'
-                ? 'Input & Unggah Bukti SKL'
-                : 'Input & Unggah TTE SIMPEL'}
             </button>
           </div>
         </div>

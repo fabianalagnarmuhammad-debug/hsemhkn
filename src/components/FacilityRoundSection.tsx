@@ -1766,14 +1766,6 @@ export const FacilityRoundSection = forwardRef<FacilityRoundSectionHandle, Facil
         {groupedByFloor.length === 0 ? (
           <div className={`rounded-xl border p-8 text-center ${cardSurface}`}>
             <p className={`text-sm font-medium ${subtleText}`}>Belum ada ronde fasilitas yang cocok.</p>
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="mt-3 min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Mulai Ronde Baru</span>
-            </button>
           </div>
         ) : (
           groupedByFloor.map(([floor, floorRecords]) => (

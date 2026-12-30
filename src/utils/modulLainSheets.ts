@@ -124,7 +124,7 @@ export const MODUL_LAIN_GROUP_LABELS: Record<ModulLainGroup, string> = {
     'Tangga Darurat, Emergency Call Lift, MCFA, Hydrant, Siamese & Simulasi Kebakaran',
   kedaruratan: 'Dokumen Pasca Bencana & Disaster Drill',
   arsip: 'Arsip Dokumen',
-  recordLain: 'Modul Record Lainnya & Monitoring MCU',
+  recordLain: 'Modul Record Lainnya, Monitoring MCU & Jadwal Pelatihan',
 };
 
 /** Tab Sheets per kelompok (sama dengan dataSource + daftar putih server). */
@@ -141,7 +141,7 @@ export const MODUL_LAIN_GROUP_TABS: Record<ModulLainGroup, string[]> = {
   ],
   kedaruratan: ['pasca_bencana', 'disaster_drill'],
   arsip: ['arsip_dokumen'],
-  recordLain: ['record_lainnya', 'monitoring_mcu'],
+  recordLain: ['record_lainnya', 'monitoring_mcu', 'jadwal_pelatihan'],
 };
 
 export type ModulLainKind =
@@ -161,6 +161,7 @@ export type ModulLainKind =
   | 'monitoring-mcu'
   | 'pengujian-mcfa'
   | 'peserta-pelatihan'
+  | 'jadwal-pelatihan'
   | 'pengaturan-jumlah-karyawan'
   | 'verifikasi-unit-head';
 
@@ -182,6 +183,7 @@ export const MODUL_LAIN_KIND_LABELS: Record<ModulLainKind, string> = {
   'monitoring-mcu': 'Monitoring MCU',
   'pengujian-mcfa': 'Pengujian MCFA',
   'peserta-pelatihan': 'Peserta Pelatihan Penanggulangan Kebakaran',
+  'jadwal-pelatihan': 'Jadwal Pelatihan Setahun',
   'pengaturan-jumlah-karyawan': 'Pengaturan Jumlah Karyawan',
   'verifikasi-unit-head': 'Verifikasi Unit Head HSE',
 };
@@ -201,6 +203,7 @@ export const MODUL_LAIN_TAB_LABELS: Record<string, string> = {
   arsip_dokumen: 'Arsip Dokumen',
   record_lainnya: 'Modul Record Lainnya',
   monitoring_mcu: 'Monitoring MCU',
+  jadwal_pelatihan: 'Jadwal Pelatihan Setahun',
 };
 
 const KIND_TABS: Record<ModulLainKind, string> = {
@@ -220,6 +223,9 @@ const KIND_TABS: Record<ModulLainKind, string> = {
   'monitoring-mcu': 'monitoring_mcu',
   'pengujian-mcfa': 'mcfa',
   'peserta-pelatihan': 'record_lainnya',
+  // Tab tersendiri (pola monitoring_mcu): hanya HSE/HC yang
+  // melihat Jadwal Pelatihan, jadi tidak ikut record_lainnya.
+  'jadwal-pelatihan': 'jadwal_pelatihan',
   'pengaturan-jumlah-karyawan': 'record_lainnya',
   // Tab verifikasi mengikuti tab data yang diverifikasi; nilai
   // ini hanya cadangan bila targetnya tidak ada di potret.
@@ -312,6 +318,9 @@ function classifyRecordKind(
   }
   if (rec.monitoringMcuData != null || rec.subCategory === 'Monitoring MCU') {
     return { group: 'recordLain', kind: 'monitoring-mcu' };
+  }
+  if (rec.jadwalPelatihanData != null || rec.subCategory === 'Jadwal Pelatihan Setahun') {
+    return { group: 'recordLain', kind: 'jadwal-pelatihan' };
   }
   if (rec.pelatihanPesertaData != null) {
     return { group: 'recordLain', kind: 'peserta-pelatihan' };

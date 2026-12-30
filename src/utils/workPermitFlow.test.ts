@@ -96,3 +96,23 @@ test('perpanjangan beralur sama, perpanjangan lama menunggu HSE', () => {
   assert.equal(workPermitExtensionApprovalStage({}), 'hse');
   assert.equal(workPermitExtensionApprovalStage(undefined), null);
 });
+
+import {
+  workPermitApprovalActionLabel,
+  workPermitApprovalVerb,
+} from './workPermitFlow.ts';
+
+test('tahap Security tampil sebagai Mengetahui Security', () => {
+  assert.equal(workPermitApprovalActionLabel('security'), 'Mengetahui Security');
+  assert.equal(workPermitApprovalActionLabel('hse'), 'Persetujuan Unit HSE');
+  assert.equal(workPermitApprovalVerb('security'), 'Mengetahui');
+  assert.equal(workPermitApprovalVerb('fms'), 'Setujui');
+  assert.match(
+    workPermitStageLabel(rec('menunggu-security', '2026-12-26', '08:00')),
+    /Mengetahui Security/
+  );
+  assert.match(
+    workPermitStageLabel(rec('menunggu-fms', '2026-12-26', '08:00')),
+    /Mengetahui Security & Disetujui Unit HSE/
+  );
+});

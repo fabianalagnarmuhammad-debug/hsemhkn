@@ -1489,17 +1489,6 @@ export function DomesticWasteWorkspace({
               <span>Export Excel (.xlsx)</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('quick_entry');
-                setEntryInputMode('sheet');
-              }}
-              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ClipboardPlus className="w-4 h-4" />
-              <span>Input Harian Petugas</span>
-            </button>
 
           </>
         }

@@ -56,6 +56,15 @@ import {
   type PrintableReportData,
 } from '../utils/exportHelpers';
 import type { ThemeMode } from '../utils/theme';
+import { PengisiSignerField } from './PengisiSignerField';
+import { SignaturePadField } from './SignaturePad';
+import {
+  initialPengisiSigner,
+  isHseAccount,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 
 export interface PcraFrm021Handle {
   openCreateModal: () => void;
@@ -226,7 +235,12 @@ function createSection(kind: PcraFrm021Kind) {
     });
 
     const openCreateModal = () => {
-      const next = emptyValues(kind);
+      const initPengisi = initialPengisiSigner(user);
+      const next = {
+        ...emptyValues(kind),
+        pengisiNama: initPengisi.name,
+        pengisiUnit: initPengisi.unit,
+      };
       setEditing(null);
       setValues(next);
       setFormError('');
@@ -246,7 +260,14 @@ function createSection(kind: PcraFrm021Kind) {
 
     const openEditModal = (rec: HseRecord) => {
       setEditing(rec);
-      setValues(valuesFromRecord(kind, rec));
+      const base = valuesFromRecord(kind, rec);
+      const initPengisi = initialPengisiSigner(user, rec.pengisi);
+      setValues({
+        ...base,
+        pengisiNama: base.pengisiNama ?? initPengisi.name,
+        pengisiUnit: base.pengisiUnit ?? initPengisi.unit,
+        pengisiTtd: base.pengisiTtd ?? initPengisi.signatureDataUrl ?? '',
+      });
       setFormError('');
       setDraftBannerVisible(false);
       setFormOpen(true);
@@ -286,6 +307,29 @@ function createSection(kind: PcraFrm021Kind) {
       if (!values.namaKegiatan?.trim()) return setFormError('Nama Kegiatan wajib diisi.');
       if (!values.lokasiKegiatan?.trim()) return setFormError('Lokasi Kegiatan (Area) wajib diisi.');
       if (!values.tanggalPelaksanaan) return setFormError('Tanggal Pelaksanaan wajib diisi.');
+      const pengisiValue: PengisiSigner = {
+        name: values.pengisiNama ?? '',
+        unit: values.pengisiUnit ?? '',
+        signatureDataUrl: values.pengisiTtd || undefined,
+        username: user.username,
+      };
+      const pengisiError = validatePengisiSigner(pengisiValue, user);
+      if (pengisiError) return setFormError(pengisiError);
+      // PCRA wajib dilengkapi tanda tangannya: penandatangan contoh
+      // (Kontraktor/HSE/FMS-User/Security) yang namanya terisi wajib
+      // bertanda tangan, kecuali akun Unit HSE yang boleh simpan dulu.
+      if (!isHseAccount(user)) {
+        for (const signer of def.signers) {
+          if (
+            values[`signer_${signer.key}_nama`]?.trim() &&
+            !values[`signer_${signer.key}_ttd`]
+          ) {
+            return setFormError(
+              `Tanda tangan penandatangan ${signer.heading} wajib diisi sebelum simpan.`
+            );
+          }
+        }
+      }
       const followUp = needsFollowUp(kind, values);
       const payload: Record<string, unknown> = {
         moduleId: 'k3_konstruksi_renovasi',
@@ -298,6 +342,7 @@ function createSection(kind: PcraFrm021Kind) {
         status: (followUp ? 'Perlu Tindak Lanjut' : 'Sesuai') as RecordStatus,
         riskLevel: followUp ? 'Sedang' : 'Rendah',
         pic: values.penanggungJawab?.trim() || user.name,
+        pengisi: normalizePengisiSigner(pengisiValue, user),
         documentRef: 'FRM/MHG/K3/021-00',
         pcraData: {
           kind: meta.recordKind,
@@ -702,17 +747,49 @@ function createSection(kind: PcraFrm021Kind) {
               ))}
 
               <div className="mt-5">
+                <PengisiSignerField
+                  user={user}
+                  value={{
+                    name: values.pengisiNama ?? '',
+                    unit: values.pengisiUnit ?? '',
+                    signatureDataUrl: values.pengisiTtd || undefined,
+                    username: user.username,
+                  }}
+                  onChange={(next) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      pengisiNama: next.name,
+                      pengisiUnit: next.unit,
+                      pengisiTtd: next.signatureDataUrl ?? '',
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="mt-5">
                 <h4 className="text-xs font-bold mb-2">Penandatangan</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {def.signers.map((signer) => (
-                    <div key={signer.key} className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className={labelCls}>{signer.heading} — Nama</label>
-                        {renderInput(`signer_${signer.key}_nama`, 'text', undefined)}
+                    <div key={signer.key} className="space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className={labelCls}>{signer.heading} — Nama</label>
+                          {renderInput(`signer_${signer.key}_nama`, 'text', undefined)}
+                        </div>
+                        <div>
+                          <label className={labelCls}>{signer.heading} — Tgl</label>
+                          {renderInput(`signer_${signer.key}_tgl`, 'date', undefined)}
+                        </div>
                       </div>
                       <div>
-                        <label className={labelCls}>{signer.heading} — Tgl</label>
-                        {renderInput(`signer_${signer.key}_tgl`, 'date', undefined)}
+                        <label className={labelCls}>{signer.heading} — Tanda Tangan</label>
+                        <SignaturePadField
+                          value={values[`signer_${signer.key}_ttd`] || undefined}
+                          onChange={(dataUrl) =>
+                            setValue(`signer_${signer.key}_ttd`, dataUrl ?? '')
+                          }
+                          title={`Tanda Tangan ${signer.heading}`}
+                        />
                       </div>
                     </div>
                   ))}

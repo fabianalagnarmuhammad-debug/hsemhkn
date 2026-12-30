@@ -20,7 +20,6 @@ import {
   Droplets,
   FileDown,
   FlaskConical,
-  Plus,
   Waves,
 } from 'lucide-react';
 import {
@@ -203,27 +202,6 @@ export function WaterManagementWorkspace({
     }
   };
 
-  const handleHeaderPrimaryAction = () => {
-    if (activeStage === 'source') {
-      if (sourceSubTab === 'clean_ro') {
-        cleanRoRef.current?.openCreateModal();
-      } else {
-        wastewaterRef.current?.openCreateModal();
-      }
-    } else if (activeStage === 'measurement') {
-      labRef.current?.openCreateModal();
-    } else {
-      setActiveStage('measurement');
-      requestAnimationFrame(() => labRef.current?.openCreateModal());
-    }
-  };
-
-  const primaryActionLabel =
-    activeStage === 'source'
-      ? sourceSubTab === 'clean_ro'
-        ? 'Input Air Bersih & RO'
-        : 'Input Debit Air Limbah'
-      : 'Input Hasil Uji Lab';
 
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
@@ -297,14 +275,6 @@ export function WaterManagementWorkspace({
             >
               <FileDown className="w-4 h-4" />
               Export Laporan
-            </button>
-            <button
-              type="button"
-              onClick={handleHeaderPrimaryAction}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              {primaryActionLabel}
             </button>
           </div>
         </div>

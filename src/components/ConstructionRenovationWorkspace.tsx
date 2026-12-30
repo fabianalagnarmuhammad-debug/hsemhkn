@@ -20,7 +20,6 @@ import {
   ExternalLink,
   FileDown,
   HardHat,
-  Plus,
   Wrench,
 } from 'lucide-react';
 import { ModuleHeaderCard } from './ModuleHeaderCard';
@@ -264,19 +263,11 @@ export function ConstructionRenovationWorkspace({
     },
   ];
 
-  const handleQuickCreate = () => {
-    if (effectivePillar === 'pcra_evaluation') evalRef.current?.openCreateModal();
-    else if (effectivePillar === 'pcra_monitoring') monitoringRef.current?.openCreateModal();
-    else if (effectivePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openCreateModal();
-  };
-
   const handleQuickExport = () => {
     if (effectivePillar === 'pcra_evaluation') evalRef.current?.openExportReport();
     else if (effectivePillar === 'pcra_monitoring') monitoringRef.current?.openExportReport();
     else if (effectivePillar === 'pcra_hasil_monitoring') hasilMonitoringRef.current?.openExportReport();
   };
-
-  const showQuickCreate = activePillar !== 'risk_register';
 
   return (
     <div className="space-y-4">
@@ -303,22 +294,6 @@ export function ConstructionRenovationWorkspace({
               <FileDown className="w-4 h-4" />
               <span>Export Laporan</span>
             </button>
-            {showQuickCreate && (
-              <button
-                type="button"
-                onClick={handleQuickCreate}
-                className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>
-                  {effectivePillar === 'pcra_evaluation'
-                      ? 'Isi Penilaian Harian PCRA'
-                      : effectivePillar === 'pcra_hasil_monitoring'
-                          ? 'Isi Tindak Lanjut dan Hasil Monitoring'
-                          : 'Catat Monitoring'}
-                </span>
-              </button>
-            )}
 
           </>
         }

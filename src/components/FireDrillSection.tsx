@@ -727,16 +727,6 @@ export const FireDrillSection = forwardRef<FireDrillSectionHandle, FireDrillSect
                   ? 'Unggah dokumen laporan kegiatan simulasi kebakaran (PDF, Word, Excel, PPT, atau foto) beserta data peserta, waktu evakuasi, dan hasil evaluasi.'
                   : 'Ubah kata kunci pencarian atau filter skenario/status untuk menampilkan dokumen lain.'}
               </p>
-              {reports.length === 0 && (
-                <button
-                  type="button"
-                  onClick={openCreateModal}
-                  className="mt-4 min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>Input Dokumen Fire Drill Pertama</span>
-                </button>
-              )}
             </div>
           ) : (
             <div className="overflow-x-auto">

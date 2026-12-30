@@ -74,7 +74,9 @@ import {
   syncPeriodToFormValues,
   validateWorkPermitPeriod,
   workPermitApprovalStage,
+  workPermitApprovalActionLabel,
   workPermitApprovalStageLabel,
+  workPermitApprovalVerb,
   workPermitContractor,
   workPermitDisplayState,
   workPermitExtensionApprovalStage,
@@ -84,6 +86,13 @@ import {
 } from '../utils/workPermitFlow';
 import type { WorkPermitApproval, WorkPermitFlow } from '../types/hse';
 import { SignaturePadField } from './SignaturePad';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
 export interface WorkPermitJsaHandle {
@@ -362,7 +371,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       if (!stage || !canApproveWorkPermitStage(accessRole, stage)) return;
       if (!approvalSignature) {
         setEmailNote(
-          `Persetujuan ${workPermitApprovalStageLabel(stage)} wajib bertanda tangan: tanda tangani dulu pada panel persetujuan.`
+          `${workPermitApprovalActionLabel(stage)} wajib bertanda tangan: tanda tangani dulu pada panel persetujuan.`
         );
         return;
       }
@@ -388,10 +397,10 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       setApprovalSignature(undefined);
       void notifyPartiesByEmail(
         'izin-kerja-persetujuan',
-        `Izin kerja ${rec.code} — disetujui ${workPermitApprovalStageLabel(stage)}`,
+        `Izin kerja ${rec.code} — ${stage === 'security' ? 'Mengetahui Security' : `disetujui ${workPermitApprovalStageLabel(stage)}`}`,
         next === 'disetujui'
-          ? `Izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} sudah disetujui Security, Unit HSE, dan FMS. Kontraktor boleh bekerja sesuai masa berlaku izin.`
-          : `Izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} sudah disetujui ${workPermitApprovalStageLabel(stage)} dan kini menunggu persetujuan ${stage === 'security' ? 'Unit HSE' : 'FMS'}.`
+          ? `Izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} sudah diketahui Security serta disetujui Unit HSE dan FMS. Kontraktor boleh bekerja sesuai masa berlaku izin.`
+          : `Izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} ${stage === 'security' ? 'sudah diketahui Security (Mengetahui Security)' : `sudah disetujui ${workPermitApprovalStageLabel(stage)}`} dan kini menunggu persetujuan ${stage === 'security' ? 'Unit HSE' : 'FMS'}.`
       );
     };
 
@@ -495,7 +504,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       void notifyPartiesByEmail(
         'izin-kerja-perpanjangan',
         `Perpanjangan izin kerja diajukan — ${rec.code}`,
-        `Kontraktor ${workPermitContractor(rec)} mengajukan perpanjangan izin kerja ${rec.title} (${rec.code}) sampai ${extensionForm.selesaiTanggal} pukul ${extensionForm.selesaiJam} WIB. Perpanjangan menunggu persetujuan berurutan Security → Unit HSE → FMS di menu Keselamatan Kerja > Izin Kerja.`
+        `Kontraktor ${workPermitContractor(rec)} mengajukan perpanjangan izin kerja ${rec.title} (${rec.code}) sampai ${extensionForm.selesaiTanggal} pukul ${extensionForm.selesaiJam} WIB. Perpanjangan menunggu Mengetahui Security lalu persetujuan Unit HSE → FMS di menu Keselamatan Kerja > Izin Kerja.`
       );
     };
 
@@ -507,7 +516,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       if (!stage || !canApproveWorkPermitStage(accessRole, stage)) return;
       if (!approvalSignature) {
         setEmailNote(
-          `Persetujuan perpanjangan tahap ${workPermitApprovalStageLabel(stage)} wajib bertanda tangan: tanda tangani dulu pada panel persetujuan.`
+          `Perpanjangan tahap ${workPermitApprovalActionLabel(stage)} wajib bertanda tangan: tanda tangani dulu pada panel persetujuan.`
         );
         return;
       }
@@ -576,7 +585,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       void notifyPartiesByEmail(
         'izin-kerja-perpanjangan-disetujui',
         `Perpanjangan izin kerja disetujui — ${rec.code}`,
-        `Perpanjangan izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} sudah disetujui Security, Unit HSE, dan FMS sampai ${pending.selesaiTanggal} pukul ${pending.selesaiJam} WIB.`
+        `Perpanjangan izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} sudah diketahui Security serta disetujui Unit HSE dan FMS sampai ${pending.selesaiTanggal} pukul ${pending.selesaiJam} WIB.`
       );
     };
 
@@ -612,7 +621,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             workPermitDisplayState(rec) === 'lewat-3-hari'
               ? `Izin kerja lewat masa berlaku — ${rec.code}`
               : `Izin kerja mendekati habis masa berlaku — ${rec.code}`,
-            `Izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} berlaku sampai ${period.selesaiTanggal} pukul ${period.selesaiJam} WIB. Bila pekerjaan belum selesai, kontraktor wajib mengajukan perpanjangan (tombol Perpanjang) yang disetujui berurutan Security → Unit HSE → FMS.`
+            `Izin kerja ${rec.title} (${rec.code}) oleh ${workPermitContractor(rec)} berlaku sampai ${period.selesaiTanggal} pukul ${period.selesaiJam} WIB. Bila pekerjaan belum selesai, kontraktor wajib mengajukan perpanjangan (tombol Perpanjang) yang diketahui Security lalu disetujui Unit HSE → FMS.`
           );
           if (status === 'terkirim') {
             await updateFlow(rec, {
@@ -674,8 +683,15 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
     const openCreateModal = (defaultType?: WorkPermitSubType) => {
       const chosenType =
         defaultType ?? (permitFilter !== 'ALL' ? permitFilter : 'Hot Work Permit');
+      const initPengisi = initialPengisiSigner(user);
+      const baseForm = emptyWorkPermitForm(kindForType(chosenType));
       const next: WorkPermitFormPayload = {
-        ...emptyWorkPermitForm(kindForType(chosenType)),
+        ...baseForm,
+        values: {
+          ...baseForm.values,
+          pengisiNama: initPengisi.name,
+          pengisiUnit: initPengisi.unit,
+        },
         flow: { stage: 'menunggu-security', kelengkapan: {} },
       };
       setEditing(null);
@@ -702,7 +718,19 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
       setFormPayload({
         ...emptyWorkPermitForm(rec.workPermitFormData.kind),
         ...rec.workPermitFormData,
-        values: { ...rec.workPermitFormData.values },
+        values: {
+          ...rec.workPermitFormData.values,
+          pengisiNama:
+            rec.workPermitFormData.values.pengisiNama ??
+            initialPengisiSigner(user, rec.pengisi).name,
+          pengisiUnit:
+            rec.workPermitFormData.values.pengisiUnit ??
+            initialPengisiSigner(user, rec.pengisi).unit,
+          pengisiTtd:
+            rec.workPermitFormData.values.pengisiTtd ??
+            rec.pengisi?.signatureDataUrl ??
+            '',
+        },
         checks: { ...rec.workPermitFormData.checks },
         selected: { ...rec.workPermitFormData.selected },
         flow: rec.workPermitFormData.flow
@@ -799,6 +827,17 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
         setFormError('Nama kontraktor/vendor wajib diisi.');
         return;
       }
+      const pengisiValue: PengisiSigner = {
+        name: formPayload.values.pengisiNama ?? '',
+        unit: formPayload.values.pengisiUnit ?? '',
+        signatureDataUrl: formPayload.values.pengisiTtd || undefined,
+        username: user.username,
+      };
+      const pengisiError = validatePengisiSigner(pengisiValue, user);
+      if (pengisiError) {
+        setFormError(pengisiError);
+        return;
+      }
       const syncedPayload: WorkPermitFormPayload = {
         ...formPayload,
         values: syncPeriodToFormValues(formPayload, period),
@@ -861,6 +900,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           ? `${def.title} (${def.formCode}) · ${flowIn.keterangan.trim()}`
           : `${def.title} (${def.formCode})${editing ? ` · Nomor Dokumen ${editing.code}` : ''}`,
         attachment,
+        pengisi: normalizePengisiSigner(pengisiValue, user),
         workPermitFormData: syncedPayload,
       };
       setSubmitting(true);
@@ -873,7 +913,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           void notifyHseByEmail(
             'izin-kerja-diajukan',
             `Izin kerja baru diajukan — ${title || def.title}`,
-            `Kontraktor ${flowIn.namaKontraktorVendor} mengajukan ${def.displayTitle} untuk pekerjaan ${title || def.title} pada ${period.mulaiTanggal} pukul ${period.mulaiJam} WIB sampai ${period.selesaiTanggal} pukul ${period.selesaiJam} WIB. Izin menunggu persetujuan berurutan Security → Unit HSE → FMS sebelum pekerjaan dimulai, di menu Keselamatan Kerja > Izin Kerja.`
+            `Kontraktor ${flowIn.namaKontraktorVendor} mengajukan ${def.displayTitle} untuk pekerjaan ${title || def.title} pada ${period.mulaiTanggal} pukul ${period.mulaiJam} WIB sampai ${period.selesaiTanggal} pukul ${period.selesaiJam} WIB. Izin menunggu Mengetahui Security lalu persetujuan Unit HSE → FMS sebelum pekerjaan dimulai, di menu Keselamatan Kerja > Izin Kerja.`
           );
           clearFormDraft(DRAFT_KEY);
           setSavedDraft(null);
@@ -1046,8 +1086,8 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
               state: pendingApproval.length > 0 ? 'active' : 'pending',
             },
             {
-              label: 'Disetujui Security',
-              desc: 'Security memeriksa dan menyetujui bertanda tangan',
+              label: 'Mengetahui Security',
+              desc: 'Security memeriksa dan mengetahui bertanda tangan',
               icon: ShieldCheck,
               badge: `${pendingByStage('security')} menunggu`,
               state: pendingByStage('security') > 0 ? 'active' : 'pending',
@@ -1084,7 +1124,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             },
             {
               label: 'Perpanjangan',
-              desc: 'Tombol Perpanjang: formulir terisi dari izin lama, persetujuan Security → Unit HSE → FMS lagi',
+              desc: 'Tombol Perpanjang: formulir terisi dari izin lama, Mengetahui Security → persetujuan Unit HSE → FMS lagi',
               icon: RefreshCw,
               badge: `${pendingExtension.length} menunggu`,
               branch: true,
@@ -1123,7 +1163,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
             <p className="text-xs font-bold flex items-center gap-1.5">
               <ClipboardList className="w-4 h-4 text-[#0054A6] dark:text-sky-300" />
               <span>
-                Antrean Persetujuan Izin Kerja — {pendingApproval.length} izin menunggu (Security {pendingByStage('security')} · Unit HSE {pendingByStage('hse')} · FMS {pendingByStage('fms')})
+                Antrean Izin Kerja — {pendingApproval.length} izin menunggu (Mengetahui Security {pendingByStage('security')} · Unit HSE {pendingByStage('hse')} · FMS {pendingByStage('fms')})
                 {pendingExtension.length > 0
                   ? ` · ${pendingExtension.length} perpanjangan menunggu persetujuan`
                   : ''}
@@ -1170,7 +1210,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                             onClick={() => openInspect(rec)}
                             className="min-h-[34px] px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                           >
-                            Setujui &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})
+                            {workPermitApprovalVerb(stage)} &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})
                           </button>
                         ) : (
                           <span className={`text-[11px] font-semibold ${subtleText}`}>
@@ -1199,7 +1239,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       <p className={`text-[11px] ${subtleText}`}>
                         {workPermitContractor(rec)} · {pending.mulaiTanggal} {pending.mulaiJam} s/d{' '}
                         {pending.selesaiTanggal} {pending.selesaiJam} WIB · menunggu{' '}
-                        {(() => { const st = workPermitExtensionApprovalStage(pending); return st ? workPermitApprovalStageLabel(st) : ''; })()}
+                        {(() => { const st = workPermitExtensionApprovalStage(pending); return st ? workPermitApprovalActionLabel(st) : ''; })()}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
@@ -1224,7 +1264,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                             onClick={() => openInspect(rec)}
                             className="min-h-[34px] px-3 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                           >
-                            Setujui Perpanjangan &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})
+                            {workPermitApprovalVerb(stage)} Perpanjangan &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})
                           </button>
                         ) : (
                           <span className={`text-[11px] font-semibold ${subtleText}`}>
@@ -1253,12 +1293,12 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
           </div>
 
           <div className={`rounded-xl border p-4 ${cardSurface}`}>
-            <p className={`text-xs font-medium ${subtleText}`}>Disetujui Security, Unit HSE &amp; FMS / Selesai</p>
+            <p className={`text-xs font-medium ${subtleText}`}>Mengetahui Security, Disetujui Unit HSE &amp; FMS / Selesai</p>
             <div className="mt-1.5 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold text-[#00A651] dark:text-emerald-400 tabular-nums">
                 {verifiedCount}/{jsaRecords.length}
               </span>
-              <span className={`text-xs ${subtleText}`}>Kontraktor boleh bekerja sesudah ketiganya menyetujui</span>
+              <span className={`text-xs ${subtleText}`}>Kontraktor boleh bekerja sesudah Security mengetahui dan Unit HSE &amp; FMS menyetujui</span>
             </div>
           </div>
 
@@ -1367,14 +1407,6 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       <p className={`text-sm font-medium ${subtleText}`}>
                         Belum ada dokumen JSA / Izin Kerja.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => openCreateModal()}
-                        className="mt-3 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>Isi Izin Kerja Pertama</span>
-                      </button>
                     </td>
                   </tr>
                 ) : (
@@ -1461,7 +1493,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                           </span>
                           {rec.workPermitFormData?.flow?.perpanjanganMenunggu && (
                             <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-300">
-                              Perpanjangan menunggu persetujuan {(() => { const st = workPermitExtensionApprovalStage(rec.workPermitFormData.flow.perpanjanganMenunggu); return st ? workPermitApprovalStageLabel(st) : ''; })()}
+                              Perpanjangan menunggu {(() => { const st = workPermitExtensionApprovalStage(rec.workPermitFormData.flow.perpanjanganMenunggu); return st ? workPermitApprovalActionLabel(st) : ''; })()}
                             </div>
                           )}
                         </td>
@@ -1489,7 +1521,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                                     onClick={() => openInspect(rec)}
                                     className="h-8 px-2.5 rounded-md bg-[#00A651] hover:bg-[#008C44] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
                                   >
-                                    Setujui ({workPermitApprovalStageLabel(stage)})
+                                    {workPermitApprovalVerb(stage)} ({workPermitApprovalStageLabel(stage)})
                                   </button>
                                 ) : null;
                               })()
@@ -1668,10 +1700,10 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     Alur &amp; Masa Berlaku Izin Kerja (Maks 3 Hari)
                   </p>
                   <p className={`text-[11px] leading-relaxed ${subtleText}`}>
-                    Sesudah formulir diajukan, izin disetujui berurutan oleh Security (tanda tangan),
-                    lalu Unit HSE, lalu FMS; kontraktor baru boleh bekerja sesudah ketiganya
-                    menyetujui. Masa berlaku hanya 3 hari — pekerjaan yang belum selesai dalam 3 hari
-                    wajib mengajukan perpanjangan izin kerja dengan alur persetujuan yang sama.
+                    Sesudah formulir diajukan, izin diketahui Security (tanda tangan Mengetahui
+                    Security), lalu disetujui Unit HSE, lalu FMS; kontraktor baru boleh bekerja
+                    sesudah ketiganya selesai. Masa berlaku hanya 3 hari — pekerjaan yang belum
+                    selesai dalam 3 hari wajib mengajukan perpanjangan izin kerja dengan alur yang sama.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="sm:col-span-2">
@@ -1984,6 +2016,28 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   </div>
                 </div>
 
+                <PengisiSignerField
+                  user={user}
+                  title="Penandatangan Pengisi (Pemohon/Kontraktor)"
+                  value={{
+                    name: formPayload.values.pengisiNama ?? '',
+                    unit: formPayload.values.pengisiUnit ?? '',
+                    signatureDataUrl: formPayload.values.pengisiTtd || undefined,
+                    username: user.username,
+                  }}
+                  onChange={(next) =>
+                    setFormPayload((prev) => ({
+                      ...prev,
+                      values: {
+                        ...prev.values,
+                        pengisiNama: next.name,
+                        pengisiUnit: next.unit,
+                        pengisiTtd: next.signatureDataUrl ?? '',
+                      },
+                    }))
+                  }
+                />
+
                 <div>
                   <label className="block text-xs font-semibold mb-1">
                     Lampiran Gambar / Dokumen (PDF, Word, Excel, Gambar ≤ 4 MB)
@@ -2038,7 +2092,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     disabled={submitting}
                     className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Ajukan Izin Kerja (Security → Unit HSE → FMS)'}
+                    {submitting ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Ajukan Izin Kerja (Mengetahui Security → Unit HSE → FMS)'}
                   </button>
                 </div>
               </form>
@@ -2139,7 +2193,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                         `Masa berlaku: ${period.mulaiTanggal} ${period.mulaiJam} s/d ${period.selesaiTanggal} ${period.selesaiJam} WIB (maks 3 hari)`,
                       ];
                       if (flow.diajukanOleh) lines.push(`Diajukan oleh ${flow.diajukanOleh}`);
-                      if (flow.persetujuanSecurity) lines.push(`Disetujui Security oleh ${flow.persetujuanSecurity.oleh} (bertanda tangan)`);
+                      if (flow.persetujuanSecurity) lines.push(`Mengetahui Security oleh ${flow.persetujuanSecurity.oleh} (bertanda tangan)`);
                       if (flow.persetujuanHse) lines.push(`Disetujui Unit HSE oleh ${flow.persetujuanHse.oleh} (bertanda tangan)`);
                       if (flow.persetujuanFms) lines.push(`Disetujui FMS oleh ${flow.persetujuanFms.oleh}${flow.persetujuanFms.sebagaiPelaksanaSementara ? ' (pelaksana sementara, akun FMS belum dibuat)' : ''} (bertanda tangan)`);
                       if (!flow.persetujuanHse && flow.disetujuiOleh) lines.push(`Disetujui Unit HSE oleh ${flow.disetujuiOleh} (izin lama)`);
@@ -2154,7 +2208,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                       if (flow.perpanjanganMenunggu) {
                         const st = workPermitExtensionApprovalStage(flow.perpanjanganMenunggu);
                         lines.push(
-                          `Perpanjangan menunggu persetujuan ${st ? workPermitApprovalStageLabel(st) : ''}: s/d ${flow.perpanjanganMenunggu.selesaiTanggal} ${flow.perpanjanganMenunggu.selesaiJam} WIB${flow.perpanjanganMenunggu.keterangan ? ` · ${flow.perpanjanganMenunggu.keterangan}` : ''}`
+                          `Perpanjangan menunggu ${st ? workPermitApprovalActionLabel(st) : ''}: s/d ${flow.perpanjanganMenunggu.selesaiTanggal} ${flow.perpanjanganMenunggu.selesaiJam} WIB${flow.perpanjanganMenunggu.keterangan ? ` · ${flow.perpanjanganMenunggu.keterangan}` : ''}`
                         );
                       }
                       if (flow.selesaiOleh) lines.push(`Ditandai selesai oleh ${flow.selesaiOleh}`);
@@ -2277,14 +2331,14 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                           })()}
                         >
                           <span className="block text-xs font-semibold">
-                            Tanda Tangan Persetujuan{' '}
+                            Tanda Tangan{' '}
                             {(() => {
                               const st =
                                 workPermitApprovalStage(inspectRecord) ??
                                 workPermitExtensionApprovalStage(
                                   inspectRecord.workPermitFormData.flow?.perpanjanganMenunggu
                                 );
-                              return st ? workPermitApprovalStageLabel(st) : '';
+                              return st ? workPermitApprovalActionLabel(st) : '';
                             })()}{' '}
                             *
                           </span>
@@ -2376,12 +2430,12 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                                     className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" />
-                                    <span>Setujui &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})</span>
+                                    <span>{workPermitApprovalVerb(stage)} &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})</span>
                                   </button>
                                 </>
                               ) : (
                                 <span className={`text-[11px] font-semibold ${subtleText}`}>
-                                  Menunggu persetujuan {workPermitApprovalStageLabel(stage)}
+                                  Menunggu {workPermitApprovalActionLabel(stage)}
                                 </span>
                               );
                             })()}
@@ -2430,7 +2484,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                                       onClick={() => void approveExtension(inspectRecord)}
                                       className="min-h-[36px] px-4 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                                     >
-                                      Setujui Perpanjangan &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})
+                                      {workPermitApprovalVerb(stage)} Perpanjangan &amp; Tanda Tangan ({workPermitApprovalStageLabel(stage)})
                                     </button>
                                   </>
                                 ) : (
@@ -2527,7 +2581,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                   {periodFromFormValues(extensionTarget.workPermitFormData).selesaiTanggal}{' '}
                   {periodFromFormValues(extensionTarget.workPermitFormData).selesaiJam} WIB).
                   Ubah tanggal/keterangan yang perlu. Perpanjangan berlaku maks 3 hari dan
-                  disetujui berurutan Security → Unit HSE → FMS sebelum pekerjaan dilanjutkan
+                  diketahui Security lalu disetujui Unit HSE → FMS sebelum pekerjaan dilanjutkan
                   melewati masa berlaku sebelumnya.
                 </p>
                 {extensionError && (
@@ -2598,7 +2652,7 @@ export const WorkPermitJsaSection = forwardRef<WorkPermitJsaHandle, WorkPermitJs
                     onClick={() => void submitExtension()}
                     className="min-h-[38px] px-5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
-                    Kirim Perpanjangan (Security → Unit HSE → FMS)
+                    Kirim Perpanjangan (Mengetahui Security → Unit HSE → FMS)
                   </button>
                 </div>
               </div>

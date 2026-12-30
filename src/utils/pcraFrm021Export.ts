@@ -127,14 +127,33 @@ export function buildPcraFrm021FormMarkup(
     })
     .join('');
 
+  // Tanda tangan penandatangan contoh (Kontraktor/HSE/FMS-User/
+  // Security) tampil di ruang tanda tangan formulir; susunan tabel
+  // mengikuti contoh FRM 021, hanya gambar tanda tangannya yang kini
+  // terisi dari pad di form (permintaan pengguna 2026-12-30).
+  const signerTtdImg = (key: string): string => {
+    const raw = values[`signer_${key}_ttd`] ?? '';
+    return raw.startsWith('data:image/')
+      ? `<img src="${raw}" style="width:130px;height:48px;object-fit:contain;" />`
+      : '<div class="pcra021-sigspace"></div>';
+  };
   const sigHtml = `<table class="pcra021-sigtable"><tr>${def.signers
     .map((s) => `<td><b>${esc(s.heading)}</b></td>`)
-    .join('')}</tr><tr>${def.signers.map(() => '<td><div class="pcra021-sigspace"></div></td>').join('')}</tr><tr>${def.signers
+    .join('')}</tr><tr>${def.signers.map((s) => `<td>${signerTtdImg(s.key)}</td>`).join('')}</tr><tr>${def.signers
     .map(
       (s) =>
         `<td>Nama : ${v(`signer_${s.key}_nama`)}<br/>Tgl : ${v(`signer_${s.key}_tgl`)}</td>`
     )
     .join('')}</tr></table>`;
+
+  const pengisiTtd = values.pengisiTtd ?? '';
+  const pengisiHtml = values.pengisiNama?.trim()
+    ? `<p class="pcra021-note">Penandatangan Pengisi: ${v('pengisiNama')}${values.pengisiUnit?.trim() ? ` — ${v('pengisiUnit')}` : ''}${
+        pengisiTtd.startsWith('data:image/')
+          ? ` <img src="${pengisiTtd}" style="width:110px;height:40px;object-fit:contain;vertical-align:middle;" />`
+          : ' (tanda tangan menyusul)'
+      }</p>`
+    : '';
 
   const notesHtml = def.notes?.length
     ? `<p class="pcra021-section">Catatan:</p>${def.notes
@@ -142,7 +161,7 @@ export function buildPcraFrm021FormMarkup(
         .join('')}`
     : '';
 
-  const inner = `${kop}${def.intro ? `<p class="pcra021-intro">${esc(def.intro)}</p>` : ''}${fieldsHtml}${tablesHtml}${sigHtml}${notesHtml}<p class="pcra021-code">${PCRA_FRM021_CODE}${documentNumber ? ` &nbsp;·&nbsp; Nomor Dokumen: ${esc(documentNumber)}` : ''}</p>${exportSigHtml(signatures)}`;
+  const inner = `${kop}${def.intro ? `<p class="pcra021-intro">${esc(def.intro)}</p>` : ''}${fieldsHtml}${tablesHtml}${sigHtml}${pengisiHtml}${notesHtml}<p class="pcra021-code">${PCRA_FRM021_CODE}${documentNumber ? ` &nbsp;·&nbsp; Nomor Dokumen: ${esc(documentNumber)}` : ''}</p>${exportSigHtml(signatures)}`;
 
   if (fragment) {
     return `<style>${CSS}</style><div class="pcra021-sheet" data-pdf-block="pcra-frm021-form">${inner}</div>`;

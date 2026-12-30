@@ -19,6 +19,13 @@ import type {
 } from '../types/hse';
 import { komiteK3StatusForStage } from '../utils/komiteK3Stage';
 import { MayapadaLogo } from './MayapadaLogo';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 
 interface RecordFormModalProps {
   open: boolean;
@@ -67,6 +74,8 @@ interface RecordFormDraftData {
   droppedAttachmentName?: string;
   checklist: { id: string; label: string; checked: boolean }[];
   semesterYear: number;
+  /** Penandatangan pengisi (nama, unit, tanda tangan); ikut draf otomatis. */
+  pengisi?: PengisiSigner;
 }
 
 function slimRecordDraft(data: RecordFormDraftData): RecordFormDraftData {
@@ -103,6 +112,7 @@ function normalizeRecordDraft(
       ? undefined
       : (data.droppedAttachmentName ?? data.attachment?.fileName),
     checklist: Array.isArray(data.checklist) ? data.checklist : [],
+    pengisi: data.pengisi,
     semesterYear:
       typeof data.semesterYear === 'number'
         ? data.semesterYear
@@ -166,6 +176,7 @@ export function RecordFormModal({
     (_, i) => currentYear + 1 - i
   );
   const [semesterYear, setSemesterYear] = useState<number>(currentYear);
+  const [pengisi, setPengisi] = useState<PengisiSigner>(() => initialPengisiSigner(user));
 
   // ===== Draf otomatis formulir data modul =====
   const currentDraftData = (): RecordFormDraftData => ({
@@ -189,6 +200,7 @@ export function RecordFormModal({
       : (attachment?.fileName ?? attachmentRepickName ?? undefined),
     checklist,
     semesterYear,
+    pengisi,
   });
 
   const draftFingerprint = useMemo(
@@ -213,6 +225,7 @@ export function RecordFormModal({
       attachmentRepickName,
       checklist,
       semesterYear,
+      pengisi,
     ]
   );
 
@@ -252,6 +265,7 @@ export function RecordFormModal({
     setAttachment(data.attachment);
     setChecklist(data.checklist);
     setSemesterYear(data.semesterYear);
+    setPengisi(initialPengisiSigner(user, data.pengisi));
   };
 
   useEffect(() => {
@@ -291,6 +305,7 @@ export function RecordFormModal({
         checked: true,
       })),
       semesterYear: yr,
+      pengisi: initialPengisiSigner(user),
     };
     applyDraftData(initial);
     setAttachmentRepickName(null);
@@ -403,6 +418,11 @@ export function RecordFormModal({
       setError('Judul Laporan Resmi dan Judul Pencatatan wajib diisi.');
       return;
     }
+    const pengisiError = validatePengisiSigner(pengisi, user);
+    if (pengisiError) {
+      setError(pengisiError);
+      return;
+    }
     setSubmitting(true);
     try {
       await onSubmit({
@@ -427,6 +447,7 @@ export function RecordFormModal({
         notes: notes.trim() || undefined,
         attachment: attachment ?? undefined,
         checklist: isKomiteK3 ? [] : checklist,
+        pengisi: normalizePengisiSigner(pengisi, user),
       });
       // Data berhasil disimpan: draf isian ini tidak diperlukan lagi.
       clearFormDraft(draftKey);
@@ -851,6 +872,8 @@ export function RecordFormModal({
               className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
+
+          <PengisiSignerField user={user} value={pengisi} onChange={setPengisi} />
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
             <button

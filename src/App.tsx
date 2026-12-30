@@ -14,6 +14,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import type { MobileOpsTab } from './components/MobileFieldOps';
 import { NotificationCenter } from './components/NotificationCenter';
+import { JadwalPelatihanReminderBanner } from './components/JadwalPelatihanSection';
 import type { B3PickupPayload } from './components/B3WasteLogbookSection';
 import { Sidebar } from './components/Sidebar';
 import { DashboardShimmerSkeleton } from './components/SkeletonLoader';
@@ -2838,6 +2839,22 @@ export default function App() {
             ditutup, dan saat sidebar dibuka konten menyusut rapi
             mengikuti sisa lebar (drawer melayang di bawah xl tetap). */}
         <main ref={mainRef} className="@container relative flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-7 xl:p-8 w-full min-w-0">
+          {/* Pengingat Jadwal Pelatihan H-7 s.d. H-1: tampil di
+              seluruh web app hanya untuk HSE & HC (komponen
+              sendiri menolak peran lain). Di bagian Pelatihan
+              banner disembunyikan karena pengingat yang sama
+              tampil di dalam Jadwal Pelatihan Setahun. */}
+          <JadwalPelatihanReminderBanner
+            user={user}
+            records={records}
+            hideVisual={
+              activeView.kind === 'module' && activeView.moduleId === 'pelatihan'
+            }
+            onOpenJadwal={() =>
+              navigateView({ kind: 'module', moduleId: 'pelatihan' })
+            }
+            onUpdateRecord={handleUpdateRecord}
+          />
           {viewTransitioning && !(loadingData && records.length === 0) && !loadError && (
             <div
               className="mhkn-view-spinner-overlay no-print"

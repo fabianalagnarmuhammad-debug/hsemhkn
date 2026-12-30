@@ -17,7 +17,6 @@ import {
   ArrowRight,
   ClipboardCheck,
   FileDown,
-  Plus,
   ShieldCheck,
 } from 'lucide-react';
 import { computeKdmOverview } from '../data/kdmConfig';
@@ -161,15 +160,6 @@ export function KdmWorkspace({
     }
   };
 
-  const handleHeaderPrimaryAction = () => {
-    if (activeTab === 'checklist') {
-      checklistRef.current?.openCreateModal();
-    } else {
-      setActiveTab('checklist');
-      setTimeout(() => checklistRef.current?.openCreateModal(), 40);
-    }
-  };
-
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
@@ -207,14 +197,6 @@ export function KdmWorkspace({
             >
               <FileDown className="w-4 h-4" />
               Export Laporan
-            </button>
-            <button
-              type="button"
-              onClick={handleHeaderPrimaryAction}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              Isi Checklist KDM
             </button>
           </div>
         </div>
