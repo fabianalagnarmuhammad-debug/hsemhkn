@@ -685,11 +685,6 @@ export const MkkgAuditSection = forwardRef<MkkgAuditSectionHandle, MkkgAuditSect
                         className={inputCls}
                       />
                     </div>
-                    <p className="sm:col-span-2 text-xs text-slate-500 dark:text-slate-400">
-                      Sesudah disimpan, dokumen 1–11 dapat di-export sebagai satu dokumen gabungan
-                      dari daftar MKKG. Tanda tangan digital pengekspor, pilihan penandatangan export,
-                      dan antrean verifikator berjalan seperti sebelumnya.
-                    </p>
                   </div>
                 )}
                 {!editing && <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />}

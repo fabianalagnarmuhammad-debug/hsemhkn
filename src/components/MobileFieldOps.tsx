@@ -235,9 +235,6 @@ export function MobileFieldOps({
         <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
           Pelaporan Cepat &amp; Checklist Lapangan
         </h2>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
-          Dirancang untuk penggunaan satu tangan di ponsel saat ronde fasilitas, inspeksi unit, atau keadaan darurat.
-        </p>
 
         <div className="mt-4 grid grid-cols-3 gap-1.5 p-1.5 neu-segment-track max-w-lg">
           <button

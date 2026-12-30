@@ -306,9 +306,6 @@ export function LoginScreen({ theme, onToggleTheme, onAuthenticated }: LoginScre
                 <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white leading-snug">
                   Selamat Datang
                 </h2>
-                <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Masuk dengan akun unit Anda untuk dashboard, pemantauan HSE, dan pengelolaan lingkungan Mayapada Hospital Kuningan.
-                </p>
               </div>
 
               {error && (

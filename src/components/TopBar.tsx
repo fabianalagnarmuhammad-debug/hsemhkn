@@ -149,7 +149,7 @@ export function TopBar({
               </span>
             </>
           )}
-          <h1 title={sectionLabel} className="sm:hidden font-display font-bold text-[13px] leading-tight text-slate-900 dark:text-white line-clamp-2">
+          <h1 title={sectionLabel} className="sm:hidden min-w-0 font-display font-bold text-[13px] leading-tight text-slate-900 dark:text-white line-clamp-2 break-words">
             {mobileSectionLabel}
           </h1>
           <h1 title={sectionLabel} className="hidden sm:block font-display font-bold text-slate-900 dark:text-white truncate">
@@ -237,7 +237,6 @@ export function TopBar({
           className="min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-[12px] neu-btn-primary text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          <span className="hidden min-[400px]:inline sm:hidden">Lapor</span>
           <span className="hidden sm:inline">Lapor Insiden</span>
         </button>
         )}

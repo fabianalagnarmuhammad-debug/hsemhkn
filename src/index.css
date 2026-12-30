@@ -3702,3 +3702,124 @@ th[data-excel-has-filter="true"]:hover .excel-th-filter-btn,
     animation: none !important;
   }
 }
+
+/* ============================================================================
+   Kerapian lebar HP (koreksi pengguna 2026-12-30): teks tidak bertumpuk,
+   tidak terpotong, dan baris aksi tidak meluber keluar layar pada lebar
+   360-430px. Aturan ini hanya berlaku di layar sempit; urutan panel yang
+   sudah diterima (showcase di atas, panel Masuk di bawah; sidebar drawer
+   melayang) tidak diubah.
+   ============================================================================ */
+@media (max-width: 767px) {
+  /* Bilah atas & toast hampir buram: teks halaman yang tergulir di belakang
+     tidak lagi terlihat menembus dan bertumpuk dengan judul. */
+  .ios-glass-topbar {
+    background: linear-gradient(
+      90deg,
+      rgba(213, 235, 255, 0.97) 0%,
+      rgba(246, 252, 255, 0.97) 50%,
+      rgba(212, 245, 227, 0.97) 100%
+    );
+  }
+  .dark .ios-glass-topbar {
+    background: linear-gradient(
+      90deg,
+      rgba(7, 29, 58, 0.97) 0%,
+      rgba(9, 27, 48, 0.97) 50%,
+      rgba(5, 38, 30, 0.97) 100%
+    );
+  }
+  .mhkn-toast-card {
+    background: rgba(255, 255, 255, 0.97);
+  }
+  .dark .mhkn-toast-card {
+    background: rgba(13, 25, 45, 0.97);
+  }
+
+  /* Anak flex/grid boleh menyusut di bawah lebar isi minimumnya, sehingga
+     kartu, baris aksi, dan wadah tabel lebar tidak mendorong halaman
+     melebar keluar layar. Tabel lebar tetap bergulir menyamping di dalam
+     wadahnya sendiri. */
+  main :is(.flex, .grid) > * {
+    min-width: 0;
+  }
+  main :is(.overflow-x-auto, .overflow-auto) {
+    max-width: 100%;
+  }
+  main img {
+    max-width: 100%;
+  }
+  main :is(input, select, textarea) {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Tombol dan label aksi membungkus teksnya di HP, bukan meluber atau
+     terjepit; di dalam sel tabel tetap satu baris (tabel bergulir). */
+  main button {
+    max-width: 100%;
+  }
+  /* Kontrol bersegmen / kelompok pill sebaris membungkus ke baris berikut
+     di HP, bukan mendorong halaman melebar. */
+  main .inline-flex {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  main button.whitespace-nowrap,
+  main label.whitespace-nowrap,
+  main a.whitespace-nowrap {
+    white-space: normal;
+  }
+  main :is(td, th) :is(button, label, a).whitespace-nowrap {
+    white-space: nowrap;
+  }
+
+  /* Judul/teks daftar yang semula terpotong elipsis kini membungkus penuh
+     di HP. Label pendek di sidebar dan sel tabel tidak diubah. */
+  main :is(p, h2, h3, h4).truncate {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  main button span.truncate {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  main button.truncate {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.25;
+    height: auto;
+  }
+  main :is(h1, h2, h3, h4, p, li, label, button, a) {
+    overflow-wrap: break-word;
+  }
+
+  /* Baris judul + lencana/tombol membungkus di HP: lencana (mis. "Khusus
+     Admin") turun ke baris berikut utuh, tidak bertumpuk/terpotong judul. */
+  main :is(h2, h3, h4).flex {
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+  }
+  main :is(div, section):has(> :is(h2, h3)).flex {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  main span.rounded-full {
+    flex-shrink: 0;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+}
+
+/* Saklar tema bilah atas disembunyikan di HP sangat sempit (sesuai maksud
+   awal kelasnya) agar judul halaman mendapat ruang; saklar yang sama tetap
+   ada di layar sambutan/masuk. Kelas .neu-switch di berkas ini menimpa
+   utilitas hidden, jadi penyembunyian ditegaskan di sini. */
+@media (max-width: 479px) {
+  .ios-glass-topbar .neu-switch {
+    display: none !important;
+  }
+}

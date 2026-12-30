@@ -1491,9 +1491,6 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
                     <GitBranch className="w-4 h-4 text-[#00A651]" />
                     Formulir Analisis RCA (Root Cause Analysis) Pest Control
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Dokumentasikan akar masalah, faktor penyebab kemunculan hama, dan rencana tindakan perbaikan (CAPA).
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -1659,9 +1656,6 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
                     <h4 className="font-bold text-xs uppercase tracking-wide text-[#0054A6] dark:text-sky-400">
                       1. Faktor Penyebab Kemunculan Hama (Fishbone / Contributing Factors) *
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Centang kategori penyebab yang relevan dan tuliskan temuan faktual di lapangan.
-                    </p>
                   </div>
 
                   <div className="space-y-2.5">
@@ -1723,9 +1717,6 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
                       <h4 className="font-bold text-xs uppercase tracking-wide text-[#0054A6] dark:text-sky-400">
                         2. Penelusuran Akar Masalah (Metode 5-Why)
                       </h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Telusuri penyebab bertingkat hingga menemukan akar permasalahan utama.
-                      </p>
                     </div>
                     {whyChain.length < 5 && (
                       <button
@@ -1797,9 +1788,6 @@ export const PestRcaSection = forwardRef<PestRcaHandle, PestRcaSectionProps>(
                       <h4 className="font-bold text-xs uppercase tracking-wide text-[#00A651]">
                         3. Rencana Tindakan Perbaikan (Corrective Action / CAPA) *
                       </h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Tetapkan langkah perbaikan, penanggung jawab (PIC), target tanggal, dan status pelaksanaan.
-                      </p>
                     </div>
                     <button
                       type="button"

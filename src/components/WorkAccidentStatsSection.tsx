@@ -1168,9 +1168,6 @@ export function WorkAccidentStatsSection({
                         ))}
                       </div>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                      Fokus pencegahan K3 diprioritaskan pada kategori kejadian tertinggi di atas.
-                    </p>
                   </>
                 )}
               </div>
@@ -1208,9 +1205,6 @@ export function WorkAccidentStatsSection({
                     ))}
                   </div>
                 )}
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                  Profesi dan unit dengan paparan risiko kerja tertinggi untuk prioritas sosialisasi K3.
-                </p>
               </div>
             )}
 

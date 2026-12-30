@@ -342,17 +342,12 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
               </span>
             )}
           </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Dokumen export dan ceklis periode selesai yang menunggu tanda tangan penerima tujuan (ceklis: Unit Head lalu Kadept). Antrean tersimpan
-            di perangkat/browser ini (mode lokal).
-          </p>
         </div>
       </div>
 
       {/* Alur antrean verifikator — style dan warna mengikuti alur pelaporan insiden */}
       <FlowStageCards
         title="Alur Antrean Verifikator"
-        subtitle="Dokumen export masuk antrean, menunggu tanda tangan penerima, lalu selesai terverifikasi atau ditolak"
         ariaLabel="Alur Antrean Verifikator"
         steps={[
           {

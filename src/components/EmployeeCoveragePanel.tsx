@@ -71,10 +71,6 @@ export function EmployeeCoveragePanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold">{title}</h3>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Dihitung per karyawan unik per tahun. Jumlah keseluruhan karyawan yang sama
-            dipakai diagram Monitoring MCU dan Pelatihan.
-          </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">

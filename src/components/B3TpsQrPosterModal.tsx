@@ -151,10 +151,6 @@ export function B3TpsQrPosterModal({
               >
                 QR Barcode TPS B3 — Input Logbook Limbah B3
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Cetak dan pasang di ruang TPS Limbah B3 agar petugas cukup scan QR untuk input
-                harian tanpa kertas.
-              </p>
             </div>
           </div>
           <button

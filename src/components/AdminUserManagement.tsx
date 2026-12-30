@@ -380,15 +380,12 @@ export function AdminUserManagement({
           <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white mt-1">
             Kontrol Pengguna
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-            Buat akun baru untuk User Lapangan &amp; Verifikator Unit, atur status aktif/nonaktif, atau reset kata sandi.
-          </p>
         </div>
 
         <button
           type="button"
           onClick={openCreateModal}
-          className="min-h-[42px] px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+          className="min-h-[42px] max-w-full px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Buat Akun User / Verifikator</span>
@@ -428,7 +425,7 @@ export function AdminUserManagement({
               className="flex flex-col lg:flex-row lg:items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-3"
             >
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                <p className="text-xs font-bold text-slate-900 dark:text-white leading-relaxed break-words">
                   {account.name}{' '}
                   <span className="font-mono font-semibold text-[#0054A6] dark:text-sky-400">
                     @{account.username}
@@ -443,11 +440,8 @@ export function AdminUserManagement({
                     </span>
                   )}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  {account.scopeLabel}
-                </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:shrink-0">
                 <input
                   type="password"
                   autoComplete="new-password"
@@ -460,13 +454,13 @@ export function AdminUserManagement({
                   }
                   placeholder="Kata sandi baru"
                   aria-label={`Kata sandi baru akun ${account.username}`}
-                  className="h-10 w-40 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-white outline-none focus:border-[#0054A6]"
+                  className="h-10 w-full min-w-0 flex-1 basis-40 sm:w-40 sm:flex-none rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-white outline-none focus:border-[#0054A6]"
                 />
                 <button
                   type="button"
                   disabled={passwordBusy === account.username}
                   onClick={() => void handleChangeAccountPassword(account.username, false)}
-                  className="min-h-[40px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-3 rounded-lg bg-[#0054A6] hover:bg-[#003B73] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap flex-1 sm:flex-none"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
                   Ganti
@@ -475,7 +469,7 @@ export function AdminUserManagement({
                   type="button"
                   disabled={passwordBusy === account.username}
                   onClick={() => void handleChangeAccountPassword(account.username, true)}
-                  className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-600 disabled:opacity-60 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-600 disabled:opacity-60 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap flex-1 sm:flex-none"
                 >
                   Reset ke Awal
                 </button>
@@ -670,14 +664,11 @@ export function AdminUserManagement({
 
       {/* Institutional Logo Management Card */}
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <MayapadaLogo customLogoUrl={customLogoUrl} size="lg" subtitle="Logo Kop Laporan & Portal" />
-          <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4 min-w-0 w-full">
+          <MayapadaLogo customLogoUrl={customLogoUrl} size="lg" subtitle="Logo Kop Laporan & Portal" className="shrink-0 max-w-full" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug break-words">
               Logo Resmi Mayapada Hospital Kuningan (MHKN)
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-md">
-              Tampil otomatis pada navigasi portal, setiap laporan yang diunggah, serta pratinjau export template/PDF.
             </p>
           </div>
         </div>
@@ -712,9 +703,6 @@ export function AdminUserManagement({
       <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-slate-900 dark:text-white">Cadangan Data Lokal</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-md">
-            Unduh salinan data yang tersimpan di perangkat ini sebagai jaring pengaman sebelum berpindah perangkat atau membersihkan penyimpanan peramban.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button

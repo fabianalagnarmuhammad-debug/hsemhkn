@@ -28,13 +28,13 @@ export function MayapadaLogo({
     size === 'sm'
       ? 'h-8 max-w-[148px]'
       : size === 'lg'
-        ? 'h-12 max-w-[210px]'
+        ? 'h-12 max-w-[min(210px,100%)]'
         : 'h-9 max-w-[172px]';
 
   const useWhiteLogo = forceWhite || inverted;
 
   return (
-    <div className={`inline-flex flex-col items-start gap-0.5 min-w-0 ${className}`}>
+    <div className={`inline-flex flex-col items-start gap-0.5 min-w-0 max-w-full ${className}`}>
       <div className="inline-flex items-center bg-transparent shrink-0">
         {useWhiteLogo ? (
           <img
@@ -82,7 +82,7 @@ export function MayapadaLogo({
 
       {showWordmark && subtitle && (
         <p
-          className={`text-[10.5px] font-semibold tracking-tight leading-snug pl-0.5 ${
+          className={`text-[10.5px] font-semibold tracking-tight leading-snug pl-0.5 break-words ${
             inverted ? 'text-sky-100/90' : 'text-[#0054A6] dark:text-sky-300'
           }`}
         >

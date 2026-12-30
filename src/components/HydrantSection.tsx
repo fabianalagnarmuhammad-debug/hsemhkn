@@ -1401,9 +1401,6 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       <p className="text-xs font-bold text-slate-900 dark:text-white">
                         Standar 8 Item Pemeriksaan Bulanan — CHECKLIST HYDRANT BOX INDOOR ({HYDRANT_DOCUMENT_CODE})
                       </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Dilengkapi foto bukti pemeriksaan, nama lengkap petugas, tanda tangan digital, dan kolom keterangan.
-                      </p>
                     </div>
                     <button
                       type="button"
@@ -2620,9 +2617,6 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                               </button>
                             </div>
                           )}
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Lampirkan foto unit Hydrant Box di lokasi sebagai bukti fisik pemeriksaan telah dilakukan.
-                          </p>
                         </div>
 
                         <ChecklistDocumentationPhotos
@@ -2802,9 +2796,6 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                   <h3 className="font-display font-semibold text-sm text-slate-900 dark:text-white">
                     Rekapitulasi Inventaris Hydrant Indoor &amp; Outdoor per Lantai
                   </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Klik baris lantai / area mana pun untuk memfilter daftar unit Hydrant di lokasi tersebut.
-                  </p>
                 </div>
                 <button
                   type="button"

@@ -493,9 +493,6 @@ export const WorkEnvErgonomicsSection = forwardRef<
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Sebaran Pengukuran Ergonomi per Metode
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Jumlah evaluasi terlaksana dan rata-rata skor risiko ergonomi
-              </p>
             </div>
             <Activity className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
           </div>
@@ -550,9 +547,6 @@ export const WorkEnvErgonomicsSection = forwardRef<
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Keluhan Muskuloskeletal (MSDs) Terbanyak
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Pemetaan area tubuh berdasarkan Nordic Body Map unit kerja
-            </p>
           </div>
           {summary.topMsdComplaints.length > 0 ? (
             <div className="space-y-2.5">

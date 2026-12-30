@@ -932,9 +932,6 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                     <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                       Diagram Batang Hasil Penilaian per Kategori (A–L)
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Klik batang kategori mana saja untuk langsung membuka &amp; mengedit item penilaian kategori tersebut
-                    </p>
                   </div>
                   <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                     Total {summary.total} Item
@@ -1033,9 +1030,6 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                     Hasil Keseluruhan Penilaian
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Terintegrasi otomatis dari seluruh item Checklist Bagian 1
-                  </p>
                   <div className="h-[155px] w-full mt-3">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
@@ -1205,9 +1199,6 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                     Ringkasan Hasil per Kategori (A–L)
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Klik baris kategori untuk langsung mengedit penilaian item di kategori tersebut
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -1549,9 +1540,6 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                 <h4 className="font-display font-bold text-base text-slate-900 dark:text-white">
                   Bagian 2 — Lembar Catatan Temuan Penting &amp; Rencana Tindak Lanjut
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Rincian temuan signifikan dari FSRA, kontrol yang sudah ada, kontrol tambahan yang diperlukan, PIC, reviewer, dan tenggat waktu.
-                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button

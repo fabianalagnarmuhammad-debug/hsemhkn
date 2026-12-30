@@ -91,9 +91,6 @@ export function VerifierWorkspace({
             <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
               Antrean Verifikasi Unit {activeUnit}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-              Tinjau laporan insiden KAK/PAK masuk secara real-time serta ijin kerja, PCRA, dan pemantauan lingkungan.
-            </p>
           </div>
 
           {user.role === 'ADMIN' && (
@@ -133,9 +130,6 @@ export function VerifierWorkspace({
             <CheckCircle2 className="w-6 h-6 text-[#00A651] dark:text-emerald-400 mx-auto" />
             <p className="text-sm font-semibold text-slate-900 dark:text-white mt-2">
               Seluruh insiden telah diverifikasi
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Notifikasi otomatis akan muncul begitu laporan insiden baru dikirim dari lapangan.
             </p>
           </div>
         ) : (

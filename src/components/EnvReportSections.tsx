@@ -1330,9 +1330,6 @@ export const EnvReportPlatformSection = forwardRef<
                     </div>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                  Setiap input pelaporan baru dan pengingat jatuh tempo otomatis memunculkan notifikasi pada Pusat Notifikasi &amp; badge sidebar portal HSE.
-                </p>
               </div>
 
               {/* Upload Evidence File */}

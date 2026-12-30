@@ -404,9 +404,6 @@ export const WaterMonitoringSection = forwardRef<
             <h3 className="text-base font-bold">
               Distribusi Volume Air Bersih &amp; RO
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Akumulasi volume (m³) sumber air bersih dan permeate instalasi RO.
-            </p>
           </div>
           {cleanSystemBreakdown.length === 0 ? (
             <div className="h-64 flex items-center justify-center text-sm text-slate-500">
@@ -462,9 +459,6 @@ export const WaterMonitoringSection = forwardRef<
             <h3 className="text-base font-bold">
               Tabel Rekapitulasi Pemantauan Operasional Air Terpusat
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Menggabungkan seluruh pencatatan Rekap Debit Air Limbah dan Air Bersih &amp; RO beserta status kestabilan sistem dan kepatuhan harian.
-            </p>
           </div>
           <button
             type="button"
@@ -1516,9 +1510,6 @@ export const WaterLabMeasurementSection = forwardRef<
                   <FlaskConical className="w-4 h-4 text-[#00A651]" />
                   Input &amp; Evaluasi Hasil Uji Laboratorium Kualitas Air
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Catat parameter hasil uji lab, unggah sertifikat LHU, dan bandingkan otomatis terhadap standar baku mutu yang berlaku.
-                </p>
               </div>
               <button
                 type="button"

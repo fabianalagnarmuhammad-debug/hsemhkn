@@ -451,9 +451,6 @@ export function LimbahB3Workspace({
             />
             <span className="text-sm font-bold">Pemantauan</span>
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Pencatatan timbulan limbah B3 harian/berkala tiap unit, penyimpanan di TPS Limbah B3, status masa simpan maksimal, dan rekap pengangkutan pihak ketiga berizin.
-          </p>
         </button>
 
         <button
@@ -499,9 +496,6 @@ export function LimbahB3Workspace({
             />
             <span className="text-sm font-bold">Checklist</span>
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Checklist Pengelolaan Limbah B3 meliputi pemilahan, pelabelan simbol B3, kondisi ruang TPS, dan kelengkapan manifes.
-          </p>
         </button>
       </div>
 

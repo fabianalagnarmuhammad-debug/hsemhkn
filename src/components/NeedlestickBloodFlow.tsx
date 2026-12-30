@@ -64,7 +64,6 @@ export function NeedlestickBloodFlow({
     <div data-keep-for-role="true">
       <FlowStageCards
         title="Alur Khusus Tertusuk Jarum — Pengecekan Darah"
-        subtitle="Pemeriksaan awal → monitoring cek darah tiap 3 bulan, maksimal 3 kali (bulan ke-3, ke-6, ke-9) → selesai & verifikasi"
         steps={steps}
         compact={compact}
         ariaLabel="Alur khusus insiden tertusuk jarum dengan pengecekan darah"

@@ -914,9 +914,6 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                     <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                       Data Inventaris Kotak Emergency — Mayapada Hospital Kuningan
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Klik baris atau tombol rincian untuk melihat daftar perlengkapan di dalam kotak
-                    </p>
                   </div>
                   <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     {visibleUnits.length} unit · {visibleUnits.reduce((acc, u) => acc + u.items.reduce((s, it) => s + it.jumlah, 0), 0)} peralatan
@@ -1153,9 +1150,6 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                 <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                   Sebaran Unit Peralatan Per Lantai
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Total unit peralatan tanggap darurat yang tersedia pada setiap lantai MHKN
-                </p>
               </div>
               <div className="h-[340px] w-full flex-1">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1206,9 +1200,6 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                   <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                     Rekapitulasi Total Peralatan Kotak K3
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Klik baris peralatan untuk memfilter Kotak K3 yang menyimpan alat tersebut
-                  </p>
                 </div>
                 <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-sky-50 dark:bg-sky-950/60 text-[#0054A6] dark:text-sky-300 tabular-nums shrink-0">
                   {stats.totalEquipmentQty} Unit
@@ -1413,9 +1404,6 @@ export const KotakK3Section = forwardRef<KotakK3SectionHandle, KotakK3SectionPro
                       <p className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                         <Package className="w-3.5 h-3.5 text-[#0054A6] dark:text-sky-400" />
                         <span>Daftar Peralatan di Dalam Kotak ({formState.items.length} baris)</span>
-                      </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Atur jenis alat, kondisi (BAIK / RUSAK / KOSONG), dan jumlah unit.
                       </p>
                     </div>
                     <button

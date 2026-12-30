@@ -229,9 +229,6 @@ export function DomesticWasteDashboardSection({
             <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
               Tren Volume Sampah Domestik Bulanan MHKN (Kg)
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Akumulasi Log Book Harian TPS per bulan — Daur Ulang (D–G), Residu (H), Mudah Terurai (I) &amp; Total
-            </p>
           </div>
 
           <div

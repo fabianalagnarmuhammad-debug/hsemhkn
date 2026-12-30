@@ -40,7 +40,7 @@ export function ExportRecipientManagement({ user }: ExportRecipientManagementPro
   if (user.role !== 'ADMIN') {
     return (
       <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <FileSignature className="w-4 h-4 text-emerald-600 shrink-0" />
           Kelola Penerima Antrean Verifikator
         </h3>
@@ -95,18 +95,13 @@ export function ExportRecipientManagement({ user }: ExportRecipientManagementPro
   return (
     <section className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div>
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <FileSignature className="w-4 h-4 text-emerald-600 shrink-0" />
           Kelola Penerima Antrean Verifikator
-          <span className="inline-flex items-center rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+          <span className="inline-flex shrink-0 whitespace-nowrap items-center rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
             Khusus Admin
           </span>
         </h3>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Daftar penerima tujuan dokumen ekspor yang harus ditandatangani. Daftar ini menjadi
-          pilihan "Ditujukan kepada" saat export; alamat emailnya dipakai untuk notifikasi email
-          antrean verifikator.
-        </p>
       </div>
 
       {feedback && (

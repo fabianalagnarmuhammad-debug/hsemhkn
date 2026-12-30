@@ -1097,10 +1097,6 @@ export function B3WasteLogbookSection({
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
               Logbook Neraca Limbah B3
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Pencatatan harian petugas TPS B3, pencatatan pengangkutan transporter &amp; manifest,
-              serta export Excel (.xlsx) resmi MHKN per bulan, 3 bulan, 6 bulan, atau tahunan.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -2196,10 +2192,6 @@ export function B3WasteLogbookSection({
                   <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                     Tandai Limbah B3 Sudah Diangkut (Keluar TPS)
                   </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Centang baris limbah B3 di TPS yang sudah diangkut transporter — otomatis masuk
-                    kolom Keluar &amp; Manifest dengan rapi saat ditarik ke Excel.
-                  </p>
                 </div>
               </div>
               <button

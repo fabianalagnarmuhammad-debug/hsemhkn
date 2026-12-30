@@ -249,10 +249,6 @@ export function DomesticWasteExportModal({
               >
                 Export Log Book Sampah Domestik (Format Resmi TPS)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Format tabel, kolom (A)–(M) dengan pemisah S, baris Total Sampah, dan tanda
-                tangan identik dengan formulir resmi Excel TPS.
-              </p>
             </div>
           </div>
           <button
