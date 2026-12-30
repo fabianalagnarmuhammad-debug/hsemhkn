@@ -423,7 +423,70 @@ export function JadwalPelatihanSection({
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      {/* HP: kartu per baris supaya delapan kolom contoh tampil utuh
+          tanpa gulir menyamping atau terpotong (pola Pengujian MCFA). */}
+      <div className="space-y-2 md:hidden">
+        {filtered.map((rec, idx) => {
+          const d = rec.jadwalPelatihanData;
+          const label = 'text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
+          const value = 'text-xs font-medium break-words';
+          return (
+            <div key={rec.id} className="rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-3 space-y-2.5">
+              <div className="flex items-start gap-2">
+                <span className="shrink-0 rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">
+                  {d?.no ?? idx + 1}
+                </span>
+                <p className="min-w-0 flex-1 text-xs font-bold leading-snug whitespace-pre-wrap break-words">
+                  {d?.agenda ?? rec.title}
+                </p>
+                <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${keteranganChipClass(d?.keterangan)}`}>
+                  {d?.keterangan || 'Belum Selesai'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                <div className="min-w-0">
+                  <p className={label}>Hari/Tanggal</p>
+                  <p className={value}>{d?.hariTanggal || '-'}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className={label}>Waktu</p>
+                  <p className={`${value} whitespace-pre-line`}>{d?.waktu || '-'}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className={label}>Total Jam Pelatihan</p>
+                  <p className={value}>{d?.totalJamPelatihan || '-'}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className={label}>Total Peserta</p>
+                  <p className={value}>{d?.totalPeserta || '-'}</p>
+                </div>
+                <div className="col-span-2 min-w-0">
+                  <p className={label}>Pemateri</p>
+                  <p className={value}>{d?.pemateri || '-'}</p>
+                </div>
+              </div>
+              {canEdit && (
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={() => openEditModal(rec)} className="min-h-[40px] flex-1 px-2 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
+                    <Pencil className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button type="button" onClick={() => setDeleteTarget(rec)} className="min-h-[40px] flex-1 px-2 rounded-md border border-rose-300 text-rose-600 text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
+                    <Trash2 className="w-3.5 h-3.5" /> Hapus
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {filtered.length === 0 && (
+          <p className="py-6 text-center text-xs text-slate-500">
+            Belum ada training pada tahun ini.
+            {canEdit ? ' Tekan Tambah Training untuk menambah.' : ''}
+          </p>
+        )}
+      </div>
+
+      <div className="overflow-x-auto hidden md:block">
         <table className="w-full text-xs min-w-[880px] border-collapse">
           <thead>
             <tr>
