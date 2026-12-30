@@ -343,6 +343,7 @@ var TAB_WHITELIST = [
   'record_lainnya',
   'monitoring_mcu',
   'jadwal_pelatihan',
+  'jadwal_pengujian',
 ];
 
 var FOLDER_WHITELIST = [

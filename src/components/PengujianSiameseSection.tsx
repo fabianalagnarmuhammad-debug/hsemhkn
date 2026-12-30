@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { JadwalPengujianSection } from './JadwalPengujianSection';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
 import { YearMonthFilter } from './YearMonthFilter';
 import {
@@ -287,7 +288,16 @@ export const PengujianSiameseSection = forwardRef<
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-4 space-y-3">
+      <JadwalPengujianSection
+          jenis="siamese"
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+        />
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white">

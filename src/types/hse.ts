@@ -1388,6 +1388,40 @@ export interface JadwalPelatihanPayload {
  * Pengaturan jumlah keseluruhan karyawan. Satu pengaturan yang
  * sama dipakai diagram Monitoring MCU dan diagram Pelatihan.
  */
+/** Jenis tabel jadwal pengujian (MCFA, Hydrant, Siamese). */
+export type JadwalPengujianJenis = 'mcfa' | 'hydrant' | 'siamese';
+
+/**
+ * Satu baris tabel jadwal pengujian seperti LIST TRAINING
+ * (permintaan pengguna 2026-12-31) di bagian Pengujian MCFA,
+ * Pengujian Hydrant, dan Pengujian Siamese.
+ */
+export interface JadwalPengujianPayload {
+  jenis: JadwalPengujianJenis;
+  /** Kolom Nama Pengujian. */
+  nama: string;
+  /** Tanggal pengujian (YYYY-MM-DD) dari teks Hari/Tanggal. */
+  tanggal: string;
+  /** Jam mulai (HH:MM, WIB) dari teks Waktu. */
+  jamMulai: string;
+  /** Tahun jadwal (dropdown tahun pada tabel). */
+  tahun: number;
+  /** Keterangan chip "Selesai" / "Belum Selesai". */
+  keterangan?: string;
+  /** Nomor baris pada tabel tahun tersebut. */
+  no?: number;
+  /** Kolom Hari/Tanggal, teks bebas seperti tabel training. */
+  hariTanggal?: string;
+  /** Kolom Waktu, teks bebas, bisa dua sesi dua baris. */
+  waktu?: string;
+  /** Kolom Total Jam Pengujian. */
+  totalJamPengujian?: string;
+  /** Kolom Total Peserta, mis. "40 Orang". */
+  totalPeserta?: string;
+  /** Kolom Pemateri/Petugas. */
+  petugas?: string;
+}
+
 export interface EmployeeCoverageSettingPayload {
   totalKaryawan: number;
   updatedAt: string;
@@ -1501,6 +1535,7 @@ export interface HseRecord {
   monitoringMcuData?: MonitoringMcuPayload;
   pelatihanPesertaData?: PelatihanPesertaPayload;
   jadwalPelatihanData?: JadwalPelatihanPayload;
+  jadwalPengujianData?: JadwalPengujianPayload;
   employeeCoverageData?: EmployeeCoverageSettingPayload;
   mcfaPengujianData?: McfaPengujianPayload;
   notes?: string;

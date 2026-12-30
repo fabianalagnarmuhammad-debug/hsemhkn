@@ -85,6 +85,7 @@ export const DATA_MODULE_GROUPS: DataModuleGroupInfo[] = [
       'berita_acara_hydrant',
       'pengujian_siamese',
       'simulasi_kebakaran',
+      'jadwal_pengujian',
     ],
   },
   {
