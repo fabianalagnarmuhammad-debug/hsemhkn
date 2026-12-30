@@ -1356,9 +1356,26 @@ export interface JadwalPelatihanPayload {
   /** Jam selesai (HH:MM, WIB); boleh kosong. */
   jamSelesai?: string;
   tempat: string;
-  /** Tahun jadwal, diturunkan dari tanggal saat disimpan. */
+  /** Tahun jadwal (dropdown tahun pada tabel LIST TRAINING). */
   tahun: number;
+  /** Keterangan pada tabel contoh: chip "Selesai" / "Belum Selesai". */
   keterangan?: string;
+  /** Nomor baris pada tabel LIST TRAINING tahun tersebut. */
+  no?: number;
+  /** Kolom Hari/Tanggal tabel contoh, teks bebas persis contoh. */
+  hariTanggal?: string;
+  /** Kolom Waktu tabel contoh, teks bebas, bisa dua sesi dua baris. */
+  waktu?: string;
+  /** Kolom Total Jam Pelatihan tabel contoh. */
+  totalJamPelatihan?: string;
+  /** Kolom Total Peserta tabel contoh, mis. "40 Orang". */
+  totalPeserta?: string;
+  /** Kolom Pemateri tabel contoh. */
+  pemateri?: string;
+  /** Kunci baris data awal 2026 dari tabel contoh pengguna. */
+  seedKey?: string;
+  /** Penanda baris data awal yang dihapus Unit HSE. */
+  seedDeleted?: boolean;
   /**
    * Penanda email pengingat H-7 s.d. H-1 per hari-H, kunci
    * "YYYY-MM-DD:H-<n>", agar email hari yang sama tidak terkirim

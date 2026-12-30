@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   BellRing,
   CalendarDays,
-  Clock,
   Download,
-  MapPin,
   Pencil,
   Plus,
   Search,
@@ -22,16 +20,17 @@ import {
 } from '../utils/employeeCoverage';
 import { loadExportRecipients } from '../utils/exportSignature';
 import {
+  JADWAL_PELATIHAN_SEED_2026,
   JADWAL_PELATIHAN_SUBCATEGORY,
-  daysUntilJadwal,
   emailReminderKey,
   formatJadwalJam,
   formatJadwalTanggalId,
   isJadwalPelatihanRecord,
   jadwalPelatihanReminders,
-  jadwalStatusLabel,
   jadwalTahunOf,
   jakartaTodayIso,
+  parseHariTanggalToIso,
+  parseWaktuMulai,
 } from '../utils/jadwalPelatihan';
 import type { ThemeMode } from '../utils/theme';
 
@@ -46,39 +45,77 @@ interface JadwalPelatihanSectionProps {
 
 const DRAFT_KEY = 'mhkn_hse_jadwal_pelatihan_draft_v1';
 
+const KETERANGAN_OPTIONS = ['Belum Selesai', 'Selesai', 'Belum Dilaksanakan', 'Reschedule'];
+
 function emptyForm(yearFilter: string): JadwalPelatihanPayload {
   const today = jakartaTodayIso();
   const tahun =
     yearFilter !== 'SEMUA' ? Number(yearFilter) : Number(today.slice(0, 4));
   return {
     agenda: '',
-    tanggal: `${tahun}-${today.slice(5)}`,
-    jamMulai: '09:00',
+    tanggal: '',
+    jamMulai: '',
     jamSelesai: '',
     tempat: '',
     tahun,
-    keterangan: '',
+    keterangan: 'Belum Selesai',
+    hariTanggal: '',
+    waktu: '',
+    totalJamPelatihan: '',
+    totalPeserta: '',
+    pemateri: 'Tim K3L',
   };
 }
 
-function statusPillClass(daysLeft: number | null): string {
-  if (daysLeft === null) return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
-  if (daysLeft >= 1 && daysLeft <= 7)
-    return 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
-  if (daysLeft === 0)
+/** Baris data awal 2026 dari tabel contoh, sebagai record tampilan. */
+function seedRecord(row: (typeof JADWAL_PELATIHAN_SEED_2026)[number]): HseRecord {
+  const tanggal = parseHariTanggalToIso(row.hari, 2026);
+  return {
+    id: `seed-jadwal-2026-${row.no}`,
+    moduleId: 'pelatihan',
+    subCategory: JADWAL_PELATIHAN_SUBCATEGORY,
+    title: row.nama,
+    location: '',
+    date: tanggal,
+    status: row.ket === 'Selesai' ? 'Selesai' : 'Dalam Proses',
+    pic: row.pemateri,
+    createdAt: '',
+    createdBy: '',
+    jadwalPelatihanData: {
+      agenda: row.nama,
+      tanggal,
+      jamMulai: parseWaktuMulai(row.waktu),
+      tempat: '',
+      tahun: 2026,
+      keterangan: row.ket,
+      no: row.no,
+      hariTanggal: row.hari,
+      waktu: row.waktu,
+      totalJamPelatihan: row.jam,
+      totalPeserta: row.peserta,
+      pemateri: row.pemateri,
+      seedKey: `2026-${row.no}`,
+    },
+  } as unknown as HseRecord;
+}
+
+function keteranganChipClass(keterangan?: string): string {
+  if (keterangan === 'Selesai')
     return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200';
-  if (daysLeft > 7)
-    return 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200';
-  return 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+  if (keterangan === 'Reschedule')
+    return 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200';
+  return 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
 }
 
 /**
- * Jadwal Pelatihan Setahun — Tata Kelola HSE → Pelatihan →
- * Jadwal Pelatihan Setahun (paling atas di bagian Pelatihan,
- * sebelum diagram peserta).
+ * Jadwal Pelatihan — Tata Kelola HSE → Pelatihan, mengikuti
+ * tabel contoh pengguna "LIST TRAINING K3L & FMSGA MHKN"
+ * dengan dropdown tahun (paling atas di bagian Pelatihan).
  *
- * Unit HSE mengatur jadwal semua pelatihan: agenda/judul,
- * tanggal, jam, tempat, dengan dropdown tahun. Hanya HSE
+ * Kolom persis contoh: No | Nama Training | Hari/Tanggal |
+ * Waktu | Total Jam Pelatihan | Total Peserta | Pemateri |
+ * Keterangan (chip Selesai hijau muda / Belum Selesai kuning
+ * pucat). Data awal 2026 = 38 baris contoh. Hanya HSE
  * (Fabian & Unit HSE) dan HC yang melihat bagian ini; HC hanya
  * melihat (+ ekspor CSV), input/edit/hapus hanya HSE.
  * Pengingat H-7 s.d. H-1 tampil di sini dan sebagai banner di
@@ -112,30 +149,39 @@ export function JadwalPelatihanSection({
   const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const jadwalRecords = useMemo(
-    () =>
+  const jadwalRecords = useMemo(() => {
+    const real = records.filter(
+      (rec) => isJadwalPelatihanRecord(rec) && !rec.jadwalPelatihanData?.seedDeleted
+    );
+    const overridden = new Set(
       records
-        .filter(isJadwalPelatihanRecord)
-        .sort(
-          (a, b) =>
-            (a.jadwalPelatihanData?.tanggal || a.date).localeCompare(
-              b.jadwalPelatihanData?.tanggal || b.date
-            ) ||
-            (a.jadwalPelatihanData?.jamMulai || '').localeCompare(
-              b.jadwalPelatihanData?.jamMulai || ''
-            )
-        ),
-    [records]
-  );
+        .map((rec) => rec.jadwalPelatihanData?.seedKey)
+        .filter((key): key is string => Boolean(key))
+    );
+    const seeds = JADWAL_PELATIHAN_SEED_2026.filter(
+      (row) => !overridden.has(`2026-${row.no}`)
+    ).map(seedRecord);
+    return [...real, ...seeds].sort(
+      (a, b) =>
+        jadwalTahunOf(a).localeCompare(jadwalTahunOf(b)) ||
+        (a.jadwalPelatihanData?.no ?? 9999) - (b.jadwalPelatihanData?.no ?? 9999) ||
+        (a.jadwalPelatihanData?.tanggal || a.date).localeCompare(
+          b.jadwalPelatihanData?.tanggal || b.date
+        )
+    );
+  }, [records]);
   const reminders = useMemo(
-    () => jadwalPelatihanReminders(records, todayIso),
-    [records, todayIso]
+    () => jadwalPelatihanReminders(jadwalRecords, todayIso),
+    [jadwalRecords, todayIso]
   );
   const years = useMemo(() => {
     const currentYear = Number(todayIso.slice(0, 4));
     const set = new Set<string>([
+      '2025',
+      '2026',
       String(currentYear),
       String(currentYear + 1),
+      String(currentYear + 2),
       ...jadwalRecords.map(jadwalTahunOf).filter((y) => /^\d{4}$/.test(y)),
     ]);
     return Array.from(set).sort();
@@ -146,7 +192,7 @@ export function JadwalPelatihanSection({
       if (yearFilter !== 'SEMUA' && jadwalTahunOf(rec) !== yearFilter) return false;
       if (!q) return true;
       const d = rec.jadwalPelatihanData;
-      return [d?.agenda, d?.tempat, d?.keterangan, rec.code]
+      return [d?.agenda, d?.hariTanggal, d?.pemateri, d?.keterangan, rec.code]
         .join(' ')
         .toLowerCase()
         .includes(q);
@@ -172,23 +218,34 @@ export function JadwalPelatihanSection({
   const openEditModal = (rec: HseRecord) => {
     if (!canEdit || !rec.jadwalPelatihanData) return;
     setEditing(rec);
-    setForm({ ...emptyForm(yearFilter), ...rec.jadwalPelatihanData });
+    setForm({
+      ...emptyForm(yearFilter),
+      ...rec.jadwalPelatihanData,
+      hariTanggal:
+        rec.jadwalPelatihanData.hariTanggal ||
+        formatJadwalTanggalId(rec.jadwalPelatihanData.tanggal),
+      waktu:
+        rec.jadwalPelatihanData.waktu ||
+        formatJadwalJam(rec.jadwalPelatihanData.jamMulai, rec.jadwalPelatihanData.jamSelesai),
+      pemateri: rec.jadwalPelatihanData.pemateri || 'Tim K3L',
+      keterangan: rec.jadwalPelatihanData.keterangan || 'Belum Selesai',
+    });
     setFormError('');
     setFormOpen(true);
   };
   const exportCsv = () => {
-    downloadCsv(`jadwal-pelatihan-${yearFilter}.csv`, [
-      ['Agenda/Judul Pelatihan', 'Tanggal', 'Jam Mulai', 'Jam Selesai', 'Tempat', 'Tahun', 'Status', 'Keterangan'],
-      ...filtered.map((rec) => {
+    downloadCsv(`list-training-${yearFilter}.csv`, [
+      ['No', 'Nama Training', 'Hari/Tanggal', 'Waktu', 'Total Jam Pelatihan', 'Total Peserta', 'Pemateri', 'Keterangan'],
+      ...filtered.map((rec, idx) => {
         const d = rec.jadwalPelatihanData;
         return [
+          String(d?.no ?? idx + 1),
           d?.agenda ?? rec.title,
-          d?.tanggal ?? rec.date,
-          d?.jamMulai ?? '',
-          d?.jamSelesai ?? '',
-          d?.tempat ?? rec.location,
-          jadwalTahunOf(rec),
-          jadwalStatusLabel(daysUntilJadwal(d?.tanggal || rec.date, todayIso)),
+          d?.hariTanggal ?? '',
+          d?.waktu ?? '',
+          d?.totalJamPelatihan ?? '',
+          d?.totalPeserta ?? '',
+          d?.pemateri ?? '',
           d?.keterangan ?? '',
         ];
       }),
@@ -198,48 +255,57 @@ export function JadwalPelatihanSection({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canEdit || !onCreateRecord) return;
-    if (!form.agenda.trim() || !form.tanggal || !form.jamMulai || !form.tempat.trim()) {
-      setFormError('Agenda/judul, tanggal, jam mulai, dan tempat wajib diisi.');
-      return;
-    }
-    if (form.jamSelesai && form.jamSelesai <= form.jamMulai) {
-      setFormError('Jam selesai harus sesudah jam mulai.');
+    if (!form.agenda.trim()) {
+      setFormError('Nama Training wajib diisi.');
       return;
     }
     setSubmitting(true);
     setFormError('');
-    const tahun = Number(form.tanggal.slice(0, 4));
+    const tahun = Number(form.tahun) || Number(todayIso.slice(0, 4));
+    const tanggal = parseHariTanggalToIso(form.hariTanggal || '', tahun);
     const tanggalBerubah =
       editing?.jadwalPelatihanData &&
-      editing.jadwalPelatihanData.tanggal !== form.tanggal;
+      editing.jadwalPelatihanData.tanggal !== tanggal;
+    const sameYear = jadwalRecords.filter((rec) => jadwalTahunOf(rec) === String(tahun));
+    const no =
+      form.no ??
+      editing?.jadwalPelatihanData?.no ??
+      sameYear.reduce((max, rec) => Math.max(max, rec.jadwalPelatihanData?.no ?? 0), 0) + 1;
     const payload = {
       moduleId: 'pelatihan',
       subCategory: JADWAL_PELATIHAN_SUBCATEGORY,
       title: form.agenda.trim(),
       reportTitle: `Jadwal Pelatihan — ${form.agenda.trim()}`,
-      location: form.tempat.trim(),
-      date: form.tanggal,
-      status: 'Dalam Proses',
-      pic: user.name,
-      notes: form.keterangan?.trim() || undefined,
+      location: '',
+      date: tanggal || `${tahun}-01-01`,
+      status: form.keterangan === 'Selesai' ? 'Selesai' : 'Dalam Proses',
+      pic: form.pemateri?.trim() || user.name,
+      notes: form.keterangan || undefined,
       jadwalPelatihanData: {
         agenda: form.agenda.trim(),
-        tanggal: form.tanggal,
-        jamMulai: form.jamMulai,
-        jamSelesai: form.jamSelesai || undefined,
-        tempat: form.tempat.trim(),
+        tanggal,
+        jamMulai: parseWaktuMulai(form.waktu || ''),
+        tempat: '',
         tahun,
-        keterangan: form.keterangan?.trim() || undefined,
-        // Penanda email pengingat dipertahankan saat edit; bila
-        // tanggal berubah, pengingat dihitung ulang dari tanggal
-        // baru sehingga penanda lama dibuang.
+        keterangan: form.keterangan || 'Belum Selesai',
+        no,
+        hariTanggal: form.hariTanggal?.trim() || '',
+        waktu: form.waktu?.trim() || '',
+        totalJamPelatihan: form.totalJamPelatihan?.trim() || '',
+        totalPeserta: form.totalPeserta?.trim() || '',
+        pemateri: form.pemateri?.trim() || '',
+        seedKey: editing?.jadwalPelatihanData?.seedKey,
         emailPengingat: tanggalBerubah
           ? undefined
           : editing?.jadwalPelatihanData?.emailPengingat,
       } satisfies JadwalPelatihanPayload,
     };
     try {
-      if (editing && onUpdateRecord) await onUpdateRecord(editing.id, payload);
+      // Baris data awal contoh belum tersimpan sebagai record:
+      // editnya membuat record pengganti (seedKey sama) yang
+      // tersinkron spreadsheet; baris contohnya tidak tampil lagi.
+      const isSeedRow = editing?.id.startsWith('seed-jadwal-');
+      if (editing && !isSeedRow && onUpdateRecord) await onUpdateRecord(editing.id, payload);
       else await onCreateRecord(payload);
       clearFormDraftKey(DRAFT_KEY);
       setYearFilter(String(tahun));
@@ -256,7 +322,26 @@ export function JadwalPelatihanSection({
     if (!deleteTarget || !onDeleteRecord || !canEdit) return;
     setDeleting(true);
     try {
-      await onDeleteRecord(deleteTarget.id);
+      const d = deleteTarget.jadwalPelatihanData;
+      if (deleteTarget.id.startsWith('seed-jadwal-') && onCreateRecord && d) {
+        // Baris data awal: simpan penanda hapus agar tidak muncul lagi.
+        await onCreateRecord({
+          moduleId: 'pelatihan',
+          subCategory: JADWAL_PELATIHAN_SUBCATEGORY,
+          title: d.agenda,
+          location: '',
+          date: d.tanggal || `${d.tahun}-01-01`,
+          status: 'Dalam Proses',
+          pic: user.name,
+          jadwalPelatihanData: { ...d, seedDeleted: true },
+        });
+      } else if (d?.seedKey && onUpdateRecord) {
+        await onUpdateRecord(deleteTarget.id, {
+          jadwalPelatihanData: { ...d, seedDeleted: true },
+        });
+      } else {
+        await onDeleteRecord(deleteTarget.id);
+      }
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -274,7 +359,11 @@ export function JadwalPelatihanSection({
     >
       <div className="flex flex-wrap items-center gap-2">
         <CalendarDays className="w-4 h-4 text-[#0054A6]" />
-        <h3 className="text-sm font-bold mr-auto">Jadwal Pelatihan Setahun</h3>
+        <h3 className="text-sm font-bold mr-auto">
+          {yearFilter === 'SEMUA'
+            ? 'LIST TRAINING K3L & FMSGA MHKN'
+            : `LIST TRAINING K3L & FMSGA MHKN ${yearFilter}`}
+        </h3>
         <label className="text-[11px] font-semibold">
           Tahun
           <select
@@ -295,16 +384,16 @@ export function JadwalPelatihanSection({
             aria-label="Cari jadwal pelatihan"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari agenda / tempat"
+            placeholder="Cari nama training / pemateri"
             className="min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent pl-8 pr-3 text-sm"
           />
         </label>
         <button type="button" onClick={exportCsv} className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-          <Download className="w-3.5 h-3.5" /> Export Jadwal Pelatihan
+          <Download className="w-3.5 h-3.5" /> Export Tabel
         </button>
         {canEdit && (
           <button type="button" onClick={openCreateModal} className="min-h-[40px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-            <Plus className="w-4 h-4" /> Input Jadwal Pelatihan
+            <Plus className="w-4 h-4" /> Tambah Training
           </button>
         )}
       </div>
@@ -319,8 +408,8 @@ export function JadwalPelatihanSection({
             return (
               <p key={record.id} className="text-xs text-amber-900 dark:text-amber-100">
                 <span className="font-bold">H-{daysLeft}</span> — {d?.agenda ?? record.title},{' '}
-                {formatJadwalTanggalId(d?.tanggal || record.date)},{' '}
-                {formatJadwalJam(d?.jamMulai, d?.jamSelesai)} di {d?.tempat ?? record.location}.
+                {d?.hariTanggal || formatJadwalTanggalId(d?.tanggal || record.date)}
+                {d?.waktu ? `, ${d.waktu.replace(/\n/g, ' & ')}` : ''}.
               </p>
             );
           })}
@@ -335,36 +424,39 @@ export function JadwalPelatihanSection({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full text-xs min-w-[760px]">
+        <table className="w-full text-xs min-w-[880px] border-collapse">
           <thead>
-            <tr className="text-left text-slate-500 dark:text-slate-400">
-              <th className="py-2 pr-3">Agenda/Judul Pelatihan</th>
-              <th className="py-2 pr-3">Tanggal</th>
-              <th className="py-2 pr-3">Jam</th>
-              <th className="py-2 pr-3">Tempat</th>
-              <th className="py-2 pr-3">Status</th>
-              <th className="py-2 pr-3">Keterangan</th>
-              {canEdit && <th className="py-2">Aksi</th>}
+            <tr>
+              {['No', 'Nama Training', 'Hari/Tanggal', 'Waktu', 'Total Jam Pelatihan', 'Total Peserta', 'Pemateri', 'Keterangan'].map((head) => (
+                <th key={head} className="border border-slate-200 dark:border-slate-700 px-2 py-2 text-center font-bold">
+                  {head}
+                </th>
+              ))}
+              {canEdit && (
+                <th className="border border-slate-200 dark:border-slate-700 px-2 py-2 text-center font-bold">Aksi</th>
+              )}
             </tr>
           </thead>
           <tbody>
-            {filtered.map((rec) => {
+            {filtered.map((rec, idx) => {
               const d = rec.jadwalPelatihanData;
-              const daysLeft = daysUntilJadwal(d?.tanggal || rec.date, todayIso);
+              const cell = 'border border-slate-200 dark:border-slate-700 px-2 py-2 text-center align-middle';
               return (
-                <tr key={rec.id} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="py-2 pr-3 font-semibold">{d?.agenda ?? rec.title}</td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatJadwalTanggalId(d?.tanggal || rec.date)}</td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatJadwalJam(d?.jamMulai, d?.jamSelesai)}</td>
-                  <td className="py-2 pr-3">{d?.tempat ?? rec.location}</td>
-                  <td className="py-2 pr-3 whitespace-nowrap">
-                    <span className={`px-2 py-0.5 rounded-full font-bold ${statusPillClass(daysLeft)}`}>
-                      {jadwalStatusLabel(daysLeft)}
+                <tr key={rec.id}>
+                  <td className={cell}>{d?.no ?? idx + 1}</td>
+                  <td className="border border-slate-200 dark:border-slate-700 px-2 py-2 text-left align-middle whitespace-pre-wrap">{d?.agenda ?? rec.title}</td>
+                  <td className={cell}>{d?.hariTanggal || '-'}</td>
+                  <td className={`${cell} whitespace-pre-line`}>{d?.waktu || '-'}</td>
+                  <td className={cell}>{d?.totalJamPelatihan || '-'}</td>
+                  <td className={cell}>{d?.totalPeserta || '-'}</td>
+                  <td className={cell}>{d?.pemateri || '-'}</td>
+                  <td className={cell}>
+                    <span className={`px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${keteranganChipClass(d?.keterangan)}`}>
+                      {d?.keterangan || 'Belum Selesai'}
                     </span>
                   </td>
-                  <td className="py-2 pr-3">{d?.keterangan || '-'}</td>
                   {canEdit && (
-                    <td className="py-2 whitespace-nowrap">
+                    <td className={`${cell} whitespace-nowrap`}>
                       <button type="button" onClick={() => openEditModal(rec)} className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 font-semibold inline-flex items-center gap-1 cursor-pointer">
                         <Pencil className="w-3 h-3" /> Edit
                       </button>{' '}
@@ -378,9 +470,9 @@ export function JadwalPelatihanSection({
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-6 text-center text-slate-500">
-                  Belum ada jadwal pelatihan pada tahun ini.
-                  {canEdit ? ' Tekan Input Jadwal Pelatihan untuk menambah.' : ''}
+                <td colSpan={canEdit ? 9 : 8} className="border border-slate-200 dark:border-slate-700 py-6 text-center text-slate-500">
+                  Belum ada training pada tahun ini.
+                  {canEdit ? ' Tekan Tambah Training untuk menambah.' : ''}
                 </td>
               </tr>
             )}
@@ -392,32 +484,46 @@ export function JadwalPelatihanSection({
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-3" role="dialog" aria-label="Formulir jadwal pelatihan">
           <form onSubmit={handleSubmit} className={`w-full max-w-lg rounded-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold">{editing ? 'Edit Jadwal Pelatihan' : 'Input Jadwal Pelatihan'}</h3>
+              <h3 className="text-sm font-bold">{editing ? 'Edit Training' : 'Tambah Training'}</h3>
               <button type="button" aria-label="Tutup formulir" onClick={() => setFormOpen(false)} className="p-1 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <label className="block text-[11px] font-semibold">Agenda/Judul Pelatihan
+            <label className="block text-[11px] font-semibold">Tahun
+              <select value={String(form.tahun)} onChange={(e) => setForm({ ...form, tahun: Number(e.target.value) })} className={inputClass}>
+                {years.map((year) => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-[11px] font-semibold">Nama Training
               <input required value={form.agenda} onChange={(e) => setForm({ ...form, agenda: e.target.value })} className={inputClass} />
             </label>
-            <label className="block text-[11px] font-semibold">Tanggal
-              <input type="date" required value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value, tahun: Number(e.target.value.slice(0, 4)) || form.tahun })} className={inputClass} />
+            <label className="block text-[11px] font-semibold">Hari/Tanggal
+              <input value={form.hariTanggal ?? ''} onChange={(e) => setForm({ ...form, hariTanggal: e.target.value })} placeholder="mis. 18-20 Februari 2026" className={inputClass} />
+            </label>
+            <label className="block text-[11px] font-semibold">Waktu
+              <textarea value={form.waktu ?? ''} onChange={(e) => setForm({ ...form, waktu: e.target.value })} rows={2} placeholder={'09.00 -12.00\n14.00 - 16.00'} className={inputClass} />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block text-[11px] font-semibold">Jam Mulai
-                <input type="time" required value={form.jamMulai} onChange={(e) => setForm({ ...form, jamMulai: e.target.value })} className={inputClass} />
+              <label className="block text-[11px] font-semibold">Total Jam Pelatihan
+                <input value={form.totalJamPelatihan ?? ''} onChange={(e) => setForm({ ...form, totalJamPelatihan: e.target.value })} className={inputClass} />
               </label>
-              <label className="block text-[11px] font-semibold">Jam Selesai (boleh kosong)
-                <input type="time" value={form.jamSelesai ?? ''} onChange={(e) => setForm({ ...form, jamSelesai: e.target.value })} className={inputClass} />
+              <label className="block text-[11px] font-semibold">Total Peserta
+                <input value={form.totalPeserta ?? ''} onChange={(e) => setForm({ ...form, totalPeserta: e.target.value })} placeholder="mis. 40 Orang" className={inputClass} />
               </label>
             </div>
-            <label className="block text-[11px] font-semibold">Tempat
-              <input required value={form.tempat} onChange={(e) => setForm({ ...form, tempat: e.target.value })} className={inputClass} />
+            <label className="block text-[11px] font-semibold">Pemateri
+              <input value={form.pemateri ?? ''} onChange={(e) => setForm({ ...form, pemateri: e.target.value })} className={inputClass} />
             </label>
-            <label className="block text-[11px] font-semibold">Keterangan (boleh kosong)
-              <textarea value={form.keterangan ?? ''} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} rows={3} className={inputClass} />
+            <label className="block text-[11px] font-semibold">Keterangan
+              <select value={form.keterangan || 'Belum Selesai'} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} className={inputClass}>
+                {KETERANGAN_OPTIONS.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
             </label>
             {formError && <p className="text-xs font-semibold text-rose-600">{formError}</p>}
             <button type="submit" disabled={submitting} className="w-full min-h-[42px] rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-sm font-semibold cursor-pointer disabled:opacity-60">
-              {submitting ? 'Menyimpan…' : 'Simpan Jadwal Pelatihan'}
+              {submitting ? 'Menyimpan…' : 'Simpan Training'}
             </button>
           </form>
         </div>
@@ -468,10 +574,16 @@ export function JadwalPelatihanReminderBanner({
 }: JadwalPelatihanReminderBannerProps) {
   const canView = canViewJadwalPelatihan(user.accessRole);
   const todayIso = jakartaTodayIso();
-  const reminders = useMemo(
-    () => (canView ? jadwalPelatihanReminders(records, todayIso) : []),
-    [canView, records, todayIso]
-  );
+  const reminders = useMemo(() => {
+    if (!canView) return [];
+    const overridden = new Set(
+      records.map((rec) => rec.jadwalPelatihanData?.seedKey).filter(Boolean)
+    );
+    const seeds = JADWAL_PELATIHAN_SEED_2026.filter(
+      (row) => !overridden.has(`2026-${row.no}`)
+    ).map(seedRecord);
+    return jadwalPelatihanReminders([...records, ...seeds], todayIso);
+  }, [canView, records, todayIso]);
   const [emailNote, setEmailNote] = useState('');
   const notifiedRef = useRef<Set<string>>(new Set());
   const remindersKey = reminders
@@ -512,7 +624,7 @@ export function JadwalPelatihanReminderBanner({
                 to: recipient.email,
                 recipientName: recipient.name,
                 title: `Pengingat H-${daysLeft}: ${d.agenda}`,
-                message: `Pelatihan "${d.agenda}" dijadwalkan ${formatJadwalTanggalId(d.tanggal)}, ${formatJadwalJam(d.jamMulai, d.jamSelesai)} di ${d.tempat} (H-${daysLeft}). Silakan buka menu Tata Kelola HSE > Pelatihan > Jadwal Pelatihan Setahun untuk melihat jadwalnya.`,
+                message: `Training "${d.agenda}" dijadwalkan ${d.hariTanggal || formatJadwalTanggalId(d.tanggal)}${d.waktu ? `, ${d.waktu.replace(/\n/g, ' & ')}` : ''} (H-${daysLeft}). Silakan buka menu Tata Kelola HSE > Pelatihan untuk melihat tabelnya.`,
               }),
             });
             const data = (await res.json().catch(() => ({}))) as { status?: string };
@@ -557,14 +669,8 @@ export function JadwalPelatihanReminderBanner({
         return (
           <p key={record.id} className="text-xs sm:text-sm text-amber-900 dark:text-amber-100">
             <span className="font-bold">H-{daysLeft}</span> — {d?.agenda ?? record.title},{' '}
-            {formatJadwalTanggalId(d?.tanggal || record.date)}{' '}
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> {formatJadwalJam(d?.jamMulai, d?.jamSelesai)}
-            </span>{' '}
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5" /> {d?.tempat ?? record.location}
-            </span>
-          </p>
+            {d?.hariTanggal || formatJadwalTanggalId(d?.tanggal || record.date)}
+            {d?.waktu ? `, ${d.waktu.replace(/\n/g, ' & ')}` : ''}.</p>
         );
       })}
       {emailNote && (
