@@ -454,7 +454,7 @@ export function AdminUserManagement({
                   }
                   placeholder="Kata sandi baru"
                   aria-label={`Kata sandi baru akun ${account.username}`}
-                  className="h-10 w-full min-w-0 flex-1 basis-40 sm:w-40 sm:flex-none rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-white outline-none focus:border-[#0054A6]"
+                  className="h-10 w-full min-w-0 flex-1 basis-full sm:w-40 sm:flex-none sm:basis-auto rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-white outline-none focus:border-[#0054A6]"
                 />
                 <button
                   type="button"
