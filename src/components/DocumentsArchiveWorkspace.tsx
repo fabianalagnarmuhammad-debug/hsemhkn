@@ -1787,14 +1787,6 @@ export function DocumentsArchiveWorkspace({
                 Tampilkan Semua Bagian
               </button>
             )}
-            <button
-              type="button"
-              onClick={openUploadModal}
-              className="h-9 px-3.5 rounded-lg neu-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Unggah Dokumen</span>
-            </button>
           </div>
         </div>
       ) : (

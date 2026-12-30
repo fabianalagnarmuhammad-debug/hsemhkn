@@ -151,6 +151,9 @@ export function recordDocumentPattern(
   if (rec.monitoringMcuData || subLower === 'monitoring mcu') {
     return pattern('monitoring-mcu', 'Monitoring MCU', 'MCU-MHKN', year);
   }
+  if (rec.jadwalPelatihanData || subLower === 'jadwal pelatihan setahun') {
+    return pattern('jadwal-pelatihan', 'Jadwal Pelatihan Setahun', 'JADWAL-LATIH-MHKN', year);
+  }
   if (rec.pelatihanPesertaData) {
     return pattern('peserta-pelatihan-kebakaran', 'Peserta Pelatihan Penanggulangan Kebakaran', 'LATIH-KEBAKARAN', year);
   }

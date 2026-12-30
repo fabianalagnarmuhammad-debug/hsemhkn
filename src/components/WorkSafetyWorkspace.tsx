@@ -29,7 +29,6 @@ import {
   ClipboardCheck,
   FileText,
   HardHat,
-  Plus,
   Printer,
   ScanLine,
   Store,
@@ -402,45 +401,6 @@ export function WorkSafetyWorkspace({
     }
   };
 
-  const primaryActionLabel = useMemo(() => {
-    switch (activePillar) {
-      case 'work_permit':
-        return 'Input JSA & Izin Kerja';
-      case 'ronde_fasilitas':
-        return rondeTab === 'mhg' ? 'Input Ronde Fasilitas MHG' : 'Input Ronde Fasilitas MHKN';
-      case 'inspeksi_tenant':
-        return 'Input Inspeksi Tenant';
-      case 'data_inventaris_apd':
-        return 'Tambah Data APD';
-      case 'peminjaman_apd':
-        return 'Ajukan Peminjaman';
-      default:
-        return 'Input Data';
-    }
-  }, [activePillar, rondeTab]);
-
-  const handlePrimaryAction = () => {
-    if (activePillar === 'work_permit') {
-      workPermitRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'ronde_fasilitas') {
-      if (rondeTab === 'mhg') facilityRoundMhgRef.current?.openCreateModal();
-      else facilityRoundRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'inspeksi_tenant') {
-      tenantAuditRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'data_inventaris_apd') {
-      apdInventoryRef.current?.openCreateModal();
-    }
-    if (activePillar === 'peminjaman_apd') {
-      peminjamanRef.current?.openCreateModal();
-    }
-  };
-
   const hasSelfManagedToolbar = activePillar === 'kotak_p3k';
   const isP3kPriorityActive = p3kScanPriority && activePillar === 'kotak_p3k';
 
@@ -493,14 +453,6 @@ export function WorkSafetyWorkspace({
                   <span>Pratinjau &amp; Export</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handlePrimaryAction}
-                  className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{primaryActionLabel}</span>
-                </button>
               </>
             )}
 

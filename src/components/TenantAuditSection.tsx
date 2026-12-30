@@ -1120,14 +1120,6 @@ export const TenantAuditSection = forwardRef<
           </button>
           <button
             type="button"
-            onClick={openCreateTenantModal}
-            className="min-h-[38px] px-3.5 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Tenant</span>
-          </button>
-          <button
-            type="button"
             onClick={() => openCreateModal()}
             className="min-h-[38px] px-3.5 rounded-lg bg-[#00A651] hover:bg-[#008C44] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
@@ -1522,14 +1514,6 @@ export const TenantAuditSection = forwardRef<
                     <p className={`text-sm font-medium ${subtleText}`}>
                       Belum ada data Audit Tenant.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => openCreateModal()}
-                      className="mt-3 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Input Inspeksi Tenant</span>
-                    </button>
                   </td>
                 </tr>
               ) : (

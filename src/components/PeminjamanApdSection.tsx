@@ -32,7 +32,12 @@ import {
   peminjamanStageLabel,
 } from '../utils/peminjamanApd';
 import { loadExportRecipients } from '../utils/exportSignature';
-import { SignaturePadField } from './SignaturePad';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { YearMonthFilter, useYearMonthFilter } from './YearMonthFilter';
 
@@ -58,12 +63,13 @@ function todayIso(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 }
 
-function emptyForm(kind: 'APD' | 'TOA', userName: string): PeminjamanApdPayload {
+function emptyForm(kind: 'APD' | 'TOA', user: SessionUser): PeminjamanApdPayload {
+  const pengisi = initialPengisiSigner(user);
   return {
     kind,
     teknisi: '',
-    unit: '',
-    peminjam: userName,
+    unit: pengisi.unit,
+    peminjam: pengisi.name,
     jenisApd: '',
     jamPakai: '',
     jamSelesai: '',
@@ -81,7 +87,7 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
     const [kind, setKind] = useState<'APD' | 'TOA'>('APD');
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<HseRecord | null>(null);
-    const [form, setForm] = useState<PeminjamanApdPayload>(() => emptyForm('APD', user.name));
+    const [form, setForm] = useState<PeminjamanApdPayload>(() => emptyForm('APD', user));
     const [formError, setFormError] = useState('');
     // Jenis APD manual: diketik sendiri karena belum tercatat di
     // inventaris (ditandai di luar inventaris, stok tidak berubah).
@@ -154,7 +160,7 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
 
     const openCreate = () => {
       setEditing(null);
-      let initial = emptyForm(kind, user.name);
+      let initial = emptyForm(kind, user);
       try {
         const raw = window.localStorage.getItem(DRAFT_KEY);
         if (raw) {
@@ -186,6 +192,11 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
     const submit = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!form.peminjam.trim()) return setFormError('Nama peminjam wajib diisi.');
+      const pengisiError = validatePengisiSigner(
+        { name: form.peminjam, unit: form.unit ?? '', signatureDataUrl: form.tandaTanganDataUrl },
+        user
+      );
+      if (pengisiError) return setFormError(pengisiError);
       if (kind === 'APD' && !form.jenisApd?.trim()) return setFormError('Jenis APD wajib diisi.');
       if (!form.tanggalPengembalian || !form.jamPengembalian) {
         return setFormError('Tanggal dan jam pengembalian wajib diisi.');
@@ -223,6 +234,10 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
         pic: data.peminjam,
         status: data.stage === 'dikembalikan' ? 'Selesai' : 'Perlu Tindak Lanjut',
         notes: data.pekerjaan || data.keterangan || '',
+        pengisi: normalizePengisiSigner(
+          { name: data.peminjam, unit: data.unit ?? '', signatureDataUrl: data.tandaTanganDataUrl },
+          user
+        ),
         peminjamanApdData: data,
       };
       setSaving(true);
@@ -548,11 +563,21 @@ export const PeminjamanApdSection = forwardRef<PeminjamanApdHandle, Props>(
                 {field('Jam Pengembalian', 'jamPengembalian', { type: 'time', required: true })}
                 {kind === 'APD' ? field('Pekerjaan', 'pekerjaan') : field('Keterangan', 'keterangan')}
                 <div className="sm:col-span-2">
-                  <span className={labelCls}>Tanda Tangan Peminjam</span>
-                  <SignaturePadField
-                    value={form.tandaTanganDataUrl}
-                    onChange={(v) => patchForm({ tandaTanganDataUrl: v })}
-                    title={`Tanda Tangan Peminjam ${kind}`}
+                  <PengisiSignerField
+                    user={user}
+                    title="Penandatangan Pengisi (Peminjam)"
+                    value={{
+                      name: form.peminjam,
+                      unit: form.unit ?? '',
+                      signatureDataUrl: form.tandaTanganDataUrl,
+                    }}
+                    onChange={(next) =>
+                      patchForm({
+                        peminjam: next.name,
+                        unit: next.unit,
+                        tandaTanganDataUrl: next.signatureDataUrl,
+                      })
+                    }
                   />
                 </div>
                 <p className="sm:col-span-2 text-[11px] text-slate-500 dark:text-slate-400">

@@ -95,8 +95,8 @@ export const DATA_MODULE_GROUPS: DataModuleGroupInfo[] = [
   { id: 'arsip', label: 'Arsip Dokumen', sheetsTabs: ['arsip_dokumen'] },
   {
     id: 'recordLain',
-    label: 'Modul Record Lainnya & Monitoring MCU',
-    sheetsTabs: ['record_lainnya', 'monitoring_mcu'],
+    label: 'Modul Record Lainnya, Monitoring MCU & Jadwal Pelatihan',
+    sheetsTabs: ['record_lainnya', 'monitoring_mcu', 'jadwal_pelatihan'],
   },
 ];
 

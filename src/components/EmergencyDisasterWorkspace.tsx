@@ -606,35 +606,13 @@ export function EmergencyDisasterWorkspace({
     handleExportEvacuation();
   };
 
-  const primaryActionLabel = useMemo(() => {
-    if (activePillar === 'hva') return 'Input Analisis HVA';
-    if (activePillar === 'disaster_drill') return 'Isi Laporan Drill Bencana';
-    if (activePillar === 'hsi') return 'Isi Penilaian HSI';
-    if (activePillar === 'pasca_bencana') return 'Isi Dokumen Pasca Bencana';
-    return `Tambah ${EVACUATION_CATEGORY_META[activeCategory].shortLabel}`;
-  }, [activePillar, activeCategory]);
-
-  const showPrimaryAction = activePillar !== 'disaster_drill' || isAdmin;
-
-  const handlePrimaryAction = () => {
-    if (activePillar === 'hva') {
-      hvaRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'disaster_drill') {
-      drillRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'hsi') {
-      hsiRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'pasca_bencana') {
-      pascaRef.current?.openCreateModal();
-      return;
-    }
-    openCreateModal(activeCategory);
-  };
+  // Tombol input header hanya untuk inventaris alat evakuasi (bagian itu
+  // tidak punya tombol input sendiri). Pillar lain (HVA, Disaster Drill,
+  // HSI, Pasca Bencana) sudah punya tombol input di dalam bagiannya,
+  // jadi tombol header tidak ditampilkan agar tidak ganda.
+  const primaryActionLabel = `Tambah ${EVACUATION_CATEGORY_META[activeCategory].shortLabel}`;
+  const showPrimaryAction = activePillar === 'evacuation_inventory';
+  const handlePrimaryAction = () => openCreateModal(activeCategory);
 
   return (
     <div className="space-y-5 pb-20 md:pb-8">

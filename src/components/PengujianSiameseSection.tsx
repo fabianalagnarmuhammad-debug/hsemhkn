@@ -6,6 +6,13 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 import {
   Download,
   FileDown,
@@ -103,6 +110,7 @@ export const PengujianSiameseSection = forwardRef<
   const [attachment, setAttachment] = useState<ReportAttachment | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [pengisi, setPengisi] = useState<PengisiSigner>(() => initialPengisiSigner(user));
   const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [savedDraft, setSavedDraft] = useState<FormDraftEnvelope<SiameseDraftData> | null>(null);
@@ -162,6 +170,7 @@ export const PengujianSiameseSection = forwardRef<
 
   const openEditModal = (rec: HseRecord) => {
     setEditing(rec);
+    setPengisi(initialPengisiSigner(user, rec.pengisi));
     setDate(rec.date);
     setNotes(rec.notes ?? '');
     setAttachment(rec.attachment);
@@ -222,6 +231,11 @@ export const PengujianSiameseSection = forwardRef<
       setFormError('Dokumen dari DAMKAR wajib diunggah.');
       return;
     }
+    const pengisiError = validatePengisiSigner(pengisi, user);
+    if (pengisiError) {
+      setFormError(pengisiError);
+      return;
+    }
     setSubmitting(true);
     setFormError('');
     try {
@@ -235,6 +249,7 @@ export const PengujianSiameseSection = forwardRef<
         riskLevel: 'Rendah',
         notes: notes.trim(),
         attachment,
+        pengisi: normalizePengisiSigner(pengisi, user),
       };
       if (editing) {
         await onUpdateRecord(editing.id, payload);
@@ -509,6 +524,7 @@ export const PengujianSiameseSection = forwardRef<
                 <p className="text-xs font-medium text-rose-600 dark:text-rose-300">{formError}</p>
               )}
 
+              <PengisiSignerField user={user} value={pengisi} onChange={setPengisi} />
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"

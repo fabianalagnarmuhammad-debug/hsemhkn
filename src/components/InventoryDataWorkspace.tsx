@@ -28,7 +28,6 @@ import {
   FlaskConical,
   MapPin,
   PackageCheck,
-  Plus,
   QrCode,
   Table2,
 } from 'lucide-react';
@@ -331,16 +330,6 @@ export function InventoryDataWorkspace({
     }
   };
 
-  const handleQuickCreate = () => {
-    if (activePillar === 'b3') b3Ref.current?.openCreateModal();
-    else if (activePillar === 'spill_kit') spillKitRef.current?.openCreateModal();
-    else if (activePillar === 'checklist') checklistRef.current?.openCreateModal();
-    else {
-      setActivePillar('checklist');
-      setTimeout(() => checklistRef.current?.openCreateModal(), 50);
-    }
-  };
-
   const handleQuickExport = () => {
     if (activePillar === 'b3') b3Ref.current?.openExportReport();
     else if (activePillar === 'spill_kit') spillKitRef.current?.openExportReport();
@@ -542,20 +531,6 @@ export function InventoryDataWorkspace({
               >
                 <FileDown className="w-4 h-4" />
                 <span>Export Laporan</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleQuickCreate}
-                className="h-9 px-4 rounded-xl bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>
-                  {activePillar === 'b3'
-                    ? 'Tambah Inventaris B3'
-                    : activePillar === 'spill_kit'
-                      ? 'Tambah Spill Kit'
-                      : 'Isi Checklist Pemeriksaan'}
-                </span>
               </button>
             </>
           )}

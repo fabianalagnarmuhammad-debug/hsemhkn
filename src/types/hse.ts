@@ -1345,6 +1345,28 @@ export interface PelatihanPesertaPayload {
   keterangan: string;
 }
 
+/** Satu jadwal pelatihan dalam Jadwal Pelatihan Setahun. */
+export interface JadwalPelatihanPayload {
+  /** Agenda/judul pelatihan. */
+  agenda: string;
+  /** Tanggal pelatihan (YYYY-MM-DD). */
+  tanggal: string;
+  /** Jam mulai (HH:MM, WIB). */
+  jamMulai: string;
+  /** Jam selesai (HH:MM, WIB); boleh kosong. */
+  jamSelesai?: string;
+  tempat: string;
+  /** Tahun jadwal, diturunkan dari tanggal saat disimpan. */
+  tahun: number;
+  keterangan?: string;
+  /**
+   * Penanda email pengingat H-7 s.d. H-1 per hari-H, kunci
+   * "YYYY-MM-DD:H-<n>", agar email hari yang sama tidak terkirim
+   * berulang antarperangkat.
+   */
+  emailPengingat?: Record<string, { status: string; attemptedAt: string }>;
+}
+
 /**
  * Pengaturan jumlah keseluruhan karyawan. Satu pengaturan yang
  * sama dipakai diagram Monitoring MCU dan diagram Pelatihan.
@@ -1382,6 +1404,23 @@ export interface McfaPengujianPayload {
   catatanUmum?: string;
   /** Penanda data pertama (seed) agar hanya dimasukkan sekali. */
   seedKey?: string;
+}
+
+/**
+ * Penandatangan pengisi form/dokumen (permintaan pengguna 2026-12-30):
+ * nama, unit, dan tanda tangan pengisi. Nama+unit otomatis dari akun
+ * yang masuk; tamu mengetik sendiri. Unit HSE boleh menyimpan dulu
+ * tanpa tanda tangan (menyusul lewat edit); akun lain/tamu wajib
+ * tanda tangan sebelum simpan/kirim. Lihat utils/pengisiSigner.
+ * Data lama tanpa field ini tetap terbaca apa adanya.
+ */
+export interface PengisiSigner {
+  name: string;
+  unit: string;
+  signatureDataUrl?: string;
+  signedAt?: string;
+  /** Username akun pengisi ('tamu' untuk pengajuan tanpa login). */
+  username?: string;
 }
 
 export interface HseRecord {
@@ -1444,6 +1483,7 @@ export interface HseRecord {
   rondeMhgData?: RondeMhgPayload;
   monitoringMcuData?: MonitoringMcuPayload;
   pelatihanPesertaData?: PelatihanPesertaPayload;
+  jadwalPelatihanData?: JadwalPelatihanPayload;
   employeeCoverageData?: EmployeeCoverageSettingPayload;
   mcfaPengujianData?: McfaPengujianPayload;
   notes?: string;
@@ -1453,6 +1493,8 @@ export interface HseRecord {
   createdBy: string;
   /** Username akun pembuat (untuk edit-input-sendiri, mis. Cleaning). */
   createdByUsername?: string;
+  /** Penandatangan pengisi form/dokumen (nama, unit, tanda tangan). */
+  pengisi?: PengisiSigner;
 }
 
 export type IncidentCategory =

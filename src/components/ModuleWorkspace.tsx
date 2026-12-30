@@ -82,6 +82,8 @@ import {
 import type { ThemeMode } from '../utils/theme';
 import { GlassChartTooltip } from './GlassChartTooltip';
 import { PelatihanCoverageSection } from './PelatihanCoverageSection';
+import { JadwalPelatihanSection } from './JadwalPelatihanSection';
+import { isJadwalPelatihanRecord } from '../utils/jadwalPelatihan';
 import { MayapadaLogo } from './MayapadaLogo';
 
 interface ModuleWorkspaceProps {
@@ -395,7 +397,15 @@ export function ModuleWorkspace({
   }, [initialInspectRecordId, moduleId, records, onClearInitialInspect]);
 
   const allModuleRecords = useMemo(
-    () => records.filter((r) => r.moduleId === moduleId),
+    () =>
+      records.filter(
+        (r) =>
+          r.moduleId === moduleId &&
+          // Jadwal Pelatihan Setahun punya bagian + daftar +
+          // export sendiri (hanya HSE/HC); tidak ikut daftar,
+          // statistik, dan export generik modul Pelatihan.
+          !isJadwalPelatihanRecord(r)
+      ),
     [records, moduleId]
   );
 
@@ -419,7 +429,7 @@ export function ModuleWorkspace({
       subCategory: selectedSubFlow,
       status: statusFilter,
       query: searchQuery,
-    });
+    }).filter((r) => !isJadwalPelatihanRecord(r));
     if (yearFilter === 'SEMUA') return base;
     return base.filter((r) => extractRecordYear(r) === yearFilter);
   }, [records, moduleId, selectedSubFlow, statusFilter, searchQuery, yearFilter]);
@@ -739,6 +749,17 @@ export function ModuleWorkspace({
       )}
 
       {moduleId === 'pelatihan' && (
+        <JadwalPelatihanSection
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+        />
+      )}
+
+      {moduleId === 'pelatihan' && (
         <PelatihanCoverageSection
           user={user}
           theme={theme}
@@ -948,16 +969,6 @@ export function ModuleWorkspace({
                   ? 'Tambahkan pencatatan atau unggah laporan baru untuk sub-alur ini.'
                   : `Tidak ada data pada Tahun ${yearFilter}. Pilih tahun lain atau tambahkan pencatatan baru.`}
             </p>
-            <button
-              type="button"
-              onClick={() =>
-                onAddRecord(moduleId, selectedSubFlow === 'SEMUA' ? mod.subFlows[0]?.id : selectedSubFlow)
-              }
-              className="mt-4 min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Unggah Laporan Pertama</span>
-            </button>
           </div>
         ) : (
           <div className="overflow-x-auto -mx-4 px-4">

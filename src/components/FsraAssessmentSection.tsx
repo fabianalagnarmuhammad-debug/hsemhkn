@@ -1566,14 +1566,6 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   Belum ada catatan temuan penting pada tahun {activeWorkbook.year}.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => handleOpenCreateFinding()}
-                  className="mt-3 px-4 py-2 rounded-lg bg-[#0054A6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Tambah Temuan Pertama</span>
-                </button>
               </div>
             ) : (
               <div className="overflow-x-auto">

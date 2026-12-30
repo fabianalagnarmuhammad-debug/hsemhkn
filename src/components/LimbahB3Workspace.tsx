@@ -28,7 +28,6 @@ import {
   FileDown,
   FileSpreadsheet,
   Package,
-  Plus,
 } from 'lucide-react';
 import { formatB3KgId, formatTonId } from '../data/b3WasteLogbookSeed';
 import {
@@ -237,14 +236,6 @@ export function LimbahB3Workspace({
     }
   };
 
-  const handleHeaderPrimaryAction = () => {
-    if (activeTab === 'monitoring') {
-      monitoringRef.current?.openCreateModal();
-    } else {
-      checklistRef.current?.openCreateModal();
-    }
-  };
-
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
     : 'bg-white border-slate-200/80 shadow-xs';
@@ -284,16 +275,6 @@ export function LimbahB3Workspace({
                 >
                   <FileDown className="w-4 h-4" />
                   Export Laporan
-                </button>
-                <button
-                  type="button"
-                  onClick={handleHeaderPrimaryAction}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
-                >
-                  <Plus className="w-4 h-4" />
-                  {activeTab === 'monitoring'
-                    ? 'Catat Timbulan / Pengangkutan'
-                    : 'Isi Checklist Limbah B3'}
                 </button>
               </>
             )}

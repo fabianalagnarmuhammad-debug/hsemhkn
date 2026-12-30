@@ -71,7 +71,7 @@ export const ACCOUNTS: AccountDef[] = [
     employeeCode: 'MHKN-FMSGA-001',
     role: 'VERIFIKATOR',
     unit: 'FMSGA',
-    scopeLabel: 'Lihat semua kecuali Monitoring MCU, tidak input/edit; tanda tangan verifikasi antrean + persetujuan tahap FMS izin kerja boleh',
+    scopeLabel: 'Lihat semua kecuali Monitoring MCU & Jadwal Pelatihan, tidak input/edit; tanda tangan verifikasi antrean + persetujuan tahap FMS izin kerja boleh',
   },
   {
     username: 'hc',
@@ -82,7 +82,7 @@ export const ACCOUNTS: AccountDef[] = [
     role: 'VERIFIKATOR',
     unit: 'Human Capital',
     scopeLabel:
-      'Lihat semua + ekspor termasuk Monitoring MCU (hanya lihat); catatan Komite K3, pelatihan & simulasi bencana; verifikasi Komite K3 tahap HC',
+      'Lihat semua + ekspor termasuk Monitoring MCU & Jadwal Pelatihan (hanya lihat); catatan Komite K3, pelatihan & simulasi bencana; verifikasi Komite K3 tahap HC',
   },
   {
     username: 'qr',
@@ -92,7 +92,7 @@ export const ACCOUNTS: AccountDef[] = [
     employeeCode: 'MHKN-QR-001',
     role: 'VERIFIKATOR',
     unit: 'QR',
-    scopeLabel: 'Lihat semua kecuali Monitoring MCU; input/edit hanya Insiden Tertusuk Jarum + catatan',
+    scopeLabel: 'Lihat semua kecuali Monitoring MCU & Jadwal Pelatihan; input/edit hanya Insiden Tertusuk Jarum + catatan',
   },
   {
     username: 'ppi',
@@ -102,7 +102,7 @@ export const ACCOUNTS: AccountDef[] = [
     employeeCode: 'MHKN-PPI-001',
     role: 'VERIFIKATOR',
     unit: 'PPI',
-    scopeLabel: 'Lihat semua kecuali Monitoring MCU; input/edit hanya Insiden Tertusuk Jarum + catatan',
+    scopeLabel: 'Lihat semua kecuali Monitoring MCU & Jadwal Pelatihan; input/edit hanya Insiden Tertusuk Jarum + catatan',
   },
   {
     username: 'security',
@@ -111,7 +111,7 @@ export const ACCOUNTS: AccountDef[] = [
     department: 'Security Mayapada Hospital Kuningan',
     employeeCode: 'MHKN-SEC-001',
     role: 'USER',
-    scopeLabel: 'Semua checklist (lihat hasil + mengisi) + Izin Kerja (lihat pengajuan, input, menyetujui bertanda tangan); tanpa Monitoring MCU',
+    scopeLabel: 'Semua checklist (lihat hasil + mengisi) + Izin Kerja (lihat pengajuan, input, Mengetahui Security bertanda tangan); tanpa Monitoring MCU & Jadwal Pelatihan',
   },
   {
     username: 'pestcontrol',
@@ -212,6 +212,29 @@ export function isMonitoringMcuRecordData(
 ): boolean {
   return (
     rec.monitoringMcuData != null || rec.subCategory === 'Monitoring MCU'
+  );
+}
+
+/**
+ * Jadwal Pelatihan Setahun hanya boleh dilihat HSE (Fabian &
+ * Unit HSE) dan HC. HC hanya melihat (+ ekspor); mengatur
+ * jadwal (input/edit/hapus) hanya Fabian/Unit HSE. Peran lain
+ * termasuk Kadept FMSGA, QR, PPI, Security, Pest Control,
+ * Cleaning, dan tamu tidak melihat bagian, tombol, pengingat,
+ * maupun datanya.
+ */
+export function canViewJadwalPelatihan(
+  role: AccessRole | null | undefined
+): boolean {
+  return role === 'fabian' || role === 'hse' || role === 'hc';
+}
+
+export function isJadwalPelatihanRecordData(
+  rec: Partial<HseRecord>
+): boolean {
+  return (
+    rec.jadwalPelatihanData != null ||
+    rec.subCategory === 'Jadwal Pelatihan Setahun'
   );
 }
 
@@ -584,6 +607,7 @@ export function isChecklistRecord(rec: Pick<HseRecord, 'moduleId' | 'subCategory
   // masuk ruang lingkup checklist Security / barcode tamu.
   if (rec.mcfaPengujianData != null || rec.subCategory === 'Pengujian MCFA') return false;
   if (isMcuHealthRecord(rec)) return false;
+  if (isJadwalPelatihanRecordData(rec)) return false;
   if (rec.tanggaDaruratData || rec.emergencyCallLiftData) return true;
   if (rec.moduleId === 'ling_kdm') return true;
   const sub = (rec.subCategory || '').toLowerCase();
@@ -609,6 +633,8 @@ export function isSimulasiBencanaRecord(rec: Partial<HseRecord>): boolean {
 
 /** Area catatan HC: Komite K3, pelatihan, simulasi bencana. */
 export function isHcNoteRecord(rec: Partial<HseRecord>): boolean {
+  // Jadwal Pelatihan: HC hanya melihat, tanpa catatan/edit.
+  if (isJadwalPelatihanRecordData(rec)) return false;
   if (rec.moduleId === 'k3_laporan_p2k3') return true;
   if (rec.moduleId === 'pelatihan') return true;
   if (rec.moduleId === 'k3_kedaruratan_bencana' && isSimulasiBencanaRecord(rec)) return true;
@@ -629,11 +655,20 @@ export function filterBootstrapForRole(
   role: AccessRole | null,
   guestTarget?: GuestTarget
 ): BootstrapPayload {
-  // Monitoring MCU tidak dikirim ke perangkat peran selain
-  // Fabian/Unit HSE/HC, termasuk peran lihat-semua FMSGA/QR/PPI.
-  const scopedData = canViewMonitoringMcu(role)
-    ? data
-    : { ...data, records: data.records.filter((r) => !isMcuHealthRecord(r)) };
+  // Monitoring MCU dan Jadwal Pelatihan Setahun tidak dikirim ke
+  // perangkat peran selain Fabian/Unit HSE/HC, termasuk peran
+  // lihat-semua FMSGA/QR/PPI.
+  const scopedData =
+    canViewMonitoringMcu(role) && canViewJadwalPelatihan(role)
+      ? data
+      : {
+          ...data,
+          records: data.records.filter(
+            (r) =>
+              (canViewMonitoringMcu(role) || !isMcuHealthRecord(r)) &&
+              (canViewJadwalPelatihan(role) || !isJadwalPelatihanRecordData(r))
+          ),
+        };
   if (!role || isFullAccess(role) || role === 'fmsga' || role === 'hc' || role === 'qr' || role === 'ppi') {
     return scopedData;
   }
@@ -791,6 +826,14 @@ export function shouldHideButtonForRole(
   if (
     !canViewMonitoringMcu(role) &&
     /monitoring mcu|monitoring pemeriksaan kesehatan/.test(text)
+  ) {
+    return true;
+  }
+  // Jadwal Pelatihan Setahun hanya HSE & HC: menu/tombol/
+  // pengingatnya disembunyikan untuk semua peran lain.
+  if (
+    !canViewJadwalPelatihan(role) &&
+    /jadwal pelatihan|pengingat jadwal pelatihan/.test(text)
   ) {
     return true;
   }

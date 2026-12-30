@@ -13,7 +13,7 @@ import {
 } from '../utils/yearOptions';
 import { ExportAllButton } from './ExportAllButton';
 import { YearSelect } from './YearSelect';
-import { HeartPulse, Biohazard, Plus, Printer, ShieldAlert, Stethoscope, UserCheck, ArrowRight } from 'lucide-react';
+import { HeartPulse, Biohazard, Printer, ShieldAlert, Stethoscope, UserCheck, ArrowRight } from 'lucide-react';
 import { ModuleHeaderCard } from './ModuleHeaderCard';
 import {
   isInfectionRiskAreaRecord,
@@ -182,20 +182,6 @@ export function OccupationalHealthWorkspace({
     }
   }, [canViewMcu, activePillar]);
 
-  const primaryActionLabel = useMemo(() => {
-    switch (activePillar) {
-      case 'infection_exposure':
-        return 'Input Paparan / Mapping';
-      case 'staff_mcu':
-        return 'Input Pemeriksaan MCU';
-      case 'monitoring_mcu':
-        return 'Input Monitoring MCU';
-      case 'violence_areas':
-      default:
-        return 'Tambah Area Kekerasan';
-    }
-  }, [activePillar]);
-
   const handleExportCurrent = () => {
     if (activePillar === 'infection_exposure') {
       infectionRef.current?.openExportReport();
@@ -210,22 +196,6 @@ export function OccupationalHealthWorkspace({
       return;
     }
     violenceRef.current?.openExportReport();
-  };
-
-  const handlePrimaryAction = () => {
-    if (activePillar === 'infection_exposure') {
-      infectionRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'staff_mcu') {
-      mcuRef.current?.openCreateModal();
-      return;
-    }
-    if (activePillar === 'monitoring_mcu') {
-      monitoringMcuRef.current?.openCreateModal();
-      return;
-    }
-    violenceRef.current?.openCreateModal();
   };
 
   return (
@@ -249,14 +219,6 @@ export function OccupationalHealthWorkspace({
               <span>Pratinjau &amp; Export</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{primaryActionLabel}</span>
-            </button>
 
           </>
         }

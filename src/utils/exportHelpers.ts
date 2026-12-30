@@ -2577,6 +2577,7 @@ export function buildRecordsReport(
       'Status',
       'Nilai / Pengukuran',
       'PIC',
+      'Penandatangan Pengisi',
       'Catatan',
     ],
     rows: records.map((r) => [
@@ -2590,6 +2591,9 @@ export function buildRecordsReport(
         ? `${r.numericValue} ${r.numericUnit ?? ''}${r.secondaryValue !== undefined ? ` (${r.secondaryLabel ?? 'Lainnya'}: ${r.secondaryValue})` : ''}`.trim()
         : '-',
       r.pic,
+      r.pengisi?.name
+        ? `${r.pengisi.name} — ${r.pengisi.unit}${r.pengisi.signatureDataUrl ? ' (bertanda tangan)' : ' (tanda tangan menyusul)'}`
+        : '-',
       [r.attachment?.fileName ? `Lampiran: ${r.attachment.fileName}` : '', r.rcaSummary, r.notes]
         .filter(Boolean)
         .join(' | ') || '-',

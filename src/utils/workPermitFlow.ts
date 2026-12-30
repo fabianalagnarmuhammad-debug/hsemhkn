@@ -10,7 +10,7 @@ import type { PrintableReportData } from './exportHelpers';
 /**
  * Alur izin kerja berurutan (permintaan pengguna 2026-12-29,
  * menggantikan alur satu persetujuan Unit HSE 2026-12-23):
- * kontraktor tamu mengisi formulir → Security menyetujui (tanda
+ * kontraktor tamu mengisi formulir → Mengetahui Security (tanda
  * tangan) → Unit HSE menyetujui → FMS menyetujui → sesudah ketiganya
  * kontraktor baru boleh bekerja. Unit HSE dan FMS dua-duanya wajib.
  * Akun FMS belum dibuat (ditunda pengguna): tahap FMS dapat
@@ -158,6 +158,25 @@ export function workPermitApprovalStageLabel(stage: WorkPermitApprovalStage): st
   }
 }
 
+/**
+ * Nama tahap untuk tampilan penandatanganan: tahap Security adalah
+ * "Mengetahui Security" (permintaan pengguna 2026-12-30), sedangkan
+ * Unit HSE dan FMS tetap persetujuan. Nilai tahap tersimpan tidak
+ * berubah ('menunggu-security' dsb.).
+ */
+export function workPermitApprovalActionLabel(stage: WorkPermitApprovalStage): string {
+  switch (stage) {
+    case 'security': return 'Mengetahui Security';
+    case 'hse': return 'Persetujuan Unit HSE';
+    case 'fms': return 'Persetujuan FMS';
+  }
+}
+
+/** Kata kerja tombol tahap: Security mengetahui, HSE/FMS menyetujui. */
+export function workPermitApprovalVerb(stage: WorkPermitApprovalStage): string {
+  return stage === 'security' ? 'Mengetahui' : 'Setujui';
+}
+
 /** Tahap berikutnya sesudah satu persetujuan diberikan. */
 export function nextWorkPermitStage(stage: WorkPermitApprovalStage): WorkPermitStage {
   switch (stage) {
@@ -238,11 +257,11 @@ export function workPermitStageLabel(
     case 'menunggu-hse':
       return 'Diajukan — Menunggu Persetujuan Unit HSE';
     case 'menunggu-security':
-      return 'Diajukan — Menunggu Persetujuan Security';
+      return 'Diajukan — Menunggu Tanda Tangan Mengetahui Security';
     case 'menunggu-fms':
-      return 'Disetujui Security & Unit HSE — Menunggu Persetujuan FMS';
+      return 'Mengetahui Security & Disetujui Unit HSE — Menunggu Persetujuan FMS';
     case 'disetujui-belum-mulai':
-      return 'Disetujui Security, Unit HSE & FMS — Belum Mulai';
+      return 'Mengetahui Security, Disetujui Unit HSE & FMS — Belum Mulai';
     case 'berlangsung':
       return 'Pekerjaan Berlangsung';
     case 'mendekati-habis':
@@ -343,7 +362,7 @@ export function buildWorkPermitDataReport(
       ? `Perpanjangan ${flow.riwayatPerpanjangan.length}×`
       : '';
     const persetujuan = [
-      flow?.persetujuanSecurity ? `Security: ${flow.persetujuanSecurity.oleh}` : '',
+      flow?.persetujuanSecurity ? `Mengetahui Security: ${flow.persetujuanSecurity.oleh}` : '',
       flow?.persetujuanHse ? `Unit HSE: ${flow.persetujuanHse.oleh}` : '',
       flow?.persetujuanFms
         ? `FMS: ${flow.persetujuanFms.oleh}${flow.persetujuanFms.sebagaiPelaksanaSementara ? ' (pelaksana sementara)' : ''}`
@@ -384,7 +403,7 @@ export function buildWorkPermitDataReport(
     summaryMetrics: [
       { label: 'Total Izin Kerja', value: String(sorted.length) },
       {
-        label: 'Menunggu Persetujuan (Security/Unit HSE/FMS)',
+        label: 'Menunggu Mengetahui Security / Persetujuan Unit HSE & FMS',
         value: String(sorted.filter((r) => workPermitApprovalStage(r) !== null).length),
       },
       {

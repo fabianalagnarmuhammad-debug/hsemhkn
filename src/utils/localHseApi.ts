@@ -1,4 +1,5 @@
 import { createInitialApdInventorySeed } from '../data/apdInventorySeed';
+import { initialPengisiSigner } from './pengisiSigner';
 import { createInitialAparSeed } from '../data/aparSeed';
 import { createInitialAparSpareSeed } from '../data/aparSpareSeed';
 import {
@@ -2309,6 +2310,16 @@ async function handleLocalApiRequestInner(
       createdAt: now,
       createdBy: actor.name,
       createdByUsername: session?.username,
+      // Penandatangan pengisi: form yang sudah berkolom pengisi
+      // mengirim nama/unit/tanda tangannya sendiri (tamu mengetik,
+      // akun lain wajib tanda tangan — ditegakkan di form). Form
+      // khusus lain yang belum berkolom tetap tercatat pengisinya
+      // otomatis dari akun yang masuk, tanpa tanda tangan.
+      pengisi:
+        (body as Partial<HseRecord>).pengisi ??
+        (session?.accessRole === 'tamu'
+          ? undefined
+          : initialPengisiSigner(actor)),
     };
     // Nomor dokumen otomatis: Berita Acara MCFA yang nomor BA-nya
     // dikosongkan memakai nomor dokumen record yang baru dialokasikan.
@@ -2390,6 +2401,7 @@ async function handleLocalApiRequestInner(
       'mcfaPengujianData',
       'monitoringMcuData',
       'pelatihanPesertaData',
+      'jadwalPelatihanData',
       'employeeCoverageData',
       'hydrantBeritaAcaraData',
       'peminjamanApdData',
@@ -2407,6 +2419,7 @@ async function handleLocalApiRequestInner(
       'secondaryLabel',
       'attachment',
       'documentationPhotos',
+      'pengisi',
       'notes',
     ] as const;
     const patch: Record<string, unknown> = {};

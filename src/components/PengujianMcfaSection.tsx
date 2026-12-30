@@ -7,6 +7,13 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 import { Camera, Download, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
@@ -156,6 +163,7 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
     const [form, setForm] = useState<McfaPengujianPayload>(emptyPayload);
     const [photos, setPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
     const [formError, setFormError] = useState('');
+  const [pengisi, setPengisi] = useState<PengisiSigner>(() => initialPengisiSigner(user));
     const [submitting, setSubmitting] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -252,6 +260,7 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
     const openEditModal = (rec: HseRecord) => {
       if (!canEdit || !rec.mcfaPengujianData) return;
       setEditing(rec);
+      setPengisi(initialPengisiSigner(user, rec.pengisi));
       setPhotos(rec.documentationPhotos ?? []);
       setForm({ ...emptyPayload(), ...rec.mcfaPengujianData });
       setFormError('');
@@ -303,6 +312,11 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
         setFormError('Periode dan tanggal pengujian wajib diisi.');
         return;
       }
+      const pengisiError = validatePengisiSigner(pengisi, user);
+      if (pengisiError) {
+        setFormError(pengisiError);
+        return;
+      }
       setSubmitting(true);
       setFormError('');
       const payload = {
@@ -318,6 +332,7 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
         pic: user.name,
         notes: form.catatanUmum?.trim() || undefined,
         documentationPhotos: photos.length > 0 ? photos : undefined,
+        pengisi: normalizePengisiSigner(pengisi, user),
         mcfaPengujianData: form,
       };
       try {
@@ -624,6 +639,7 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
                 </button>
                 <span className="text-[11px] text-slate-500">{photos.length} foto umum</span>
               </div>
+              <PengisiSignerField user={user} value={pengisi} onChange={setPengisi} />
               {formError && <p className="text-xs font-semibold text-rose-600">{formError}</p>}
               <button type="submit" disabled={submitting} className="w-full min-h-[42px] rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-sm font-semibold cursor-pointer disabled:opacity-60">
                 {submitting ? 'Menyimpan…' : 'Simpan Pengujian MCFA'}

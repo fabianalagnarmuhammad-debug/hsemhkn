@@ -1,4 +1,11 @@
 import { ChecklistDocumentationPhotos, ChecklistDocumentationGallery } from './ChecklistDocumentationPhotos';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 import type { ChecklistDocumentationPhoto } from '../types/hse';
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DataVerificationControl } from './DataVerificationControl';
@@ -189,6 +196,7 @@ export const SafetyChecklistSection = forwardRef<
   const [documentationPhotos, setDocumentationPhotos] = useState<ChecklistDocumentationPhoto[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [pengisi, setPengisi] = useState<PengisiSigner>(() => initialPengisiSigner(user));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [verifyNote, setVerifyNote] = useState('');
@@ -303,6 +311,11 @@ export const SafetyChecklistSection = forwardRef<
       setFormError('Lokasi / unit inspeksi wajib diisi.');
       return;
     }
+    const pengisiError = validatePengisiSigner(pengisi, user);
+    if (pengisiError) {
+      setFormError(pengisiError);
+      return;
+    }
     setSubmitting(true);
     setFormError('');
     try {
@@ -345,6 +358,7 @@ export const SafetyChecklistSection = forwardRef<
             : `Seluruh ${formScore.total} indikator ${meta.shortTitle} terpenuhi 100%.`),
         attachment,
         documentationPhotos,
+        pengisi: normalizePengisiSigner(pengisi, user),
       });
       setFormOpen(false);
     } catch (err) {
@@ -575,14 +589,6 @@ export const SafetyChecklistSection = forwardRef<
                     <p className={`text-sm font-medium ${subtleText}`}>
                       Belum ada data {meta.shortTitle}.
                     </p>
-                    <button
-                      type="button"
-                      onClick={openCreateModal}
-                      className="mt-3 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>{meta.ctaLabel}</span>
-                    </button>
                   </td>
                 </tr>
               ) : (
@@ -1017,6 +1023,7 @@ export const SafetyChecklistSection = forwardRef<
                 />
               </div>
 
+              <PengisiSignerField user={user} value={pengisi} onChange={setPengisi} />
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"

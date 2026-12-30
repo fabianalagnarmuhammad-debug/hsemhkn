@@ -7,6 +7,13 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -138,6 +145,7 @@ export const EmergencyCallLiftSection = forwardRef<
     createEmptyEmergencyCallLiftPayload(EMERGENCY_CALL_LIFT_UNITS[0].id, periode, user.name)
   );
   const [formError, setFormError] = useState('');
+  const [pengisi, setPengisi] = useState<PengisiSigner>(() => initialPengisiSigner(user));
   const [submitting, setSubmitting] = useState(false);
   const [labelUnit, setLabelUnit] = useState<EmergencyCallLiftUnit | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
@@ -198,6 +206,7 @@ export const EmergencyCallLiftSection = forwardRef<
     const existing = periodRecords.find((r) => r.emergencyCallLiftData?.unitId === unit.id);
     if (existing?.emergencyCallLiftData) {
       setEditing(existing);
+      setPengisi(initialPengisiSigner(user, existing.pengisi));
       setForm({
         ...existing.emergencyCallLiftData,
         items: existing.emergencyCallLiftData.items.map((i) => ({ ...i })),
@@ -206,6 +215,7 @@ export const EmergencyCallLiftSection = forwardRef<
     } else {
       const next = createEmptyEmergencyCallLiftPayload(unit.id, periode, user.name);
       setEditing(null);
+      setPengisi(initialPengisiSigner(user));
       setForm(next);
       const fp = JSON.stringify(next);
       setInitialFingerprint(fp);
@@ -259,6 +269,8 @@ export const EmergencyCallLiftSection = forwardRef<
       setFormError(getMonthlyLockMessage(lock, periodFilled));
       return;
     }
+    const pengisiError = validatePengisiSigner(pengisi, user);
+    if (pengisiError) { setFormError(pengisiError); return; }
     const unit = getEmergencyCallLiftUnit(form.unitId);
     const compliance = computeEmergencyCallLiftCompliance(form);
     const hasTidak = form.items.some((i) => i.penilaian === 'Tidak');
@@ -292,6 +304,7 @@ export const EmergencyCallLiftSection = forwardRef<
       notes: `Periode ${periode} · ${compliance.sesuai}/${compliance.total} Sesuai (${compliance.pct}%)${
         correctionActive ? ` · Terisi via Koreksi Admin: ${correctionReason}` : ''
       }`,
+      pengisi: normalizePengisiSigner(pengisi, user),
       emergencyCallLiftData: payloadData,
     };
     setSubmitting(true);
@@ -740,6 +753,7 @@ export const EmergencyCallLiftSection = forwardRef<
                 penandatanganan berlanjut Unit Head → Kadept pada panel di bawah daftar unit.
               </p>
 
+              <PengisiSignerField user={user} value={pengisi} onChange={setPengisi} />
               <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button type="button" onClick={handleCloseForm} className={`min-h-[40px] px-4 rounded-lg border text-xs font-semibold cursor-pointer ${isDark ? 'border-slate-700 text-slate-200' : 'border-[#CBDCEB] text-slate-700'}`}>
                   Tutup

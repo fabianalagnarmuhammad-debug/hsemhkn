@@ -505,14 +505,6 @@ export const PascaBencanaSection = forwardRef<PascaBencanaHandle, PascaBencanaSe
                   <tr>
                     <td colSpan={6} className="py-10 px-4 text-center">
                       <p className={`text-sm font-medium ${subtleText}`}>Belum ada dokumen pasca bencana.</p>
-                      <button
-                        type="button"
-                        onClick={() => openCreateModal()}
-                        className="mt-3 min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>Isi Dokumen Pertama</span>
-                      </button>
                     </td>
                   </tr>
                 ) : (

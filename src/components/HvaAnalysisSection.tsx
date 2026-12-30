@@ -1104,14 +1104,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
                   </div>
                 ))}
 
-              <button
-                type="button"
-                onClick={() => openAddEventModalFor(selectedFmsId)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Tambah Peristiwa
-              </button>
 
               <ExportAllButton onExport={handleExportAllData} />
               <button
@@ -1355,14 +1347,6 @@ export const HvaAnalysisSection = forwardRef<HvaAnalysisHandle, HvaAnalysisSecti
               sebagai data {activeYear}. Buat workbook tahun ini untuk mulai mengisi
               penilaian FMS 5-12.
             </p>
-            <button
-              type="button"
-              onClick={handleOpenAddYearModal}
-              className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0054A6] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#00448A]"
-            >
-              <CopyPlus className="h-3.5 w-3.5" />
-              Buat Workbook Tahun {activeYear}
-            </button>
           </div>
         )}
 

@@ -1505,13 +1505,6 @@ export function AnalyticsDashboard({
               <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
                 Distribusi Insiden KAK &amp; PAK
               </h3>
-              <button
-                type="button"
-                onClick={onQuickReportIncident}
-                className="text-xs font-semibold text-[#0054A6] dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                + Lapor Cepat
-              </button>
             </div>
 
             {/* Donut Visualization + Interactive Legend */}

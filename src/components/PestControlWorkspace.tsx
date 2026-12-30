@@ -20,7 +20,6 @@ import {
   ClipboardList,
   FileDown,
   GitBranch,
-  Plus,
   SearchCheck,
 } from 'lucide-react';
 import {
@@ -192,23 +191,6 @@ export function PestControlWorkspace({
     else rcaRef.current?.openExportReport();
   };
 
-  const handleHeaderPrimaryAction = () => {
-    if (activeTab === 'complaint') complaintRef.current?.openCreateModal();
-    else if (activeTab === 'finding') findingRef.current?.openCreateModal();
-    else if (activeTab === 'charts') {
-      setActiveTab('rca');
-      requestAnimationFrame(() => rcaRef.current?.openCreateModal());
-    } else {
-      rcaRef.current?.openCreateModal();
-    }
-  };
-
-  const primaryActionLabel =
-    activeTab === 'complaint'
-      ? 'Input Komplain Harian'
-      : activeTab === 'finding'
-        ? 'Input Temuan Petugas'
-        : 'Buat Analisis RCA';
 
   const cardSurface = isDark
     ? 'bg-slate-900 border-slate-800'
@@ -289,14 +271,6 @@ export function PestControlWorkspace({
             >
               <FileDown className="w-4 h-4" />
               Export Laporan
-            </button>
-            <button
-              type="button"
-              onClick={handleHeaderPrimaryAction}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#00A651] hover:bg-[#008742] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              {primaryActionLabel}
             </button>
           </div>
         </div>

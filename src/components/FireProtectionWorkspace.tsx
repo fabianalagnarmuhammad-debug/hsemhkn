@@ -2251,6 +2251,10 @@ export function FireProtectionWorkspace({
               <span>Pratinjau &amp; Export</span>
             </button>
 
+            {/* Tombol input header hanya untuk inventaris APAR/Hydrant/Sumato
+                (bagiannya tidak punya tombol tambah sendiri). Bagian lain
+                sudah punya tombol input di dalam bagiannya. */}
+            {(isAparVisible || isHydrantVisible || isSumatoVisible) && (
             <button
               type="button"
               onClick={handlePrimaryAction}
@@ -2259,6 +2263,7 @@ export function FireProtectionWorkspace({
               <Plus className="w-4 h-4" />
               <span>{primaryActionLabel}</span>
             </button>
+            )}
 
           </>
         }

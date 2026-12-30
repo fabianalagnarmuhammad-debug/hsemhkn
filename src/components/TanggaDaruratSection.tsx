@@ -7,6 +7,13 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { PengisiSignerField } from './PengisiSignerField';
+import {
+  initialPengisiSigner,
+  normalizePengisiSigner,
+  validatePengisiSigner,
+} from '../utils/pengisiSigner';
+import type { PengisiSigner } from '../types/hse';
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -121,6 +128,7 @@ export const TanggaDaruratSection = forwardRef<
     createEmptyTanggaDaruratPayload('timur', user.name)
   );
   const [formError, setFormError] = useState('');
+  const [pengisi, setPengisi] = useState<PengisiSigner>(() => initialPengisiSigner(user));
   const [submitting, setSubmitting] = useState(false);
   const [inspectRecord, setInspectRecord] = useState<HseRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
@@ -231,6 +239,7 @@ export const TanggaDaruratSection = forwardRef<
 
   const openEditModal = (rec: HseRecord) => {
     setEditing(rec);
+    setPengisi(initialPengisiSigner(user, rec.pengisi));
     setForm(tanggaDaruratPayloadFromRecord(rec));
     setFormError('');
     setDraftBannerVisible(false);
@@ -255,6 +264,8 @@ export const TanggaDaruratSection = forwardRef<
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const pengisiError = validatePengisiSigner(pengisi, user);
+    if (pengisiError) return setFormError(pengisiError);
     if (!form.tanggalInspeksi) return setFormError('Tanggal Inspeksi wajib diisi.');
     if (!form.pelaksanaInspeksi.trim())
       return setFormError('Pelaksana Inspeksi wajib diisi.');
@@ -293,6 +304,7 @@ export const TanggaDaruratSection = forwardRef<
               .map((i) => (i.keterangan.trim() ? `${i.label} (${i.keterangan.trim()})` : i.label))
               .join('; ')}`
           : `Seluruh 13 butir formulir ${TANGGA_DARURAT_FORM_CODE} dinilai Ya.`,
+      pengisi: normalizePengisiSigner(pengisi, user),
       tanggaDaruratData: { ...form, lokasi: unit.lokasi },
     };
     setSubmitting(true);
@@ -873,6 +885,7 @@ export const TanggaDaruratSection = forwardRef<
                   setForm((prev) => ({ ...prev, documentationPhotos }))
                 }
               />
+              <PengisiSignerField user={user} value={pengisi} onChange={setPengisi} />
               {!editing && <DraftSavedMarker savedAt={draftSavedAt} warning={draftWarning} />}
               <div className="flex justify-end gap-2 pt-2">
                 <button

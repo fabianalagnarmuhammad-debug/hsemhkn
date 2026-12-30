@@ -16,7 +16,7 @@
  *   entri di daftar ini.
  * - Di Apps Script (docs/apps-script/Code.gs): aksi generik
  *   tab_list/tab_upsert/tab_delete/tab_upload/tab_download hanya
- *   melayani 34 tab dan 14 subfolder daftar putihnya, sehingga
+ *   melayani 35 tab dan 14 subfolder daftar putihnya, sehingga
  *   Apps Script tidak perlu di-Deploy ulang per modul selama
  *   tab/folder modul itu sudah ada di daftar putih tersebut.
  *
@@ -323,6 +323,13 @@ const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
       // Code.gs juga memuat tab ini di TAB_WHITELIST (perlu Deploy
       // ulang versi baru agar sinkronisasi MCU benar-benar jalan).
       monitoring_mcu: MODUL_LAIN_COLUMNS,
+      // Jadwal Pelatihan Setahun (butir 4 batch 2026-12-30): tab
+      // tersendiri agar hanya HSE/HC yang melihatnya di web app;
+      // kolom sama pola record lain, data lengkap di data_json.
+      // Apps Script Code.gs juga memuat tab ini di TAB_WHITELIST
+      // (perlu Deploy ulang versi baru sesudah versi 6 agar
+      // sinkronisasi jadwal benar-benar jalan).
+      jadwal_pelatihan: MODUL_LAIN_COLUMNS,
     },
   },
   pengaturan: {

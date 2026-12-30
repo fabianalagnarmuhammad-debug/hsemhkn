@@ -31,7 +31,6 @@ import {
   Droplets,
   Image as ImageIcon,
   Pencil,
-  Plus,
   Printer,
   Search,
   ShieldCheck,
@@ -1383,14 +1382,6 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       <Upload className="w-3.5 h-3.5 text-[#00A651]" />
                       <span>Import Excel</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={openCreateHydrantModal}
-                      className="min-h-[40px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Tambah Hydrant Pertama</span>
-                    </button>
                   </div>
                 </div>
 
@@ -1597,14 +1588,6 @@ export const HydrantSection = forwardRef<HydrantSectionHandle, HydrantSectionPro
                       foto, membubuhkan TTD digital, dan mencetak Barcode Hydrant.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={openCreateHydrantModal}
-                    className="min-h-[38px] px-4 rounded-lg bg-[#0054A6] hover:bg-[#003B73] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Tambah Hydrant Pertama</span>
-                  </button>
                 </div>
 
                 <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
