@@ -3812,6 +3812,28 @@ th[data-excel-has-filter="true"]:hover .excel-th-filter-btn,
     white-space: nowrap;
     max-width: 100%;
   }
+
+  /* Tabel ringkasan berkolom sedikit (lebar minimum 640px ke bawah) muat
+     utuh di HP tanpa gulir mendatar: judul kolom dan isi membungkus,
+     tombol aksi turun baris. Tabel lebar (checklist/inventaris) tetap
+     bergulir menyamping di wadahnya. */
+  main table[class*='min-w-[540px]'],
+  main table[class*='min-w-[560px]'],
+  main table[class*='min-w-[600px]'],
+  main table[class*='min-w-[620px]'],
+  main table[class*='min-w-[640px]'] {
+    min-width: 0;
+  }
+  main table[class*='min-w-[540px]'] :is(th, td),
+  main table[class*='min-w-[560px]'] :is(th, td),
+  main table[class*='min-w-[600px]'] :is(th, td),
+  main table[class*='min-w-[620px]'] :is(th, td),
+  main table[class*='min-w-[640px]'] :is(th, td) {
+    white-space: normal;
+    overflow-wrap: break-word;
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
+  }
 }
 
 /* Saklar tema bilah atas disembunyikan di HP sangat sempit (sesuai maksud

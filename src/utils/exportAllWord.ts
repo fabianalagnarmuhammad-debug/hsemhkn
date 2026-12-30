@@ -99,7 +99,7 @@ export async function buildExportWordBlob(
   const border = { style: BorderStyle.SINGLE, size: 4, color: COLOR_GRID };
   const cellBorders = { top: border, bottom: border, left: border, right: border };
 
-  const bodySize = (colCount: number) => (colCount > 14 ? 14 : 16); // half-points: 7pt / 8pt
+  const bodySize = (colCount: number) => (colCount > 20 ? 13 : colCount > 14 ? 14 : 16); // half-points: 6,5pt / 7pt / 8pt
 
   const textParagraph = (
     text: string,
@@ -157,7 +157,7 @@ export async function buildExportWordBlob(
               bottom: { style: BorderStyle.SINGLE, size: 12, color: COLOR_BLUE },
             },
             verticalAlign: VerticalAlign.CENTER,
-            margins: { top: 40, bottom: 40, left: 70, right: 70 },
+            margins: { top: 40, bottom: 40, left: colCount > 14 ? 40 : 70, right: colCount > 14 ? 40 : 70 },
             children: [
               new Paragraph({
                 alignment: AlignmentType.CENTER,
@@ -190,7 +190,7 @@ export async function buildExportWordBlob(
                   : undefined,
               borders: cellBorders,
               verticalAlign: VerticalAlign.TOP,
-              margins: { top: 30, bottom: 30, left: 70, right: 70 },
+              margins: { top: 30, bottom: 30, left: colCount > 14 ? 40 : 70, right: colCount > 14 ? 40 : 70 },
               children: [
                 new Paragraph({
                   alignment: numeric ? AlignmentType.RIGHT : AlignmentType.LEFT,
@@ -240,8 +240,11 @@ export async function buildExportWordBlob(
   const pageProps = (landscape: boolean) => ({
     page: {
       size: {
-        width: landscape ? A4_H : A4_W,
-        height: landscape ? A4_W : A4_H,
+        // docx menukar width/height sendiri untuk LANDSCAPE; selalu kirim
+        // dimensi potret A4 agar halaman lebar benar-benar landscape dan
+        // tabel lebar tidak terpotong kanan.
+        width: A4_W,
+        height: A4_H,
         orientation: landscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
       },
       margin: {
