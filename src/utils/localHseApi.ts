@@ -2402,6 +2402,7 @@ async function handleLocalApiRequestInner(
       'monitoringMcuData',
       'pelatihanPesertaData',
       'jadwalPelatihanData',
+      'jadwalPengujianData',
       'employeeCoverageData',
       'hydrantBeritaAcaraData',
       'peminjamanApdData',

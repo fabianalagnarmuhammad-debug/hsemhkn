@@ -298,6 +298,12 @@ const MODULE_WHITELIST: Record<string, ModuleWhitelist> = {
       berita_acara_hydrant: MODUL_LAIN_COLUMNS,
       pengujian_siamese: MODUL_LAIN_COLUMNS,
       simulasi_kebakaran: MODUL_LAIN_COLUMNS,
+      // Jadwal Pengujian MCFA/Hydrant/Siamese (2026-12-31): tab
+      // tersendiri, kolom sama pola record lain, data lengkap di
+      // data_json. Apps Script Code.gs juga memuat tab ini di
+      // TAB_WHITELIST (perlu Deploy ulang versi baru agar
+      // sinkronisasi jadwal pengujian benar-benar jalan).
+      jadwal_pengujian: MODUL_LAIN_COLUMNS,
     },
   },
   kedaruratan: {

@@ -138,6 +138,7 @@ export const MODUL_LAIN_GROUP_TABS: Record<ModulLainGroup, string[]> = {
     'berita_acara_hydrant',
     'pengujian_siamese',
     'simulasi_kebakaran',
+    'jadwal_pengujian',
   ],
   kedaruratan: ['pasca_bencana', 'disaster_drill'],
   arsip: ['arsip_dokumen'],
@@ -162,6 +163,7 @@ export type ModulLainKind =
   | 'pengujian-mcfa'
   | 'peserta-pelatihan'
   | 'jadwal-pelatihan'
+  | 'jadwal-pengujian'
   | 'pengaturan-jumlah-karyawan'
   | 'verifikasi-unit-head';
 
@@ -184,6 +186,7 @@ export const MODUL_LAIN_KIND_LABELS: Record<ModulLainKind, string> = {
   'pengujian-mcfa': 'Pengujian MCFA',
   'peserta-pelatihan': 'Peserta Pelatihan Penanggulangan Kebakaran',
   'jadwal-pelatihan': 'Jadwal Pelatihan Setahun',
+  'jadwal-pengujian': 'Jadwal Pengujian MCFA, Hydrant & Siamese',
   'pengaturan-jumlah-karyawan': 'Pengaturan Jumlah Karyawan',
   'verifikasi-unit-head': 'Verifikasi Unit Head HSE',
 };
@@ -204,6 +207,7 @@ export const MODUL_LAIN_TAB_LABELS: Record<string, string> = {
   record_lainnya: 'Modul Record Lainnya',
   monitoring_mcu: 'Monitoring MCU',
   jadwal_pelatihan: 'Jadwal Pelatihan Setahun',
+  jadwal_pengujian: 'Jadwal Pengujian MCFA, Hydrant & Siamese',
 };
 
 const KIND_TABS: Record<ModulLainKind, string> = {
@@ -226,6 +230,8 @@ const KIND_TABS: Record<ModulLainKind, string> = {
   // Tab tersendiri (pola monitoring_mcu): hanya HSE/HC yang
   // melihat Jadwal Pelatihan, jadi tidak ikut record_lainnya.
   'jadwal-pelatihan': 'jadwal_pelatihan',
+  // Tab tersendiri jadwal pengujian MCFA/Hydrant/Siamese.
+  'jadwal-pengujian': 'jadwal_pengujian',
   'pengaturan-jumlah-karyawan': 'record_lainnya',
   // Tab verifikasi mengikuti tab data yang diverifikasi; nilai
   // ini hanya cadangan bila targetnya tidak ada di potret.
@@ -307,6 +313,14 @@ function classifyRecordKind(
   }
   if (rec.emergencyCallLiftData != null) {
     return { group: 'proteksiLain', kind: 'emergency-call-lift' };
+  }
+  if (
+    rec.jadwalPengujianData != null ||
+    rec.subCategory === 'Jadwal Pengujian MCFA' ||
+    rec.subCategory === 'Jadwal Pengujian Hydrant' ||
+    rec.subCategory === 'Jadwal Pengujian Siamese'
+  ) {
+    return { group: 'proteksiLain', kind: 'jadwal-pengujian' };
   }
   if (rec.mcfaPengujianData != null || rec.subCategory === 'Pengujian MCFA') {
     // Pengujian MCFA memakai tab mcfa yang sudah ada, terpisah

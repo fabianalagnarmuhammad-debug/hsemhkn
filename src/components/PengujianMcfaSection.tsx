@@ -17,6 +17,7 @@ import type { PengisiSigner } from '../types/hse';
 import { Camera, Download, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { ChecklistDocumentationPhotos } from './ChecklistDocumentationPhotos';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { JadwalPengujianSection } from './JadwalPengujianSection';
 import {
   PENGUJIAN_MCFA_SEED_KEY,
   PENGUJIAN_MCFA_SUBCATEGORY,
@@ -467,6 +468,15 @@ export const PengujianMcfaSection = forwardRef<PengujianMcfaHandle, PengujianMcf
 
     return (
       <div className="space-y-4">
+        <JadwalPengujianSection
+          jenis="mcfa"
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+        />
         <section className={cardClass}>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-bold mr-auto">

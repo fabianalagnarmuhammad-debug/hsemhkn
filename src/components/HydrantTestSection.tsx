@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { JadwalPengujianSection } from './JadwalPengujianSection';
 import { HydrantBeritaAcaraSection } from './HydrantBeritaAcaraSection';
 import { DataVerificationControl } from './DataVerificationControl';
 import { DraftResumeBanner, DraftSavedMarker } from './DraftResumeBanner';
@@ -607,6 +608,15 @@ export const HydrantTestSection = forwardRef<HydrantTestSectionHandle, HydrantTe
           </div>
         </div>
 
+<JadwalPengujianSection
+          jenis="hydrant"
+          user={user}
+          theme={theme}
+          records={records}
+          onCreateRecord={onCreateRecord}
+          onUpdateRecord={onUpdateRecord}
+          onDeleteRecord={onDeleteRecord}
+        />
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div className={`rounded-xl border p-4 ${cardSurface}`}>

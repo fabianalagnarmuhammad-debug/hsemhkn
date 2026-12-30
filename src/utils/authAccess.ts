@@ -608,6 +608,17 @@ export function isChecklistRecord(rec: Pick<HseRecord, 'moduleId' | 'subCategory
   if (rec.mcfaPengujianData != null || rec.subCategory === 'Pengujian MCFA') return false;
   if (isMcuHealthRecord(rec)) return false;
   if (isJadwalPelatihanRecordData(rec)) return false;
+  // Jadwal Pengujian bukan checklist: tidak masuk ruang
+  // lingkup checklist Security / barcode tamu, dan mutasinya
+  // hanya Unit HSE.
+  if (
+    rec.jadwalPengujianData != null ||
+    rec.subCategory === 'Jadwal Pengujian MCFA' ||
+    rec.subCategory === 'Jadwal Pengujian Hydrant' ||
+    rec.subCategory === 'Jadwal Pengujian Siamese'
+  ) {
+    return false;
+  }
   if (rec.tanggaDaruratData || rec.emergencyCallLiftData) return true;
   if (rec.moduleId === 'ling_kdm') return true;
   const sub = (rec.subCategory || '').toLowerCase();
@@ -635,6 +646,8 @@ export function isSimulasiBencanaRecord(rec: Partial<HseRecord>): boolean {
 export function isHcNoteRecord(rec: Partial<HseRecord>): boolean {
   // Jadwal Pelatihan: HC hanya melihat, tanpa catatan/edit.
   if (isJadwalPelatihanRecordData(rec)) return false;
+  // Jadwal Pengujian: HC hanya melihat, tanpa catatan/edit.
+  if (rec.jadwalPengujianData != null) return false;
   if (rec.moduleId === 'k3_laporan_p2k3') return true;
   if (rec.moduleId === 'pelatihan') return true;
   if (rec.moduleId === 'k3_kedaruratan_bencana' && isSimulasiBencanaRecord(rec)) return true;
