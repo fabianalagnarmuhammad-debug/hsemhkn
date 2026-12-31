@@ -249,6 +249,32 @@ export function enqueueExport(entry: Omit<ExportQueueEntry, 'id' | 'status'> & {
   return full;
 }
 
+/**
+ * Siapa yang boleh memutuskan (menandatangani/menolak) satu entri
+ * antrean. Harus sama persis dengan ruang lingkup tombol tanda
+ * tangan di ExportVerificationQueue: Fabian/HSE semua dokumen;
+ * Kadept FMSGA dokumen yang ditujukan kepadanya (termasuk checklist
+ * tahap Kadept); HC hanya Komite K3; QR/PPI hanya Tertusuk Jarum.
+ * Uji antarperangkat 2026-12-31 menemukan lapisan data menolak
+ * keputusan Kadept tanpa pesan apa pun walau tombolnya tampil.
+ */
+function canDecideQueueEntry(
+  role: ReturnType<typeof getCurrentAccessRole>,
+  entry: ExportQueueEntry
+): boolean {
+  if (isFullAccess(role)) return true;
+  if (role === 'fmsga') {
+    if (entry.payload.kind === 'checklist') return entry.payload.stage === 'kadept';
+    return (
+      /kadept fms|fmsga|fms-ga/i.test(entry.recipientTitle) ||
+      /suwari/i.test(entry.recipientName)
+    );
+  }
+  if (role === 'hc') return /komite k3|p2k3/i.test(entry.title);
+  if (role === 'qr' || role === 'ppi') return /tertusuk jarum/i.test(entry.title);
+  return false;
+}
+
 export function updateExportQueueEntry(
   id: string,
   patch: Partial<ExportQueueEntry>
@@ -259,10 +285,10 @@ export function updateExportQueueEntry(
     patch.verifierSignature !== undefined ||
     patch.verifierNote !== undefined ||
     patch.decidedAt !== undefined;
-  if (isDecision && !isFullAccess(role) && role !== 'hc') return null;
   const entries = loadExportQueue();
   const index = entries.findIndex((e) => e.id === id);
   if (index < 0) return null;
+  if (isDecision && !canDecideQueueEntry(role, entries[index])) return null;
   entries[index] = { ...entries[index], ...patch };
   saveExportQueue(entries);
   return entries[index];
