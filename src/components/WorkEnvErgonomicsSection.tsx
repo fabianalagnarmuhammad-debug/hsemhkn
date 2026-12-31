@@ -834,9 +834,6 @@ export const WorkEnvErgonomicsSection = forwardRef<
                 <h3 className="font-display font-bold text-base">
                   Input Pengukuran &amp; Evaluasi Ergonomi Kerja
                 </h3>
-                <p className="text-xs text-sky-100/90 mt-0.5">
-                  Penilaian postur kerja (REBA, RULA, ROSA, NIOSH Lifting, atau Checklist Ergonomi RS)
-                </p>
               </div>
               <button
                 type="button"

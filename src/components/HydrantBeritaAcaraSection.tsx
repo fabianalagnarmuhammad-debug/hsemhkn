@@ -354,10 +354,6 @@ export function HydrantBeritaAcaraSection({
           <h2 className="font-display text-sm sm:text-base font-bold">
             Berita Acara Uji Fungsi Hydrant Indoor/Gedung
           </h2>
-          <p className={`text-xs mt-0.5 ${isDark ? 'text-sky-200/80' : 'text-[#0054A6]/90'}`}>
-            Input dan export mengikuti berita acara hydrant: hasil uji, rekomendasi HSE,
-            penandatangan, dan dokumentasi foto.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button

@@ -1868,9 +1868,11 @@ export function DocumentsArchiveWorkspace({
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
-                                {mod.description}
-                              </p>
+                              {mod.description && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                                  {mod.description}
+                                </p>
+                              )}
                             </div>
                           </button>
 

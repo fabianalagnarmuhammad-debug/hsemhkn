@@ -576,9 +576,6 @@ export const ConstructionDrillSection = forwardRef<
                   <h3 className="text-sm font-bold">
                     Catat / Unggah Laporan Simulasi Kedaruratan Konstruksi (Admin)
                   </h3>
-                  <p className="text-[11px] text-sky-100">
-                    Arsip laporan simulasi wabah & kedaruratan bencana selama masa konstruksi/renovasi
-                  </p>
                 </div>
               </div>
               <button

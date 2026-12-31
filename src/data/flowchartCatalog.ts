@@ -54,7 +54,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 1,
     title: 'Sustainability Report (ESG & Energi)',
     shortTitle: 'Sustainability Report',
-    description: 'Pemantauan konsumsi energi, air, pengurangan emisi karbon, dan pelaporan ESG MHKN.',
+    description: '',
     flowchartChain: ['Tata Kelola HSE', 'Sustainability Report'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
@@ -89,7 +89,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 2,
     title: 'Pelatihan & Kompetensi HSE',
     shortTitle: 'Pelatihan',
-    description: 'Program pelatihan K3 umum, APAR, Code Red, Spill Kit B3, dan kompetensi keselamatan staf.',
+    description: '',
     flowchartChain: ['Tata Kelola HSE', 'Pelatihan'],
     defaultVerifierUnit: 'Human Capital',
     subFlows: [
@@ -126,8 +126,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 1,
     title: 'Keselamatan Kerja',
     shortTitle: 'Keselamatan Kerja',
-    description:
-      'Izin Kerja (JSA: High Work, Confined Space & Hot Work), Ronde Fasilitas, Inspeksi Tenant, Checklist Kotak P3K, dan Inventaris Kotak Emergency. Daftar Area Berisiko kini tampil di Perpustakaan Dokumen.',
+    description: '',
     flowchartChain: ['HSE', 'Keselamatan Kerja'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
@@ -190,8 +189,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 2,
     title: 'Kesehatan Kerja',
     shortTitle: 'Kesehatan Kerja',
-    description:
-      'Identifikasi Staf Terpapar Infeksi & Mapping Area Kerja Berbasis Risiko, Monitoring Pemeriksaan Kesehatan Staf (MCU Berkala & Khusus), serta Daftar Area Berpotensi Kekerasan.',
+    description: '',
     flowchartChain: ['HSE', 'Kesehatan Kerja'],
     defaultVerifierUnit: 'Human Capital',
     hasDocumentRef: true,
@@ -259,8 +257,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 3,
     title: 'Proteksi Kebakaran',
     shortTitle: 'Proteksi Kebakaran',
-    description:
-      'Pengkajian Risiko Kebakaran (FSRA), Pelatihan APAR & Hydrant, Simulasi Fire Drill/Code Red/Code Purple, Proteksi Aktif & Pasif, Uji Coba & Pemeliharaan, serta Audit MKKG.',
+    description: '',
     flowchartChain: ['HSE', 'Proteksi Kebakaran'],
     defaultVerifierUnit: 'FMSGA',
     hasDocumentRef: true,
@@ -329,8 +326,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 4,
     title: 'Penanganan Kedaruratan Bencana',
     shortTitle: 'Kedaruratan & Bencana',
-    description:
-      'Identifikasi Risiko Bencana Internal & Eksternal (HVA / Analisis Kerentanan Bahaya), Pelaksanaan & Arsip Simulasi Wabah serta Kedaruratan Bencana (Disaster Drill), dan Kesiapan Alat Evakuasi.',
+    description: '',
     flowchartChain: ['HSE', 'Penanganan Kedaruratan Bencana'],
     defaultVerifierUnit: 'QR',
     hasDocumentRef: true,
@@ -379,8 +375,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 5,
     title: 'Konstruksi & Renovasi (PCRA / ICRA)',
     shortTitle: 'Konstruksi & Renovasi',
-    description:
-      'Asesmen risiko pra-konstruksi (PCRA 8 parameter), checklist penilaian risiko, tindak lanjut mitigasi, audit kepatuhan kontraktor, dan simulasi kedaruratan proyek.',
+    description: '',
     flowchartChain: ['HSE', 'Konstruksi & Renovasi (PCRA)'],
     defaultVerifierUnit: 'PPI',
     subFlows: [
@@ -445,7 +440,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 6,
     title: 'Pelaporan Insiden HSE (KAK, PAK, Near Miss & KTA)',
     shortTitle: 'Pelaporan Insiden',
-    description: 'Pelaporan insiden real-time dan alur verifikasi lintas unit (Human Capital, PPI, QR & Admin HSE).',
+    description: '',
     flowchartChain: ['HSE', 'Pelaporan Insiden'],
     defaultVerifierUnit: 'Human Capital',
     isIncidentModule: true,
@@ -536,8 +531,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 2,
     title: 'Data Inventaris',
     shortTitle: 'Data Inventaris',
-    description:
-      'Pendataan inventaris B3 (Bahan Berbahaya & Beracun) dan Spill Kit yang terhubung langsung ke Checklist pemeriksaan berkala serta rekapitulasi Pemantauan terpusat.',
+    description: '',
     flowchartChain: ['Lingkungan', 'Data Inventaris'],
     defaultVerifierUnit: 'PPI',
     subFlows: [
@@ -589,7 +583,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 3,
     title: 'Pest Control & Pengendalian Vektor',
     shortTitle: 'Pest Control',
-    description: 'Monitoring komplain vektor harian, tren bulanan, dan analisis akar masalah (RCA) pengendalian hama.',
+    description: '',
     flowchartChain: ['Lingkungan', 'Pest Control'],
     defaultVerifierUnit: 'FMSGA',
     hasRca: true,
@@ -637,8 +631,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 4,
     title: 'Pengelolaan Air Limbah (IPAL) & Air Bersih/RO',
     shortTitle: 'Air Limbah (IPAL)',
-    description:
-      'Pencatatan harian/berkala debit inlet & outlet IPAL, baku mutu pH/suhu/klorin, serta operasional sistem Air Bersih (PDAM/GWT) & instalasi Reverse Osmosis (RO).',
+    description: '',
     flowchartChain: ['Lingkungan', 'Air Limbah (IPAL) & Air Bersih/RO'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
@@ -689,8 +682,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 5,
     title: 'Pengukuran Lingkungan Kerja',
     shortTitle: 'Pengukuran Lingkungan Kerja',
-    description:
-      'Pusat pengelolaan jadwal pelaksanaan pengukuran faktor fisik, kimia, biologi, dan ergonomi lingkungan kerja — terintegrasi antara Rencana Jadwal dan Realisasi Pelaksanaan.',
+    description: '',
     flowchartChain: ['Lingkungan', 'Pengukuran Lingkungan Kerja'],
     defaultVerifierUnit: 'PPI',
     hasScheduleComparison: true,
@@ -752,8 +744,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 6,
     title: 'Kawasan Dilarang Merokok (KDM)',
     shortTitle: 'Kawasan Dilarang Merokok',
-    description:
-      'Pemantauan kepatuhan Kawasan Dilarang Merokok (KDM), status rambu/poster, catatan temuan pelanggaran/puntung rokok, serta formulir Checklist inspeksi rutin per lokasi/lantai dan tindak lanjutnya.',
+    description: '',
     flowchartChain: [
       'Lingkungan',
       'Kawasan Dilarang Merokok',
@@ -800,8 +791,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 7,
     title: 'Pengelolaan Limbah B3 Medis',
     shortTitle: 'Limbah B3',
-    description:
-      'Pemantauan timbulan limbah B3 harian/berkala tiap unit, penyimpanan di TPS Limbah B3, status masa simpan maksimal, rekap pengangkutan pihak ketiga berizin, serta Checklist Pengelolaan Limbah B3.',
+    description: '',
     flowchartChain: [
       'Lingkungan',
       'Limbah B3',
@@ -844,7 +834,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 8,
     title: 'Log Book Sampah Domestik (TPS)',
     shortTitle: 'Sampah Domestik',
-    description: 'Pencatatan harian sampah domestik (daur ulang, residu, mudah terurai) dan pemantauan efisiensi TPS.',
+    description: '',
     flowchartChain: ['Lingkungan', 'Sampah Domestik (TPS)'],
     defaultVerifierUnit: 'FMSGA',
     subFlows: [
@@ -867,8 +857,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     order: 9,
     title: 'Laporan Lingkungan (Bukti Dokumen SKL & SIMPEL)',
     shortTitle: 'Pelaporan Lingkungan',
-    description:
-      'Pusat pengelolaan, unggah, notifikasi tenggat, dan arsip Bukti Dokumen pelaporan lingkungan hidup rumah sakit melalui platform SKL dan SIMPEL KLHK (RKL-RPL / UKL-UPL / TTE).',
+    description: '',
     flowchartChain: [
       'Lingkungan',
       'Laporan Lingkungan',

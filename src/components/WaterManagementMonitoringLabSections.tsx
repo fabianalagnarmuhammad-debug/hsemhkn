@@ -323,9 +323,6 @@ export const WaterMonitoringSection = forwardRef<
               <h3 className="text-base font-bold">
                 Tren Debit Inlet vs Outlet IPAL &amp; pH Efluen
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Rekapitulasi otomatis dari sub-bagian Rekap Debit Air Limbah terhadap batas izin {IPAL_PERMIT_MAX_DEBIT_M3} m³/hari.
-              </p>
             </div>
           </div>
 
@@ -1102,9 +1099,6 @@ export const WaterLabMeasurementSection = forwardRef<
                   <FlaskConical className="w-4 h-4 text-[#0054A6] dark:text-sky-400" />
                   Perbandingan Hasil Pengukuran Terkini vs Standar Baku Mutu
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Evaluasi langsung parameter kualitas air terhadap regulasi baku mutu yang berlaku ({WATER_LAB_REGULATION_REF[benchmarkCategory]}).
-                </p>
               </div>
               {latestForBenchmark && (
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">

@@ -1020,9 +1020,6 @@ export function EmergencyDisasterWorkspace({
                 <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
                   {editingItem ? 'Ubah Inventaris Alat Evakuasi' : 'Tambah Inventaris Alat Evakuasi'}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Tandu, Evakuasi Bayi (Babevac), atau Ski Sheet Evacuation MHKN
-                </p>
               </div>
               <button
                 type="button"

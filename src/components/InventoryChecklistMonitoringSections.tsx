@@ -743,9 +743,6 @@ export const InventoryChecklistSection = forwardRef<
                 <h3 className="text-sm font-bold">
                   Formulir Checklist Pemeriksaan Berkala {category === 'B3' ? 'B3 & MSDS' : 'Spill Kit'}
                 </h3>
-                <p className="text-[11px] text-sky-100">
-                  Pemeriksaan kelengkapan, kondisi penyimpanan, label GHS / MSDS — hasil otomatis masuk ke Pemantauan Terpusat
-                </p>
               </div>
               <button
                 type="button"
