@@ -129,7 +129,11 @@ export async function downloadJadwalTabelExcel(
     footer: 0.2,
   };
   sheet.printTitlesRow = '1:2';
-  sheet.sheetProperties.pageSetUpPr = { fitToPage: true };
+  // Jangan sentuh sheet.sheetProperties: pada ExcelJS nilainya
+  // undefined dan penugasan pageSetUpPr melempar TypeError
+  // sebelum berkas dibuat (Export Tabel gagal mengunduh,
+  // dilaporkan pengguna 2026-12-31). fitToPage di pageSetup
+  // di atas sudah cukup untuk cetak muat selebar halaman.
 
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
