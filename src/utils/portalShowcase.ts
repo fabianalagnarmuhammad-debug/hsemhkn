@@ -116,7 +116,7 @@ export function buildDynamicPortalShowcase(
 
   return {
     eyebrow: 'Health Safety Environment · Mayapada Hospital Kuningan',
-    headline: `Pengelolaan ${k3Title} dan ${envTitle}`,
+    headline: `Pengelolaan ${k3Title.replace(' & ', ' ')} dan ${envTitle}`,
     pillars: [
       {
         id: 'k3',
