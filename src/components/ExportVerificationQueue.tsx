@@ -191,12 +191,18 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
       );
       return;
     }
-    updateExportQueueEntry(openEntry.id, {
+    const updated = updateExportQueueEntry(openEntry.id, {
       status: 'ditandatangani',
       verifierSignature,
       decidedAt: new Date().toISOString(),
       verifierNote: undefined,
     });
+    if (!updated) {
+      setError(
+        'Tanda tangan tidak tersimpan: akun ini tidak berhak menandatangani dokumen ini.'
+      );
+      return;
+    }
     refresh();
   };
 
@@ -206,11 +212,17 @@ export function ExportVerificationQueue({ user }: ExportVerificationQueueProps) 
       setError('Tuliskan catatan penolakan terlebih dahulu.');
       return;
     }
-    updateExportQueueEntry(openEntry.id, {
+    const updated = updateExportQueueEntry(openEntry.id, {
       status: 'ditolak',
       verifierNote: rejectNote.trim(),
       decidedAt: new Date().toISOString(),
     });
+    if (!updated) {
+      setError(
+        'Penolakan tidak tersimpan: akun ini tidak berhak menolak dokumen ini.'
+      );
+      return;
+    }
     refresh();
   };
 
