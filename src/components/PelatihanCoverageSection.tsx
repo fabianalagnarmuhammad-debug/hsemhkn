@@ -304,6 +304,7 @@ export function PelatihanCoverageSection({
     <div className="space-y-4">
       <EmployeeCoveragePanel
         title="Diagram Pelatihan per Tahun"
+        variant="donut"
         headerExtra={
           <>
           <label className="text-[11px] font-semibold">
