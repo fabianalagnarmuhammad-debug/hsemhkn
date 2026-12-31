@@ -61,9 +61,9 @@ function formatDateId(iso?: string): string {
 
 /**
  * Diagram pelatihan per tahun untuk tiap jenis pelatihan pada
- * tabel LIST TRAINING: dropdown di judul panel memilih jenisnya,
- * diagram + tabel capaian + daftar peserta mengikuti jenis
- * terpilih. Peserta diinput satu per satu per jenis; data lama
+ * tabel LIST TRAINING: dropdown di judul panel memilih jenis
+ * dan tahunnya, diagram + tabel capaian + daftar peserta
+ * mengikuti jenis dan tahun terpilih. Peserta diinput satu per satu per jenis; data lama
  * tanpa jenis terbaca sebagai Pelatihan Penanggulangan
  * Kebakaran. Jumlah karyawan memakai pengaturan yang sama
  * dengan MCU. Hanya HSE mengubah, HC melihat saja.
@@ -136,10 +136,35 @@ export function PelatihanCoverageSection({
     [records, totalKaryawan, selectedJenis]
   );
   const years = useMemo(() => {
-    const set = new Set(coverageRows.map((row) => row.tahun));
-    set.add(String(new Date().getFullYear()));
+    const currentYear = new Date().getFullYear();
+    const set = new Set<string>([
+      '2025',
+      '2026',
+      String(currentYear),
+      String(currentYear + 1),
+      String(currentYear + 2),
+      ...pesertaRecords
+        .map((rec) =>
+          (rec.pelatihanPesertaData?.tanggalPelatihan || rec.date || '').slice(0, 4)
+        )
+        .filter((y) => /^\d{4}$/.test(y)),
+    ]);
     return Array.from(set).sort();
-  }, [coverageRows]);
+  }, [pesertaRecords]);
+  const diagramRows = useMemo(() => {
+    const row = coverageRows.find((r) => r.tahun === yearFilter);
+    if (row) return [row];
+    const total = totalKaryawan > 0 ? totalKaryawan : 0;
+    return [
+      {
+        tahun: yearFilter,
+        sudah: 0,
+        belum: total,
+        total,
+        persenSudah: 0,
+      },
+    ];
+  }, [coverageRows, yearFilter, totalKaryawan]);
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return pesertaRecords.filter((rec) => {
@@ -147,7 +172,7 @@ export function PelatihanCoverageSection({
         return false;
       const d = rec.pelatihanPesertaData;
       const tahun = (d?.tanggalPelatihan || rec.date || '').slice(0, 4);
-      if (yearFilter !== 'SEMUA' && tahun !== yearFilter) return false;
+      if (tahun !== yearFilter) return false;
       if (!q) return true;
       return [d?.namaKaryawan, d?.unit, d?.jenisPelatihan, d?.status, d?.keterangan, rec.code]
         .join(' ')
@@ -280,6 +305,7 @@ export function PelatihanCoverageSection({
       <EmployeeCoveragePanel
         title="Diagram Pelatihan per Tahun"
         headerExtra={
+          <>
           <label className="text-[11px] font-semibold">
             Jenis Pelatihan
             <select
@@ -295,10 +321,24 @@ export function PelatihanCoverageSection({
               ))}
             </select>
           </label>
+          <label className="text-[11px] font-semibold">
+            Tahun
+            <select
+              aria-label="Pilih tahun untuk diagram pelatihan"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              className="ml-2 min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 text-sm"
+            >
+              {years.map((year) => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
+          </label>
+          </>
         }
         sudahLabel="Sudah Mengikuti"
         belumLabel="Belum Mengikuti"
-        rows={coverageRows}
+        rows={diagramRows}
         totalKaryawan={totalKaryawan}
         canEditTotal={canEdit}
         onSaveTotal={saveTotalKaryawan}
@@ -314,20 +354,6 @@ export function PelatihanCoverageSection({
           <h3 className="text-sm font-bold mr-auto">
             Peserta {selectedJenis} (satu per satu)
           </h3>
-          <label className="text-[11px] font-semibold">
-            Filter Tahun
-            <select
-              aria-label="Filter tahun peserta pelatihan"
-              value={yearFilter}
-              onChange={(e) => setYearFilter(e.target.value)}
-              className="ml-2 min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 text-sm"
-            >
-              <option value="SEMUA">Semua Tahun</option>
-              {years.map((year) => (
-                <option key={year} value={year}>{year}</option>
-              ))}
-            </select>
-          </label>
           <label className="relative">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
