@@ -913,7 +913,7 @@ function drillChoice(value: string, first: string, second: string): string {
  * Simulasi (pita area hijau zaitun, ✓ pada kolom terpilih; kepala
  * tabel di <thead> sehingga berulang di tiap halaman PDF seperti
  * formulir), tabel SIMPULAN DAN PERENCANAAN AKSI, penandatangan
- * Pembuat Laporan/Mengetahui (K3L, Kadept FMS-GA, Hospital Director),
+ * Pembuat Laporan/Mengetahui (HSE, Kadept FMS-GA, Hospital Director),
  * kode formulir kiri bawah, lalu tanda tangan pengekspor/verifikator.
  * PDF diunduh dari lembar ini.
  */
@@ -963,7 +963,7 @@ function DisasterDrillReportSheet({
     { label: 'Catatan-catatan penting', value: d.catatanPenting, minHeightPx: 34 },
   ];
   const formSignatories = [
-    { name: d.namaK3l ?? '', role: 'K3L' },
+    { name: d.namaK3l ?? '', role: 'HSE' },
     { name: d.namaKadeptFmsga ?? '', role: 'Kadept FMS-GA' },
     { name: d.namaHospitalDirector ?? '', role: 'Hospital Director' },
   ];

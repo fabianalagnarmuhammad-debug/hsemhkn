@@ -10,7 +10,7 @@ import type {
  * formulir unggahan pengguna MHKN/K3/034/2025-00: Informasi Latar
  * Belakang, Evaluasi Simulasi 10 area inti (kolom Ya, Lengkap /
  * Sebagian / Tidak / N/A / Keterangan), SIMPULAN DAN PERENCANAAN AKSI
- * untuk 7 area, dan penandatangan K3L / Kadept FMS-GA / Hospital
+ * untuk 7 area, dan penandatangan HSE / Kadept FMS-GA / Hospital
  * Director. Label butir disalin apa adanya dari formulir, termasuk
  * baris "Hal-hal penting lainnya:" di tiap area, sub-butir a–d
  * Evakuasi, "Apakah sistem akan memadai untuk 96 jam?", dan

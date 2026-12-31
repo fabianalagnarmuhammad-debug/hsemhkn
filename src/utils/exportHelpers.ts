@@ -329,7 +329,7 @@ export interface PrintableReportData {
    * dirender persis formulir MHKN/K3/034/2025-00 (kop logo Mayapada
    * kiri + logo K3 kanan, judul serif tengah, Informasi Latar
    * Belakang, Evaluasi Simulasi berpita area hijau zaitun, SIMPULAN
-   * DAN PERENCANAAN AKSI, penandatangan K3L / Kadept FMS-GA /
+   * DAN PERENCANAAN AKSI, penandatangan HSE / Kadept FMS-GA /
    * Hospital Director, kode formulir di kiri bawah tiap bagian),
    * bukan kop/tabel generik.
    */
@@ -1789,7 +1789,7 @@ export function buildTanggaDaruratMarkup(
  * sebelum "Apakah sistem akan memadai untuk 96 jam?" seperti
  * aslinya, tabel SIMPULAN DAN PERENCANAAN AKSI, penandatangan
  * Pembuat Laporan / Mengetahui dengan tiga garis tanda tangan
- * (K3L / Kadept FMS-GA / Hospital Director di bawah garis), dan
+ * (HSE / Kadept FMS-GA / Hospital Director di bawah garis), dan
  * kode formulir di kiri bawah tiap bagian halaman. Pilihan
  * evaluasi ditandai ✓ pada kolom terpilih; pilihan latar belakang
  * (Aktual/Simulasi, Ya/Tidak) yang dipilih ditebalkan + ✓ dengan
@@ -1927,13 +1927,13 @@ export function buildDisasterDrillReportMarkup(
   </table>`;
 
   const sigNames = [
-    report.signatories?.[0]?.name || d.namaK3l?.trim() || 'K3L',
+    report.signatories?.[0]?.name || d.namaK3l?.trim() || 'HSE',
     report.signatories?.[1]?.name || d.namaKadeptFmsga?.trim() || 'Suwari',
     report.signatories?.[2]?.name ||
       d.namaHospitalDirector?.trim() ||
       'dr. Deasy Sugesty Muktiyani, MARS',
   ];
-  const sigRoles = ['K3L', 'Kadept FMS-GA', 'Hospital Director'];
+  const sigRoles = ['HSE', 'Kadept FMS-GA', 'Hospital Director'];
   const sigHtml = `<table class="dd-sigbox">
     <tr><td class="dd-sig-heading">Pembuat Laporan</td><td class="dd-sig-heading dd-sig-mengetahui" colspan="2">Mengetahui</td></tr>
     <tr>${sigNames
@@ -7162,7 +7162,7 @@ export function buildOfficialHsiWorkbookReport(
  * Lembar Laporan Drill Emergency Bencana mengikuti persis formulir
  * MHKN/K3/034/2025-00: Informasi Latar Belakang, Evaluasi Simulasi
  * per area inti (nilai + keterangan), SIMPULAN DAN PERENCANAAN
- * AKSI, penandatangan Pembuat Laporan (K3L) dan Mengetahui
+ * AKSI, penandatangan Pembuat Laporan (HSE) dan Mengetahui
  * (Kadept FMS-GA, Hospital Director). Baris headers/rows adalah
  * ringkasan terbaca untuk pratinjau/CSV; lembar resminya dirender
  * buildDisasterDrillReportMarkup dari payload disasterDrillReport.
@@ -7260,7 +7260,7 @@ export function buildDisasterDrillReportFormReport(
     hidePengesahan: true,
     disasterDrillReport: d,
     signatories: [
-      { heading: 'Pembuat Laporan', name: d?.namaK3l?.trim() || 'K3L', role: 'K3L' },
+      { heading: 'Pembuat Laporan', name: d?.namaK3l?.trim() || 'HSE', role: 'HSE' },
       {
         heading: 'Mengetahui',
         name: d?.namaKadeptFmsga?.trim() || 'Suwari',
@@ -10861,7 +10861,7 @@ export function buildOfficialFsraWorkbookReport(
       [
         'TOTAL',
         'SELURUH KATEGORI (A–L)',
-        'FMSGA & K3L',
+        'FMSGA & HSE',
         `1-${summary.total}`,
         String(summary.baik),
         String(summary.kurangBaik),

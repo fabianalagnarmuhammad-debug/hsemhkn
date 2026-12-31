@@ -1264,7 +1264,7 @@ export const DisasterDrillSection = forwardRef<DisasterDrillHandle, DisasterDril
                         )}
 
                         <p className={subtleText}>
-                          Pembuat Laporan (K3L): {d.namaK3l || '-'} · Mengetahui Kadept
+                          Pembuat Laporan (HSE): {d.namaK3l || '-'} · Mengetahui Kadept
                           FMS-GA: {d.namaKadeptFmsga || '-'} · Hospital Director:{' '}
                           {d.namaHospitalDirector || '-'}
                         </p>

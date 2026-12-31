@@ -150,7 +150,7 @@ export function jadwalTahunOf(rec: HseRecord): string {
 
 /**
  * Data awal tahun 2026 persis tabel contoh pengguna
- * "LIST TRAINING K3L & FMSGA MHKN 2026" tab 2026
+ * "LIST TRAINING HSE & FMSGA MHKN 2026" tab 2026
  * (38 baris, ejaan asli dipertahankan, termasuk "Febuari"
  * dan "Pananaran"). Keterangan pada contoh tertulis
  * "Selesai" / "Belum Selesai".
@@ -174,7 +174,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "3",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Selesai"
   },
   {
@@ -184,7 +184,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -194,7 +194,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -204,7 +204,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -214,7 +214,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -224,7 +224,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "3",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Selesai"
   },
   {
@@ -234,7 +234,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.30 -12.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -244,7 +244,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "3",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -254,7 +254,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00",
     "jam": "3",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -264,7 +264,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00",
     "jam": "3",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -274,7 +274,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -284,7 +284,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -294,7 +294,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -304,7 +304,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -314,7 +314,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -324,7 +324,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -334,7 +334,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -344,7 +344,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -354,7 +354,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -364,7 +364,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -374,7 +374,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -384,7 +384,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -394,7 +394,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -404,7 +404,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -414,7 +414,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -424,27 +424,27 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
     "no": 27,
-    "nama": "Sosialisasi FMS & K3L (MFK)",
+    "nama": "Sosialisasi FMS & HSE (MFK)",
     "hari": "16-17 April 2026",
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "4",
     "peserta": "",
-    "pemateri": "Tim FMS & K3L",
+    "pemateri": "Tim FMS & HSE",
     "ket": "Belum Selesai"
   },
   {
     "no": 28,
-    "nama": "Sosialisasi FMS & K3L (MFK)",
+    "nama": "Sosialisasi FMS & HSE (MFK)",
     "hari": "1-2 Oktober 2026",
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "4",
     "peserta": "",
-    "pemateri": "Tim FMS & K3L",
+    "pemateri": "Tim FMS & HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -454,7 +454,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "09.00 -12.00\n14.00 - 16.00",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim FMSGA & K3L",
+    "pemateri": "Tim FMSGA & HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -464,7 +464,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "06.30-0715",
     "jam": "1",
     "peserta": "",
-    "pemateri": "Tim FMSGA & K3L",
+    "pemateri": "Tim FMSGA & HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -474,7 +474,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "06.30-07.15",
     "jam": "1",
     "peserta": "",
-    "pemateri": "Tim FMSGA & K3L",
+    "pemateri": "Tim FMSGA & HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -504,7 +504,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "14.00 - 15.02",
     "jam": "2",
     "peserta": "",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Belum Selesai"
   },
   {
@@ -514,7 +514,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "14.00 - 15.00",
     "jam": "1",
     "peserta": "40 Orang",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Selesai"
   },
   {
@@ -524,7 +524,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "14.00 - 15.00",
     "jam": "1",
     "peserta": "29 Orang",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Selesai"
   },
   {
@@ -534,7 +534,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "14.00 - 15.00",
     "jam": "1",
     "peserta": "21 Orang",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Selesai"
   },
   {
@@ -544,7 +544,7 @@ export const JADWAL_PELATIHAN_SEED_2026: JadwalPelatihanSeedRow[] = [
     "waktu": "14.00 - 15.01",
     "jam": "1",
     "peserta": "40 Orang",
-    "pemateri": "Tim K3L",
+    "pemateri": "Tim HSE",
     "ket": "Selesai"
   }
 ];

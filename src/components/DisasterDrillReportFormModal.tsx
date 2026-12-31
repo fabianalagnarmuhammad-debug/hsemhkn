@@ -678,7 +678,7 @@ export function DisasterDrillReportFormModal({
 
           {sectionTitle('Penandatangan')}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {textField('Pembuat Laporan — K3L (nama)', 'namaK3l')}
+            {textField('Pembuat Laporan — HSE (nama)', 'namaK3l')}
             {textField('Mengetahui — Kadept FMS-GA (nama)', 'namaKadeptFmsga')}
             {textField('Mengetahui — Hospital Director (nama)', 'namaHospitalDirector')}
           </div>

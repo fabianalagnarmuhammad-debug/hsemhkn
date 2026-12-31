@@ -63,7 +63,7 @@ function emptyForm(yearFilter: string): JadwalPelatihanPayload {
     waktu: '',
     totalJamPelatihan: '',
     totalPeserta: '',
-    pemateri: 'Tim K3L',
+    pemateri: 'Tim HSE',
   };
 }
 
@@ -109,7 +109,7 @@ function keteranganChipClass(keterangan?: string): string {
 
 /**
  * Jadwal Pelatihan — Tata Kelola HSE → Pelatihan, mengikuti
- * tabel contoh pengguna "LIST TRAINING K3L & FMSGA MHKN"
+ * tabel contoh pengguna "LIST TRAINING HSE & FMSGA MHKN"
  * dengan dropdown tahun (paling atas di bagian Pelatihan).
  *
  * Kolom persis contoh: No | Nama Training | Hari/Tanggal |
@@ -192,10 +192,13 @@ export function JadwalPelatihanSection({
       if (yearFilter !== 'SEMUA' && jadwalTahunOf(rec) !== yearFilter) return false;
       if (!q) return true;
       const d = rec.jadwalPelatihanData;
-      return [d?.agenda, d?.hariTanggal, d?.pemateri, d?.keterangan, rec.code]
+      // Alias lama: mencari "K3L" tetap menemukan baris HSE, dan sebaliknya
+      // untuk baris lama yang tersimpan sebagai Tim K3L.
+      const hay = [d?.agenda, d?.hariTanggal, d?.pemateri, d?.keterangan, rec.code]
         .join(' ')
         .toLowerCase()
-        .includes(q);
+        .replace(/k3l/g, 'hse');
+      return hay.includes(q.replace(/k3l/g, 'hse'));
     });
   }, [jadwalRecords, yearFilter, searchQuery]);
   const recipientsWithEmail = loadExportRecipients().filter((r) =>
@@ -227,7 +230,7 @@ export function JadwalPelatihanSection({
       waktu:
         rec.jadwalPelatihanData.waktu ||
         formatJadwalJam(rec.jadwalPelatihanData.jamMulai, rec.jadwalPelatihanData.jamSelesai),
-      pemateri: rec.jadwalPelatihanData.pemateri || 'Tim K3L',
+      pemateri: rec.jadwalPelatihanData.pemateri || 'Tim HSE',
       keterangan: rec.jadwalPelatihanData.keterangan || 'Belum Selesai',
     });
     setFormError('');
@@ -361,8 +364,8 @@ export function JadwalPelatihanSection({
         <CalendarDays className="w-4 h-4 text-[#0054A6]" />
         <h3 className="text-sm font-bold mr-auto">
           {yearFilter === 'SEMUA'
-            ? 'LIST TRAINING K3L & FMSGA MHKN'
-            : `LIST TRAINING K3L & FMSGA MHKN ${yearFilter}`}
+            ? 'LIST TRAINING HSE & FMSGA MHKN'
+            : `LIST TRAINING HSE & FMSGA MHKN ${yearFilter}`}
         </h3>
         <label className="text-[11px] font-semibold">
           Tahun

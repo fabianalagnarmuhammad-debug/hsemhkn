@@ -119,6 +119,12 @@ function formatIsoDateId(iso: string): string {
   });
 }
 
+// Nilai PIC tersimpan lama 'K3L' ditampilkan sebagai HSE; nilai datanya tidak diubah
+// agar catatan lama tetap terbaca dan saringan PIC tetap cocok.
+function picDisplayLabel(pic: FsraPicOwner): string {
+  return pic === 'K3L' ? 'HSE' : pic;
+}
+
 function ratingBadgeClass(rating: FsraRating): string {
   switch (rating) {
     case 'baik':
@@ -217,7 +223,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
       const ratingId = (r: string) =>
         r === 'baik' ? 'Baik' : r === 'kurang_baik' ? 'Kurang Baik' : r === 'na' ? 'N/A' : 'Belum Diisi';
       const itemRow = (it: FsraChecklistItem) => [
-        it.no, it.category, FSRA_CATEGORY_MAP[it.category]?.name ?? '', it.pic,
+        it.no, it.category, FSRA_CATEGORY_MAP[it.category]?.name ?? '', picDisplayLabel(it.pic),
         it.question, ratingId(it.rating), it.supportingNote,
       ];
       if (!hasWorkbook) {
@@ -568,7 +574,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
         if (picFilter !== 'ALL' && it.pic !== picFilter) return false;
         if (ratingFilter !== 'ALL' && it.rating !== ratingFilter) return false;
         if (q) {
-          const hay = `${it.no} ${it.category} ${FSRA_CATEGORY_MAP[it.category].name} ${it.question} ${it.supportingNote} ${it.pic}`.toLowerCase();
+          const hay = `${it.no} ${it.category} ${FSRA_CATEGORY_MAP[it.category].name} ${it.question} ${it.supportingNote} ${it.pic} ${picDisplayLabel(it.pic)}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1331,9 +1337,9 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                   aria-label="Filter PIC"
                   className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
                 >
-                  <option value="ALL">Semua PIC (FMSGA &amp; K3L)</option>
+                  <option value="ALL">Semua PIC (FMSGA &amp; HSE)</option>
                   <option value="FMSGA">PIC: FMSGA</option>
-                  <option value="K3L">PIC: K3L</option>
+                  <option value="K3L">PIC: HSE</option>
                 </select>
 
                 <select
@@ -1449,7 +1455,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                               <td className="py-3 pl-4 pr-2 align-top font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums">
                                 {item.no}
                                 <span className="block text-[10px] font-sans font-semibold text-slate-400 dark:text-slate-500 mt-0.5">
-                                  {item.pic}
+                                  {picDisplayLabel(item.pic)}
                                 </span>
                               </td>
                               <td className="py-3 px-3 align-top text-slate-800 dark:text-slate-100 leading-relaxed">
@@ -1777,7 +1783,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
               </div>
             </div>
 
-            {/* Scope & FMSGA vs K3L Responsibility */}
+            {/* Scope & FMSGA vs HSE Responsibility */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
                 <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
@@ -1797,7 +1803,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
 
               <div className="bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
                 <h4 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                  Pembagian Pengisian &amp; Penilaian (FMSGA vs K3L)
+                  Pembagian Pengisian &amp; Penilaian (FMSGA vs HSE)
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-lg bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-1">
@@ -1814,7 +1820,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                     </ul>
                   </div>
                   <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-1">
-                    <p className="font-bold text-[#00A651] dark:text-emerald-300">Diisi oleh K3L</p>
+                    <p className="font-bold text-[#00A651] dark:text-emerald-300">Diisi oleh HSE</p>
                     <ul className="space-y-1 text-slate-700 dark:text-slate-300">
                       <li>D. Prosedur Kebakaran/Evakuasi</li>
                       <li>E. Dokumentasi (Item 18)</li>
@@ -1906,7 +1912,7 @@ export const FsraAssessmentSection = forwardRef<FsraAssessmentHandle, FsraAssess
                       className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
                     >
                       <option value="FMSGA">FMSGA</option>
-                      <option value="K3L">K3L</option>
+                      <option value="K3L">HSE</option>
                     </select>
                   </label>
                 </div>
