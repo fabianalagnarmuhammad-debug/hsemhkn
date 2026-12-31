@@ -704,7 +704,7 @@ function drillTable(columnWidths: number[], rows: TableRow[]): Table {
  * serif tebal tengah, tabel Informasi Latar Belakang, tabel Evaluasi
  * Simulasi (pita area hijau zaitun, ✓ pada kolom terpilih, kepala
  * tabel berulang di tiap halaman), tabel SIMPULAN DAN PERENCANAAN
- * AKSI, penandatangan Pembuat Laporan/Mengetahui (K3L, Kadept
+ * AKSI, penandatangan Pembuat Laporan/Mengetahui (HSE, Kadept
  * FMS-GA, Hospital Director), kode formulir kiri bawah, lalu tanda
  * tangan pengekspor/verifikator.
  */
@@ -945,7 +945,7 @@ async function buildDisasterDrillReportDocxDocument(
   );
 
   const formSignatories = [
-    { name: d.namaK3l ?? '', role: 'K3L' },
+    { name: d.namaK3l ?? '', role: 'HSE' },
     { name: d.namaKadeptFmsga ?? '', role: 'Kadept FMS-GA' },
     { name: d.namaHospitalDirector ?? '', role: 'Hospital Director' },
   ];
