@@ -14,11 +14,11 @@ import type { HseRecord, JadwalPelatihanPayload, SessionUser } from '../types/hs
 import { canViewJadwalPelatihan, isFullAccess } from '../utils/authAccess';
 import {
   clearFormDraftKey,
-  downloadCsv,
   loadFormDraft,
   saveFormDraft,
 } from '../utils/employeeCoverage';
 import { loadExportRecipients } from '../utils/exportSignature';
+import { downloadJadwalTabelExcel } from '../utils/jadwalTabelExport';
 import {
   JADWAL_PELATIHAN_SEED_2026,
   JADWAL_PELATIHAN_SUBCATEGORY,
@@ -117,7 +117,7 @@ function keteranganChipClass(keterangan?: string): string {
  * Keterangan (chip Selesai hijau muda / Belum Selesai kuning
  * pucat). Data awal 2026 = 38 baris contoh. Hanya HSE
  * (Fabian & Unit HSE) dan HC yang melihat bagian ini; HC hanya
- * melihat (+ ekspor CSV), input/edit/hapus hanya HSE.
+ * melihat (+ Export Tabel Excel), input/edit/hapus hanya HSE.
  * Pengingat H-7 s.d. H-1 tampil di sini dan sebagai banner di
  * seluruh web app (JadwalPelatihanReminderBanner di App.tsx).
  * Tersambung spreadsheet sejak versi pertama: record
@@ -236,10 +236,17 @@ export function JadwalPelatihanSection({
     setFormError('');
     setFormOpen(true);
   };
-  const exportCsv = () => {
-    downloadCsv(`list-training-${yearFilter}.csv`, [
-      ['No', 'Nama Training', 'Hari/Tanggal', 'Waktu', 'Total Jam Pelatihan', 'Total Peserta', 'Pemateri', 'Keterangan'],
-      ...filtered.map((rec, idx) => {
+  const exportTabel = () => {
+    void downloadJadwalTabelExcel({
+      title:
+        yearFilter === 'SEMUA'
+          ? 'LIST TRAINING HSE & FMSGA MHKN'
+          : `LIST TRAINING HSE & FMSGA MHKN ${yearFilter}`,
+      filename: `list-training-${yearFilter}.xlsx`,
+      sheetName: yearFilter === 'SEMUA' ? 'List Training' : `List Training ${yearFilter}`,
+      headers: ['No', 'Nama Training', 'Hari/Tanggal', 'Waktu', 'Total Jam Pelatihan', 'Total Peserta', 'Pemateri', 'Keterangan'],
+      columnWidths: [6, 42, 20, 20, 14, 14, 20, 18],
+      rows: filtered.map((rec, idx) => {
         const d = rec.jadwalPelatihanData;
         return [
           String(d?.no ?? idx + 1),
@@ -252,7 +259,7 @@ export function JadwalPelatihanSection({
           d?.keterangan ?? '',
         ];
       }),
-    ]);
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -391,7 +398,7 @@ export function JadwalPelatihanSection({
             className="min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent pl-8 pr-3 text-sm"
           />
         </label>
-        <button type="button" onClick={exportCsv} className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+        <button type="button" onClick={exportTabel} className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
           <Download className="w-3.5 h-3.5" /> Export Tabel
         </button>
         {canEdit && (
