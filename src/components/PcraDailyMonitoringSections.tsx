@@ -364,9 +364,6 @@ export const PcraDailyChecklistSection = forwardRef<PcraDailyMonitoringHandle, S
         >
           <div>
             <h2 className="font-display text-sm sm:text-base font-bold">Checklist Harian PCRA</h2>
-            <p className={`text-xs mt-0.5 ${isDark ? 'text-sky-200/80' : 'text-[#0054A6]/90'}`}>
-              Pemeriksaan harian area konstruksi/renovasi per 8 parameter PCRA (Sesuai / Tidak Sesuai / N/A).
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
@@ -1003,10 +1000,6 @@ export const PcraMonitoringSection = forwardRef<PcraDailyMonitoringHandle, Secti
         >
           <div>
             <h2 className="font-display text-sm sm:text-base font-bold">Monitoring PCRA</h2>
-            <p className={`text-xs mt-0.5 ${isDark ? 'text-sky-200/80' : 'text-[#0054A6]/90'}`}>
-              Pemantauan parameter area konstruksi/renovasi (kebisingan, debu, tekanan negatif, getaran, dan
-              lainnya) terhadap baku mutu/ambang.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button

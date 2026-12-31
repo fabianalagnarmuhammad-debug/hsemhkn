@@ -114,8 +114,7 @@ const MODE_CONFIG: Record<SafetyChecklistMode, ModeMetadata> = {
   ronde_fasilitas: {
     title: 'Ronde Fasilitas — Checklist Inspeksi Keselamatan',
     shortTitle: 'Ronde Fasilitas',
-    subtitle:
-      'Patroli dan inspeksi rutin kondisi fasilitas fisik rumah sakit (lantai, pencahayaan, handrail, panel listrik, gas medis, jalur evakuasi, dan housekeeping).',
+    subtitle: '',
     subCategory: RONDE_FASILITAS_SUBCATEGORY,
     slug: 'ronde-fasilitas-keselamatan',
     ctaLabel: 'Input Ronde Fasilitas',
@@ -127,8 +126,7 @@ const MODE_CONFIG: Record<SafetyChecklistMode, ModeMetadata> = {
   inspeksi_tenant: {
     title: 'Inspeksi Tenant / Penyewa Lahan',
     shortTitle: 'Inspeksi Tenant',
-    subtitle:
-      'Pemantauan keselamatan listrik, peralatan masak/gas, APAR tenant, grease trap, pemilahan sampah, higiene, KDM, dan ketertiban koridor penyewa lahan RS.',
+    subtitle: '',
     subCategory: INSPEKSI_TENANT_SUBCATEGORY,
     slug: 'inspeksi-tenant-penyewa-lahan',
     ctaLabel: 'Input Inspeksi Tenant',
@@ -140,8 +138,7 @@ const MODE_CONFIG: Record<SafetyChecklistMode, ModeMetadata> = {
   kotak_p3k: {
     title: 'Checklist Kotak P3K — Inventaris, Kelengkapan & Kedaluwarsa',
     shortTitle: 'Checklist Kotak P3K',
-    subtitle:
-      'Inventarisasi dan inspeksi berkala kelengkapan isi Kotak P3K sesuai Permenaker No. 15/2008 serta pemantauan masa kedaluwarsa obat/alkes di setiap unit.',
+    subtitle: '',
     subCategory: KOTAK_P3K_SUBCATEGORY,
     slug: 'checklist-kotak-p3k',
     ctaLabel: 'Input Checklist P3K',
@@ -442,9 +439,11 @@ export const SafetyChecklistSection = forwardRef<
             <BannerIcon className="w-4 h-4 shrink-0" />
             <span>{meta.title}</span>
           </div>
-          <p className={`text-xs leading-relaxed max-w-3xl ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-            {meta.subtitle}
-          </p>
+          {meta.subtitle && (
+            <p className={`text-xs leading-relaxed max-w-3xl ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              {meta.subtitle}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">

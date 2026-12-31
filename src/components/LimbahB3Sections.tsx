@@ -706,9 +706,6 @@ export const LimbahB3MonitoringSection = forwardRef<
               <h2 className="text-sm font-bold">
                 Perbandingan Timbulan, Tersimpan TPS &amp; Terangkut (Kg)
               </h2>
-              <p className={`text-xs ${subtleText}`}>
-                Neraca volume Limbah B3 berdasarkan jenis &amp; kode limbah (PermenLHK P.56/2015).
-              </p>
             </div>
           </div>
 
@@ -1224,9 +1221,6 @@ export const LimbahB3MonitoringSection = forwardRef<
                 <h2 className="text-base font-bold">
                   Catat Pemantauan Pengelolaan Limbah B3
                 </h2>
-                <p className={`text-xs ${subtleText}`}>
-                  Pencatatan timbulan harian/berkala unit, penyimpanan di TPS Limbah B3, status masa simpan maksimal, serta pengangkutan pihak ketiga berizin.
-                </p>
               </div>
               <button
                 type="button"
@@ -2613,9 +2607,6 @@ export const LimbahB3ChecklistSection = forwardRef<
                 <h2 className="text-base font-bold">
                   Formulir Checklist Pengelolaan Limbah B3
                 </h2>
-                <p className={`text-xs ${subtleText}`}>
-                  Inspeksi pemilahan wadah/kantong kuning/safety box, pelabelan simbol B3, kondisi ruang TPS Limbah B3, dan kelengkapan dokumen manifes/logbook.
-                </p>
               </div>
               <button
                 type="button"

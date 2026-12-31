@@ -511,9 +511,6 @@ export const FireTrainingSection = forwardRef<FireTrainingSectionHandle, FireTra
               <div className={`flex items-center justify-between border-b px-6 py-4 ${isDark ? 'border-slate-800' : 'border-[#DCE7F3]'}`}>
                 <div>
                   <h3 className="text-base font-bold">Input Data &amp; Bukti Pelatihan APAR / Hydrant</h3>
-                  <p className={`text-xs ${subtleText}`}>
-                    Catat pelaksanaan pelatihan penanggulangan kebakaran beserta lampiran daftar hadir atau sertifikat.
-                  </p>
                 </div>
                 <button
                   type="button"

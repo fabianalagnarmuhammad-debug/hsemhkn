@@ -466,9 +466,6 @@ export const KdmMonitoringSection = forwardRef<
               <h2 className="text-sm font-bold">
                 Grafik Kepatuhan KDM per Area Terpantau
               </h2>
-              <p className={`text-xs ${subtleText}`}>
-                Persentase kepatuhan 6 indikator KDM berdasarkan hasil Checklist terakhir tiap lokasi.
-              </p>
             </div>
             <span className={`text-xs font-semibold tabular-nums ${subtleText}`}>
               Target: 100% Bebas Asap Rokok
@@ -553,9 +550,6 @@ export const KdmMonitoringSection = forwardRef<
               <h2 className="text-sm font-bold">
                 Catatan Temuan Pelanggaran, Puntung &amp; Rambu
               </h2>
-              <p className={`text-xs ${subtleText}`}>
-                Area dengan temuan aktif yang memerlukan penanganan atau inspeksi ulang.
-              </p>
             </div>
             <AlertTriangle className="h-4 w-4 text-rose-500 shrink-0" />
           </div>
@@ -1837,9 +1831,6 @@ export const KdmChecklistSection = forwardRef<
                 <h2 className="text-base font-bold">
                   Formulir Checklist Kawasan Dilarang Merokok (KDM)
                 </h2>
-                <p className={`text-xs ${subtleText}`}>
-                  Inspeksi rutin per lokasi/lantai, pencatatan status rambu &amp; temuan pelanggaran/puntung, serta dokumentasi tindak lanjut.
-                </p>
               </div>
               <button
                 type="button"
