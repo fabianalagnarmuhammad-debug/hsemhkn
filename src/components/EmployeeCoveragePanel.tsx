@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Bar,
   BarChart,
@@ -14,6 +14,8 @@ import type { CoverageYearRow } from '../utils/employeeCoverage';
 
 interface EmployeeCoveragePanelProps {
   title: string;
+  /** Kontrol tambahan di sebelah judul, mis. dropdown jenis pelatihan. */
+  headerExtra?: ReactNode;
   sudahLabel: string;
   belumLabel: string;
   rows: CoverageYearRow[];
@@ -31,6 +33,7 @@ interface EmployeeCoveragePanelProps {
  */
 export function EmployeeCoveragePanel({
   title,
+  headerExtra,
   sudahLabel,
   belumLabel,
   rows,
@@ -69,8 +72,9 @@ export function EmployeeCoveragePanel({
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-bold">{title}</h3>
+          {headerExtra}
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
