@@ -19,7 +19,6 @@ import type {
 import { isFullAccess } from '../utils/authAccess';
 import {
   clearFormDraftKey,
-  downloadCsv,
   loadFormDraft,
   saveFormDraft,
 } from '../utils/employeeCoverage';
@@ -36,6 +35,7 @@ import {
   jadwalPengujianReminders,
   jadwalPengujianTahunOf,
 } from '../utils/jadwalPengujian';
+import { downloadJadwalTabelExcel } from '../utils/jadwalTabelExport';
 import type { ThemeMode } from '../utils/theme';
 
 interface JadwalPengujianSectionProps {
@@ -191,10 +191,20 @@ export function JadwalPengujianSection({
     setFormError('');
     setFormOpen(true);
   };
-  const exportCsv = () => {
-    downloadCsv(`list-pengujian-${jenis}-${yearFilter}.csv`, [
-      ['No', 'Nama Pengujian', 'Hari/Tanggal', 'Waktu', 'Total Jam Pengujian', 'Total Peserta', 'Pemateri/Petugas', 'Keterangan'],
-      ...filtered.map((rec, idx) => {
+  const exportTabel = () => {
+    void downloadJadwalTabelExcel({
+      title:
+        yearFilter === 'SEMUA'
+          ? JADWAL_PENGUJIAN_JUDUL[jenis]
+          : `${JADWAL_PENGUJIAN_JUDUL[jenis]} ${yearFilter}`,
+      filename: `list-pengujian-${jenis}-${yearFilter}.xlsx`,
+      sheetName:
+        yearFilter === 'SEMUA'
+          ? `List Pengujian ${jenis.toUpperCase()}`
+          : `List Pengujian ${jenis.toUpperCase()} ${yearFilter}`,
+      headers: ['No', 'Nama Pengujian', 'Hari/Tanggal', 'Waktu', 'Total Jam Pengujian', 'Total Peserta', 'Pemateri/Petugas', 'Keterangan'],
+      columnWidths: [6, 42, 20, 20, 14, 14, 20, 18],
+      rows: filtered.map((rec, idx) => {
         const d = rec.jadwalPengujianData;
         return [
           String(d?.no ?? idx + 1),
@@ -207,7 +217,7 @@ export function JadwalPengujianSection({
           d?.keterangan ?? '',
         ];
       }),
-    ]);
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -320,7 +330,7 @@ export function JadwalPengujianSection({
             className="min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent pl-8 pr-3 text-sm"
           />
         </label>
-        <button type="button" onClick={exportCsv} className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+        <button type="button" onClick={exportTabel} className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
           <Download className="w-3.5 h-3.5" /> Export Tabel
         </button>
         {canEdit && (
