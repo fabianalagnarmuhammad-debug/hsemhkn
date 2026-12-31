@@ -15,12 +15,19 @@ import {
   latestEmployeeCoverageSetting,
   loadFormDraft,
   pelatihanCoverageByYear,
+  pelatihanJenisOf,
   saveFormDraft,
   totalKaryawanOf,
 } from '../utils/employeeCoverage';
+import {
+  JADWAL_PELATIHAN_SEED_2026,
+  isJadwalPelatihanRecord,
+} from '../utils/jadwalPelatihan';
 import type { ThemeMode } from '../utils/theme';
 
 interface PelatihanCoverageSectionProps {
+  /** Jenis pelatihan bawaan dropdown (pintu Proteksi Kebakaran: kebakaran). */
+  defaultJenisPelatihan?: string;
   user: SessionUser;
   theme: ThemeMode;
   records: HseRecord[];
@@ -31,12 +38,14 @@ interface PelatihanCoverageSectionProps {
 
 const DRAFT_KEY = 'mhkn_hse_pelatihan_peserta_draft_v1';
 
-function emptyForm(): PelatihanPesertaPayload {
+function emptyForm(
+  jenisPelatihan: string = FIRE_TRAINING_COVERAGE_LABEL
+): PelatihanPesertaPayload {
   return {
     namaKaryawan: '',
     unit: HOSPITAL_HEALTH_UNITS[0] ?? '',
     tanggalPelatihan: new Date().toISOString().slice(0, 10),
-    jenisPelatihan: FIRE_TRAINING_COVERAGE_LABEL,
+    jenisPelatihan,
     status: 'Sudah Mengikuti',
     keterangan: '',
   };
@@ -51,13 +60,16 @@ function formatDateId(iso?: string): string {
 }
 
 /**
- * Cakupan Pelatihan Penanggulangan Kebakaran per tahun.
- * Untuk saat ini diagram hanya mengikuti pelatihan itu; sesi
- * pelatihannya tetap dicatat di Proteksi Kebakaran
- * (FireTrainingSection), di sini peserta diinput satu per satu.
- * Jumlah karyawan memakai pengaturan yang sama dengan MCU.
+ * Diagram pelatihan per tahun untuk tiap jenis pelatihan pada
+ * tabel LIST TRAINING: dropdown di judul panel memilih jenisnya,
+ * diagram + tabel capaian + daftar peserta mengikuti jenis
+ * terpilih. Peserta diinput satu per satu per jenis; data lama
+ * tanpa jenis terbaca sebagai Pelatihan Penanggulangan
+ * Kebakaran. Jumlah karyawan memakai pengaturan yang sama
+ * dengan MCU. Hanya HSE mengubah, HC melihat saja.
  */
 export function PelatihanCoverageSection({
+  defaultJenisPelatihan = FIRE_TRAINING_COVERAGE_LABEL,
   user,
   theme,
   records,
@@ -71,7 +83,10 @@ export function PelatihanCoverageSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<HseRecord | null>(null);
-  const [form, setForm] = useState<PelatihanPesertaPayload>(emptyForm);
+  const [selectedJenis, setSelectedJenis] = useState(defaultJenisPelatihan);
+  const [form, setForm] = useState<PelatihanPesertaPayload>(() =>
+    emptyForm(defaultJenisPelatihan)
+  );
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<HseRecord | null>(null);
@@ -89,10 +104,36 @@ export function PelatihanCoverageSection({
         ),
     [records]
   );
+  const jenisOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    const add = (nama?: string) => {
+      const label = (nama ?? '').trim();
+      if (label && !seen.has(label.toLowerCase()))
+        seen.set(label.toLowerCase(), label);
+    };
+    add(FIRE_TRAINING_COVERAGE_LABEL);
+    const overridden = new Set(
+      records
+        .map((rec) => rec.jadwalPelatihanData?.seedKey)
+        .filter((key): key is string => Boolean(key))
+    );
+    for (const row of JADWAL_PELATIHAN_SEED_2026)
+      if (!overridden.has(`2026-${row.no}`)) add(row.nama);
+    for (const rec of records) {
+      if (
+        isJadwalPelatihanRecord(rec) &&
+        !rec.jadwalPelatihanData?.seedDeleted
+      )
+        add(rec.jadwalPelatihanData?.agenda || rec.title);
+      if (isPelatihanPesertaRecord(rec)) add(pelatihanJenisOf(rec));
+    }
+    add(selectedJenis);
+    return Array.from(seen.values());
+  }, [records, selectedJenis]);
   const totalKaryawan = useMemo(() => totalKaryawanOf(records), [records]);
   const coverageRows = useMemo(
-    () => pelatihanCoverageByYear(records, totalKaryawan),
-    [records, totalKaryawan]
+    () => pelatihanCoverageByYear(records, totalKaryawan, selectedJenis),
+    [records, totalKaryawan, selectedJenis]
   );
   const years = useMemo(() => {
     const set = new Set(coverageRows.map((row) => row.tahun));
@@ -102,16 +143,18 @@ export function PelatihanCoverageSection({
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return pesertaRecords.filter((rec) => {
+      if (pelatihanJenisOf(rec).toLowerCase() !== selectedJenis.toLowerCase())
+        return false;
       const d = rec.pelatihanPesertaData;
       const tahun = (d?.tanggalPelatihan || rec.date || '').slice(0, 4);
       if (yearFilter !== 'SEMUA' && tahun !== yearFilter) return false;
       if (!q) return true;
-      return [d?.namaKaryawan, d?.unit, d?.status, d?.keterangan, rec.code]
+      return [d?.namaKaryawan, d?.unit, d?.jenisPelatihan, d?.status, d?.keterangan, rec.code]
         .join(' ')
         .toLowerCase()
         .includes(q);
     });
-  }, [pesertaRecords, yearFilter, searchQuery]);
+  }, [pesertaRecords, yearFilter, searchQuery, selectedJenis]);
 
   useEffect(() => {
     if (formOpen && !editing) saveFormDraft(DRAFT_KEY, form);
@@ -120,25 +163,31 @@ export function PelatihanCoverageSection({
   const openCreateModal = () => {
     if (!canEdit) return;
     setEditing(null);
-    setForm(loadFormDraft<PelatihanPesertaPayload>(DRAFT_KEY) ?? emptyForm());
+    const draft = loadFormDraft<PelatihanPesertaPayload>(DRAFT_KEY);
+    setForm(
+      draft?.namaKaryawan?.trim()
+        ? { ...emptyForm(selectedJenis), ...draft }
+        : emptyForm(selectedJenis)
+    );
     setFormError('');
     setFormOpen(true);
   };
   const openEditModal = (rec: HseRecord) => {
     if (!canEdit || !rec.pelatihanPesertaData) return;
     setEditing(rec);
-    setForm({ ...emptyForm(), ...rec.pelatihanPesertaData });
+    setForm({ ...emptyForm(selectedJenis), ...rec.pelatihanPesertaData });
     setFormError('');
     setFormOpen(true);
   };
   const exportCsv = () => {
-    downloadCsv(`peserta-pelatihan-penanggulangan-kebakaran-${yearFilter}.csv`, [
+    const slug = selectedJenis.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    downloadCsv(`peserta-${slug}-${yearFilter}.csv`, [
       ['Nama Karyawan', 'Unit', 'Tanggal Pelatihan', 'Jenis Pelatihan', 'Status', 'Keterangan'],
       ...filtered.map((rec) => [
         rec.pelatihanPesertaData?.namaKaryawan ?? rec.title,
         rec.pelatihanPesertaData?.unit ?? rec.location,
         rec.pelatihanPesertaData?.tanggalPelatihan ?? rec.date,
-        rec.pelatihanPesertaData?.jenisPelatihan ?? FIRE_TRAINING_COVERAGE_LABEL,
+        pelatihanJenisOf(rec),
         rec.pelatihanPesertaData?.status ?? '',
         rec.pelatihanPesertaData?.keterangan ?? '',
       ]),
@@ -171,8 +220,13 @@ export function PelatihanCoverageSection({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canEdit || !onCreateRecord) return;
-    if (!form.namaKaryawan.trim() || !form.unit.trim() || !form.tanggalPelatihan) {
-      setFormError('Nama karyawan, unit, dan tanggal pelatihan wajib diisi.');
+    if (
+      !form.namaKaryawan.trim() ||
+      !form.unit.trim() ||
+      !form.tanggalPelatihan ||
+      !form.jenisPelatihan.trim()
+    ) {
+      setFormError('Nama karyawan, unit, jenis, dan tanggal pelatihan wajib diisi.');
       return;
     }
     setSubmitting(true);
@@ -181,7 +235,7 @@ export function PelatihanCoverageSection({
       moduleId: 'pelatihan',
       subCategory: PELATIHAN_PESERTA_SUBCATEGORY,
       title: `Peserta Pelatihan — ${form.namaKaryawan.trim()}`,
-      reportTitle: `${FIRE_TRAINING_COVERAGE_LABEL} — ${form.namaKaryawan.trim()}`,
+      reportTitle: `${form.jenisPelatihan.trim()} — ${form.namaKaryawan.trim()}`,
       location: form.unit.trim(),
       date: form.tanggalPelatihan,
       status: form.status === 'Sudah Mengikuti' ? 'Selesai' : 'Perlu Tindak Lanjut',
@@ -191,7 +245,7 @@ export function PelatihanCoverageSection({
         ...form,
         namaKaryawan: form.namaKaryawan.trim(),
         unit: form.unit.trim(),
-        jenisPelatihan: FIRE_TRAINING_COVERAGE_LABEL,
+        jenisPelatihan: form.jenisPelatihan.trim(),
       },
     };
     try {
@@ -224,7 +278,24 @@ export function PelatihanCoverageSection({
   return (
     <div className="space-y-4">
       <EmployeeCoveragePanel
-        title={`Diagram ${FIRE_TRAINING_COVERAGE_LABEL} per Tahun`}
+        title="Diagram Pelatihan per Tahun"
+        headerExtra={
+          <label className="text-[11px] font-semibold">
+            Jenis Pelatihan
+            <select
+              aria-label="Pilih jenis pelatihan untuk diagram"
+              value={selectedJenis}
+              onChange={(e) => setSelectedJenis(e.target.value)}
+              className="ml-2 min-h-[40px] max-w-[min(70vw,420px)] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 text-sm"
+            >
+              {jenisOptions.map((jenis) => (
+                <option key={jenis} value={jenis}>
+                  {jenis}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
         sudahLabel="Sudah Mengikuti"
         belumLabel="Belum Mengikuti"
         rows={coverageRows}
@@ -241,7 +312,7 @@ export function PelatihanCoverageSection({
         <div className="flex flex-wrap items-center gap-2">
           <GraduationCap className="w-4 h-4 text-[#0054A6]" />
           <h3 className="text-sm font-bold mr-auto">
-            Peserta {FIRE_TRAINING_COVERAGE_LABEL} (satu per satu)
+            Peserta {selectedJenis} (satu per satu)
           </h3>
           <label className="text-[11px] font-semibold">
             Filter Tahun
@@ -324,9 +395,21 @@ export function PelatihanCoverageSection({
               <button type="button" aria-label="Tutup formulir" onClick={() => setFormOpen(false)} className="p-1 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <p className="text-[11px] text-slate-500">
-              Jenis pelatihan untuk saat ini hanya {FIRE_TRAINING_COVERAGE_LABEL}. Isian
-              tersimpan otomatis sebagai draf di perangkat ini.
+              Isian tersimpan otomatis sebagai draf di perangkat ini.
             </p>
+            <label className="block text-[11px] font-semibold">Jenis Pelatihan
+              <select
+                value={form.jenisPelatihan}
+                onChange={(e) => setForm({ ...form, jenisPelatihan: e.target.value })}
+                className={inputClass}
+              >
+                {jenisOptions.map((jenis) => (
+                  <option key={jenis} value={jenis}>
+                    {jenis}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="block text-[11px] font-semibold">Nama Karyawan
               <input required value={form.namaKaryawan} onChange={(e) => setForm({ ...form, namaKaryawan: e.target.value })} className={inputClass} />
             </label>

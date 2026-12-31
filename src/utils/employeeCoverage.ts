@@ -131,17 +131,32 @@ export function mcuCoverageByYear(
   );
 }
 
+export function pelatihanJenisOf(rec: Partial<HseRecord>): string {
+  return (
+    rec.pelatihanPesertaData?.jenisPelatihan?.trim() ||
+    FIRE_TRAINING_COVERAGE_LABEL
+  );
+}
+
 export function pelatihanCoverageByYear(
   records: HseRecord[],
-  totalKaryawan: number
+  totalKaryawan: number,
+  jenisPelatihan: string = FIRE_TRAINING_COVERAGE_LABEL
 ): CoverageYearRow[] {
+  const jenis = jenisPelatihan.trim().toLowerCase();
   return coverageByYear(
-    records.filter(isPelatihanPesertaRecord).map((rec) => ({
+    records
+      .filter(
+        (rec) =>
+          isPelatihanPesertaRecord(rec) &&
+          pelatihanJenisOf(rec).toLowerCase() === jenis
+      )
+      .map((rec) => ({
       nama: rec.pelatihanPesertaData?.namaKaryawan ?? rec.title,
       unit: rec.pelatihanPesertaData?.unit ?? rec.location,
       tanggal: rec.pelatihanPesertaData?.tanggalPelatihan || rec.date,
-      sudah: rec.pelatihanPesertaData?.status === 'Sudah Mengikuti',
-    })),
+        sudah: rec.pelatihanPesertaData?.status === 'Sudah Mengikuti',
+      })),
     totalKaryawan
   );
 }
